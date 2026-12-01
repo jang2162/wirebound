@@ -49,8 +49,8 @@ shots/
 /.ruler/base/override.md
 /.ruler/browser/99-reference.md
 /.ruler/codegraph/99-reference.md
+/.ruler/container-deploy/99-reference.md
 /.ruler/guideline.md
-/.ruler/komodo/99-reference.md
 /.ruler/lefthook/99-reference.md
 /.ruler/mise/99-reference.md
 /.ruler/oxc/01-formatting.md
@@ -89,9 +89,10 @@ shots/
 /docs/guideline/codegraph/00-index.md
 /docs/guideline/codegraph/01-orca-setup.md
 /docs/guideline/codegraph/SETUP.md
-/docs/guideline/komodo/00-stack.md
-/docs/guideline/komodo/01-environment.md
-/docs/guideline/komodo/02-override.md
+/docs/guideline/container-deploy/00-compose.md
+/docs/guideline/container-deploy/01-environment.md
+/docs/guideline/container-deploy/02-override.md
+/docs/guideline/container-deploy/03-komodo.md
 /docs/guideline/lefthook/00-toolchain.md
 /docs/guideline/lefthook/01-pre-push.md
 /docs/guideline/lefthook/02-post-checkout.md
