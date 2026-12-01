@@ -34,8 +34,12 @@ shots/
 
 
 # START Ruler Generated Files
+/.agents/skills
 /.claude/skills
+/.codex/config.toml
+/.opencode/skills
 /AGENTS.md
+/opencode.json
 # END Ruler Generated Files
 # START guideline generated files
 /.ruler/base/00-agent.md
