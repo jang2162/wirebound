@@ -29,6 +29,8 @@ shots/
 /.orca/issue-command
 # 에이전트 MCP 설정 — 공용 MCP 를 모두 로컬(`pick --local`)로 옮겨 작업자마다 다르다
 /.mcp.json
+# wirebound CLI 의 로컬 연결 설정(서버 주소·projectId) — 작업자마다 다르다
+/.wirebound.json
 
 
 # START Ruler Generated Files
