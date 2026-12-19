@@ -30,6 +30,24 @@
 		}
 	}
 
+	# 주소만 받은 에이전트에게 사용법(`/llms.txt`)을 알린다. 마크다운 · 평문을 맨 앞에 q 없이(= 1) 적은 요청이 에이전트의 읽기 도구다 —
+	# 브라우저는 `text/html` 을 맨 앞에 둔다. `Accept` 가 없거나 `*/*` 뿐이면 HTML 이다.
+	@root path /
+	header @root {
+		Link `</llms.txt>; rel="alternate"; type="text/markdown"`
+		Vary Accept
+	}
+	@agent {
+		method GET HEAD
+		path /
+		header_regexp Accept `(?i)^\s*text/(markdown|plain)\s*(,|$)`
+	}
+	handle @agent {
+		root * /srv
+		rewrite * /llms.txt
+		file_server
+	}
+
 	handle {
 		root * /srv
 		# 깊은 링크(`/projects/…`)는 에디터의 `index.html` 로 돌린다.

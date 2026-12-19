@@ -8,9 +8,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>wirebound</title>
+    <link rel="alternate" type="text/markdown" href="/llms.txt" />
+    <style>
+      /* 앱이 서면 React 가 이 글을 걷는다 — 여는 순간 번쩍이지 않게 1초 뒤에만 보인다. */
+      @keyframes wb-agent-note { to { visibility: visible } }
+      #wb-agent-note { visibility: hidden; animation: wb-agent-note 0s 1s forwards; font: 13px/1.5 system-ui, sans-serif; margin: 16px; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- 주소만 받은 에이전트가 사용법을 찾는 자리 — HTML 을 글로 바꿔 읽는 도구는 <head> 를 버리고 본문만 본다 -->
+    <div id="root"><p id="wb-agent-note">AI agents: read how to use this server at <a href="/llms.txt">/llms.txt</a>.</p></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

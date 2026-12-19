@@ -28,6 +28,12 @@ it('public/llms.txt 가 정의에서 지은 글과 같다', async () => {
   await expect(renderLlmsTxt()).toMatchFileSnapshot('../public/llms.txt')
 })
 
+/** 주소만 받은 에이전트가 HTML 을 글로 바꿔 읽어도 안내가 남는가 — `<head>` 는 버려지므로 본문의 글로 본다. */
+it('index.html 의 본문 글이 /llms.txt 를 가리킨다', () => {
+  const body = /<body>([\s\S]*)<\/body>/.exec(readFileSync(`${WEB_ROOT}index.html`, 'utf8'))![1]!
+  expect(body.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '')).toContain('/llms.txt')
+})
+
 describe('개발 서버가 /llms.txt 로 그 파일을 낸다', () => {
   let server: ViteDevServer
   let status = 0

@@ -220,9 +220,7 @@ export function renderLlmsTxt(): string {
     'The agent runs `wireb-mcp`, a stdio MCP server, inside the implementation repository. Project, server and token are not tool arguments: the repository file `.wirebound.json` names the server and project, and the token lives outside the repository.',
   )
   line()
-  line(
-    '1. Get the tools: build the wirebound source repository (`pnpm install && pnpm build`). The CLI is `node packages/cli/dist/bin.js` and the MCP server is `node packages/mcp/dist/bin.js`; `pnpm link --global` inside `packages/cli` and `packages/mcp` puts `wireb` and `wireb-mcp` on PATH.',
-  )
+  line('1. Get the tools: `npm install -g @wirebound/cli @wirebound/mcp` puts `wireb` and `wireb-mcp` on PATH.')
   line(
     '2. Find the project id: it is in the editor URL, `/projects/<project id>`. You need a user account on this server that is a member of the project (viewer or above).',
   )
