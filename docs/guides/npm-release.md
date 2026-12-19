@@ -2,7 +2,7 @@
 
 `@wirebound/*` 패키지는 GitHub Actions 의 `.github/workflows/publish.yml` 이 **npm Trusted Publishing(OIDC)** 으로 낸다 — 저장소에 npm 토큰 비밀이 없다.
 워크플로는 `private` 가 아닌 워크스페이스 패키지 가운데 **레지스트리에 아직 없는 판만** 골라, 의존 먼저 `pnpm pack` 하고 `npm publish <tarball>` 로 낸다
-(이미 있는 판은 «건너뜀» 으로 로그에 적는다). 고르기 · pack · 내기는 `scripts/release/publish.mjs` 가 하고, 로컬에서도 같은 스크립트로 잴 수 있다
+(이미 있는 판은 «건너뜀» 으로 로그에 적는다). **실제로 내는 것은 `v*` 태그 push 하나다** — 수동 실행과 PR 은 늘 dry-run 이다. 고르기 · pack · 내기는 `scripts/release/publish.mjs` 가 하고, 로컬에서도 같은 스크립트로 잴 수 있다
 (아래 「로컬에서 미리 보기」).
 
 이 문서는 사람이 할 일을 적는다 — npmjs.com 의 설정과 릴리스 절차.
@@ -59,8 +59,11 @@ Trusted Publisher 는 **레지스트리에 이미 있는 패키지에만** 걸 �
 
 ```bash
 pnpm build
-pnpm --filter @wirebound/<이름> publish --access public   # OTP 를 묻는다
+node scripts/release/publish.mjs pack /tmp/wb-pack                     # tarball 을 짓고 검사한다
+npm publish /tmp/wb-pack/wirebound-<이름>-<판>.tgz --access public     # 새 패키지의 것 하나만 · OTP 를 묻는다
 ```
+
+`pnpm --filter … publish` 로 내지 않는다 — 이미 있는 판을 종료 0 으로 건너뛰어, 안 나간 것이 성공으로 보인다.
 
 낸 뒤 위 표의 값으로 Trusted Publisher 를 걸고 이 문서의 표에 줄을 더한다. 워크플로는 고칠 것이 없다 — 낼 집합을 `private` 가 아닌 워크스페이스
 패키지에서 읽는다(이미 낸 판이라 다음 실행에서는 «건너뜀» 이다). 반대로 **내지 않을 패키지는 `package.json` 에 `"private": true` 를 둔다** — 없으면
@@ -72,22 +75,23 @@ pnpm --filter @wirebound/<이름> publish --access public   # OTP 를 묻는다
    (`@wirebound/cli` 의 `@wirebound/schema` 가 `0.1.0` 처럼). 그래서 `schema` 만 올리고 `cli` 를 안 올리면, 나간 `cli` 는 옛 `schema` 를 계속
    가리킨다 — 새 판을 받게 하려면 기대는 패키지의 판도 함께 올린다.
 2. **커밋하고 main 에 넣는다.**
-3. **수동 실행으로 dry-run 을 먼저 돌린다** — GitHub → Actions → publish → Run workflow, `dry-run` 체크(기본값). 로그의 «낼 판 고르기 · pack» 단계에서
-   낼 것 · 건너뜀 목록과 tarball 의 워크스페이스 의존 판을, «npm publish» 단계에서 `npm publish --dry-run` 결과를 본다.
+3. **dry-run 을 본다** — 패키지의 `package.json` 을 바꾼 PR 에서 저절로 돌고, GitHub → Actions → publish → Run workflow 로도 돌린다(늘 dry-run
+   이다). 로그의 «낼 판 고르기 · pack» 단계에서 낼 것 · 건너뜀 목록과 tarball 의 워크스페이스 의존 판을, «npm publish --dry-run» 단계에서 결과를 본다.
 4. Trusted Publisher 를 아직 안 걸었으면 지금 건다(2 일 안에 5 를 한다).
-5. **실제로 낸다** — 둘 중 하나:
-   - 태그를 push 한다: `git tag v0.2.0 && git push origin v0.2.0` (태그 이름은 `v` 로 시작하면 된다 — 워크플로는 태그 글자와 패키지 판을 견주지 않고 «없는
-     판» 을 낸다).
-   - 또는 수동 실행에서 `dry-run` 을 끄고 돌린다.
+5. **실제로 낸다** — main 의 그 커밋에 태그를 달아 **그 태그 하나만** push 한다: `git tag v0.2.0 <커밋> && git push origin v0.2.0`.
+   - 태그 꼴은 `vX.Y.Z` 또는 `vX.Y.Z-<이름>.N`(예: `v0.2.0-next.0`)이다. 다른 꼴 · main 위에 없는 커밋이면 빌드 전에 멈춘다.
+   - 태그 글자와 패키지 판은 견주지 않는다(패키지마다 판이 다르다) — 워크플로는 «레지스트리에 없는 판» 을 낸다. **낼 것이 0 개면 실패한다** — 판을
+     올리지 않고 단 태그다.
+   - 일부만 나가고 죽었으면 고친 뒤 실패한 잡만 다시 돌린다 — 이미 나간 판은 건너뛴다.
 
-공개 저장소의 공개 패키지라 npm 이 provenance(출처 증명)를 스스로 붙인다 — `--provenance` 를 안 준다. 판에 `-` 가 든 판(프리릴리스)은 `next` 태그로
+실배포에는 provenance(출처 증명)를 붙인다(`--provenance`). 판에 `-` 가 든 판(프리릴리스)은 `next` 태그로
 나가 `latest` 를 안 옮긴다.
 
 ## 로컬에서 미리 보기
 
 ```bash
 node scripts/release/publish.mjs plan                              # 낼 것 · 건너뜀
-pnpm build && node scripts/release/publish.mjs pack /tmp/wb-pack   # pack 하고 tarball 의 workspace: 범위를 검사
+pnpm build && node scripts/release/publish.mjs pack /tmp/wb-pack   # pack 하고 tarball 을 검사(workspace: 범위 · 빠진 산출물)
 node scripts/release/publish.mjs publish /tmp/wb-pack --dry-run    # npm publish --dry-run
 ```
 
@@ -100,4 +104,7 @@ node scripts/release/publish.mjs publish /tmp/wb-pack --dry-run    # npm publish
 | `ENEEDAUTH` · 404 · 403 으로 publish 가 죽는다 | 그 패키지의 Trusted Publisher 값(조직 · 저장소 · `publish.yml` · environment 비움 · `npm publish` 허용) · 2 일 만료 · `package.json` 의 `repository.url` 이 `github.com/jang2162/wirebound` 인지 |
 | «npm X — Trusted Publishing 은 npm 11.5.1 이상이 필요하다» | `mise.toml` 의 Node 판(Node 24 의 npm 은 11.x) |
 | «workspace: 범위가 남았다» | pack 을 pnpm 이 아닌 도구로 했다 — 스크립트의 `pnpm pack` 을 바꾸지 않는다 |
+| «태그 꼴이 아니다» · «태그 커밋이 main 위에 없다» | 아직 아무것도 안 나갔다 — 태그를 지우고(`git push origin :refs/tags/<태그>`) main 의 커밋에 맞는 꼴로 다시 단다 |
+| «낼 것이 없다» | 판을 안 올렸다 — 올린 커밋을 main 에 넣고 태그를 다시 단다 |
+| «manifest 가 가리키는 파일이 없다» | 빌드를 안 하고 pack 했다 — `pnpm build` 뒤에 다시 한다 |
 | self-hosted runner 에서 OIDC 가 안 된다 | Trusted Publishing 은 GitHub-hosted runner 만 받는다 — `runs-on: ubuntu-latest` 를 둔다 |
