@@ -2,7 +2,7 @@
 // npm 에 아직 없는 판만 골라 pnpm pack 뒤 npm publish 로 낸다 — `.github/workflows/publish.yml` 이 부른다.
 //
 //   node scripts/release/publish.mjs plan                       낼 것을 고르고 적기만 한다
-//   node scripts/release/publish.mjs pack <디렉터리>            고른 것을 pack 하고 tarball 을 검사한다
+//   node scripts/release/publish.mjs pack <디렉터리> [--require-any]   고른 것을 pack 하고 tarball 을 검사한다(--require-any: 0 개면 죽는다)
 //   node scripts/release/publish.mjs publish <디렉터리> [--dry-run]   pack 한 tarball 을 npm publish 한다
 //
 // 왜 pnpm publish 가 아니라 pack + npm publish 인가: pnpm 10.0.0 의 publish 는 스스로 OIDC 를 다루지 않고
@@ -81,6 +81,18 @@ function checkNpm() {
   console.log(`npm ${v}`)
 }
 
+// manifest 가 이름으로 가리키는 파일 — main · module · types · bin · exports. 글롭(`./*`) 꼴은 한 파일로 못 짚어 뺀다.
+function entryFiles(manifest) {
+  const out = []
+  const walk = (v) => {
+    if (typeof v === 'string') {
+      if (!v.includes('*')) out.push(v.replace(/^\.\//, ''))
+    } else if (v && typeof v === 'object') Object.values(v).forEach(walk)
+  }
+  for (const field of ['main', 'module', 'types', 'bin', 'exports']) walk(manifest[field])
+  return out
+}
+
 // tarball 의 package.json 에 `workspace:` 가 남았으면 받는 쪽 설치가 깨진다 — 내기 전에 멈춘다.
 function checkTarball(tgz, expect) {
   const manifest = JSON.parse(run('tar', ['-xOzf', tgz, 'package/package.json']))
@@ -92,14 +104,20 @@ function checkTarball(tgz, expect) {
     for (const [k, v] of Object.entries(manifest[field] ?? {})) if (String(v).startsWith('workspace:')) left.push(`${field}.${k}=${v}`)
   }
   if (left.length > 0) throw new Error(`${tgz}: workspace: 범위가 남았다 — ${left.join(', ')}`)
+  // 빌드를 안 하고 pack 하면 산출물이 빠진 tarball 이 오류 없이 나온다 — manifest 가 가리키는 파일이 다 들었는지 본다.
+  const files = new Set(run('tar', ['-tzf', tgz]).split('\n'))
+  const missing = [...new Set(entryFiles(manifest))].filter((f) => !files.has(`package/${f}`))
+  if (missing.length > 0) throw new Error(`${tgz}: manifest 가 가리키는 파일이 없다 — ${missing.join(', ')} (pnpm build 를 먼저 한다)`)
   const deps = Object.entries(manifest.dependencies ?? {})
     .filter(([k]) => k.startsWith('@wirebound/'))
     .map(([k, v]) => `${k}@${v}`)
   console.log(`검사    ${manifest.name}@${manifest.version}${deps.length ? ` (${deps.join(', ')})` : ''}`)
 }
 
-function pack(dest) {
+function pack(dest, requireAny) {
   const pick = plan()
+  if (requireAny && pick.length === 0)
+    throw new Error('낼 것이 없다 — 모든 판이 이미 레지스트리에 있다. 판을 올리지 않고 태그를 달았는지 본다')
   mkdirSync(dest, { recursive: true })
   const order = []
   for (const p of pick) {
@@ -120,9 +138,14 @@ function publish(dest, dryRun) {
   const order = JSON.parse(readFileSync(join(dest, 'order.json'), 'utf8'))
   if (order.length === 0) console.log('낼 것이 없다')
   for (const p of order) {
+    // 일부만 나가고 죽은 실행을 다시 돌릴 때 — 이미 나간 것에서 «cannot publish over» 로 멈추지 않는다.
+    if (published(p.name, p.version)) {
+      console.log(`건너뜀  ${p.name}@${p.version} — 이미 레지스트리에 있다`)
+      continue
+    }
     // 판에 `-` 가 들면(프리릴리스) latest 를 안 옮긴다.
     const tag = p.version.includes('-') ? ['--tag', 'next'] : []
-    const args = ['publish', join(dest, p.tarball), '--access', 'public', ...tag, ...(dryRun ? ['--dry-run'] : [])]
+    const args = ['publish', join(dest, p.tarball), '--access', 'public', ...tag, dryRun ? '--dry-run' : '--provenance']
     console.log(`npm ${args.join(' ')}`)
     const r = spawnSync('npm', args, { stdio: 'inherit' })
     if (r.status !== 0) throw new Error(`${p.name}@${p.version} 내기 실패(종료 ${r.status})`)
@@ -132,10 +155,10 @@ function publish(dest, dryRun) {
 const [cmd, dir, ...rest] = process.argv.slice(2)
 try {
   if (cmd === 'plan') plan()
-  else if (cmd === 'pack' && dir) pack(resolve(dir))
+  else if (cmd === 'pack' && dir) pack(resolve(dir), rest.includes('--require-any'))
   else if (cmd === 'publish' && dir) publish(resolve(dir), rest.includes('--dry-run'))
   else {
-    console.error('쓰는 법: publish.mjs plan | pack <디렉터리> | publish <디렉터리> [--dry-run]')
+    console.error('쓰는 법: publish.mjs plan | pack <디렉터리> [--require-any] | publish <디렉터리> [--dry-run]')
     process.exit(2)
   }
 } catch (e) {
