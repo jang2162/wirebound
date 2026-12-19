@@ -93,7 +93,7 @@ function EmptyZoneSlot(props: { nodeId: string; zone: string; label: string }): 
         padding: '2px 8px',
         border: '1px dashed #8a94a6',
         borderRadius: 4,
-        background: 'rgba(47, 111, 237, 0.06)',
+        background: 'rgb(138 148 166 / 8%)',
         color: '#5b6475',
         font: '11px/16px system-ui, sans-serif',
         whiteSpace: 'nowrap',

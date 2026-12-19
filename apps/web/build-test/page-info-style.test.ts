@@ -59,7 +59,7 @@ function buttonLook(panelFont: string, color = 'rgb(29, 37, 48)'): Look {
   }
 }
 
-const MUTED = 'rgb(107, 118, 132)'
+const MUTED = 'rgb(95, 105, 119)'
 
 describe.skipIf(!전제.ok)('«페이지 정보» 탭의 입력 꼴 — 실브라우저', () => {
   let stack: EditorStack

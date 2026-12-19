@@ -19,7 +19,7 @@
      `.wb-shell-canvas-surface`. **프레임 안에 설계서 문서가 들어오므로**(`canvas/canvas.tsx`)
      다섯 모두가 검사 대상이다.
 
-     **예외 — 커스텀 프로퍼티.** 아래 `.wb-shell`이 선언하는 `--wb-shell-*` 아홉 개도
+     **예외 — 커스텀 프로퍼티.** 아래 `.wb-shell`이 선언하는 `--wb-shell-*` 도
      상속 속성이라 프레임 안까지 내려간다. 그래도 두는 것은 `wb-shell-` 접두어가
      테마의 변수 이름과 겹칠 수 없고, 쓰이지 않는 변수는 아무것도 그리지 않기 때문이다.
      접두어 없는 변수는 그 넷에 선언할 수 없다 — 검사가 막는다(아래).
@@ -79,10 +79,8 @@
    루트): 그 화면의 링크 색이 `rgb(0, 0, 0)`, 루트의 `--wb-shell-line`이 빈
    문자열로 잡힌다. **셸 밖에 새 화면 루트를 만드는 사람은 여기 한 줄을 더해야 한다.**
 
-   **아홉이다.** **이 수는 적어 두면 낡는다** — 다른 파일이 이 수를 근거로 적으면 변수가
-   늘거나 줄 때 조용히 거짓이 된다 — 수가 아니라 성질로 적는다.
    테마가 `:root`에 싣는 이름과 **교집합이 비어 있다**는 성질을 떠받치는 것은
-   **접두어가 전부 `--wb-shell-`이라는 것**이므로 변수가 몇이 되든 참이다. 여기 적힌 수는 세어 보라는 안내일 뿐이다.
+   **접두어가 전부 `--wb-shell-`이라는 것**이므로 변수가 몇이 되든 참이다.
    검산: `grep -oE -- "^\s*--wb-shell-[a-z-]+:" apps/web/src/shell.css | sort -u | wc -l`
 
    **`--wb-shell-comment`는 코멘트의 표식 전용이다**(캔버스 번호 배지·패널 번호 배지·보고
@@ -90,7 +88,17 @@
    그 색이 **되돌릴 수 없는 것**(`.wb-shell-project-danger` = `삭제 확정`)과 **오류 문장**에
    배정돼 있기 때문이다. 주석에 위험의 색을 쓰면 *"붉은색 = 위험"* 신호가 닳는다. 값은
    흰 글자 11px 기준 대비 **4.83:1**로 WCAG AA(작은 텍스트 4.5:1)를 넘는다 —
-   파랑 `#2f6fed`의 4.55:1보다 오히려 높다. **어둡게 조정하지 않은 근거가 이 실측이다.** */
+   강조색 `#c93a8e`의 4.69:1보다 오히려 높다. **어둡게 조정하지 않은 근거가 이 실측이다.**
+
+   **강조색 계열은 로고의 분홍에서 왔다**(`#c93a8e` 기본 · `#992466` 짙은 쪽). 쓰는 자리로 고른다 — 대비는 `test/shell-css-contrast.test.ts`가 잰다.
+
+   | 이름 | 쓰는 자리 |
+   |---|---|
+   | `-accent` | 흰 글자를 얹는 채움 · 테두리 · 초점 · 선택 외곽선 |
+   | `-accent-hover` · `-accent-press` | 채운 단추를 올림 · 누름 |
+   | `-accent-ink` | **글자 · 글자색을 따르는 아이콘 · 링크** — 기본색은 셸 바탕(`-chrome`)에서 4.37:1 이라 글자로 안 쓴다 |
+   | `-accent-soft` · `-accent-line` | 고른 칸의 옅은 바탕 · 그 테두리 |
+   | `-accent-wash` | 문서 위에 비치는 채움(사각형 고르기) | */
 .wb-shell,
 .wb-shell-workspace,
 .wb-shell-project-list,
@@ -100,8 +108,14 @@
   --wb-shell-line: #dfe3e8;
   --wb-shell-chrome: #f6f7f9;
   --wb-shell-ink: #1d2530;
-  --wb-shell-muted: #6b7684;
-  --wb-shell-accent: #2f6fed;
+  --wb-shell-muted: #5f6977;
+  --wb-shell-accent: #c93a8e;
+  --wb-shell-accent-hover: #b32d7c;
+  --wb-shell-accent-press: #992466;
+  --wb-shell-accent-ink: #b32d7c;
+  --wb-shell-accent-soft: #fceef6;
+  --wb-shell-accent-line: #efc3dc;
+  --wb-shell-accent-wash: rgb(201 58 142 / 8%);
   --wb-shell-comment: #d92d20;
   --wb-shell-gap: 1px;
   --wb-shell-button-sm: 28px;
@@ -315,7 +329,7 @@
 
 .wb-shell-guides-toggle[aria-pressed='true'] {
   border-color: var(--wb-shell-accent);
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 되돌릴 것이 없을 때. 회색만 두고 테두리는 남긴다 — 자리가 사라지면 옆 버튼이 움직인다. */
@@ -677,7 +691,7 @@
 
 .wb-shell-palette-add:hover {
   border-color: var(--wb-shell-accent);
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-palette-add:focus-visible {
@@ -911,7 +925,7 @@
 
 .wb-shell-palette-toggle[aria-expanded='true'] {
   border-color: var(--wb-shell-accent);
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 로고 — 프로젝트 목록으로 가는 링크(`shell/brand-link.tsx`). 아이콘과 «wirebound»가 한 줄이다.
@@ -928,7 +942,7 @@
   white-space: nowrap;
 }
 
-/* 로고의 기본색 — 셸의 강조색이 아니다(로고 색은 바꾸지 않는다). */
+/* 로고의 기본색 — 강조색과 값이 같지만 토큰을 따르지 않는다(강조색을 조정해도 로고 색은 그대로다). */
 .wb-shell-brand-mark {
   flex: none;
   color: #c93a8e;
@@ -1053,7 +1067,7 @@
 /* 폭 맞춤이 배율을 줄여 둔 동안(`routes/editor.tsx` 의 `useAutoFitZoom`) — 글을 더하지 않고 색으로 말한다(머리 폭이 접힘 문턱을 정한다). */
 .wb-shell-zoom-value-fitted {
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 세션 통지(전환 · 로그아웃 실패) — 에디터 하단 바의 통지 무리에 선다(`routes/editor.tsx`의 `SessionNotices`). 셸 밖 화면은 이 클래스가
@@ -1357,14 +1371,14 @@
 
 /* 줄의 타입(`.wb-shell-structure-type` — 줄 글색 그대로 · 조각을 이름으로 찾게 따로 둔다) — 별칭 · 요약이 있는 줄에서만 흐리다(`-muted` ·
    `panels/structure-tree.tsx` — 타입만 있는 줄은 타입이 이름이다). 사람이 지은 글(별칭 ·
-   요약)이 줄의 이름으로 먼저 읽힌다. 색을 정하지 않고 줄 글색을 옅게 낸다 — 고른 줄(채움 위의 흰 글) · 꺼진 줄에서도 그 줄의 색을
-   따른다(결합자로 고른 줄을 따로 겨냥하지 않는다 — `test/shell-css-guard.ts`). */
+   요약)이 줄의 이름으로 먼저 읽힌다. 색을 정하지 않고 줄 글색을 옅게 낸다 — 꺼진 줄에서도 그 줄의 색을 따른다. 고른 줄에는
+   이 조각이 안 붙는다(채움 위의 흰 글은 흐리면 안 읽힌다). */
 .wb-shell-structure-type {
   color: inherit;
 }
 
 .wb-shell-structure-type-muted {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 /* 줄 요약 — 노드의 라벨 · 제목 같은 사람 글이라 진하게 둔다. */
@@ -1427,7 +1441,7 @@
 /* 여럿을 고른 판의 기준 노드가 아닌 고른 줄(`panels/structure-tree.tsx`) — 기준 노드(위 채움)보다 옅게, 테두리만. */
 .wb-shell-structure-node-member {
   box-shadow: inset 0 0 0 1px var(--wb-shell-accent);
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 지금 상태에서 숨은 노드의 줄(`panels/structure-tree.tsx` · 설계 spec «C3») — 흐리게. 고르고 고칠 수 있어 누름은 그대로다. 고른 줄은 채움이
@@ -1809,7 +1823,7 @@
   padding: 16px;
   border-radius: 50%;
   background: #fff;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-canvas-empty-title {
@@ -1946,7 +1960,7 @@
 .wb-shell-marquee {
   position: absolute;
   border: 1px solid var(--wb-shell-accent);
-  background: rgba(47, 111, 237, 0.08);
+  background: var(--wb-shell-accent-wash);
   pointer-events: none;
 }
 
@@ -1963,7 +1977,7 @@
   border: 1px solid var(--wb-shell-accent);
   border-radius: 4px;
   background: var(--wb-shell-chrome);
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   transform-origin: top left;
   cursor: grab;
   pointer-events: auto;
@@ -2117,7 +2131,7 @@
   background: transparent;
   font: inherit;
   font-size: 12px;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   cursor: pointer;
 }
 
@@ -2303,7 +2317,7 @@
 
 /* 본문의 코멘트 토큰(`panels/comment-body.tsx`) — 누르면 그 자리로 간다. */
 .wb-shell-comment-token {
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   text-decoration: underline;
 }
 
@@ -2512,10 +2526,10 @@
   display: inline-block;
   border-radius: 4px;
   padding: 0 6px;
-  background: #e6eefd;
+  background: var(--wb-shell-accent-soft);
   font-size: 12px;
   line-height: 20px;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-node-head-alias {
@@ -2565,7 +2579,7 @@
 }
 
 .wb-shell-node-head-crumb:hover {
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   text-decoration: underline;
 }
 
@@ -3577,9 +3591,9 @@
 }
 
 .wb-shell-workspace-link[aria-current='page'] {
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 사람 줄 — 이름과 «로그아웃». 사이드바 바닥에 선다. */
@@ -3665,7 +3679,7 @@
 }
 
 .wb-shell-workspace-crumb-link:hover {
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-workspace-crumb-sep {
@@ -3838,9 +3852,9 @@
 }
 
 .wb-shell-home-role[data-role='owner'] {
-  border-color: #c7d8fb;
-  background: #eaf1fe;
-  color: var(--wb-shell-accent);
+  border-color: var(--wb-shell-accent-line);
+  background: var(--wb-shell-accent-soft);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 이름 — 링크라 밑줄을 지운다. 끊을 자리 없는 긴 이름도 카드 안에서 접힌다(`anywhere` 는 최소 폭에도 들어 글 조각이 줄어든다). 흐름이 가로라
@@ -3884,7 +3898,7 @@
   order: 1;
   flex: none;
   font-size: 16px;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   opacity: 0;
 }
 
@@ -3894,7 +3908,7 @@
 }
 
 .wb-shell-home-name:hover {
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 설명 — 두 줄까지(넘치면 말줄임). */
@@ -3973,7 +3987,7 @@
 
 .wb-shell-home-settings:hover {
   border-color: var(--wb-shell-accent);
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* «프로젝트 추가» 카드 — 격자 맨 앞(`routes/project-list.tsx` 의 `AddCard`). 닫힌 판은 점선 카드 전체가 단추 하나다. 연 판은 제 상자를 거두고
@@ -4004,12 +4018,12 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   cursor: pointer;
 }
 
 .wb-shell-home-add-button:hover {
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
 }
 
 .wb-shell-home-add-button:disabled {
@@ -4036,7 +4050,7 @@
   padding: 14px;
   border-radius: 50%;
   background: var(--wb-shell-chrome);
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-home-empty-hint {
@@ -4281,7 +4295,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   cursor: pointer;
 }
 
@@ -4762,7 +4776,7 @@
    `.wb-shell-export-toggle`과 같은 꼴이다. */
 .wb-shell-remote-reload {
   font: inherit;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   background: none;
   border: none;
   cursor: pointer;
@@ -5196,7 +5210,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -5293,7 +5307,7 @@
    상태로 두면 "저장됨"과 오류가 함께 보이는 조합이 생긴다. 두 규칙이 색만 다르다. */
 .wb-shell-snapshots-saved {
   margin: 0;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-snapshots-error {
@@ -5403,7 +5417,7 @@
    각각 한 줄이다. 색은 `-saved`와 같다(둘 다 성공이다). */
 .wb-shell-snapshots-restored {
   margin: 0;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
  /* **자손 선택자를 쓰지 않는다** — 머리말의 규칙 검사가 그것을 막는다(셸의 상자 안에 들어올 내용까지
@@ -5446,18 +5460,18 @@
 
 .wb-shell-pagejson-drop:focus-within {
   border-color: var(--wb-shell-accent);
-  outline: 2px solid rgb(47 111 237 / 30%);
+  outline: 2px solid var(--wb-shell-accent);
   outline-offset: 1px;
 }
 
 .wb-shell-pagejson-drop-over {
   border-color: var(--wb-shell-accent);
   border-style: solid;
-  background: #eef4ff;
+  background: var(--wb-shell-accent-soft);
 }
 
 .wb-shell-pagejson-drop-icon {
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-pagejson-drop-lead {
@@ -5500,7 +5514,7 @@
   padding: 0;
   background: none;
   font: inherit;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   cursor: pointer;
 }
 
@@ -5755,7 +5769,7 @@
   border-radius: 6px;
   padding: 0 12px;
   background: #fff;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -5813,9 +5827,9 @@
 }
 
 .wb-shell-settings-tab[aria-selected='true'] {
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 판 하나 — 고른 것만 보인다(`hidden`). 격자 칸 안에서 줄어들 수 있게 `min-width: 0`. */
@@ -5987,7 +6001,7 @@
   padding: 8px;
   border-radius: 8px;
   background: #fff;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-settings-summary-body {
@@ -6010,9 +6024,9 @@
 .wb-shell-settings-newer {
   border-radius: 999px;
   padding: 0 8px;
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
   font-size: 12px;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 절 안의 작은 묶음(«테마 바꾸기») — 제목(`-subtitle`) 밑에 내용. 아래 «토큰» 과 선으로 가른다. */
@@ -6141,9 +6155,9 @@
 }
 
 .wb-shell-settings-token-tab[aria-selected='true'] {
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 사유가 있는 칸이 든 탭의 표지 — 오류 색 점. 뜻은 탭의 접근 이름(«… — 고칠 칸 있음»)이 나른다. */
@@ -6263,9 +6277,9 @@
 }
 
 .wb-shell-settings-preview-view-on {
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-settings-preview-radio {
@@ -6303,9 +6317,9 @@
 }
 
 .wb-shell-settings-preview-page[aria-current='page'] {
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 미리보기 상자 — 갤러리 iframe 을 감싼다. **문서를 감싸는 상자라 상속 속성을 걸지 않는다**(`test/shell-css-guard.ts` 의 `WRAPPERS`) —
@@ -6468,7 +6482,7 @@
 
 .wb-shell-admin-pick[aria-current='true'] {
   border-color: var(--wb-shell-accent);
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
 }
 
 .wb-shell-admin-pick-name {
@@ -6524,8 +6538,8 @@
 
 .wb-shell-admin-preview-pick[aria-pressed='true'] {
   border-color: var(--wb-shell-accent);
-  background: #eaf1fe;
-  color: var(--wb-shell-accent);
+  background: var(--wb-shell-accent-soft);
+  color: var(--wb-shell-accent-ink);
 }
 
 /* 판 줄(`routes/admin-themes.tsx` 의 `ThemeDetail`) — 줄 상자(`.wb-shell-project-item`)는 계정 토큰 · 멤버 목록과 같은 꼴이고 거기는 기준선
@@ -6701,7 +6715,7 @@
 }
 
 .wb-shell-admin-link {
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   text-decoration: none;
 }
 
@@ -7149,7 +7163,7 @@
   padding: 0;
   background: none;
   font: inherit;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -7236,7 +7250,7 @@
 }
 
 .wb-shell-codes-usage-link:hover {
-  background: #eaf1fe;
+  background: var(--wb-shell-accent-soft);
 }
 
 .wb-shell-codes-usage-type {
@@ -7251,7 +7265,7 @@
 
 .wb-shell-codes-usage-name {
   font-weight: 600;
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
 }
 
 .wb-shell-codes-usage-trail {
@@ -7343,7 +7357,7 @@
 }
 
 .wb-shell-code-usage {
-  color: var(--wb-shell-accent);
+  color: var(--wb-shell-accent-ink);
   font-size: 12px;
 }
 
@@ -7368,4 +7382,37 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* ── 채운 단추의 올림 · 누름 ── 화면마다 흩어진 주 동작 단추가 같은 두 색을 쓴다. 각자의 규칙보다 뒤에 있어야 이긴다. */
+.wb-shell-login-submit:enabled:hover,
+.wb-shell-project-submit:enabled:hover,
+.wb-shell-comment-submit:enabled:hover,
+.wb-shell-export-download:enabled:hover,
+.wb-shell-pagejson-submit:enabled:hover,
+.wb-shell-admin-upload:hover {
+  background: var(--wb-shell-accent-hover);
+}
+
+.wb-shell-login-submit:enabled:active,
+.wb-shell-project-submit:enabled:active,
+.wb-shell-comment-submit:enabled:active,
+.wb-shell-export-download:enabled:active,
+.wb-shell-pagejson-submit:enabled:active,
+.wb-shell-admin-upload:active {
+  background: var(--wb-shell-accent-press);
+}
+
+/* 강조색으로 채운 단추의 초점 테두리는 같은 색이라 띄워야 보인다(색은 `shell-focus.css`). */
+.wb-shell-login-submit:focus-visible,
+.wb-shell-project-submit:focus-visible,
+.wb-shell-comment-submit:focus-visible,
+.wb-shell-export-download:focus-visible,
+.wb-shell-pagejson-submit:focus-visible {
+  outline-offset: 2px;
+}
+
+/* 브라우저가 그리는 라디오 · 체크박스 — 고른 색만 강조색으로 바꾼다. `accent-color` 는 상속되므로 상자가 아니라 입력에 건다. */
+.wb-shell-native-pick {
+  accent-color: var(--wb-shell-accent);
 }

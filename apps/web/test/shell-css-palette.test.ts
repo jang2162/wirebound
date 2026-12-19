@@ -21,7 +21,7 @@
  *
  * **실측한 고장의 모양:** 팔레트 목록에 없는 셸 밖 화면에서 루트의 `--wb-shell-line`이
  * 빈 문자열이 되고, 강조색이어야 할 링크의 `color`가 `rgb(0,0,0)`이다(목록에 넣으면
- * `rgb(47,111,237)`).
+ * `rgb(179,45,124)`).
  *
  * **CSS 주석의 *"새 화면 루트를 만드는 사람은 여기 한 줄을 더해라"*는 기계가 지키지
  * 않는다.** 이 파일이 그 자리다.
@@ -355,7 +355,7 @@ describe('팔레트가 실제로 닿는가', () => {
       // `--Foo`와 `--foo`는 **다른 프로퍼티**이므로, 섞인 이름을 선언하고 그대로 쓰는 것은
       // 유효하다. `declaredVariables`만 소문자로 내리면 이것이 운다.
       const mixed = shellCss
-        .replace('  --wb-shell-comment: #d92d20;', '  --wb-shell-comment: #d92d20;\n  --wb-shell-Accent2: #2f6fed;')
+        .replace('  --wb-shell-comment: #d92d20;', '  --wb-shell-comment: #d92d20;\n  --wb-shell-Accent2: #c93a8e;')
         .replace('var(--wb-shell-comment)', 'var(--wb-shell-Accent2)')
       expect(mixed, '심을 자리가 사라졌다').not.toBe(shellCss)
       expect(declaredVariables(mixed).has('--wb-shell-Accent2')).toBe(true)

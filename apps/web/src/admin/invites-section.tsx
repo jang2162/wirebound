@@ -258,7 +258,15 @@ function OpenInviteCreate(props: { onClose: () => void; onCreated: (created: Cre
           <legend className="wb-shell-settings-label">종류</legend>
           {(['single', 'multi'] as const).map((value) => (
             <label className="wb-shell-admin-dialog-choice" key={value}>
-              <input type="radio" name={ids.kind} value={value} checked={kind === value} disabled={busy} onChange={() => setKind(value)} />
+              <input
+                className="wb-shell-native-pick"
+                type="radio"
+                name={ids.kind}
+                value={value}
+                checked={kind === value}
+                disabled={busy}
+                onChange={() => setKind(value)}
+              />
               {value === 'single' ? '한 번 — 가입 하나로 다 씁니다' : '여러 명 — 만료 · 거둠까지 몇 명이든'}
             </label>
           ))}

@@ -614,8 +614,13 @@ function StructureNode(props: {
             {...(draggable ? row.drag.bind(node.id) : {})}
             ref={button}
           >
-            {/* 타입은 흐리게 · 별칭과 요약이 줄의 이름이다 — 훑을 때 사람이 지은 글이 먼저 읽힌다. 타입만 있는 줄은 타입이 이름이라 흐리지 않는다. */}
-            <span className={'wb-shell-structure-type' + (alias === null && summary === null ? '' : ' wb-shell-structure-type-muted')}>
+            {/* 타입은 흐리게 · 별칭과 요약이 줄의 이름이다 — 훑을 때 사람이 지은 글이 먼저 읽힌다. 타입만 있는 줄은 타입이 이름이라 흐리지 않는다.
+                고른 줄도 흐리지 않는다 — 채움 위의 흰 글을 흐리면 4.5:1 에 못 미친다. */}
+            <span
+              className={
+                'wb-shell-structure-type' + ((alias === null && summary === null) || picked ? '' : ' wb-shell-structure-type-muted')
+              }
+            >
               {typeLabel}
             </span>
             {/* **별칭 · 요약은 사람 글이라 방향을 격리한다(`<bdi>`)** — 괄호는 격리 밖에 둔다. 격리가 없으면 괄호가 안 닫힌 RTL 별칭의 `(` 가

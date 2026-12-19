@@ -154,7 +154,14 @@ function OpenSaveModule(props: {
           <legend className="wb-shell-module-dialog-label">저장할 곳</legend>
           {targets.map((entry) => (
             <label key={entry} className="wb-shell-module-dialog-target">
-              <input type="radio" name={`${inputId}-target`} value={entry} checked={to === entry} onChange={() => setTarget(entry)} />
+              <input
+                className="wb-shell-native-pick"
+                type="radio"
+                name={`${inputId}-target`}
+                value={entry}
+                checked={to === entry}
+                onChange={() => setTarget(entry)}
+              />
               {TARGET_LABEL[entry]}
             </label>
           ))}

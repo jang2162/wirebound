@@ -6,6 +6,7 @@
  * |---|---|
  * | «보기» 토글 | 칸에 글을 치고 토글을 실클릭하면 `activeElement` 가 칸 그대로 · 이어 친 글이 끝에 붙는다 · 토글이 칸 상자 안 오른쪽에 서고 친 글 자리(칸의 안쪽 여백 밖)와 안 겹친다 |
  * | 보인 채 제출이 실패하면 | 로그인 — 토글로 보인 채 틀린 비밀번호로 Enter → 오류 문장 뒤 칸 `type` password · 토글 이름 «비밀번호 보기». 초대 — 두 칸을 보인 채 «이메일» 빈 채로 Enter(화면이 거절) → 두 칸 다 password |
+ * | 키보드 초점 | Tab 으로 칸 · 글 단추 · 채운 단추에 서면 테두리 색이 강조색이고 두께 > 0 — 브라우저 기본 파랑이 아니다(`src/shell-focus.css`) |
  * | 가운데 카드 | 창 1280×800 에서 카드 가운데가 창 가운데(±2px) · 라벨 13px · 칸 높이 ≥ 40 · 재설정 안내가 카드 안. 창 390×320(카드가 창보다 길다)에서 카드 위끝이 창 안(가운데 맞춤이 넘쳐도 위가 안 잘린다 — `safe`) · 가로 넘침 0 |
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -134,6 +135,35 @@ describe.skipIf(!전제.ok)('로그인 화면 — 실브라우저', () => {
         shown: ['text', 'text'],
         failed: ['password', 'password'],
         alert: '이메일을 입력하세요',
+      })
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('키보드 초점의 테두리가 칸 · 단추 모두 강조색이다', async () => {
+    const context = await stack.browser.newContext({ viewport: { width: 1280, height: 800 } })
+    try {
+      const page = await context.newPage()
+      await page.goto(`${stack.webUrl}/login`)
+      await page.getByLabel('이메일', { exact: true }).focus()
+      const rings: Record<string, { color: string; drawn: boolean }> = {}
+      for (let i = 0; i < 4; i += 1) {
+        const at = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement
+          const style = getComputedStyle(el)
+          const drawn = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+          return { name: el.id || el.className, color: style.outlineColor, drawn }
+        })
+        rings[at.name] = { color: at.color, drawn: at.drawn }
+        await page.keyboard.press('Tab')
+      }
+      const accent = { color: 'rgb(201, 58, 142)', drawn: true }
+      expect(rings).toEqual({
+        'login-email': accent,
+        'login-password': accent,
+        'wb-shell-password-toggle': accent,
+        'wb-shell-login-submit': accent,
       })
     } finally {
       await context.close()

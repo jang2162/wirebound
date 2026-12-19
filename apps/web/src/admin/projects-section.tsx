@@ -80,7 +80,13 @@ export function ProjectsSection(): ReactElement {
           onChange={(event) => setText(event.target.value)}
         />
         <label className="wb-shell-admin-check" htmlFor={ids.ownerless}>
-          <input id={ids.ownerless} type="checkbox" checked={ownerless} onChange={(event) => setOwnerless(event.target.checked)} />
+          <input
+            className="wb-shell-native-pick"
+            id={ids.ownerless}
+            type="checkbox"
+            checked={ownerless}
+            onChange={(event) => setOwnerless(event.target.checked)}
+          />
           활성 owner 가 없는 것만
         </label>
       </div>

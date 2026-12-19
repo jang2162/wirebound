@@ -175,7 +175,7 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
     })
   }, 180_000)
 
-  /** L-012 — 줌 4 곳에서 선택 외곽선 위쪽 줄을 찍어 가장 진한 픽셀의 R 값을 본다(강조색 #2f6fed 는 47, 흰 바탕은 255). */
+  /** L-012 — 줌 4 곳에서 선택 외곽선 위쪽 줄을 찍어 가장 진한 픽셀의 G 값을 본다(강조색 #c93a8e 는 58, 흰 바탕은 255). */
   it('낮은 줌의 선택 외곽선 — 줌 7 · 25 · 50 · 100% 에서 강조색으로 보인다', async () => {
     const P = await fixture(
       'n1-outline',
@@ -198,7 +198,7 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
       const px = decodePng(await page.screenshot({ clip }))
       const col = px.width >> 1
       let min = 255
-      for (let y = 0; y < px.height; y += 1) min = Math.min(min, px.at(col, y)[0])
+      for (let y = 0; y < px.height; y += 1) min = Math.min(min, px.at(col, y)[1])
       darkest[name] = min
     }
     {
@@ -232,9 +232,9 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
       }
     }
     // eslint-disable-next-line no-console
-    console.log(`[낮은 줌의 외곽선 가장 진한 R] ${JSON.stringify(darkest)}`)
+    console.log(`[낮은 줌의 외곽선 가장 진한 G] ${JSON.stringify(darkest)}`)
     expect(Object.keys(darkest)).toHaveLength(5)
-    for (const [name, r] of Object.entries(darkest)) expect({ name, strong: r <= 120 }).toEqual({ name, strong: true })
+    for (const [name, g] of Object.entries(darkest)) expect({ name, strong: g <= 120 }).toEqual({ name, strong: true })
   }, 120_000)
 
   /** L-056 — 통지 닫기(`.wb-shell-edit-alert-close`)와 대화 상자 닫기(`.wb-shell-dialog-close`)의 계산된 색이 같다. */

@@ -343,7 +343,7 @@ export function Canvas(props: {
     if (frame === null || shownPreview === null || rendered === doc) return
     // 숨은 자리의 미리보기는 부모를 셸의 강조색 테두리로 보인다(`applyPreviewLook`) — 색은 호스트의 셸 변수에서 읽는다(캔버스 문서에는 셸 CSS 가 없다).
     const accent = surfaceRef.current === null ? '' : getComputedStyle(surfaceRef.current).getPropertyValue('--wb-shell-accent').trim()
-    return applyPreviewLook(frame.document, shownPreview, accent === '' ? '#2f6fed' : accent)
+    return applyPreviewLook(frame.document, shownPreview, accent === '' ? 'currentColor' : accent)
   }, [frame, rendered, doc, shownPreview])
 
   /**
