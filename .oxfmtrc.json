@@ -13,6 +13,7 @@
     "pnpm-lock.yaml",
     "guideline-lock.json",
     "guideline.json",
+    ".guideline/**",
     "docs/guideline/**",
     ".ruler/**"
   ]
