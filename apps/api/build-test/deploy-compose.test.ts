@@ -13,6 +13,7 @@
  * | 바깥 포트는 입구의 HTTP 하나 | Postgres · api 가 바깥에 열리거나, 걷은 443 이 남는다 |
  * | 입구가 TLS 를 끝내지 않는다 | 각자의 프록시가 맡을 인증서 발급이 입구에서 돌고 그 볼륨이 남는다 |
  * | 입구가 믿는 앞단의 기본값은 «아무도» · 고른 클라이언트 주소 하나로 새로 적는다 | 클라이언트가 지어 적은 `X-Forwarded-For` 가 api 에 닿는다 |
+ * | 뿌리 주소의 `Accept` 가름 | 에이전트가 HTML 을 받거나 브라우저가 안내 글을 받는다 |
  * | 배포 값(`WIREBOUND_DEPLOY`)이 없는 자리의 `down` 이 멈춘다 | 아무 체크아웃 뿌리의 맨 `docker compose down -v` 가 그 기계의 운영 볼륨을 지운다 |
  *
  * **값으로 잰다** — compose 는 `docker compose config`(보간 · 기본값을 푼 값), Caddyfile 은 그 이미지의 `caddy adapt`(Caddy 가 읽은
@@ -127,6 +128,21 @@ function adaptedCaddyfile(trustedProxies: string): CaddyJson {
   return JSON.parse(run.stdout) as CaddyJson
 }
 
+/** 입구를 그 이미지의 Caddy 로 띄워 `/` 에 `Accept` 마다 한 번씩 묻는다 — `index.html` 은 `HTML`, `llms.txt` 는 `LLMS` 한 줄이다. */
+function rootAnswers(accepts: string[]): string[] {
+  const script = [
+    'set -e; mkdir -p /srv; echo HTML > /srv/index.html; echo LLMS > /srv/llms.txt; cat > /tmp/Caddyfile',
+    'caddy start --config /tmp/Caddyfile --adapter caddyfile > /dev/null 2>&1',
+    'for accept; do wget -q -O - --header "Accept: $accept" http://127.0.0.1/; done',
+  ].join('\n')
+  const run = spawnSync('docker', ['run', '--rm', '-i', '-e', 'TRUSTED_PROXIES=', caddyImage(), 'sh', '-c', script, 'sh', ...accepts], {
+    encoding: 'utf8',
+    input: readFileSync(join(ROOT, 'docker/web/Caddyfile'), 'utf8'),
+  })
+  if (run.error !== undefined || run.status !== 0) throw new Error(`입구에 못 물었다: ${run.error?.message ?? run.stderr}`)
+  return run.stdout.trim().split('\n')
+}
+
 /** `/api/*` 를 받는 경로의 reverse_proxy 처리기. 하나뿐인지 센다. */
 function apiProxy(caddy: CaddyJson): CaddyHandler {
   const servers = Object.values(caddy.apps.http.servers)
@@ -219,6 +235,23 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
       route.handle.flatMap((h) => h.routes ?? []).some((r) => r.handle.some((h) => h.handler === 'reverse_proxy')),
     )
     expect(routes.flatMap((route) => route.match ?? []).flatMap((m) => m.path ?? [])).toEqual(['/api/*', '/health'])
+  })
+
+  it('뿌리 주소는 마크다운을 HTML 보다 높게 원한 요청에만 `/llms.txt` 를 준다 — 차례가 아니라 q 로 가른다', () => {
+    const cases: [accept: string, want: string][] = [
+      ['text/markdown', 'LLMS'],
+      ['text/markdown, text/html;q=0.9, */*;q=0.8', 'LLMS'],
+      ['text/plain, */*', 'LLMS'],
+      ['text/html;q=0.8, text/markdown', 'LLMS'],
+      ['TEXT/MARKDOWN;charset=utf-8;q=0.9, text/html;q=0.5', 'LLMS'],
+      ['text/markdown;q=0.5, text/html', 'HTML'],
+      ['text/html, text/markdown', 'HTML'],
+      ['text/markdown;q=0', 'HTML'],
+      ['text/markdown;q=abc', 'HTML'],
+      ['text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'HTML'],
+      ['*/*', 'HTML'],
+    ]
+    expect(rootAnswers(cases.map(([accept]) => accept))).toEqual(cases.map(([, want]) => want))
   })
 
   it('입구가 쥐는 상류 keep-alive 가 api 의 keepAliveTimeout(72s)보다 짧다', () => {
