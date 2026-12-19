@@ -281,7 +281,8 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
         visible: { shown: [expect.stringMatching(/보임$/)], outlined: [] },
         hidden: {
           shown: ['preview:n_tabs[n_p0→n_p1] 숨음'],
-          outlined: [expect.stringMatching(/^n_tabs rgb\(47, 111, 237\) solid 2px -2px$/)],
+          // `outline` 을 읽은 글자의 차례는 Chrome 판마다 다르다(색이 앞이거나 뒤다) — 둘 다 받는다.
+          outlined: [expect.stringMatching(/^n_tabs (rgb\(47, 111, 237\) solid 2px|2px solid rgb\(47, 111, 237\)) -2px$/)],
         },
         cancelled: [],
       })
