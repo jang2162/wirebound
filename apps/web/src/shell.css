@@ -242,6 +242,8 @@
   box-sizing: border-box;
   background: var(--wb-shell-chrome);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* 줄 높이를 정해 둔다 — `normal` 은 OS · 브라우저 판의 글꼴 값이라 판이 바뀌면 머리 48px 이 49px 이 된다. 하단 바도 같다. */
+  line-height: 16px;
   color: var(--wb-shell-ink);
 }
 
@@ -433,6 +435,7 @@
   background: var(--wb-shell-chrome);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 13px;
+  line-height: 16px;
   color: var(--wb-shell-ink);
 }
 
