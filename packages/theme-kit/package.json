@@ -42,7 +42,8 @@
   },
   "scripts": {
     "build": "tsdown && vite build -c vite.client.config.ts",
-    "build:watch": "tsdown --watch"
+    "build:watch": "tsdown --watch",
+    "prepack": "node ../../scripts/release/package-check.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.0",

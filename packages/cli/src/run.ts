@@ -23,7 +23,7 @@
  * **여러 마디 명령을 다룬다**(`page get`). 마디가 늘어도 이 파일의 모양이 바뀌면 안 된다 —
  * `test/args.test.ts`가 두 마디 명세로 그것을 잰다.
  */
-import { parseArgs, type ParseArgsConfig } from 'node:util'
+import { parseArgs } from 'node:util'
 import { readActive, runCodesDelete, runCodesList, runCodesSetGroup, runCodesSetItem, runCodesUsage } from './commands/codes'
 import { runExport } from './commands/export'
 import { runInit } from './commands/init'
@@ -34,7 +34,14 @@ import { runPull } from './commands/pull'
 import { CliError, EXIT, usageError, type ExitCode } from './exit'
 import type { Io } from './io'
 
-type OptionsConfig = NonNullable<ParseArgsConfig['options']>
+/**
+ * `parseArgs` 가 받는 옵션 꼴. Node 의 `ParseArgsConfig` 를 안 쓴다 — `CommandSpec` 으로 공개 `.d.ts` 에 실리는데, 받는 쪽이 `@types/node` 를
+ * 스스로 안 깔았으면(pnpm 은 우리 의존으로 깔아도 안 보인다) `node:util` 을 못 푼다.
+ */
+type OptionsConfig = Record<
+  string,
+  { type: 'string' | 'boolean'; multiple?: boolean; short?: string; default?: string | boolean | string[] | boolean[] }
+>
 type ParsedValues = Record<string, string | boolean | (string | boolean)[] | undefined>
 
 export interface CommandSpec {

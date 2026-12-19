@@ -47,7 +47,8 @@
   },
   "scripts": {
     "build": "tsdown",
-    "build:watch": "tsdown --watch"
+    "build:watch": "tsdown --watch",
+    "prepack": "node ../../scripts/release/package-check.mjs"
   },
   "dependencies": {
     "@wirebound/schema": "workspace:*",

@@ -1,0 +1,43 @@
+# Changelog
+
+Changes that matter to people who install the npm packages or host the app.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+A release is one `v*` tag. Packages keep their own versions, so each section names the versions that went to npm.
+
+## [Unreleased]
+
+### Added
+
+- `@wirebound/theme-kit` ships the license notices of the code bundled into its gallery, in `dist/client/THIRD_PARTY_LICENSES.txt`.
+- App: a request for `/` that prefers `text/markdown` gets `/llms.txt`.
+
+### Changed
+
+- App: the editor has a new logo, app icon, and accent color.
+
+### Fixed
+
+- `@wirebound/renderer`, `@wirebound/theme-sdk`, and `@wirebound/theme-gallery` install `@types/react`. TypeScript projects no longer get missing-type errors from their declarations.
+- The declarations of `@wirebound/cli` no longer need `@types/node`.
+- App: `/llms.txt` says that `wireb codes` can change and delete common codes. It used to call the CLI read-only.
+
+## [0.1.1] - 2026-11-26
+
+`@wirebound/theme-sdk` 1.10.1, all other packages 0.1.1.
+
+### Changed
+
+- Packages are published from GitHub Actions with provenance. The code is the same as in 0.1.0.
+- The package READMEs link to the user manual.
+
+## 0.1.0 - 2026-11-26
+
+`@wirebound/theme-sdk` 1.10.0, all other packages 0.1.0.
+
+### Added
+
+- First npm release of `@wirebound/cli` (`wireb`), `@wirebound/mcp` (`wireb-mcp`), `@wirebound/theme-kit` (`wb-theme`), `@wirebound/theme-sdk`, `@wirebound/schema`, `@wirebound/themes`, `@wirebound/renderer`, and `@wirebound/theme-gallery`.
+
+[Unreleased]: https://github.com/jang2162/wirebound/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/jang2162/wirebound/releases/tag/v0.1.1
