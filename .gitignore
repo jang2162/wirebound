@@ -27,7 +27,7 @@ shots/
 /compose.override.yaml
 # Orca 개인용 이슈 명령(공용 지침 `orca` 세팅)
 /.orca/issue-command
-# 에이전트 MCP 설정 — 공용 MCP 를 모두 로컬(`pick --local`)로 옮겨 작업자마다 다르다
+# 에이전트 MCP 설정 — `guideline apply` 의 생성물이고, 작업자의 개인 선택(`pick --local`)이 섞여 저마다 다르다
 /.mcp.json
 # wirebound CLI 의 로컬 연결 설정(서버 주소·projectId) — 작업자마다 다르다
 /.wirebound.json
@@ -54,6 +54,8 @@ shots/
 /.ruler/browser/99-reference.md
 /.ruler/codegraph/99-reference.md
 /.ruler/container-deploy/99-reference.md
+/.ruler/github-release/99-reference.md
+/.ruler/github-release/npm/99-reference.md
 /.ruler/guideline.md
 /.ruler/lefthook/99-reference.md
 /.ruler/mise/99-reference.md
@@ -101,6 +103,16 @@ shots/
 /docs/guideline/container-deploy/01-environment.md
 /docs/guideline/container-deploy/02-override.md
 /docs/guideline/container-deploy/03-komodo.md
+/docs/guideline/github-release/00-release-flow.md
+/docs/guideline/github-release/01-tag-version.md
+/docs/guideline/github-release/02-workflow-security.md
+/docs/guideline/github-release/03-publish-assets.md
+/docs/guideline/github-release/SETUP.md
+/docs/guideline/github-release/npm/00-trusted-publishing.md
+/docs/guideline/github-release/npm/01-manifest.md
+/docs/guideline/github-release/npm/02-publish-job.md
+/docs/guideline/github-release/npm/03-release.md
+/docs/guideline/github-release/npm/SETUP.md
 /docs/guideline/lefthook/00-toolchain.md
 /docs/guideline/lefthook/01-pre-push.md
 /docs/guideline/lefthook/02-post-checkout.md

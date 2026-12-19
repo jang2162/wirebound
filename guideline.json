@@ -17,6 +17,8 @@
         "rules/browser",
         "rules/codegraph",
         "rules/container-deploy",
+        "rules/github-release",
+        "rules/github-release/npm",
         "rules/lefthook",
         "rules/mise",
         "rules/oxc",
