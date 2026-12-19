@@ -101,7 +101,7 @@ describe('테마 관리 — 목록', () => {
   it('비관리자가 주소로 오면 «인스턴스 관리자만 볼 수 있습니다» 와 목록 링크 — 조회하지 않는다', async () => {
     const api = renderAdmin(MEMBER)
     await screen.findByText('인스턴스 관리자만 볼 수 있습니다')
-    expect(screen.getByRole('link', { name: '프로젝트 목록' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }).getAttribute('href')).toBe('/')
     expect(api.listThemePackages).not.toHaveBeenCalled()
   })
 

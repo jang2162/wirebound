@@ -76,7 +76,7 @@ describe('설정 페이지 — 뼈대', () => {
       },
     })
     await screen.findByText('프로젝트를 찾을 수 없습니다')
-    expect(screen.getByRole('link', { name: '프로젝트 목록' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }).getAttribute('href')).toBe('/')
     expect(screen.queryByRole('region', { name: '일반' })).toBeNull()
   })
 })

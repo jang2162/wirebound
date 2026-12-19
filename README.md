@@ -1,6 +1,10 @@
 <!-- README.md (English, source) -->
 <p align="center"><b>English</b> | <a href="README.ko.md">한국어</a></p>
 
+<p align="center">
+  <img src="docs/manual/images/logo.svg" width="96" alt="wirebound logo">
+</p>
+
 <h1 align="center">wirebound</h1>
 
 <p align="center">Design web screens in a browser editor, export them as HTML or PPTX, and let coding agents read them over MCP.</p>

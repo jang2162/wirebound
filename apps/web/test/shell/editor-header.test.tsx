@@ -50,9 +50,9 @@ function controlNames(): string[] {
 describe('머리에 선 것', () => {
   it('로고는 프로젝트 목록으로 가는 링크이고 그 옆에 이름이 제목이다', async () => {
     await open('owner')
-    const brand = within(header()).getByRole('link', { name: '프로젝트 목록' })
+    const brand = within(header()).getByRole('link', { name: 'wirebound 프로젝트 목록' })
     expect(brand.getAttribute('href')).toBe('/')
-    // 글자 «wirebound»는 보이되 이름을 덮지 않는다 — 링크의 이름은 갈 곳이다.
+    // 글자 «wirebound»는 보이고, 링크의 이름은 그 글자와 갈 곳을 함께 든다.
     expect(brand.textContent).toContain('wirebound')
     expect(within(header()).getByRole('heading', { level: 1, name: PROJECT_NAME })).toBeTruthy()
   })

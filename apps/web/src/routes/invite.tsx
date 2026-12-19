@@ -12,6 +12,7 @@ import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
+import { BrandTitle } from '../shell/brand-title'
 import { useConfirmSession } from '../session/session-context'
 import { checkNewPassword, PasswordFields } from '../account/new-password-fields'
 
@@ -72,7 +73,7 @@ export function InviteRoute(): ReactElement {
     <main className="wb-shell-login">
       {/* 로그인 화면과 같은 꼴의 가운데 카드(`routes/login.tsx`). */}
       <div className="wb-shell-login-card">
-        <h1 className="wb-shell-login-title">wirebound</h1>
+        <BrandTitle />
         {link.kind === 'checking' && (
           <p className="wb-shell-login-notice" role="status">
             초대 링크를 확인하는 중…

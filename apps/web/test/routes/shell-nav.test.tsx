@@ -80,7 +80,7 @@ describe('머리에서 프로젝트 목록으로 돌아간다', () => {
   it('제목 옆에 목록으로 가는 링크가 있다', async () => {
     await openShell(async () => {})
 
-    const back = within(header()).getByRole('link', { name: '프로젝트 목록' })
+    const back = within(header()).getByRole('link', { name: 'wirebound 프로젝트 목록' })
     // **`href`까지 본다.** 링크라는 것만으로는 어디로 가는지 모른다 — 주소가 있는 이동이라는
     // 것이 이 자리를 `<button>`이 아니라 `<Link>`로 만든 근거이므로 그 주소가 계약이다.
     expect(back.getAttribute('href')).toBe('/')
@@ -89,7 +89,7 @@ describe('머리에서 프로젝트 목록으로 돌아간다', () => {
   it('눌러서 실제로 목록에 닿는다', async () => {
     await openShell(async () => {})
 
-    fireEvent.click(within(header()).getByRole('link', { name: '프로젝트 목록' }))
+    fireEvent.click(within(header()).getByRole('link', { name: 'wirebound 프로젝트 목록' }))
 
     expect(currentPath()).toBe('/')
     // 주소만 보면 목록이 그려지지 않는 판도 통과한다.

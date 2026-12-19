@@ -10,6 +10,7 @@ import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
+import { BrandTitle } from '../shell/brand-title'
 import { isolate } from '../shell/isolate'
 import type { LoginNotice } from './login'
 import { checkNewPassword, PasswordFields } from '../account/new-password-fields'
@@ -70,7 +71,7 @@ export function ResetRoute(): ReactElement {
     <main className="wb-shell-login">
       {/* 로그인 화면과 같은 꼴의 가운데 카드(`routes/login.tsx`). */}
       <div className="wb-shell-login-card">
-        <h1 className="wb-shell-login-title">wirebound</h1>
+        <BrandTitle />
         {link.kind === 'checking' && (
           <p className="wb-shell-login-notice" role="status">
             재설정 링크를 확인하는 중…

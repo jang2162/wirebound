@@ -94,7 +94,7 @@ describe.each(SCREENS)('$screen 은 뼈대 안에 선다', (at) => {
 
   it('로고는 프로젝트 목록으로 간다', async () => {
     await open(at, MEMBER)
-    expect(within(side()).getByRole('link', { name: '프로젝트 목록' }).getAttribute('href')).toBe('/')
+    expect(within(side()).getByRole('link', { name: 'wirebound 프로젝트 목록' }).getAttribute('href')).toBe('/')
   })
 
   it('«로그아웃»은 한 번 부르고 로그인 화면으로 나간다', async () => {

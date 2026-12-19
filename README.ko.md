@@ -1,6 +1,10 @@
 <!-- source: README.md @ v0.1.0 -->
 <p align="center"><a href="README.md">English</a> | <b>한국어</b></p>
 
+<p align="center">
+  <img src="docs/manual/images/logo.svg" width="96" alt="wirebound 로고">
+</p>
+
 <h1 align="center">wirebound</h1>
 
 <p align="center">웹 화면을 브라우저 에디터에서 설계하고, HTML 이나 PPTX 로 내보내고, 코딩 에이전트가 MCP 로 읽게 합니다.</p>

@@ -95,6 +95,12 @@ describe.skipIf(typeof launched === 'string')('wb-theme dev (실브라우저)', 
     }
   }
 
+  it('셸의 파비콘이 실린다 — 빌드한 클라이언트에 그 파일이 있다', async () => {
+    const href = await page.getAttribute('link[rel="icon"]', 'href')
+    const response = await page.request.get(new URL(href!, server.url).href)
+    expect([response.status(), response.headers()['content-type']]).toEqual([200, 'image/svg+xml'])
+  })
+
   it('갤러리가 카탈로그를 그린다', async () => {
     const frame = await galleryFrame()
     const kinds = await frame.evaluate(

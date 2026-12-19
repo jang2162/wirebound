@@ -694,7 +694,7 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
     })
 
     /**
-     * 칸에 친 채 **로고 링크 «프로젝트 목록»을 눌러 에디터를 떠난다**(장부 L-091 · 정본 «칸에 친 채 떠나는 두 길») — 사람의 누름이라 blur 가 먼저 돌아 주소가
+     * 칸에 친 채 **로고 링크 «wirebound 프로젝트 목록»을 눌러 에디터를 떠난다**(장부 L-091 · 정본 «칸에 친 채 떠나는 두 길») — 사람의 누름이라 blur 가 먼저 돌아 주소가
      * 아직 그 페이지일 때 친 그 페이지에 쓴다(편집 하나). 위 «앞으로»가 어느 페이지에도 안 쓰는 것과 일부러 다르다. 단언은 서버 값: 친 글이 그 페이지에
      * 있고 revision 이 하나 늘었다. 카나리아: 친 직후 칸 값 · 포커스가 칸 · 도착한 주소가 목록.
      *
@@ -712,7 +712,7 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
           value: await content(a.page).inputValue(),
           focused: await content(a.page).evaluate((el) => el === document.activeElement),
         }
-        await a.page.getByRole('link', { name: '프로젝트 목록', exact: true }).click()
+        await a.page.getByRole('link', { name: 'wirebound 프로젝트 목록', exact: true }).click()
         await a.page.waitForURL((url) => url.pathname === '/')
         await poll(
           '친 글이 서버에 닿는다',

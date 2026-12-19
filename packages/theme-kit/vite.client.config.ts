@@ -10,11 +10,11 @@ import { defineConfig, type Plugin } from 'vite'
  * 여기서 SDK 를 묶으면 갤러리의 렌더러가 연 `NodeContext` 와 작성자의 뷰가 쓰는 `Root` 가 다른 사본이 되어 `Root` 가 던지고
  * 모든 칸이 폴백이 된다. `virtual:wb-theme-entry` 는 dev 서버가 작성자의 진입으로 잇는 이름이다.
  */
-function emitHtml(): Plugin {
+function emitStatic(): Plugin {
   return {
-    name: 'wb-theme-client-html',
+    name: 'wb-theme-client-static',
     generateBundle() {
-      for (const name of ['index.html', 'frame.html']) {
+      for (const name of ['index.html', 'frame.html', 'favicon.svg']) {
         this.emitFile({ type: 'asset', fileName: name, source: readFileSync(new URL(`./src/client/${name}`, import.meta.url), 'utf8') })
       }
     },
@@ -22,7 +22,7 @@ function emitHtml(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), emitHtml()],
+  plugins: [react(), emitStatic()],
   publicDir: false,
   logLevel: 'warn',
   build: {

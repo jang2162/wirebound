@@ -5,6 +5,7 @@ import { useState, type FormEvent, type ReactElement } from 'react'
 import { useLocation } from 'react-router'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
+import { BrandTitle } from '../shell/brand-title'
 import { PasswordInput } from '../account/password-input'
 import { useConfirmSession, useSignOutNotice } from '../session/session-context'
 
@@ -101,7 +102,7 @@ export function LoginRoute(): ReactElement {
     <main className="wb-shell-login">
       {/* **화면 가운데 카드 하나** — 무엇을 하는 화면인지 한 줄(`LEAD`)과 폼 · 재설정 안내를 품는다. 초대 · 재설정 화면도 같은 꼴이다. */}
       <div className="wb-shell-login-card">
-        <h1 className="wb-shell-login-title">wirebound</h1>
+        <BrandTitle />
         <p className="wb-shell-login-lead">{LEAD}</p>
         {farewell !== null && (
           <p className="wb-shell-login-notice" role="status">

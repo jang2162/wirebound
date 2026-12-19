@@ -828,7 +828,7 @@ async function logoutFromListAfterEdit(
       await box.fill('붙잡힌 채 목록으로')
       await box.evaluate((element) => (element as HTMLElement).blur())
       await hold.waitForWaiters(1)
-      await page.getByRole('link', { name: '프로젝트 목록' }).first().click()
+      await page.getByRole('link', { name: 'wirebound 프로젝트 목록' }).first().click()
       await page.waitForURL((url) => url.pathname === '/')
       await page.getByRole('button', { name: '로그아웃', exact: true }).click()
       await page.waitForURL('**/login**', { timeout: 8_000 })

@@ -166,7 +166,7 @@ async function toPage(title: string, rootId: string): Promise<void> {
 
 /** 프로젝트 목록으로 나간다. */
 async function toList(): Promise<void> {
-  fireEvent.click(screen.getByRole('link', { name: '프로젝트 목록' }))
+  fireEvent.click(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }))
   await screen.findByRole('link', { name: `${PROJECT_NAME} 열기` })
 }
 
@@ -193,7 +193,7 @@ async function login(user: SessionUser): Promise<void> {
 /** 서버가 세션을 지운다 → 목록으로 가려던 조회가 401 → 로그인 화면(`SignedOut`). 로그아웃 단추가 아니다. */
 async function expireToLogin(backend: { expire: () => void }): Promise<void> {
   backend.expire()
-  fireEvent.click(screen.getByRole('link', { name: '프로젝트 목록' }))
+  fireEvent.click(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }))
   await screen.findByLabelText('이메일')
 }
 

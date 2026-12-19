@@ -925,9 +925,10 @@
   white-space: nowrap;
 }
 
+/* 로고의 기본색 — 셸의 강조색이 아니다(로고 색은 바꾸지 않는다). */
 .wb-shell-brand-mark {
   flex: none;
-  color: var(--wb-shell-accent);
+  color: #c93a8e;
 }
 
 .wb-shell-brand-name {
@@ -4205,11 +4206,19 @@
   text-align: center;
 }
 
+/* 마크와 이름의 간격 8px — 마크(28px) 둘레에 그 높이의 1/4 이상을 비운다. */
 .wb-shell-login-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+.wb-shell-login-mark {
+  flex: none;
 }
 
 .wb-shell-login-form {
