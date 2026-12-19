@@ -20,10 +20,30 @@ pre-push:
     - name: lint
       run: pnpm exec oxlint
 
-# 순차 실행이다 — 런타임이 맞은 뒤에 설치가 돌아야 한다. 브랜치 체크아웃(셋째 인자 1)에서만 돈다 — 파일 되돌리기에는 안 돈다.
+# 순차 실행이고(`piped`) 앞 잡이 실패하면 멈춘다 — 런타임이 맞은 뒤에 설치가 돌아야 한다. 브랜치 체크아웃(셋째 인자 1)에서만 돈다 — 파일 되돌리기에는 안 돈다.
 post-checkout:
+  piped: true
   jobs:
     - name: runtime
       run: "[ '{3}' = 1 ] || exit 0; if command -v mise >/dev/null; then mise trust --quiet && mise install; else echo 'mise 가 없어 런타임 버전을 맞추지 못했다'; fi"
     - name: deps
       run: "[ '{3}' = 1 ] || exit 0; pnpm install"
+
+# 병합 · pull · rebase 는 post-checkout 을 안 부른다 — 받은 커밋이 런타임 판이나 lockfile 을 바꿨을 수 있어 같은 설치를 돌린다.
+# 여기에 `{3}` 가드를 옮기지 않는다 — 이 두 훅에는 셋째 인자가 없어 늘 건너뛴다.
+post-merge:
+  piped: true
+  jobs:
+    - name: runtime
+      run: "if command -v mise >/dev/null; then mise trust --quiet && mise install; else echo 'mise 가 없어 런타임 버전을 맞추지 못했다'; fi"
+    - name: deps
+      run: pnpm install
+
+# 첫 인자는 `amend` · `rebase` 다 — amend 는 의존성을 안 바꾸므로 rebase 에만 돈다.
+post-rewrite:
+  piped: true
+  jobs:
+    - name: runtime
+      run: "[ '{1}' = rebase ] || exit 0; if command -v mise >/dev/null; then mise trust --quiet && mise install; else echo 'mise 가 없어 런타임 버전을 맞추지 못했다'; fi"
+    - name: deps
+      run: "[ '{1}' = rebase ] || exit 0; pnpm install"

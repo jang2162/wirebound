@@ -79,6 +79,8 @@ curl -s http://localhost:8080/health            # {"status":"ok"} — 입구 너
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/auth/me   # 401 — /api 가 api 에 닿는다
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/projects/x    # 200 — 깊은 링크도 index.html
 curl -s -o /dev/null -w '%{http_code} %{content_type}\n' http://localhost:8080/llms.txt   # 200 text/plain — 에이전트용 안내(text/html 이면 번들에 그 파일이 없어 index.html 로 돌아간 것)
+curl -s -H 'Accept: text/markdown, text/html, */*' http://localhost:8080/ | head -1   # «# wirebound» — 에이전트의 읽기 도구는 뿌리에서도 안내를 받는다
+curl -s -H 'Accept: text/html,*/*;q=0.8' http://localhost:8080/ | head -1              # «<!doctype html>» — 브라우저는 그대로다
 docker compose ps -a                            # api 가 healthy · migrate 가 Exited (0)(끝난 컨테이너는 -a 에만 나온다)
 ```
 
@@ -120,11 +122,12 @@ services:
 
 networks:
   proxy:
+    name: ${PROXY_NETWORK:?PROXY_NETWORK is required}
     external: true
 ```
 
-- `proxy` 는 그 서버의 프록시가 쓰는 네트워크 이름이다 — 이름이 다르면 이 파일의 키를 그 이름으로 바꾼다. `external: true` 라 compose 가
-  만들지 않는다 — 없으면 `up` 이 죽는다.
+- 그 서버의 프록시가 쓰는 네트워크 이름을 `.env` 의 `PROXY_NETWORK` 에 적는다(`docker network ls`) — 이 파일은 서버가 달라도 그대로 쓴다. 비면
+  `PROXY_NETWORK is required` 로 멈춘다. `external: true` 라 compose 가 만들지 않는다 — 없는 이름이면 `up` 이 죽는다.
 - 프록시는 `http://wirebound-web:80` 으로 넘긴다. TLS · 도메인 · 인증서는 프록시의 설정이다.
 - `.env` 의 `TRUSTED_PROXIES` 에 **프록시 컨테이너의 주소 하나**를 적는다(그 네트워크에서 고정 주소를 주면 바뀌지 않는다). **네트워크 대역을
   적으면 그 네트워크의 모든 컨테이너를 믿는다** — 같은 네트워크의 다른 컨테이너가 입구에 곧바로 `X-Forwarded-For: 1.1.1.1` 을 실어 보내자 api 가
