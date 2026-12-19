@@ -32,8 +32,14 @@ On plain HTTP the sign-in request succeeds but the next request returns 401.
 Check the merged result before you start the stack:
 
 ```bash
-docker compose config
+docker compose config --no-interpolate --no-env-resolution
+docker compose config --quiet
 ```
+
+The first command prints the merged file with `${...}` left in place. The second prints nothing unless a required value is missing.
+
+> [!WARNING]
+> `docker compose config` without these options prints your database and seed passwords in plain text. Do not paste its output into an issue or a chat.
 
 ## Run day-to-day commands
 
@@ -44,6 +50,7 @@ Run these from the repository root, where `compose.yaml` and `.env` are.
 | Back up the database (uploaded images are included) | `docker compose exec -T postgres pg_dump -U wirebound -Fc wirebound > wirebound-$(date +%F).dump` |
 | Upgrade after `git pull` | `docker compose up -d --build` |
 | Reset a password | `docker compose exec api node --import tsx src/db/reset-password.ts <EMAIL>` |
+| Make an existing account an instance admin | `docker compose exec api node --import tsx src/db/admin.ts grant <EMAIL>` |
 | Lift a sign-in lock | `docker compose exec api node --import tsx src/auth/unlock-login.ts <EMAIL>` |
 | Read the logs | `docker compose logs -f api` |
 

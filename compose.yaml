@@ -66,6 +66,7 @@ services:
       SEED_USER_EMAIL: ''
       SEED_USER_NAME: ''
       SEED_USER_PASSWORD: ''
+      SEED_USER_ADMIN: ''
     networks: [backend]
     depends_on:
       migrate:

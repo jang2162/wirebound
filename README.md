@@ -7,10 +7,11 @@
 
 <h1 align="center">wirebound</h1>
 
-<p align="center">Design web screens in a browser editor, export them as HTML or PPTX, and let coding agents read them over MCP.</p>
+<p align="center">Design web screens in a browser editor, export to HTML or PPTX, and let coding agents read them over MCP.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@wirebound/cli"><img src="https://img.shields.io/npm/v/@wirebound/cli" alt="npm version of @wirebound/cli"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/node/v/@wirebound/cli" alt="Node.js version that @wirebound/cli requires"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/jang2162/wirebound" alt="License"></a>
 </p>
 
@@ -20,8 +21,9 @@
 
 ## Overview
 
-Screen specs for web apps usually live in slide decks and wiki pages, so developers rebuild every screen from pictures and the spec drifts from the code.
-wirebound keeps each screen as structured data: you build it from a component catalog in a browser editor, and the same data becomes an HTML bundle, a PPTX deck, and an API for your tools.
+Screen specs for web apps usually live in slide decks and wiki pages. Developers rebuild every screen from pictures, and the spec drifts from the code.
+wirebound keeps each screen as structured data that you build from a component catalog in a browser editor.
+The same data becomes an HTML bundle, a PPTX deck, and an API for your tools.
 A CLI (`wireb`) and an MCP server (`wireb-mcp`) let developers and coding agents read the spec from the implementation repository.
 It is for teams that self-host their tools and write specs for admin screens, portals, marketing sites, or shops.
 
@@ -46,7 +48,7 @@ cd wirebound
 cp .env.example .env
 ```
 
-Open `.env`, fill in `POSTGRES_PASSWORD` (letters and digits only), `SEED_USER_EMAIL`, and `SEED_USER_PASSWORD` (8 characters or more), and add the line `SEED_USER_ADMIN=1`.
+Open `.env`, fill in `POSTGRES_PASSWORD` (letters and digits only), `SEED_USER_EMAIL`, and `SEED_USER_PASSWORD` (8 characters or more), and set `SEED_USER_ADMIN=1`.
 The first account is created from these values. `SEED_USER_ADMIN=1` makes it the instance admin, who invites everyone else. Then build and start the stack:
 
 ```bash
@@ -139,3 +141,4 @@ Releases to npm follow [docs/guides/npm-release.md](docs/guides/npm-release.md).
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
+The npm package `@wirebound/theme-kit` bundles [zod](https://github.com/colinhacks/zod) (MIT).

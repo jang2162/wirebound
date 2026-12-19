@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/connect-a-repository.md @ v0.1.0 -->
+<!-- source: docs/manual/en/how-to/connect-a-repository.md @ v0.1.1 -->
 # 코드 저장소 연결하기
 
 `wireb` CLI 로 구현 저장소를 wirebound 프로젝트에 연결해, 개발자와 CI 가 설계서를 읽고 · 검사하고 · 내보내게 하는 안내입니다.
@@ -10,7 +10,7 @@
 npm install -g @wirebound/cli
 ```
 
-저장소마다 판을 고정하려면 개발 의존으로 설치하세요: `npm install -D @wirebound/cli` 뒤 `npx wireb` 로 실행합니다.
+저장소마다 버전을 고정하려면 개발 의존으로 설치하세요: `npm install -D @wirebound/cli` 뒤 `npx wireb` 로 실행합니다.
 
 ## 저장소를 연결합니다
 

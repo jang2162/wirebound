@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/deploy-with-docker.md @ v0.1.0 -->
+<!-- source: docs/manual/en/how-to/deploy-with-docker.md @ v0.1.1 -->
 # Docker 로 배포하기
 
 리눅스 서버 한 대에서 Docker Compose 로 wirebound 를 띄우고, 직접 둔 HTTPS 리버스 프록시 뒤에 세우는 안내입니다.
@@ -33,8 +33,14 @@
 스택을 띄우기 전에 합친 결과를 확인하세요:
 
 ```bash
-docker compose config
+docker compose config --no-interpolate --no-env-resolution
+docker compose config --quiet
 ```
+
+첫 명령은 합친 파일을 `${...}` 를 풀지 않은 채 보여 줍니다. 둘째 명령은 필수 값이 빠졌을 때만 무언가를 출력합니다.
+
+> [!WARNING]
+> 이 옵션 없이 `docker compose config` 를 실행하면 데이터베이스와 시딩 계정의 비밀번호가 그대로 찍힙니다. 출력을 이슈나 채팅에 붙이지 마세요.
 
 ## 평소에 쓰는 명령
 
@@ -45,6 +51,7 @@ docker compose config
 | 데이터베이스 백업(올린 그림도 함께 듭니다) | `docker compose exec -T postgres pg_dump -U wirebound -Fc wirebound > wirebound-$(date +%F).dump` |
 | `git pull` 뒤 올리기 | `docker compose up -d --build` |
 | 비밀번호 재설정 | `docker compose exec api node --import tsx src/db/reset-password.ts <EMAIL>` |
+| 이미 있는 계정을 인스턴스 관리자로 만들기 | `docker compose exec api node --import tsx src/db/admin.ts grant <EMAIL>` |
 | 로그인 막힘 풀기 | `docker compose exec api node --import tsx src/auth/unlock-login.ts <EMAIL>` |
 | 로그 보기 | `docker compose logs -f api` |
 
@@ -54,7 +61,7 @@ docker compose config
 ## PPTX 화면 이미지의 메모리 상한을 고릅니다
 
 PPTX 내보내기는 화면마다 헤드리스 브라우저를 띄웁니다. `EXPORT_RENDER_LIMIT` 가 동시에 도는 수를 묶습니다(기본 `2`).
-이 프로젝트가 잰 값으로 최악의 판이 `2` 에서 3.1 GB, `1` 에서 1.9 GB 쯤 썼습니다.
+이 프로젝트가 잰 값으로 최악의 경우가 `2` 에서 3.1 GB, `1` 에서 1.9 GB 쯤 썼습니다.
 메모리가 4 GB 보다 적은 서버에서는 `1` 로 두세요.
 
 ## 더 알아보기
