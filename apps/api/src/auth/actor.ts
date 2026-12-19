@@ -75,7 +75,7 @@ import type { RevisionActor } from '../repos/revisions'
  * `packages/cli`의 거울이 같은 이름을 봐야 한다.
  *
  * **`packages/cli/src/client.ts`에 같은 글자가 있다.** `apps/*`와 `packages/*`는 서로
- * 의존하지 않으므로(`CLAUDE.md`) 거울 하나를 손으로 맞추는 자리이고,
+ * 의존하지 않으므로(`AGENTS.md`) 거울 하나를 손으로 맞추는 자리이고,
  * `test/actor-census.test.ts`가 두 소스에서 그 글자를 읽어 맞댄다 —
  * `ws/protocol.ts`의 프레임 이름을 `protocol-parity.test.ts`가 맞대는 것과 같은 자세다.
  */

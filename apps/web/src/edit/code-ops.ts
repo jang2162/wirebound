@@ -8,7 +8,7 @@
  * | 고르기(선택 위젯) | `add …/code/selected` + `options` 의 대체 글 · `selected` 맞춤 |
  * | 풀기 | `remove …/code` + 그때 표에서 푼 이름으로 prop(끊긴 참조면 prop 그대로) |
  *
- * **전제는 노드 값 `test` 하나다**(`AGENTS.md` «전제를 칸 하나로 세우면 그 묶음이 읽어 베끼는 칸을 전부 센다») — 묶음은 노드의 props 를 읽어 대체 글을
+ * **전제는 노드 값 `test` 하나다**(`docs/guides/testing-browser.md` «전제를 칸 하나로 세우면 그 묶음이 읽어 베끼는 칸을 전부 센다») — 묶음은 노드의 props 를 읽어 대체 글을
  * 짓는다. 남이 그 사이 노드를 고쳤으면 리베이스가 노드 id 로 경로를 다시 지어도 `test` 가 어긋나 묶음째 버려진다(남의 고침을 말없이 걷지 않는다).
  */
 import { resolveChoices, resolveLabel, type CodeIndex, type CodeRef, type PageDocument, type PatchOp, type WbNode } from '@wirebound/schema'

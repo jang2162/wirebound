@@ -2,7 +2,7 @@
  * RV-WS 리뷰 — `GET /api/projects` 의 두 칸(`memberCount` · `updatedAt`)이 남의 것을 새지 않는지, 질의가 프로젝트마다 돌지 않는지, 페이지가
  * 많은 프로젝트에서 응답이 늦지 않은지(`repos/projects.ts` 의 `listProjectsForUser`). 성질이 지켜져 초록인 판이다.
  *
- * **질의 수는 `pg.Client.prototype.query` 로 센다** — 앱 모듈 그래프가 `setupFiles` 에서 먼저 적재되므로 `vi.mock` 은 닿지 않는다(`AGENTS.md`
+ * **질의 수는 `pg.Client.prototype.query` 로 센다** — 앱 모듈 그래프가 `setupFiles` 에서 먼저 적재되므로 `vi.mock` 은 닿지 않는다(`docs/guides/testing-api.md`
  * «목 · 계측은 불린 수를 값으로 확인하고 …»). 프로토타입은 앱과 같은 `pg` 모듈의 것이라 적재 차례와 무관하게 앱의 질의를 센다. 하네스가 트랜잭션
  * 하나로 감싸 연결이 하나다 — 센 수에는 인증(세션 조회 · `last_seen_at`)의 질의도 든다. 그래서 견주는 것은 수의 차(1 개 · 30 개)이고, 그 차가
  * 0 이 아니면 프로젝트마다 도는 질의가 있다는 뜻이다. 셈이 0 이면 계측이 안 붙은 것이라 카나리아로 죽인다.

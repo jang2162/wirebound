@@ -59,8 +59,8 @@ const DATAGRID_FIXED_OFF_ATTR = 'data-wb-fixed-off'
  * 있는(`sticky`) 칸이 밀려 있어도 같다. 이 표의 줄만 본다 — 칸 안의 다른 그리드는 제 이펙트가 잰다.
  *
  * **고정 구역이 상자보다 넓으면 푼다** — 고정 열 폭의 합이 스크롤 상자 폭의 `FIXED_ROOM` 을 넘으면 표에 `data-wb-fixed-off` 를 단다. 안 풀면 굴릴
- * 때 고정 칸이 상자 끝 한 자리에 겹쳐 쌓이고 고정 아닌 열은 고정 칸 밑으로만 지나가 끝까지 굴려도 안 보였다(`docs/superpowers/plans/2026-10-25-rv-gr-report.md`
- * M1). 풀어도 칸 폭은 그대로라 다시 재도 같은 답이다(오가며 깜빡이지 않는다).
+ * 때 고정 칸이 상자 끝 한 자리에 겹쳐 쌓이고 고정 아닌 열은 고정 칸 밑으로만 지나가 끝까지 굴려도 안 보인다.
+ * 풀어도 칸 폭은 그대로라 다시 재도 같은 답이다(오가며 깜빡이지 않는다).
  */
 function useFixedColumns(table: RefObject<HTMLTableElement | null>, fixed: number): void {
   useLayoutEffect(() => {
@@ -540,7 +540,7 @@ export function dataCssBlocks(): string[] {
     zeroRule(`[data-wb-component="DataGrid"] [data-wb-part="table"][${DATAGRID_FIXED_OFF_ATTR}] [data-wb-fixed]`, ['position: static;']),
     // ── 페이지네이션 ─────────────────────────────────────────────────────────
     // 바는 창이 아니라 제 폭에 맞춰 접힌다 — 세 조각이 한 줄에 안 들면 줄을 바꾸고, 쪽 번호 조각도 제 안에서 줄을 바꾼다. 좁은 칸(격자 배치 2열 ·
-    // 폼 표 값 칸 · 카드) 안의 바가 칸 · 문서 밖으로 나갔다(창 media 는 칸 폭을 모른다 — `docs/superpowers/plans/2026-10-25-rv-gr-report.md` M3).
+    // 폼 표 값 칸 · 카드) 안의 바가 칸 · 문서 밖으로 나갔다(창 media 는 칸 폭을 모른다).
     zeroRule('[data-wb-component="Pagination"]', [
       'display: flex;',
       'flex-wrap: wrap;',

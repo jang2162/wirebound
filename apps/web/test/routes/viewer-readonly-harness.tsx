@@ -6,7 +6,7 @@
  * ## 무엇을 재는가 — 쓰기 **요청**이다, 버튼의 글자가 아니다
  *
  * 에디터를 viewer 로 그리고 **닿는 컨트롤을 전부 누르고 · 고르고 · 치고 · 제출하고, 키보드 단축키를 보낸 뒤**
- * 네트워크로 나간 쓰기를 센다. 버튼 이름 목록으로 재지 않는 것은 CLAUDE.md 의 «원문으로 재는 자는 뚫린다» 그대로다 —
+ * 네트워크로 나간 쓰기를 센다. 버튼 이름 목록으로 재지 않는 것은 docs/guides/writing-checks.md 의 «원문으로 재는 자는 뚫린다» 그대로다 —
  * 새 입구가 생기면 그것이 무엇이라 불리든 누르면 요청이 나가고, 그 요청을 여기서 센다.
  *
  * - **HTTP** — 진짜 `createHttpClient`에 가짜 `fetch`를 문다. **`GET` 이 아닌 요청은 전부 쓰기**로 적고 서버처럼
@@ -57,7 +57,7 @@
  *   **조용히** 빠진다. 가져오기 대화 상자가 그 묶음 **밖**에 서는 것(`panels/page-import-dialog.tsx` 머리말)도 그 축을 지킨다.
  *   다시 재는 법: `menu-tree.tsx`의 `handleKeyDown`에서 `SHORTCUTS.find` 뒤에 `console.log` 탐침을 심고 editor 대조를 돌려 그 줄을 센다
  *   (0 이면 대표가 바뀐 것이다). 대조는 그것을 증명하지 못한다 — 대표 고르기를 새로 짓지는 않는다(자를 한 판 더 짓는 거래다).
- * - **jsdom 값이다.** 포커스 · blur 순서는 실브라우저와 갈린다(CLAUDE.md) — 실브라우저 값은 이 파일이 갖지 않는다.
+ * - **jsdom 값이다.** 포커스 · blur 순서는 실브라우저와 갈린다(docs/guides/testing-browser.md) — 실브라우저 값은 이 파일이 갖지 않는다.
  */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect } from 'vitest'

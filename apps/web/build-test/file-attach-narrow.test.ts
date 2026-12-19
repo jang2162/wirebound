@@ -313,7 +313,7 @@ describe.skipIf(!전제.ok)('좁은 칸 안의 파일첨부 · 반복 행 표', 
     const widths = shots.map(([, bytes]) => decodePng(Buffer.from(bytes)).width)
     // eslint-disable-next-line no-console
     console.log(`[좁은 칸] PPTX 그림 폭 ${JSON.stringify(widths)}`)
-    // 폼 표 · 카드는 캡처 폭 그대로다. 격자 배치 2열은 찍는 판이 그리드의 스크롤 상자를 풀어 표 전체 폭으로 펼친다(정본 §6.1 «그리드» 의 찍는 판 —
+    // 폼 표 · 카드는 캡처 폭 그대로다. 격자 배치 2열은 찍는 판이 그리드의 스크롤 상자를 풀어 표 전체 폭으로 펼친다(정본 「노드 속성」 «그리드» 의 찍는 판 —
     // 넓은 표는 넓게 찍는다) — 칸이 좁아 표가 칸보다 넓으면 그림이 넓어진다. 그 판은 이 트랙의 것이 아니라(프리셋 없이 지은 그리드도 같다) 값만 적는다.
     expect([widths[0], widths[2]]).toEqual([1440, 1440])
     expect(widths[1]).toBeGreaterThanOrEqual(1440)

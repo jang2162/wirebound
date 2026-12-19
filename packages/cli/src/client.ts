@@ -47,7 +47,7 @@ import type { HttpRequestInit, HttpResponse, Io } from './io'
  * 프로세스 종류를 나르는 헤더.
  *
  * **`apps/api/src/auth/actor.ts`의 `CLIENT_KIND_HEADER`가 이것의 거울이다.** `apps/*`와
- * `packages/*`는 서로 의존하지 않으므로(`CLAUDE.md`) 손으로 맞추는 자리이고,
+ * `packages/*`는 서로 의존하지 않으므로(`AGENTS.md`) 손으로 맞추는 자리이고,
  * `apps/api/test/actor-census.test.ts`가 **두 소스에서 글자를 읽어 맞댄다** —
  * `ws/protocol.ts`의 프레임 이름을 `protocol-parity.test.ts`가 맞대는 것과 같은 자세다.
  */

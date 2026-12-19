@@ -4,10 +4,10 @@
  *
  * | 판 | 무엇이 거짓이면 죽나 |
  * |---|---|
- * | 창 390 · 720 · 899 · 900 · 1000 · 1099 · 1100 · 1920 | 문서 · 뼈대 상자의 가로 넘침 0 · 창 밖 글자 노드 0(`AGENTS.md` «화면 넘침은 요소 상자로만 세지 않는다») |
+ * | 창 390 · 720 · 899 · 900 · 1000 · 1099 · 1100 · 1920 | 문서 · 뼈대 상자의 가로 넘침 0 · 창 밖 글자 노드 0(`docs/guides/testing-browser.md` «화면 넘침은 요소 상자로만 세지 않는다») |
  * | 접힘 | 899 이하는 표 머리가 숨고 줄이 카드(`grid`) · 900 이상은 표 머리가 선다 |
  *
- * 긴 낱말은 끊을 자리 없는 영문이고 붙임표가 없다(`AGENTS.md` 의 같은 절 — 한글 · 붙임표는 Chrome 이 스스로 꺾어 넘침을 못 낸다).
+ * 긴 낱말은 끊을 자리 없는 영문이고 붙임표가 없다(`docs/guides/testing-browser.md` 의 같은 절 — 한글 · 붙임표는 Chrome 이 스스로 꺾어 넘침을 못 낸다).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Page } from 'playwright-core'

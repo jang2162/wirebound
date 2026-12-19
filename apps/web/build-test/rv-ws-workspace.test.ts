@@ -82,7 +82,7 @@ function focused(page: Page): Promise<{ text: string; inLinks: boolean }> {
 
 /**
  * 브라우저 확대를 실은 영속 컨텍스트 — 프로필의 `Default/Preferences` 에 `partition.default_zoom_level`(log(배율) ÷ log(1.2))을 적고
- * `viewport: null` 로 띄운다(`AGENTS.md` «브라우저 확대(페이지 줌)는 뷰포트 흉내로 못 잰다»). 로그인은 컨텍스트의 요청으로.
+ * `viewport: null` 로 띄운다(`docs/guides/testing-browser.md` «브라우저 확대(페이지 줌)는 뷰포트 흉내로 못 잰다»). 로그인은 컨텍스트의 요청으로.
  */
 async function zoomedContext(stack: EditorStack, zoom: number, window: { width: number; height: number }): Promise<BrowserContext> {
   if (!전제.ok) throw new Error('전제 없음')
@@ -377,7 +377,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
   })
 
   /**
-   * **한글 조합**을 CDP `Input.imeSetComposition`(조합 세움) · `Input.insertText`(조합 끝냄)로 세운다(`AGENTS.md` «한글 조합 중의 키는 CDP …»).
+   * **한글 조합**을 CDP `Input.imeSetComposition`(조합 세움) · `Input.insertText`(조합 끝냄)로 세운다(`docs/guides/testing-browser.md` «한글 조합 중의 키는 CDP …»).
    * 대조군 둘 — 같은 걸음을 (가) 화면에 꽂은 맨 `<input>` 과 (나) 같은 화면의 «프로젝트 추가» 카드 폼 «이름» 칸(값을 컴포넌트 상태가 든다)에도 친다.
    * 셋째로 검색 칸에 영문을 한 글자씩 빠르게 친다.
    */

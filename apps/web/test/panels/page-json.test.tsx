@@ -608,7 +608,7 @@ describe('파일 칸', () => {
 
       expect(held).toHaveLength(1)
       held[0]?.()
-      // 붙잡았던 앞 파일의 `onload`가 돈 뒤까지 기다린다 — 결과가 보이는 것이 콜백이 돈 것은 아니다(CLAUDE.md «이벤트로 풀리는 상태»).
+      // 붙잡았던 앞 파일의 `onload`가 돈 뒤까지 기다린다 — 결과가 보이는 것이 콜백이 돈 것은 아니다(docs/guides/testing-api.md «이벤트로 풀리는 상태»).
       await new Promise((resolve) => setTimeout(resolve, 20))
 
       expect(within(dialog()).getByRole('status').textContent).toContain('나중 파일')

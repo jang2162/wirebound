@@ -9,7 +9,7 @@
  * | 꺼진 이유 | 역할 · 남의 잠금 한 줄(`blockedNotice`) |
  *
  * **«…» 줄 행동은 두지 않는다** — 구조 트리 줄의 메뉴는 그 트리가 든 상자(별칭 입력 줄 · 모듈 저장 · 종류 바꾸기)와 함께 서서 여기 같은 부품을
- * 세울 수 없다(`docs/superpowers/plans/2026-11-25-rp-report.md` 설계 결정 4).
+ * 세울 수 없다.
  */
 import type { ReactElement, ReactNode } from 'react'
 import { nodeAlias, nodeRowLabel, nodeSummary, type CodeIndex, type WbNode } from '@wirebound/schema'

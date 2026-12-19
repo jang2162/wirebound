@@ -995,7 +995,7 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
   /**
    * «삭제»를 누르면 확인(«정말 삭제합니까?» · «취소»)이 줄 아래에 선다. 첫 누름 뒤 «삭제» 항목이 있던 자리(왼끝 · 가운데 · 오른끝)에
    * 무엇이 서는지를 폭 셋에서 적고, 그 자리를 **실브라우저 더블클릭** · **따로 두 번**으로 눌러 한 몸짓에 지워지지 않는지 잰다
-   * (`CLAUDE.md` «jsdom 은 좌표 · 상속 계산도 없다»).
+   * (`docs/guides/testing-browser.md` «jsdom 은 좌표 · 상속 계산도 없다»).
    */
   /** 삭제 두 번 누르기의 판 — 폭 셋 × 누르는 자리 셋(왼끝 · 가운데 · 오른끝) × 몸짓 둘. 아래 두 케이스가 같은 표를 다른 성질로 읽는다. */
   let deleteTable: Promise<Record<string, { deleted: boolean; confirm: number; under: unknown }>> | undefined

@@ -1,6 +1,6 @@
 /**
  * **캔버스 문서의 요소가 어느 노드로 골라지는가** — 누름(`./canvas.tsx` 의 표면 `onClick`)과 사각형(`./use-canvas-marquee.ts` 의 `drawnNodes`)이 함께
- * 부르는 한 판정이다(설계서 §9 «선택 — 고르는 법»). 두 벌로 지으면 누른 칸과 덮은 칸이 다른 노드를 고른다.
+ * 부르는 한 판정이다(설계서 「설계서 화면 구조」 «선택 — 고르는 법»). 두 벌로 지으면 누른 칸과 덮은 칸이 다른 노드를 고른다.
  */
 
 /** 되풀이 줄의 사본이 싣는 원본 id(`packages/renderer/src/render.tsx`). */
@@ -20,7 +20,7 @@ export const COLUMN_OF_ATTR = 'data-wb-column-of'
  * 행을 골라야 선다. **첫 셀 틀의 원본 노드(`data-wb-id`)는 그 노드다** — 칸보다 먼저 만나 거기서 끝난다.
  *
  * **그 밖의 사본은 원본이다** — 커스텀 행 제 칸의 사본 · 사본 줄의 고름 칸(줄 `tr` 의 사본)은 원본이다. 가장 가까운 `data-wb-id` 로 오르면 그리드가
- * 골라져 이어진 Delete 가 그리드째 지웠다(`docs/superpowers/plans/2026-10-25-rv-gr-report.md` H1). 그래서 사본을 만나도 바로 끝내지 않고 칸이 있는지
+ * 골라져 이어진 Delete 가 그리드째 지운다. 그래서 사본을 만나도 바로 끝내지 않고 칸이 있는지
  * 더 오른 뒤, 칸이 없으면 처음 만난 사본의 원본이다. 고른 뒤의 판정(남의 잠금)은 원본을 누른 것과 같다.
  */
 export function nodeIdAt(target: EventTarget | null, body: HTMLElement): string | null {

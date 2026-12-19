@@ -268,7 +268,7 @@ describe.skipIf(!전제.ok)('구역 에디터 — 실브라우저', () => {
 
   /**
    * `done` 이 서거나 `ms` 가 지날 때까지 읽고 마지막 값을 돌려준다 — 안 던진다. 단언할 값을 끝 조건으로 기다리는 자리에 쓴다: 그 값을 깨는
-   * 변조가 시간 초과가 아니라 단언의 값으로 죽게(`.ruler/30-delegation.md` «폴의 끝 조건에 단언할 값을 넣지 않는다»).
+   * 변조가 시간 초과가 아니라 단언의 값으로 죽게(`docs/guides/testing-browser.md` «폴의 끝 조건에 단언할 값을 넣지 않는다»).
    */
   async function settle<T>(read: () => Promise<T>, done: (value: T) => boolean, ms = 3000): Promise<T> {
     const until = Date.now() + ms

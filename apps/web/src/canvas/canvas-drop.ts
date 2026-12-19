@@ -171,7 +171,7 @@ function plain(rect: DOMRect): Rect {
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
 }
 
-/** iframe 안의 요소는 iframe 창의 `Element` 라 호스트의 `instanceof` 가 거짓이다(`CLAUDE.md` «캔버스 문서는 same-origin iframe 이다»). */
+/** iframe 안의 요소는 iframe 창의 `Element` 라 호스트의 `instanceof` 가 거짓이다(`docs/guides/testing-browser.md` «캔버스 문서는 same-origin iframe 이다»). */
 function isElement(value: unknown): value is Element {
   return typeof value === 'object' && value !== null && (value as Node).nodeType === 1
 }

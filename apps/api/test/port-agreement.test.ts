@@ -257,7 +257,8 @@ describe('기본값 — 개발 compose 와 .env.example 이 같은 수를 든다
   // 개발 DB 를 띄우는 절차의 소유자다 — 최상위 `README.md` 는 사용자 문서(영어)라 이 절차를 안 든다.
   const DEV_GUIDE = readFileSync(new URL('docs/guides/development.md', REPO_ROOT), 'utf8')
   // 지침의 소스다. `AGENTS.md` 는 `guideline apply` 의 생성물(gitignore)이라 새 체크아웃 · `git archive` 에 없다.
-  const CLAUDE = readFileSync(new URL('.ruler/10-worktree.md', REPO_ROOT), 'utf8')
+  const RULES = readFileSync(new URL('.ruler/10-worktree.md', REPO_ROOT), 'utf8')
+  const WORKTREES = readFileSync(new URL('docs/guides/worktrees.md', REPO_ROOT), 'utf8')
 
   it('자가 진짜 파일을 읽는다 — 빈 문자열이면 아래가 통째로 헛돈다', () => {
     // 읽은 원문이 빈 문자열이면 아래 단언이 헛돌며 초록이 된다 — 그 부류를 막는 카나리아다.
@@ -266,7 +267,8 @@ describe('기본값 — 개발 compose 와 .env.example 이 같은 수를 든다
     expect(COMPOSE.length).toBeGreaterThan(200)
     expect(EXAMPLE.length).toBeGreaterThan(200)
     expect(DEV_GUIDE).toContain('## 2. 세우기')
-    expect(CLAUDE).toContain('# 워크트리 작업')
+    expect(RULES).toContain('# 워크트리 작업')
+    expect(WORKTREES).toContain('## 생성 직후 세팅')
     expect(DB_SCRIPT).toContain('docker compose')
   })
 
@@ -311,13 +313,14 @@ describe('기본값 — 개발 compose 와 .env.example 이 같은 수를 든다
   it('**문서가 든 명령과 수도 같은 것을 든다** — 소유자만 안 재는 비대칭을 없앤다', () => {
     // 이 케이스가 없으면 `docs/guides/development.md` 「세우기 — 다섯 걸음」 절의 `up` 명령을 옛 꼴로 되돌려도, 거기 적힌 기본 포트를 5432 로
     // 바꿔도 **게이트가 전부 초록**이다. `.env.example` 은 인구조사가 글자까지 지키는데 개발 안내는 그 절차의 **소유자**다 —
-    // *"개발 안내가 소유하고 `.ruler/10-worktree.md` 가 가리킨다"*.
+    // *"개발 안내가 소유하고 `.ruler/10-worktree.md` · `docs/guides/worktrees.md` 가 가리킨다"*.
     //
     // **재는 것은 산문이 아니라 명령 둘뿐이다**(산문까지 못박으면 문장을 못 고치게 된다) — 개발 DB 를 띄우는 `pnpm db up -d` 가 있고,
     // 옛 명령(뿌리에서 `docker compose --env-file apps/api/.env up -d` — 뿌리에서는 배포 compose 를 읽는다)을 칠 명령으로 들지 않는다.
     for (const [이름, 원문] of [
       ['docs/guides/development.md', DEV_GUIDE],
-      ['.ruler/10-worktree.md', CLAUDE],
+      ['.ruler/10-worktree.md', RULES],
+      ['docs/guides/worktrees.md', WORKTREES],
     ] as const) {
       const 줄 = 원문.split('\n')
       expect(

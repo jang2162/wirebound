@@ -75,7 +75,7 @@
  * ## 전역 리스너는 끌기 동안만, 캔버스 문서에도
  *
  * Escape 는 호스트 `window` 와 캔버스 iframe 의 문서(`canvas/canvas-document.tsx` 의 통로) 둘에서 듣는다 — 초점이 캔버스 안에 있으면
- * 그 키가 호스트로 안 올라온다(`CLAUDE.md` «캔버스 문서는 same-origin iframe 이다»). 누르기 전에는 아무것도 걸지 않는다 — 줄마다
+ * 그 키가 호스트로 안 올라온다(`docs/guides/testing-browser.md` «캔버스 문서는 same-origin iframe 이다»). 누르기 전에는 아무것도 걸지 않는다 — 줄마다
  * `bind` 가 붙어 있어, 늘 거는 구현은 트리를 여는 것만으로 리스너를 줄 수만큼 얹는다.
  *
  * ## 끝 스크롤

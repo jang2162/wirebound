@@ -3,7 +3,7 @@
  * **RV-AD — 관리자 칸의 소스 성질**(리뷰 보고 `docs/superpowers/plans/2026-11-01-rv-ad-report.md`). 지금 참인 성질을 잠근다 — 고치기 전에도 초록이다.
  *
  * - 기록 칸의 행동 표(`admin/audit-section.tsx` 의 `AUDIT_ACTIONS`)가 서버의 행동 목록(`apps/api/src/repos/admin-audit.ts` 의 `AUDIT_ACTIONS`)과
- *   같다 — 서버 목록은 실행 때 경로로 싣는다(정적 `import` 는 그 파일을 이 앱의 빌드에 끌어들인다 — `AGENTS.md` «한 앱의 케이스가 다른 앱의 소스를
+ *   같다 — 서버 목록은 실행 때 경로로 싣는다(정적 `import` 는 그 파일을 이 앱의 빌드에 끌어들인다 — `.ruler/20-verification.md` «한 앱의 케이스가 다른 앱의 소스를
  *   쓰려면»). 이 자가 없으면 서버에 행동이 늘 때 화면은 그 줄을 행동 이름 그대로(`auditLine` 의 «모르는 행동») 그리고 거름에서는 못 고른다.
  * - 사람이 지은 글(이름 · 이메일 · 링크 이름 · 프로젝트 이름)을 그리는 관리자 칸 · 링크 화면에 `dangerouslySetInnerHTML` 이 0 이다.
  */

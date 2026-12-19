@@ -10,7 +10,7 @@
  *
  * # 왜 `packages/schema`인가
  *
- * `apps/api`와 `apps/web`은 서로 import할 수 없고(`CLAUDE.md`의 의존 방향), 둘 다 이
+ * `apps/api`와 `apps/web`은 서로 import할 수 없고(`AGENTS.md`의 의존 방향), 둘 다 이
  * 패키지에 의존한다 — **양쪽이 부를 수 있는 자리는 여기뿐이다.** 그리고 이 파일이 묻는 것은
  * 전송도 저장도 아닌 **노드 트리와 JSON Pointer의 관계**다(`tree.ts`·`patch/pointer.ts`가 이미
  * 그 어휘를 갖는다). 잠금의 **수명**(TTL·하트비트·연결 종료)은 여기 없다 — 그것은 서버가

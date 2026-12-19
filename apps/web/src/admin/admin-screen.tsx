@@ -45,7 +45,7 @@ const pad = (value: number): string => String(value).padStart(2, '0')
 
 /**
  * 표의 시각 — `YYYY-MM-DD HH:mm`(브라우저 시간대). **날짜와 시각은 각각 끊지 않는다** — 좁은 칸에서도 꺾이는 자리는 둘 사이 하나뿐이다
- * («2026-11-01» 의 붙임표 뒤에서 Chrome 이 끊는다 — `AGENTS.md` «표 칸의 글은 넘침과 함께 꺾인 줄 수로 잰다»).
+ * («2026-11-01» 의 붙임표 뒤에서 Chrome 이 끊는다 — `docs/guides/testing-browser.md` «표 칸의 글은 넘침과 함께 꺾인 줄 수로 잰다»).
  */
 export function When(props: { iso: string }): ReactElement {
   const date = new Date(props.iso)
