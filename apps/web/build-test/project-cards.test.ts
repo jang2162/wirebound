@@ -276,7 +276,7 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
     }
 
     // (나) 조회 실패 — 목록 GET 을 **전부** 끊고 만들기 POST 는 지나게 한다. 첫 GET 만 끊으면 dev 번들의 `StrictMode` 가 조회 이펙트를 두 번
-    // 돌려 둘째 GET 이 목록을 채운다(`AGENTS.md` «dev 번들의 실브라우저 판은 `StrictMode` 라 …»).
+    // 돌려 둘째 GET 이 목록을 채운다(`docs/guides/testing-browser.md` «dev 번들의 실브라우저 판은 `StrictMode` 라 …»).
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     try {
       let aborted = 0

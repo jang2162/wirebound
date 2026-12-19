@@ -41,7 +41,7 @@ The server blocks an email after 10 attempts and an address after 30 attempts wi
 
 There is no self-service reset. Use one of these:
 
-- **An instance admin creates a reset link.** In **사용자** (Users), open the **…** menu on the person's row and select **재설정 링크 만들기** (Create reset link). Send the link to the person. It is valid for 24 hours and works once.
+- **An instance admin creates a reset link.** Open **사용자** (Users) and the **…** menu on the person's row. Select **재설정 링크 만들기** (Create reset link). Send the link to the person. It is valid for 24 hours and works once.
 - **Someone with server access resets it.** The command asks for the new password twice without echoing it:
 
   ```bash
@@ -66,7 +66,8 @@ To see the reason, open **프로젝트 내보내기** (Export project) in the ed
 
 ## A component dragged onto the canvas does not drop
 
-Reopen the editor with `?debugDrag=1` at the end of the address, drag the component once, and copy every `[wb-drag]` line from the browser console into an issue.
+Reopen the editor with `?debugDrag=1` at the end of the address and drag the component once.
+Then copy every `[wb-drag]` line from the browser console into an issue.
 Those lines show which step stopped. The developer guide [`docs/guides/drag-debug.md`](../../guides/drag-debug.md) (in Korean) explains them.
 
 ## `wireb` exits with code 2

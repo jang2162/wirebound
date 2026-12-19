@@ -1,6 +1,6 @@
 /**
  * **팝업 덮개 층을 실브라우저로 잰다** — `@wirebound/renderer` 의 `PopupLayer` 를 에디터 뷰 모드(`src/canvas/canvas-popups.tsx`)와 HTML 번들
- * (`packages/exporter/src/browser/mount.tsx`)이 그린다(정본 §8.3 «팝업 — 덮개 층»).
+ * (`packages/exporter/src/browser/mount.tsx`)이 그린다(정본 「실행」 «팝업 — 덮개 층»).
  *
  * | 판 | 재는 것 |
  * | --- | --- |

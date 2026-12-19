@@ -31,7 +31,8 @@
 | `POSTGRES_PASSWORD` | 필수(비밀) | Postgres 비밀번호. **영숫자로** — 접속 문자열에 그대로 끼운다. 빈 볼륨에서 처음 뜰 때만 읽힌다(뒤에 바꿔도 DB 는 안 바뀐다) | |
 | `SEED_USER_EMAIL` | 선택 | 최초 계정의 이메일 — `migrate` 가 만든다(이미 있으면 그대로 둔다). 가입 화면이 없어 첫 계정은 이 길뿐이다 | `me@example.com` |
 | `SEED_USER_NAME` | 선택(이메일의 로컬 파트) | 최초 계정의 이름 | |
-| `SEED_USER_PASSWORD` | 선택(비밀) | 최초 계정의 비밀번호(8자 이상). 계정을 만든 뒤에는 비워도 된다. api 컨테이너는 시딩 셋을 빈 값으로 받는다 | |
+| `SEED_USER_PASSWORD` | 선택(비밀) | 최초 계정의 비밀번호(8자 이상). api 컨테이너는 시딩 넷을 빈 값으로 받는다 | |
+| `SEED_USER_ADMIN` | 선택(비움) — **첫 계정에는 `1`** | 새로 만드는 계정을 인스턴스 관리자로 만든다(`1` 이거나 비운다). 비운 채 세우면 초대 링크를 만들 관리자가 없는 서버가 된다 — 이미 만든 계정은 이 값으로 안 바뀌므로 아래 「운영 명령」의 `admin.ts grant` 로 올린다 | `1` |
 | `SESSION_COOKIE_NAME` | 선택(`wb_session`) | 세션 쿠키 이름 | |
 | `SESSION_TTL_HOURS` | 선택(`720`) | 세션 만료(시간) | |
 | `LOG_LEVEL` | 선택(`info`) | api 로그 수준 | `debug` |
@@ -43,7 +44,10 @@
 | `TRUSTED_PROXIES` | 선택(비움 = 아무도 안 믿음) | 입구 앞에 선 프록시의 주소 — 공백으로 가른 IP · CIDR(아래 「믿는 앞단」) | `172.20.0.5` |
 | `BACKEND_SUBNET` · `BACKEND_IP_RANGE` · `EDGE_IP` | 선택(`10.231.47.0/24` · `10.231.47.128/25` · `10.231.47.2`) | compose 네트워크의 대역 · 다른 컨테이너가 받는 범위 · 입구의 고정 주소. api 가 믿는 앞단이 `EDGE_IP` 다. 서버의 다른 네트워크와 겹칠 때만 셋을 함께 바꾼다(입구 주소는 대역 안 · 범위 밖) | |
 | `WIREBOUND_TAG` | 선택(`local`) | 지은 이미지의 태그(`wirebound-api:<값>` · `wirebound-web:<값>`) | |
+| `PROXY_NETWORK` | `compose.override.yaml` 을 아래 ⓐ 꼴로 쓰면 필수 | 프록시 컨테이너가 쓰는 도커 네트워크의 이름. `compose.yaml` 은 안 읽는다 | `proxy` |
 
+- **계정을 만든 뒤 시딩 값을 비우려면 넷(`SEED_USER_*`)을 함께 비운다** — 하나라도 남고 이메일이나 비밀번호가 비면 `migrate` 가 «계정 시딩에
+  필요한 환경변수가 없습니다» 로 멈추고 api 가 안 뜬다.
 - **적지 않는 것:** `HOST` · `PORT` · `NODE_ENV`(이미지가 정한다) · `DATABASE_URL` · `TRUST_PROXY`(compose 가 위 값으로 짓는다) ·
   `POSTGRES_PORT`(개발 compose 의 값 — 있으면 api 가 접속 문자열과 견준다).
 - **api 가 읽는 그 밖의 키**(`PASSWORD_SCRYPT_N` · DB 연결 시간 제한 등 — 목록과 뜻은 `apps/api/.env.example`)도 `.env` 에 적으면 api 가 받는다(`env_file`).
@@ -53,7 +57,7 @@
 
 ```bash
 # 저장소 뿌리에서
-cp .env.example .env          # POSTGRES_PASSWORD · SEED_USER_* 를 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
+cp .env.example .env          # POSTGRES_PASSWORD · SEED_USER_EMAIL · SEED_USER_PASSWORD · SEED_USER_ADMIN=1 을 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
 docker compose up -d --build
 ```
 
@@ -95,8 +99,12 @@ docker compose ps -a                            # api 가 healthy · migrate 가
 쓴 뒤에는 결과를 먼저 본다:
 
 ```bash
-docker compose config        # ports · networks 가 뜻한 대로인가
+docker compose config --no-interpolate --no-env-resolution   # ports · networks 가 뜻한 대로인가
+docker compose config --quiet                                # 필수 값이 다 있는가 — 빠진 것이 있으면 그 이름을 말하고 멈춘다
 ```
+
+- **옵션 없는 `docker compose config` 의 출력을 로그 · 이슈 · 대화에 붙이지 않는다** — `.env` 의 값을 풀어 DB 비밀번호와 시딩 비밀번호를 그대로
+  찍는다. 위 첫 줄은 값 대신 `${…}` 를 남긴다(`--no-interpolate` 하나로는 compose 판에 따라 `env_file` 의 값이 남을 수 있어 둘을 함께 준다).
 
 - **리스트(`ports` · `volumes` · `networks`)는 합쳐진다.** override 의 `ports: []` 는 기본 파일의 `8080` 을 닫지 못한다(쟀다 — 그대로 남는다).
   닫으려면 `ports: !reset []`, 바꾸려면 `ports: !override` 다음에 새 목록이다. `!reset` · `!override` 를 못 읽는 옛 Compose 가 있다 —
@@ -199,6 +207,9 @@ docker compose up -d --build
 # 비밀번호 재설정 — 터미널에서 숨겨 묻는다(docs/guides/development.md 「비밀번호를 잊었다」)
 docker compose exec api node --import tsx src/db/reset-password.ts me@example.com
 
+# 인스턴스 관리자 — 이미 있는 계정을 올린다(거두기는 revoke · 목록은 list). 관리자가 0 명인 서버를 되살리는 길이다
+docker compose exec api node --import tsx src/db/admin.ts grant me@example.com
+
 # 로그인 막힘 풀기 — 떠 있는 api 에 보낸다(docs/guides/development.md 「에디터가 뜨는데 로그인이 안 된다」의 ⓓ · 주소는 --address <주소>)
 docker compose exec api node --import tsx src/auth/unlock-login.ts me@example.com
 ```
@@ -206,8 +217,9 @@ docker compose exec api node --import tsx src/auth/unlock-login.ts me@example.co
 - **`docker compose down -v` 는 운영 DB(`wirebound-prod_pgdata`)를 지운다** — 프로젝트 이름이 고정이라 그 기계의 어느 디렉터리에서 쳐도 같은
   볼륨이다. 배포 값(`WIREBOUND_DEPLOY`)이 없는 자리에서는 멈추지만, `-p wirebound-prod` · `COMPOSE_PROJECT_NAME=wirebound-prod` 로 이름을 밖에서 주면
   compose 는 파일 없이 그 이름의 라벨로 지운다(멈추지 않는다). 컨테이너만 내리려면 `docker compose down`(볼륨 남김)이다.
-- **사람을 더 만들려면** `docker compose run --rm -e SEED_USER_EMAIL=… -e SEED_USER_PASSWORD=… migrate` — 시딩은 이미 있는 이메일을 그대로 두므로
-  값을 바꿔 다시 돌리면 계정이 하나 는다. 비밀번호가 셸 기록에 남는다 — 곧 위 재설정으로 바꾼다. **`run` 도 `pull_policy: build` 라 api 이미지를
+- **사람을 더 만들려면** 관리자 화면의 초대 링크를 쓴다. 명령으로는 `docker compose run --rm -e SEED_USER_EMAIL=… -e SEED_USER_PASSWORD=…
+  -e SEED_USER_NAME= -e SEED_USER_ADMIN= migrate` 다 — 시딩은 이미 있는 이메일을 그대로 두므로 값을 바꿔 다시 돌리면 계정이 하나 는다. **뒤의 둘을
+  빼면 `.env` 의 값이 남아** 새 계정이 첫 계정의 이름을 받고, `SEED_USER_ADMIN=1` 이 남았으면 관리자가 된다. 비밀번호가 셸 기록에 남는다 — 곧 위 재설정으로 바꾼다. **`run` 도 `pull_policy: build` 라 api 이미지를
   다시 짓는다** — 받아 둔 새 코드가 있으면 `wirebound-api:local` 태그가 새 코드로 바뀐다(떠 있는 api 는 옛 이미지 그대로 · 다음 `up` 이 새 것을 띄운다).
 - **막힘 풀기 · 재설정은 api 가 든 그 컨테이너 · 그 사용자로 친다** — `exec -u root` · `run --rm api …` 로 치면 입구를 못 찾는다(docs/guides/development.md 「api 가
   필요로 하는 것」).
@@ -325,7 +337,8 @@ Komodo 에서 고르고 이 표에 적지 않는다. **Stack 을 바꾸면 같�
 - **Environment 를 바꾼 뒤에는 Deploy 를 다시 한다** — 떠 있는 컨테이너의 환경은 `up` 때 정해진다.
 - **override 파일은 서버에서 쓴다** — Komodo 에는 그 파일을 쓰는 화면이 없다. Periphery 가 clone 한 디렉터리의 뿌리(`compose.yaml` 옆)에 쓰고
   File Paths 에 `compose.yaml` 뒤로 적는다. 그 디렉터리의 호스트 경로는 Periphery 컨테이너 정의(`root_directory` · `stack_dir` 과 그 바인드)에서
-  읽는다. 쓴 뒤 그 디렉터리에서 `docker compose -f compose.yaml -f compose.override.yaml config` 로 결과를 보고 Deploy 한다.
+  읽는다. 쓴 뒤 그 디렉터리에서 `docker compose -f compose.yaml -f compose.override.yaml config --no-interpolate --no-env-resolution` 로 결과를 보고 Deploy 한다(옵션을
+  빼면 비밀번호가 찍힌다).
 - **clone 을 다시 하면(Stack 을 다시 만들거나 저장소 · 브랜치를 바꾸면) override 파일이 지워진다** — 그 상태로 Deploy 하면 File Paths 의 파일이
   없어 실패한다. 내용은 위 ⓐ ⓑ 가 갖고 있다 — 다시 쓴다. 갱신(pull)은 지우지 않는다(`.gitignore` 에 있어 충돌도 없다).
 - **운영 명령은** 위 「운영 명령」을 clone 디렉터리에서 치거나, 다른 자리에서 `-p wirebound-prod` 로 친다.

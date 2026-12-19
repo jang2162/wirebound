@@ -14,7 +14,7 @@ After you change a value, apply it with `docker compose up -d`.
 | `POSTGRES_PASSWORD` | string | required | Database password. Use letters and digits only. It is read only when the database volume is created. |
 | `SEED_USER_EMAIL` | email | empty | Email of the first account. `migrate` creates it and leaves an existing account unchanged. |
 | `SEED_USER_NAME` | string | local part of the email | Display name of the first account. |
-| `SEED_USER_PASSWORD` | string | empty | Password of the first account, 8 to 200 characters. You can clear it after the account exists. |
+| `SEED_USER_PASSWORD` | string | empty | Password of the first account, 8 to 200 characters. To clear the seed values after the account exists, clear all four `SEED_USER_*` keys. If only some remain, `migrate` stops with an error and the API does not start. |
 | `SEED_USER_ADMIN` | `1` | empty | Makes a newly created seed account the instance admin. It does not change an existing account. |
 | `SESSION_COOKIE_NAME` | string | `wb_session` | Name of the session cookie. |
 | `SESSION_TTL_HOURS` | number | `720` | Session lifetime in hours. |

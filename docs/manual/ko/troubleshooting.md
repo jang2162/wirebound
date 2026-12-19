@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/troubleshooting.md @ v0.1.0 -->
+<!-- source: docs/manual/en/troubleshooting.md @ v0.1.1 -->
 # 문제 해결
 
 자주 막히는 자리를 증상별로 원인과 해결과 함께 모았습니다.
@@ -66,7 +66,8 @@ HTTPS 리버스 프록시를 거쳐 열거나, 서버 자신에서 `http://local
 
 ## 캔버스로 끈 컴포넌트가 안 놓인다
 
-주소 끝에 `?debugDrag=1` 을 붙여 에디터를 다시 열고, 컴포넌트를 한 번 끈 뒤 브라우저 콘솔의 `[wb-drag]` 줄을 전부 복사해 이슈에 붙이세요.
+주소 끝에 `?debugDrag=1` 을 붙여 에디터를 다시 열고 컴포넌트를 한 번 끌어 보세요.
+그다음 브라우저 콘솔의 `[wb-drag]` 줄을 전부 복사해 이슈에 붙이세요.
 그 줄이 어느 단계에서 멈췄는지 보여 줍니다. 읽는 법은 개발 안내 [`docs/guides/drag-debug.md`](../../guides/drag-debug.md)에 있습니다.
 
 ## `wireb` 가 종료 코드 2 로 끝난다

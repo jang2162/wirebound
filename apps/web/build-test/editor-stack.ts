@@ -175,7 +175,7 @@ export interface RowHold {
   /**
    * 이 잠금 뒤에 줄 선 연결이 `count` 개가 될 때까지 기다린다 — 안 서면 던진다. 요청이 정말 줄 섰는지의 카나리아다. **사슬째 센다** —
    * 한 행에 둘째로 줄 선 연결은 쥔 연결이 아니라 앞의 대기자를 기다린다(`pg_blocking_pids`). DB 전체의 대기자를 세지 않는다 — 다른
-   * 행의 줄까지 읽는다(`CLAUDE.md` «경주를 재는 케이스는 두 요청이 겹친 판만 센다»).
+   * 행의 줄까지 읽는다(`docs/guides/testing-api.md` «경주를 재는 케이스는 두 요청이 겹친 판만 센다»).
    */
   waitForWaiters(count?: number, timeoutMs?: number): Promise<void>
   release(): Promise<void>
@@ -192,7 +192,7 @@ export interface QueuedRowHold {
 /**
  * 브라우저와 웹(vite) 사이의 TCP 프록시 — **고른 연결만 끊는다.** 연결마다 마지막 요청 줄(`GET /api/…/ws` · `PATCH …`)을 적어 두고
  * 그 줄로 고른다. 모든 소켓을 끊으면 vite 의 HMR 소켓까지 끊겨 페이지가 새로고침되고 측정이 사라진다 — 그래서 요청 줄로 고른다
- * (`CLAUDE.md` «실브라우저로 끊김을 잴 때는 api 연결만 골라 끊는다»). 새 연결은 늘 그대로 흐른다.
+ * (`docs/guides/testing-browser.md` «실브라우저로 끊김을 잴 때는 api 연결만 골라 끊는다»). 새 연결은 늘 그대로 흐른다.
  */
 export interface CutProxy {
   /** 이 주소로 탭을 연다(`openTab` 의 `origin`). */
@@ -230,7 +230,7 @@ export interface Census {
 
 /**
  * 거두기 **앞 · 뒤**의 센 값. 앞 값은 세는 자의 카나리아다 — 도는 동안 0 이면 뒤의 0 은 0 과 0 을 견준 것이다
- * (`ps` 가 없는 기계에서 프로세스 수가 늘 0 이던 판이 있었다 — `CLAUDE.md` 「목 · 계측은 불린 수를 값으로 확인하고」 절).
+ * (`ps` 가 없는 기계에서 프로세스 수가 늘 0 이던 판이 있었다 — `docs/guides/testing-api.md` 「목 · 계측은 불린 수를 값으로 확인하고」 절).
  */
 export interface Teardown {
   readonly before: Census
@@ -264,7 +264,7 @@ export interface EditorStack {
   startWsDelay(ms: number): Promise<{ origin: string; close(): Promise<void> }>
   /**
    * **서버 → 브라우저 방향**의 바이트만 `ms` 늦추는 프록시(순서는 지킨다). 첫 요청 줄이 `match`(기본: WS 연결 `GET …/ws`)에 맞는
-   * 연결만 늦춘다 — 서로 다른 연결로 가는 두 메시지의 도착 순서(WS 프레임 대 REST 응답)를 뒤집는 자리다(`CLAUDE.md` «서로 다른 연결로
+   * 연결만 늦춘다 — 서로 다른 연결로 가는 두 메시지의 도착 순서(WS 프레임 대 REST 응답)를 뒤집는 자리다(`docs/guides/testing-browser.md` «서로 다른 연결로
    * 가는 두 메시지의 도착 순서»). `delayed()` 는 지금까지 늦춘 덩어리 수 — 판이 섰는지의 카나리아다.
    */
   startDownDelay(ms: number, match?: RegExp): Promise<{ origin: string; delayed(): number; close(): Promise<void> }>

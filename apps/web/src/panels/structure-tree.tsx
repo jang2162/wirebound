@@ -547,8 +547,8 @@ function StructureNode(props: {
   /**
    * **빈 구역 줄은 이 노드를 볼 때만 선다** — 기준 노드로 골랐을 때 · 그 구역을 넣을 자리로 골랐을 때 · 끄는 포인터가 이 줄에 머물렀을 때
    * (`revealed`). 그 밖에는 줄 끝 칩(«빈 구역 N»)으로 접는다 — 카드 하나에 빈 구역 줄이 셋씩 노드 사이에 끼어 트리를 덮었다. 구역 줄은 넣을
-   * 자리 · 놓을 자리라 고른 노드에서는 그대로 세운다. **끌기를 시작할 때 전부 펴지 않는다** — 겨눈 줄 위에 줄이 서면 포인터 밑 줄이 밀린다
-   * (`docs/superpowers/plans/2026-11-18-ui-report.md` «3» 의 잰 값). 접힌 줄 펴기와 같은 머무름(`drag/hover-open.ts`)으로 편다. 내용이 있는
+   * 자리 · 놓을 자리라 고른 노드에서는 그대로 세운다. **끌기를 시작할 때 전부 펴지 않는다** — 겨눈 줄 위에 줄이 서면 포인터 밑 줄이 밀린다.
+   * 접힌 줄 펴기와 같은 머무름(`drag/hover-open.ts`)으로 편다. 내용이 있는
    * 구역의 줄은 늘 선다. id 없는 노드는 고를 수 없어 늘 편 채다.
    */
   const showEmpty = !isSelectable(node) || picked || props.selectedZone?.parentId === node.id || props.revealed.has(node.id)

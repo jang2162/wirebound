@@ -40,7 +40,7 @@
  * 쓰기의 오류가 알려지기 전에 끝나면 sonic-boom 의 되풀이에서 멈출 수 있다 — pino 의 기본과 같은 틈이다.
  *
  * 다시 재는 법: `test/log-destination.test.ts`(읽기 전용 fd 에 써서 오류를 낸다 · 떨굼은 오류를 흘려 넣는다) · 끊긴 터미널은 pty 에
- * 서버를 띄우고 master 를 닫는다(`CLAUDE.md` 「사람이 칠 셸 절차는 대화형 셸에 사람처럼 쳐서 잰다」) · 가득 찬 디스크는
+ * 서버를 띄우고 master 를 닫는다(`docs/guides/shell-procedures.md` 「사람이 칠 셸 절차는 대화형 셸에 사람처럼 쳐서 잰다」) · 가득 찬 디스크는
  * `hdiutil attach -nomount ram://2048` 로 RAM 디스크를 만들어 표준출력을 그 위 파일로 보낸다.
  */
 import { writeSync } from 'node:fs'

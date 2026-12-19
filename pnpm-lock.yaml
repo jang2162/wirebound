@@ -290,6 +290,9 @@ importers:
 
   packages/renderer:
     dependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.18
       '@wirebound/schema':
         specifier: workspace:*
         version: link:../schema
@@ -306,9 +309,6 @@ importers:
       '@testing-library/react':
         specifier: ^16.1.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@types/react':
-        specifier: ^19.0.0
-        version: 19.2.18
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.4(@types/react@19.2.18)
@@ -353,6 +353,9 @@ importers:
 
   packages/theme-gallery:
     dependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.18
       '@wirebound/renderer':
         specifier: workspace:*
         version: link:../renderer
@@ -369,9 +372,6 @@ importers:
       '@testing-library/react':
         specifier: ^16.1.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@types/react':
-        specifier: ^19.0.0
-        version: 19.2.18
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.4(@types/react@19.2.18)
@@ -447,6 +447,10 @@ importers:
         version: 0.22.14(tsx@4.23.5)(typescript@5.9.3)
 
   packages/theme-sdk:
+    dependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.18
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.0
@@ -454,9 +458,6 @@ importers:
       '@testing-library/react':
         specifier: ^16.1.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@types/react':
-        specifier: ^19.0.0
-        version: 19.2.18
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.4(@types/react@19.2.18)

@@ -127,7 +127,7 @@ export async function startDev(opts: { root: string; entry?: string; port?: numb
       // 작성자 프로젝트가 큰 워크스페이스 안에 있을 때 그 워크스페이스 전체(README · 다른 패키지 소스)가 `/@fs` 로 읽힌다. 뿌리의
       // `node_modules` 는 연다 — pnpm(`.pnpm`) · npm 워크스페이스가 의존을 거기로 올리고, 그 패키지의 CSS 가 `url()` 로 부르는
       // 글꼴 · 이미지를 dev 가 403 으로 막으면 build 에는 실리는 글꼴이 갤러리에서만 안 보인다. `build-test/dev.test.ts` 가
-      // README(밖) · pnpm 워크스페이스의 글꼴(안)을 잰다 — npm 워크스페이스 판은 케이스가 없다(`docs/superpowers/plans/2026-09-27-a2-fix-report.md` 의 탐침).
+      // README(밖) · pnpm 워크스페이스의 글꼴(안)을 잰다 — npm 워크스페이스 판은 케이스가 없다.
       fs: { allow: [client, root, join(searchForWorkspaceRoot(root), 'node_modules')] },
     },
   })

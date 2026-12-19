@@ -89,7 +89,7 @@ export const DEFAULT_VIEWS: Readonly<Record<string, View>> = Object.freeze({
  * 안 버틴다. 특이도 (0,1,0) 이라 테마의 어느 규칙이든 이긴다(`apps/web/build-test/theme-system-review.test.ts` 「좁은 폭」).
  *
  * **그리드 표 칸 안의 글은 빼고**(`:where` 라 특이도는 그대로) 칸이 정한 꺾기를 물려받는다 — 표 칸은 낱말 가운데서 안 꺾는다(`dataCssBlocks` 의
- * 표 칸 규칙). 안 빼면 칸 글이 한 글자 폭까지 눌린 뒤에야 표가 굴러간다(`docs/superpowers/plans/2026-10-25-rv-gr-report.md` M2).
+ * 표 칸 규칙). 안 빼면 칸 글이 한 글자 폭까지 눌린 뒤에야 표가 굴러간다.
  */
 const LONG_WORD_CSS = `[data-wb-component="Text"]:not(:where([data-wb-component="DataGrid"] [data-wb-part="table"] *)),
 [data-wb-component="KeyValue"],

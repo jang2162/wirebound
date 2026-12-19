@@ -5,7 +5,7 @@
  * **두 요청이 겹친 판만 센다** — 테스트 트랜잭션이 프로젝트 행을 `FOR UPDATE` 로 쥐어 두 요청을 한도 자물쇠 **앞**에 세우고, 둘 다 그 트랜잭션에 줄 선 것
  * (`pg_blocking_pids`)을 본 뒤 놓는다(`overlapAtGate`). 줄이 안 서면 던진다. 문은 한도 자물쇠와 무관한 자리라 자물쇠를 떼도 판이 선다 — 문을 자물쇠 자체로
  * 세우면 자물쇠를 뗀 변조가 값이 아니라 «줄 서지 않았다» 로 죽는다. 놓은 뒤 둘이 함께 합을 세는 창을 넓히려고 소유 행 삽입의 커밋을 늦춘다
- * (`DEFERRABLE INITIALLY DEFERRED` 제약 트리거의 `pg_sleep` — AGENTS.md «COMMIT 만 느리게 하려면») — 자물쇠가 없으면 둘 다 커밋 전의 합(0)을 보고 넣는다.
+ * (`DEFERRABLE INITIALLY DEFERRED` 제약 트리거의 `pg_sleep` — docs/guides/testing-api.md «COMMIT 만 느리게 하려면») — 자물쇠가 없으면 둘 다 커밋 전의 합(0)을 보고 넣는다.
  */
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'

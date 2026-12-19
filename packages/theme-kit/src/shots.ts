@@ -130,7 +130,7 @@ const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 
 /**
  * `--browser` 가 있으면 그것만, 없으면 설치된 Chrome(macOS) → playwright-core 캐시 차례. **띄워 보고** 정한다 — 경로가 있다는 것은 뜨는 것이
- * 아니다(`CLAUDE.md` «건너뛸 전제는 실물로»와 같은 까닭).
+ * 아니다(`.ruler/20-verification.md` «건너뛸 전제는 실물로»와 같은 까닭).
  */
 async function launch(browserPath: string | undefined): Promise<Browser> {
   const { chromium } = await import('playwright-core')

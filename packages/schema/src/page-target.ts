@@ -5,7 +5,7 @@
  * `wireb lint`·`wireb page get`·MCP가 각자 조립하게 되고, **두 벌이 갈리는 날 lint가
  * 멀쩡한 링크를 끊겼다고 말한다.**
  *
- * zod 외의 런타임 의존이 없고 문자열과 순서만 만든다 — CLAUDE.md의 `schema` 제약 안이다.
+ * zod 외의 런타임 의존이 없고 문자열과 순서만 만든다 — AGENTS.md의 `schema` 제약 안이다.
  *
  * ---
  *

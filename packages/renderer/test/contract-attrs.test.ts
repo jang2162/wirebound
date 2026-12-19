@@ -27,7 +27,7 @@ const SOURCES = import.meta.glob('../src/**/*.{ts,tsx}', {
 
 /**
  * 렌더러가 노드 루트에 싣는 속성 전부(`WbAttrs`). `data-wb-copy-of` 는 되풀이 행의 사본이 `data-wb-id` 대신 싣는 원본 id 다(설계 spec
- * `docs/superpowers/specs/2026-10-25-grid-design.md` «1» «사본» — 정본 §6.1).
+ * `docs/superpowers/specs/2026-10-25-grid-design.md` «1» «사본» — 정본 「노드 속성」).
  */
 const CONTRACT_ATTRS = ['data-wb-id', 'data-wb-copy-of', 'data-wb-component', 'data-wb-variant', 'data-wb-state']
 

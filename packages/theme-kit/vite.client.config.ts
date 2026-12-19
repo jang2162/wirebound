@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -21,8 +22,48 @@ function emitStatic(): Plugin {
   }
 }
 
+/**
+ * 클라이언트에 묶인 npm 패키지의 라이선스 글을 `dist/client/THIRD_PARTY_LICENSES.txt` 로 낸다 — 묶으면 그 패키지의 `LICENSE` 가 함께 안
+ * 가는데 MIT 는 고지를 같이 배포하라고 한다. 목록은 실제로 묶인 모듈에서 뽑는다(손으로 적으면 의존이 바뀔 때 빠진다). 라이선스 파일이
+ * 없는 패키지가 묶이면 던진다.
+ */
+function thirdPartyLicenses(): Plugin {
+  return {
+    name: 'wb-theme-client-licenses',
+    generateBundle(_, bundle) {
+      const notices = new Map<string, string>()
+      for (const output of Object.values(bundle)) {
+        if (output.type !== 'chunk') continue
+        for (const [id, module] of Object.entries(output.modules)) {
+          if (module.renderedLength === 0) continue
+          const inside = /^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(id.replace(/^\0/, ''))
+          if (inside === null) continue
+          const dir = inside[1]!
+          const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+            name: string
+            version: string
+            license?: string
+          }
+          const file = readdirSync(dir).find((name) => /^licen[cs]e(\.(md|txt))?$/i.test(name))
+          if (file === undefined) this.error(`${manifest.name}@${manifest.version} 을 묶는데 라이선스 파일이 없습니다 — ${dir}`)
+          notices.set(
+            `${manifest.name}@${manifest.version}`,
+            `${manifest.name}@${manifest.version} (${manifest.license ?? 'see below'})\n\n${readFileSync(join(dir, file), 'utf8').trim()}\n`,
+          )
+        }
+      }
+      const body = [...notices.keys()].sort().map((key) => notices.get(key)!)
+      this.emitFile({
+        type: 'asset',
+        fileName: 'THIRD_PARTY_LICENSES.txt',
+        source: ['The files in this directory include code from the following npm packages.\n', ...body].join(`\n${'-'.repeat(80)}\n\n`),
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), emitStatic()],
+  plugins: [react(), emitStatic(), thirdPartyLicenses()],
   publicDir: false,
   logLevel: 'warn',
   build: {

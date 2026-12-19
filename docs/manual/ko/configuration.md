@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/configuration.md @ v0.1.0 -->
+<!-- source: docs/manual/en/configuration.md @ v0.1.1 -->
 # 설정
 
 wirebound 서버와 `wireb` CLI 에서 바꿀 수 있는 설정의 목록입니다.
@@ -15,7 +15,7 @@ Docker 배포는 저장소 뿌리의 `.env` 를 읽습니다. `cp .env.example .
 | `POSTGRES_PASSWORD` | 글자 | 필수 | 데이터베이스 비밀번호. 영문자와 숫자만 씁니다. 데이터베이스 볼륨을 만들 때만 읽힙니다. |
 | `SEED_USER_EMAIL` | 이메일 | 비움 | 첫 계정의 이메일. `migrate` 가 만들고, 이미 있는 계정은 그대로 둡니다. |
 | `SEED_USER_NAME` | 글자 | 이메일의 로컬 파트 | 첫 계정의 표시 이름. |
-| `SEED_USER_PASSWORD` | 글자 | 비움 | 첫 계정의 비밀번호, 8–200자. 계정이 생긴 뒤에는 비워도 됩니다. |
+| `SEED_USER_PASSWORD` | 글자 | 비움 | 첫 계정의 비밀번호, 8–200자. 계정이 생긴 뒤 시딩 값을 비우려면 `SEED_USER_*` 네 개를 모두 비우세요. 일부만 남으면 `migrate` 가 오류로 멈추고 API 가 뜨지 않습니다. |
 | `SEED_USER_ADMIN` | `1` | 비움 | 새로 만드는 시딩 계정을 인스턴스 관리자로 만듭니다. 이미 있는 계정은 바꾸지 않습니다. |
 | `SESSION_COOKIE_NAME` | 글자 | `wb_session` | 세션 쿠키 이름. |
 | `SESSION_TTL_HOURS` | 수 | `720` | 세션 수명(시간). |

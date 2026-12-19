@@ -1,5 +1,5 @@
 /**
- * «API 토큰» 절(`src/account/tokens-section.tsx` — 계정 설정 `/account` 의 한 절) — jsdom. 목 · 가짜 api 는 **불린 수를 값으로** 단언한다(`CLAUDE.md`
+ * «API 토큰» 절(`src/account/tokens-section.tsx` — 계정 설정 `/account` 의 한 절) — jsdom. 목 · 가짜 api 는 **불린 수를 값으로** 단언한다(`docs/guides/testing-api.md`
  * «목 · 계측은 불린 수를 값으로 확인하고»). 실브라우저 값은 이 트랙의 보고에 따로 있다.
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'

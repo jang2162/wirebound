@@ -1288,6 +1288,8 @@ pptx 의 화면은 요청마다 브라우저를 띄워 그린다 — **서버 �
 | **에이전트에게 설계서를 읽힌다** | [`packages/mcp/skill/SKILL.md`](../../packages/mcp/skill/SKILL.md) |
 | **저장소 규칙**(워크트리·커밋·병렬 작업) | [`.ruler/`](../../.ruler/) — 에이전트 지침의 소스. `AGENTS.md` 는 `pnpm exec guideline apply` 가 만드는 생성물이고, 공용 지침은 `guideline` CLI 가 받는다(`.guideline/`, 이 프로젝트 바꿈은 `.guideline/overrides/`). 설정은 `.ruler/ruler.project.toml` |
 | **무엇이 왜 그렇게 서 있나** | `docs/superpowers/plans/` — 계획과 이월 장부. **시점 기록이다** — 지금 참인 규칙은 이 문서들과 설계 규격이 말한다 |
+| **케이스를 쓰거나 잰다** — 게이트 · 변조 · api · 실브라우저 | [testing-gates.md](testing-gates.md) · [testing-mutation.md](testing-mutation.md) · [testing-api.md](testing-api.md) · [testing-browser.md](testing-browser.md) |
+| **무엇을 고칠 때 무엇이 같이 깨지나** | [change-checklists.md](change-checklists.md) |
 | **설계 규격** | `docs/superpowers/specs/2026-08-03-wirebound-design.md` |
 
 ### 저장소 배치

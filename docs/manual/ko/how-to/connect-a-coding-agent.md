@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/connect-a-coding-agent.md @ v0.1.0 -->
+<!-- source: docs/manual/en/how-to/connect-a-coding-agent.md @ v0.1.1 -->
 # 코딩 에이전트 연결하기(MCP)
 
 `wireb-mcp` 서버를 코딩 에이전트에 등록해, 에이전트가 화면을 구현하면서 페이지를 읽고 · 검사하고 · 코멘트를 남기게 하는 안내입니다.

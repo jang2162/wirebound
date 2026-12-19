@@ -73,7 +73,7 @@ export function tidyViewStateDescription(text: string): string | null {
  * 규칙 밖(`tidyViewStateDescription`) · 글이 바탕 그대로(없는 설명을 비움 포함)다.
  *
  * **바탕을 `test`로 싣는다 — 남의 설명을 조용히 덮지 않는다.** 바탕을 안 실으면 내가 쓰는 동안 남이 같은 상태의 설명을 쓴 판에서 나중에 보낸
- * 쪽이 이긴다(`docs/superpowers/plans/2026-10-22-rv-pi-report.md` H3). 실으면 그 판의 묶음은 서버에서 통째로 실패한다(409 — 상태 id 의 `test`와
+ * 쪽이 이긴다. 실으면 그 판의 묶음은 서버에서 통째로 실패한다(409 — 상태 id 의 `test`와
  * 같은 길).
  *
  * | 바탕 | 싣는 `test` |

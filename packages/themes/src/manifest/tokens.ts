@@ -123,7 +123,7 @@ export interface TokenValueProblem {
  * **값은 `:root { --wb-…: <값>; }` 에 그대로 실린다**(`tokensCss`) — 그래서 여기서 받는 것이 곧 CSS 에 들어가는 것이다.
  * **여섯 타입 모두 허용하는 꼴로 닫는다(거부 목록이 아니다).** 거부 목록은 «선언을 끝내는 글자» 만 보고 «뒤를 삼키는 구문»
  * (주석 `/*` · 짝 없는 괄호 · 따옴표 · 끝의 `\`)을 놓쳐, 값 하나가 뒤 토큰 · 같은 시트의 뒤 규칙까지 무너뜨린다(실 Chrome 으로
- * 잰 표 — `docs/superpowers/plans/2026-09-27-a2-review.md` 「2. 토큰 값 → tokensCss」). 꼴 밖의 함수(`url(` · `image-set(` ·
+ * 잰 값은 `test/token-value-grammar.test.ts` 가 잠근다). 꼴 밖의 함수(`url(` · `image-set(` ·
  * `var(`)도 이 꼴에 없어 저절로 거절된다 — 테마가 그 변수를 이미지 속성에 쓰면 보는 사람의 브라우저가 요청을 낸다.
  */
 export function checkTokenValue(decl: Pick<TokenDecl, 'type' | 'options'>, value: unknown): TokenValueProblem | null {

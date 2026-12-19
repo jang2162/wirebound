@@ -1,4 +1,4 @@
-<!-- source: README.md @ v0.1.0 -->
+<!-- source: README.md @ v0.1.1 -->
 <p align="center"><a href="README.md">English</a> | <b>한국어</b></p>
 
 <p align="center">
@@ -7,10 +7,11 @@
 
 <h1 align="center">wirebound</h1>
 
-<p align="center">웹 화면을 브라우저 에디터에서 설계하고, HTML 이나 PPTX 로 내보내고, 코딩 에이전트가 MCP 로 읽게 합니다.</p>
+<p align="center">브라우저 에디터에서 웹 화면을 설계하고, HTML 이나 PPTX 로 내보내고, 코딩 에이전트가 MCP 로 읽게 합니다.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@wirebound/cli"><img src="https://img.shields.io/npm/v/@wirebound/cli" alt="@wirebound/cli 의 npm 버전"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/node/v/@wirebound/cli" alt="@wirebound/cli 에 필요한 Node.js 버전"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/jang2162/wirebound" alt="라이선스"></a>
 </p>
 
@@ -20,8 +21,9 @@
 
 ## 소개
 
-웹 앱의 화면 설계서는 대개 슬라이드와 위키에 있어서, 개발자는 그림을 보고 화면을 다시 만들고 설계서는 코드와 어긋나 갑니다.
-wirebound 는 화면마다 구조화된 데이터로 둡니다. 브라우저 에디터에서 컴포넌트 카탈로그로 화면을 짓고, 같은 데이터가 HTML 번들 · PPTX 덱 · 도구용 API 가 됩니다.
+웹 앱의 화면 설계서는 대개 슬라이드와 위키에 있습니다. 개발자는 그림을 보고 화면을 다시 만들고, 설계서는 코드와 어긋나 갑니다.
+wirebound 는 브라우저 에디터에서 컴포넌트 카탈로그로 지은 화면을 구조화된 데이터로 둡니다.
+같은 데이터가 HTML 번들 · PPTX 덱 · 도구용 API 가 됩니다.
 CLI(`wireb`)와 MCP 서버(`wireb-mcp`)로 개발자와 코딩 에이전트가 구현 저장소에서 설계서를 읽습니다.
 도구를 직접 호스팅하고 관리자 화면 · 포털 · 마케팅 사이트 · 쇼핑몰의 설계서를 쓰는 팀을 위한 도구입니다.
 
@@ -46,7 +48,7 @@ cd wirebound
 cp .env.example .env
 ```
 
-`.env` 를 열어 `POSTGRES_PASSWORD`(영문자와 숫자만) · `SEED_USER_EMAIL` · `SEED_USER_PASSWORD`(8자 이상)를 채우고, `SEED_USER_ADMIN=1` 줄을 더하세요.
+`.env` 를 열어 `POSTGRES_PASSWORD`(영문자와 숫자만) · `SEED_USER_EMAIL` · `SEED_USER_PASSWORD`(8자 이상)를 채우고, `SEED_USER_ADMIN=1` 로 두세요.
 첫 계정이 이 값으로 만들어집니다. `SEED_USER_ADMIN=1` 은 그 계정을 다른 사람을 초대하는 인스턴스 관리자로 만듭니다. 그다음 스택을 짓고 띄웁니다:
 
 ```bash
@@ -86,7 +88,7 @@ wireb — wirebound 설계서를 리포에서 다룬다
 
 ## 빠른 시작
 
-1. `http://localhost:8080` 을 열고 시딩한 계정으로 로그인한 뒤 **프로젝트 추가** 로 프로젝트를 만드세요.
+1. `http://localhost:8080` 을 열고 시딩 계정으로 로그인한 뒤 **프로젝트 추가** 로 프로젝트를 만드세요.
    주소 창의 `/projects/` 뒤가 프로젝트 ID 입니다.
 
 2. 코드 저장소를 프로젝트에 연결합니다:
@@ -139,3 +141,4 @@ npm 릴리스는 [docs/guides/npm-release.md](docs/guides/npm-release.md)를 따
 ## 라이선스
 
 MIT 라이선스입니다. 자세한 내용은 [LICENSE](LICENSE)를 보세요.
+npm 패키지 `@wirebound/theme-kit` 에는 [zod](https://github.com/colinhacks/zod)(MIT)가 묶여 있습니다.

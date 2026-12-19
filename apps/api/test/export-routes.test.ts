@@ -292,7 +292,7 @@ describe('GET /:projectId/export', () => {
 
   /**
    * **코멘트 토큰** — 내려받은 zip(워커가 조립한 번들)에서 잰다. 같은 스레드의 `exportProjectBundle` 만 부르면 워커가 페이지 id 를 빈 값으로
-   * 조립해도 초록이다(AGENTS.md «`ExportRows` 에 칸을 더하면 …» 의 같은 까닭). 남의 프로젝트 id 를 든 토큰은 그 제목을 내지 않는다(Review Focus 2).
+   * 조립해도 초록이다(docs/guides/change-checklists.md «`ExportRows` 에 칸을 더하면 …» 의 같은 까닭). 남의 프로젝트 id 를 든 토큰은 그 제목을 내지 않는다(Review Focus 2).
    */
   it('코멘트 토큰이 내려받은 번들 · pptx 에서 풀린다 — 남의 id 는 끊김', async () => {
     await withApi(async (ctx) => {

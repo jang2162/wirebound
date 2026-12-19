@@ -26,7 +26,7 @@ It is for the person who sets wirebound up for a team. Allow about 15 minutes, m
    | `POSTGRES_PASSWORD` | A database password. Use letters and digits only. |
    | `SEED_USER_EMAIL` | The email of the first account. |
    | `SEED_USER_PASSWORD` | The password of the first account, 8 characters or more. |
-   | `SEED_USER_ADMIN` | `1`. Add this line yourself. It makes the first account the instance admin. |
+   | `SEED_USER_ADMIN` | `1`. It makes the first account the instance admin, who can invite other people. |
 
    Leave `WIREBOUND_DEPLOY=1` as it is. The other keys are described in [Configuration](configuration.md).
 
@@ -56,7 +56,8 @@ It is for the person who sets wirebound up for a team. Allow about 15 minutes, m
    Sign-in works on `localhost` without HTTPS. Other machines need a reverse proxy with TLS, see [Deploy with Docker](how-to/deploy-with-docker.md).
 2. Sign in with the seed account.
 3. Select **프로젝트 추가** (Add project), then enter a name and a slug.
-4. Add a menu and pages in the **메뉴·페이지 트리** (menu and page tree) on the left, then drag components from the **컴포넌트** (components) palette onto the canvas.
+4. Add a menu and pages in the **메뉴·페이지 트리** (menu and page tree) on the left.
+   Then drag components from the **컴포넌트** (components) palette onto the canvas.
 
 **Result:** the project opens in the editor. The address bar shows `/projects/<project-id>/…`. Keep the project ID for step 4.
 
@@ -68,7 +69,8 @@ There is no public sign-up page. People join through invite links that the insta
 
 1. In the left sidebar, open **초대 링크** (Invite links). Only the instance admin sees it.
 2. Select **초대 링크 만들기** (Create invite link) and send the link to the person.
-3. After they sign up, open the project's **설정** (Settings), go to **멤버** (Members), enter their email, choose a role (`owner`, `editor`, or `viewer`), and select **초대** (Invite).
+3. After they sign up, open the project's **설정** (Settings) and go to **멤버** (Members).
+   Enter their email, choose a role (`owner`, `editor`, or `viewer`), and select **초대** (Invite).
 
 **Result:** the new member sees the project in their project list.
 

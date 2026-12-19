@@ -30,8 +30,9 @@
 		}
 	}
 
-	# 주소만 받은 에이전트에게 사용법(`/llms.txt`)을 알린다. 마크다운 · 평문을 맨 앞에 q 없이(= 1) 적은 요청이 에이전트의 읽기 도구다 —
-	# 브라우저는 `text/html` 을 맨 앞에 둔다. `Accept` 가 없거나 `*/*` 뿐이면 HTML 이다.
+	# 주소만 받은 에이전트에게 사용법(`/llms.txt`)을 알린다. `Accept` 가 마크다운 · 평문을 HTML 보다 높게 원하면(q 값이 같으면
+	# 먼저 적었으면) 안내를 준다 — 에이전트의 읽기 도구는 마크다운을, 브라우저는 `text/html` 을 앞에 둔다. `Accept` 가 없거나 `*/*` 뿐이면
+	# HTML 이다.
 	@root path /
 	header @root {
 		Link `</llms.txt>; rel="alternate"; type="text/markdown"`
@@ -40,7 +41,16 @@
 	@agent {
 		method GET HEAD
 		path /
-		header_regexp Accept `(?i)^\s*text/(markdown|plain)\s*(,|$)`
+		# 마크다운 · 평문 하나(`a`)가 HTML 로 읽힐 수 있는 모든 항목(`h` — 와일드카드까지)을 이기는가. q 가 없으면 1, 꼴이 틀리면 0 이다.
+		expression <<CEL
+			[{http.request.header.Accept}.lowerAscii()].exists(s, s.split(",").exists(a,
+				a.matches("^\\s*text/(markdown|plain)\\s*(;|$)") &&
+				[a].all(x, !x.matches(";\\s*q\\s*=") || x.matches(";\\s*q=(0(\\.[0-9]{0,3})?|1(\\.0{0,3})?)\\s*(;|$)")) &&
+				[a.matches(";\\s*q=") ? double(a.split("q=")[1].split(";")[0].trim()) : 1.0].exists(qa, qa > 0.0 &&
+					s.split(",").filter(h, h.matches("^\\s*(text/html|text/\\*|\\*/\\*)\\s*(;|$)")).all(h,
+						[h.matches(";\\s*q=(0(\\.[0-9]{0,3})?|1(\\.0{0,3})?)\\s*(;|$)") ? double(h.split("q=")[1].split(";")[0].trim()) : 1.0].exists(qh,
+							qa > qh || (qa == qh && s.indexOf(a) < s.indexOf(h)))))))
+			CEL
 	}
 	handle @agent {
 		root * /srv

@@ -8,7 +8,7 @@
  * | 입구 × 포인터(끌어 캔버스 문서 위에서 놓음 — 트리 줄은 놓을 자리가 없어 «끝나는가» 만 잰다) | 끌기 중 캔버스 iframe 이 move · up 을 가져가 호스트가 못 받는다(펜) · 터치가 스크롤로 가 `pointercancel` 이 온다 · 놓은 결과가 서버에 안 선다 · 이름표 · 들린 줄이 남는다 |
  * | 터치로 쓸기(길게 누르지 않고 바로 움직임) | 카드 · 줄이 끌려 편집이 난다 · 카드 판이 안 밀린다(스크롤이 막혔다) |
  *
- * 펜 · 터치의 «끝나지 않은 끌기» 는 **호스트가 받은 `pointerup` 수와 캔버스 iframe 이 받은 move · up 수를 함께** 센다(`CLAUDE.md` «CDP 펜 캡처»).
+ * 펜 · 터치의 «끝나지 않은 끌기» 는 **호스트가 받은 `pointerup` 수와 캔버스 iframe 이 받은 move · up 수를 함께** 센다(`docs/guides/testing-browser.md` «CDP 펜 캡처»).
  * 터치는 카드 · 줄을 길게 눌러(`HOLD_MS`) 끌고, 손잡이는 곧바로 끈다 — 손잡이는 작은 단추라 `touch-action: none` 이다.
  */
 import type { BrowserContext, CDPSession, Page } from 'playwright-core'

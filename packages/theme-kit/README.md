@@ -20,7 +20,7 @@ npx wb-theme dev      # 찍힌 주소를 브라우저로 연다
 npx wb-theme build    # dist/<id>-<version>.wbtheme
 ```
 
-프로젝트의 꼴(`theme.config.ts` · `src/views/*.tsx` · `src/theme.css`)은 이 패키지의 `template/` 이 출발점이고, 작성 규칙은 `template/SKILL.md` 다. 테마 패키지 규격은 저장소의 설계 문서 [「테마 시스템」 절](https://github.com/jang2162/wirebound/blob/main/docs/superpowers/specs/2026-08-03-wirebound-design.md#6-테마-시스템) 이 소유한다.
+프로젝트의 꼴(`theme.config.ts` · `src/views/*.tsx` · `src/theme.css`)은 이 패키지의 `template/` 이 출발점이고, 작성 규칙은 `template/SKILL.md` 다. 처음부터 올리기까지의 걸음은 사용자 문서의 [테마 만들기](https://github.com/jang2162/wirebound/blob/main/docs/manual/ko/how-to/create-a-theme.md), 명령의 옵션은 [레퍼런스](https://github.com/jang2162/wirebound/blob/main/docs/manual/ko/reference.md)가 갖는다(영어 원본은 `docs/manual/en/`).
 
 - 저장소: https://github.com/jang2162/wirebound
-- 라이선스: MIT
+- 라이선스: MIT. 갤러리 클라이언트에 묶인 다른 패키지(zod)의 고지는 `dist/client/THIRD_PARTY_LICENSES.txt` 에 있다.

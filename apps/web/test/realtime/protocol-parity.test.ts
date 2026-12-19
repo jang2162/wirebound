@@ -2,7 +2,7 @@
 /**
  * **두 벌이 갈라지는 것을 막는다.** `apps/api/src/ws/protocol.ts`와
  * `apps/web/src/realtime/protocol.ts`는 같은 계약을 두 번 적은 것이다 — `apps/*`가 서로
- * 의존하지 않으므로(`CLAUDE.md`) 웹이 api의 타입을 import할 수 없다.
+ * 의존하지 않으므로(`AGENTS.md`) 웹이 api의 타입을 import할 수 없다.
  *
  * **이름을 손으로 맞추면 한쪽만 바뀐다.** 서버가 `page-changed`를 `page-updated`로 고쳐도
  * 웹은 컴파일이 되고, 화면은 **아무 프레임도 못 읽으면서 조용히** 돈다 — 낡은 프레임을

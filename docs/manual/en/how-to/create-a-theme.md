@@ -1,6 +1,6 @@
 # Create a theme
 
-This guide builds a custom theme with the `wb-theme` kit and installs it on a wirebound server, so every screen in a project takes your look.
+This guide builds a custom theme with the `wb-theme` kit and installs it on a wirebound server. Every screen in a project then takes your look.
 It is for front-end developers. You need Node.js 22.18 or later, and an instance admin account to upload the theme.
 
 ## How themes work

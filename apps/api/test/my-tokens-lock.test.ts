@@ -28,7 +28,7 @@
  * | `findApiTokenByValue`가 `last_used_at` 갱신의 행 수를 안 본다 | «폐기와 겹친 인증» — 읽기 200(폐기된 토큰으로 답한다). `guard-in-lock.test.ts`의 «토큰으로 쓰는 owner 를 빼면»도 함께 죽는다(쓰기 404) |
  *
  * **«삭제가 먼저»와 대조군은 혼자 죽는 변조가 없다** — 옛 판(위 첫 줄)에서도 교착 0 이라는 것이 값이다. 고리가 폐기가 행을 잡는
- * 순서 탓이고 원래 있던 것이 아님을 이 둘이 가른다(`CLAUDE.md` «교착을 잴 때는 누가 먼저 잡느냐를 뒤집은 판과 옛 판을 함께
+ * 순서 탓이고 원래 있던 것이 아님을 이 둘이 가른다(`docs/guides/testing-api.md` «교착을 잴 때는 누가 먼저 잡느냐를 뒤집은 판과 옛 판을 함께
  * 세운다»). 순서 축은 «폐기가 먼저» 둘이 소유한다.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'

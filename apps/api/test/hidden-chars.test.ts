@@ -5,7 +5,7 @@
  * 입구(`DisplayName` · 링크 이름을 지나는 자리 — `git grep -n "DisplayName\|admin-invites" apps/api/src`): 초대 링크 가입 · 초대 링크 만들기 ·
  * 시딩의 `SEED_USER_NAME` · 시딩 함수(픽스처). 계정 이름을 바꾸는 입구는 없다(계정 화면은 이름을 보이기만 한다).
  *
- * 숨는 글자는 `String.fromCharCode` 로 짓는다 — 파일에 날 글자가 안 들게(`AGENTS.md` «숨은 글자를 이스케이프로 쓴 파일은 …»).
+ * 숨는 글자는 `String.fromCharCode` 로 짓는다 — 파일에 날 글자가 안 들게(`docs/guides/writing-checks.md` «숨은 글자를 이스케이프로 쓴 파일은 …»).
  */
 import { describe, expect, it } from 'vitest'
 import { DisplayName } from '../src/auth/credentials'
