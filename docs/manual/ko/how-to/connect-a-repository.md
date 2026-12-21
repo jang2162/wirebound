@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/connect-a-repository.md @ v0.1.1 -->
+<!-- source: docs/manual/en/how-to/connect-a-repository.md @ v0.1.2 -->
 # 코드 저장소 연결하기
 
 `wireb` CLI 로 구현 저장소를 wirebound 프로젝트에 연결해, 개발자와 CI 가 설계서를 읽고 · 검사하고 · 내보내게 하는 안내입니다.

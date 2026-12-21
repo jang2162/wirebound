@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/getting-started.md @ v0.1.1 -->
+<!-- source: docs/manual/en/getting-started.md @ v0.1.2 -->
 # 시작하기
 
 빈 기계에서 시작해 wirebound 서버를 띄우고, 첫 프로젝트를 만들고, 코드 저장소가 그 프로젝트를 읽게 하는 안내입니다.

@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/troubleshooting.md @ v0.1.1 -->
+<!-- source: docs/manual/en/troubleshooting.md @ v0.1.2 -->
 # 문제 해결
 
 자주 막히는 자리를 증상별로 원인과 해결과 함께 모았습니다.

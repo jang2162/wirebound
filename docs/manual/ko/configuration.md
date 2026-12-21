@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/configuration.md @ v0.1.1 -->
+<!-- source: docs/manual/en/configuration.md @ v0.1.2 -->
 # 설정
 
 wirebound 서버와 `wireb` CLI 에서 바꿀 수 있는 설정의 목록입니다.

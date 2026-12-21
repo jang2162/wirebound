@@ -7,6 +7,10 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-21
+
+`@wirebound/theme-sdk` 1.10.2, all other packages 0.1.2.
+
 ### Added
 
 - `@wirebound/theme-kit` ships the license notices of the code bundled into its gallery, in `dist/client/THIRD_PARTY_LICENSES.txt`.
@@ -39,5 +43,6 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 - First npm release of `@wirebound/cli` (`wireb`), `@wirebound/mcp` (`wireb-mcp`), `@wirebound/theme-kit` (`wb-theme`), `@wirebound/theme-sdk`, `@wirebound/schema`, `@wirebound/themes`, `@wirebound/renderer`, and `@wirebound/theme-gallery`.
 
-[Unreleased]: https://github.com/jang2162/wirebound/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/jang2162/wirebound/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/jang2162/wirebound/releases/tag/v0.1.2
 [0.1.1]: https://github.com/jang2162/wirebound/releases/tag/v0.1.1

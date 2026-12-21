@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/create-a-theme.md @ v0.1.1 -->
+<!-- source: docs/manual/en/how-to/create-a-theme.md @ v0.1.2 -->
 # 테마 만들기
 
 `wb-theme` 키트로 자기 테마를 짓고 wirebound 서버에 올리는 안내입니다. 그러면 프로젝트의 모든 화면이 그 모양을 따릅니다.

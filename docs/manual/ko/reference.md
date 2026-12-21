@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/reference.md @ v0.1.1 -->
+<!-- source: docs/manual/en/reference.md @ v0.1.2 -->
 # 레퍼런스
 
 `wireb` CLI 의 모든 명령, `wireb-mcp` 서버의 도구, `wb-theme` 키트의 명령 목록입니다.

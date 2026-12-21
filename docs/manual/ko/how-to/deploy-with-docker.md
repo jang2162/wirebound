@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/deploy-with-docker.md @ v0.1.1 -->
+<!-- source: docs/manual/en/how-to/deploy-with-docker.md @ v0.1.2 -->
 # Docker 로 배포하기
 
 리눅스 서버 한 대에서 Docker Compose 로 wirebound 를 띄우고, 직접 둔 HTTPS 리버스 프록시 뒤에 세우는 안내입니다.
