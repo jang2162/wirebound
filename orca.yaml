@@ -16,7 +16,7 @@ scripts:
     fi
     pnpm install --frozen-lockfile
     pnpm build
-    npx -y @colbymchenry/codegraph init || echo "codegraph init 실패: 인덱스 없이 진행"
+    pnpm dlx @colbymchenry/codegraph init || echo "codegraph init 실패: 인덱스 없이 진행"
   # 이 워크트리가 띄운 개발 DB(컨테이너 · 볼륨)만 내린다 — 프로젝트 이름이 그 워크트리 디렉터리 이름이라(`--project-directory`)
   # 다른 체크아웃은 안 닿는다. 뿌리의 `.env`(배포 값)는 안 읽는다(`--env-file /dev/null`) — 내리는 데 값이 필요 없다.
   # Docker 가 꺼져 있으면 볼륨이 남는다 — 남은 것을 지우는 명령을 찍고 실패로 끝낸다. DB 를 안 띄운 워크트리(`apps/api/.env` 없음)는 남은 것이 없다.

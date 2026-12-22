@@ -6,7 +6,8 @@
 | --- | --- |
 | 워크트리를 만들어 세팅하거나 지울 때 · 워커가 죽었는지 판단하거나 재개 워커를 띄우려 할 때 · 워커를 여럿으로 나눌 때 | `docs/guides/worktrees.md` |
 | 브리프를 쓰거나, 리뷰 · 대응 차수를 맡기거나, 여러 트랙을 병합하거나, 이월 루프를 돌 때 | `docs/guides/delegation.md` |
-| 개발 서버 · 개발 DB 를 띄우거나, 트랙에서 무엇을 돌려 확인할지(게이트) 고를 때 | `docs/guides/development.md` |
+| 개발 서버 · 개발 DB 를 띄울 때 | `docs/guides/development.md` 의 「세우기」 · 「띄우기」(워크트리면 「워크트리를 여럿 띄울 때」까지) 절 — 막히면 「막히는 자리」 의 그 증상 절. 파일이 길어 통째로 읽지 않는다 |
+| 트랙에서 무엇을 돌려 확인할지(게이트) 고를 때 | `docs/guides/development.md` 의 「게이트 — 무엇을 돌려 확인하나」 절 |
 | 트랙 게이트 · 전량 시험 · 긴 배경 실행을 띄우거나 그 결과를 읽을 때 | `docs/guides/testing-gates.md` |
 | 새 케이스가 정말 재는지 변조로 확인할 때 · 고치기 전 값을 잴 때 · 결함을 `it.fails` 로 이월할 때 | `docs/guides/testing-mutation.md` |
 | `apps/api/test` 의 케이스를 쓰거나 고칠 때 · 요청 겹침이나 교착을 잴 때 | `docs/guides/testing-api.md` |
