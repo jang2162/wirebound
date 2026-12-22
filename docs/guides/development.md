@@ -351,7 +351,7 @@ curl -b /tmp/wb.txt -X POST $B/api/projects -H 'content-type: application/json' 
 
 ## 5. `wireb` — CLI 를 부르는 길
 
-`wireb`는 설계서를 **구현 리포 쪽에서** 읽고 내보내는 명령이다.
+`wireb`는 설계서를 **구현 리포 쪽에서** 읽고 내보내고 공통코드를 고치는 명령이다.
 
 ```
 wireb init --server <주소> --project <id>    .wirebound.json 생성 (네트워크를 타지 않는다)
@@ -360,13 +360,14 @@ wireb pull [-o <파일>]                       프로젝트 스냅샷을 로컬 
 wireb export --format html|pptx -o <dir>    정적 HTML 번들(파일 여럿) 또는 pptx 파일 하나를 그 디렉터리에
 wireb lint [경로] [--fail-on warning]        설계서의 결함 검사 (결함이 있으면 코드 10)
 wireb page get <경로> [--json]               페이지 하나를 스키마·코멘트·상호작용 문장으로
+wireb codes list|usage|set-group|set-item|delete …    공통코드 표를 읽고 고친다 (인자는 `wireb --help`)
 ```
 
 ### 5.1 부르는 길이 셋이고, **`pnpm install`만으로는 하나도 안 생긴다**
 
 **`wireb`·`wireb-mcp`는 저장소의 `node_modules/.bin`에 들어오지 않는다.** 루트 `package.json`이
 `@wirebound/cli` · `@wirebound/mcp` 를 의존으로 갖지 않기 때문이다. (이 기계에서
-쟀다 — 설치 뒤 루트 `.bin`에 있는 것은 루트 `devDependencies` 의 도구(`lefthook`·`oxfmt`·`oxlint`·`ruler`·`tsc`·`tsserver`·`vitest`)뿐이고, `pnpm exec wireb`
+쟀다 — 설치 뒤 루트 `.bin`에 있는 것은 루트 `devDependencies` 의 도구(`guideline`·`lefthook`·`oxfmt`·`oxlint`·`ruler`·`tsc`·`tsserver`·`vitest`)뿐이고, `pnpm exec wireb`
 는 `Command "wireb" not found`다.)
 
 **길 ㉰ — npm 으로 설치 (저장소가 없는 기계)**

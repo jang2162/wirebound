@@ -78,7 +78,8 @@ npm publish /tmp/wb-pack/wirebound-<이름>-<판>.tgz --access public     # 새 
    가리킨다 — 새 판을 받게 하려면 기대는 패키지의 판도 함께 올린다. 같은 커밋에서 `CHANGELOG.md` 의 `Unreleased` 를 그 릴리스의 절(태그 이름 ·
    날짜)로 옮긴다.
 2. **커밋하고 main 에 넣는다.** main 을 스스로 시험하는 CI 가 없으므로 **그 커밋에서** `pnpm typecheck` · `pnpm lint` · `pnpm test` ·
-   `pnpm test:build` 를 돌려 초록인 것을 본다 — 게시 워크플로는 빌드와 tarball 만 검사하고 시험은 안 돈다.
+   `pnpm test:build` 를 돌려 초록인 것을 본다 — 게시 워크플로는 빌드 · 타입 검사 · `unit` · `web` 시험과 tarball 검사만 돌고
+   린트 · api 시험 · `test:build` 는 안 돈다.
 3. **dry-run 을 본다** — 패키지의 `package.json` 을 바꾼 PR 에서 저절로 돌고, GitHub → Actions → publish → Run workflow 로도 돌린다(늘 dry-run
    이다). 로그의 «낼 판 고르기 · pack» 단계에서 낼 것 · 건너뜀 목록과 tarball 의 워크스페이스 의존 판을, «npm publish --dry-run» 단계에서 결과를 본다.
 4. Trusted Publisher 를 아직 안 걸었으면 지금 건다(2 일 안에 5 를 한다).

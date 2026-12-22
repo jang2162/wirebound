@@ -21,13 +21,13 @@ pnpm -C .worktrees/feat-<작업명> exec guideline apply  # install 의 prepare 
 - `pnpm install`을 빠뜨리면 워크스페이스 심링크가 없어 `@wirebound/*` import가 전부 깨진다.
 - `pnpm build`를 빠뜨리면 `tsx`로 도는 것(`api`의 `dev`·`migrate`)이 `@wirebound/schema`를 못 찾는다. `dist/`는 gitignore라 새 워크트리에 없는데 워크스페이스 패키지의 `exports`가 `dist`를 가리키기 때문이다. vitest는 alias로 소스를 직접 보므로 영향이 없다 — "테스트는 통과하는데 서버만 안 뜨는" 형태로 나타난다.
 - **`tsx watch` 로 api 가 도는 체크아웃에서 `pnpm build` 를 돌리면 api 가 멈춘다** — 빌드가 `packages/*/dist` 를 지웠다 다시 쓰는 사이 감시가 재기동해 `MODULE_NOT_FOUND`(`@wirebound/exporter` 등)로 죽고, 빌드가 끝나도 스스로 다시 안 선다. 빌드 뒤 api 를 다시 띄운다(최상위의 사용자 dev 서버면 메인 세션이 한다).
-- **`git worktree add` 로 만들면 codegraph 색인도 그 워크트리에서 만든다** — `(cd .worktrees/feat-<작업명> && npx -y @colbymchenry/codegraph init)`(`orca.yaml` 의 `scripts.setup` 과 같은 명령이다 — Orca 로 만들면 셋업이 돌린다). 안 만들면 codegraph 가 최상위 체크아웃의 색인으로 답한다(응답 머리의 «different git worktree» 경고). 그 경고가 보이면 그 결과로 판정하지 말고 그 워크트리의 파일을 읽는다 — 브랜치가 앞선 워크트리에서는 다른 판의 소스를 지금 소스로 읽게 된다.
+- **`git worktree add` 로 만들면 codegraph 색인도 그 워크트리에서 만든다** — `(cd .worktrees/feat-<작업명> && pnpm dlx @colbymchenry/codegraph init)`(`orca.yaml` 의 `scripts.setup` 과 같은 명령이다 — Orca 로 만들면 셋업이 돌린다). 안 만들면 codegraph 가 최상위 체크아웃의 색인으로 답한다(응답 머리의 «different git worktree» 경고). 그 경고가 보이면 그 결과로 판정하지 말고 그 워크트리의 파일을 읽는다 — 브랜치가 앞선 워크트리에서는 다른 판의 소스를 지금 소스로 읽게 된다.
 - **`@wirebound/schema` 를 고친 뒤의 웹 타입 검사는 루트 `pnpm typecheck`(`tsc --build`)로 한다** — `pnpm -C apps/web exec tsc --noEmit` 은 프로젝트 참조 때문에 다시 빌드한 패키지의 새 `export` 를 못 봐 «없는 이름» 오류를 낸다.
 - gitignore 대상인 로컬 설정은 따라오지 않는다. `.env`·`.env.*`가 전부 무시되므로 `apps/api/.env`를 최상위에서 복사하거나 `apps/api/.env.example`에서 만든다. **api 를 띄우지 않는 워크트리도 만든다** — `pnpm test` 전량은 api 스위트가 DB 에 붙는다. 워크트리(체크아웃 뿌리의 `.git` 이 파일)에서 테스트 DB 가 compose 기본 포트(최상위 컨테이너)를 가리키면 — `.env` 가 없거나 최상위 값을 그대로 복사했으면 — 스위트가 멈춘다(`apps/api/test/test-database-url.ts` 의 `worktreeEnvError`). DB 가 필요 없는 트랙이라 `.env` 를 안 만들면 브리프의 게이트를 `pnpm exec vitest run --project unit --project web` 으로 적는다 — `pnpm test --project '!api'` 는 스크립트의 `--project '!build'` 와 부정 패턴 둘이 되어 api 까지 돈다(서로를 포함해 아무것도 안 빠진다).
 - **그 `.env`의 값 다섯을 그 워크트리 것으로 바꾼다** — `POSTGRES_PORT` · `DATABASE_URL` · `TEST_DATABASE_URL` · `PORT` · `SESSION_COOKIE_NAME`(포트를 붙인다 — 쿠키는 포트를 가르지 않아 한 브라우저로 워크트리에 로그인하면 같은 호스트의 다른 체크아웃 세션을 덮는다). **절차와 그 값을 안 가르면 무엇이 보이는지는 `docs/guides/development.md` 「워크트리를 여럿 띄울 때」 절이 소유한다** — 여기 두 벌로 적지 않는다. 요지만: **워크트리마다 자기 컨테이너를 띄운다**(컨테이너·볼륨·포트·데이터가 전부 갈린다), 에디터의 프록시 대상은 `PORT`를 자동으로 따라가므로 손댈 곳이 없다.
 - **Postgres 컨테이너는 워크트리마다 띄운다 — `pnpm db …` 로.** 개발 compose(`docker/dev/compose.yaml`)가 컨테이너 이름을 고정하지 않고 호스트 포트를 `POSTGRES_PORT`에서 받으며, 루트 `package.json` 의 `db` 스크립트가 `--project-directory .` 로 **체크아웃 디렉터리 이름을 프로젝트 이름으로** 쓰게 한다 — 그것이 격리 기전이다(컨테이너·볼륨이 그 이름을 따라간다). 그래서 **어느 체크아웃의 스크립트를 부르느냐가 곧 어느 컨테이너냐다** — `pnpm -C .worktrees/feat-<작업명> db up -d` 로 대상을 지정해도 된다. 그 파일을 `pnpm db` 밖에서 부르면(`docker compose -f docker/dev/compose.yaml …`) 프로젝트 이름이 모든 체크아웃에서 `dev` 하나가 되므로 파일이 멈춘다. **뿌리에서 맨 `docker compose …` 는 배포 compose(`compose.yaml`)다** — 개발 DB 명령이 아니다. 메인 세션이 안 띄웠으면 워커가 자기 것을 띄운다(이제 그 컨테이너는 그 워크트리의 것이지 공유 자원이 아니다). **띄운 뒤 `pnpm db port postgres 5432` 가 그 포트를 찍는지 본다** — 포트 충돌 뒤 다시 친 `up` 은 종료 0 · healthy 인데 포트 없이 뜨고, 그때 `DATABASE_URL` 은 포트를 쥔 **다른 컨테이너의 DB** 에 닿는다. 종료 1 이면 포트 없이 뜬 것이다. **그때 어긋나면 무엇이 보이는지는 `docs/guides/development.md` 「워크트리를 여럿 띄울 때」 절과 `docs/guides/development.md` 「컨테이너를 못 찾는다 / 포트가 이미 잡혀 있다」 절이 소유한다** — 여기 옮겨 적지 않는다.
 
-이 세팅은 워커를 띄우기 전에 메인 세션이 해 둔다. 워커가 첫 실행에서 빌드 누락으로 헤매는 시간을 없앤다. 이것은 `base` 스택 「메인 세션은 디스패치·판정·병합만 한다」를 어기는 것이 아니라 그 규칙이 말하는 **작업 공간 생성**의 일부다 — 워커가 아직 없어 덮어쓸 작업이 없고, 대상이 부트스트랩 명령과 `.env` 복사로 한정된다. 소스 파일은 여기서 건드리지 않는다. **워커를 띄운 순간 이 예외도 끝난다** — 이후 빌드가 다시 필요해지면 워커에게 시킨다.
+이 세팅은 워커를 띄우기 전에 메인 세션이 해 둔다. 워커가 첫 실행에서 빌드 누락으로 헤매는 시간을 없앤다. 소스 파일은 여기서 건드리지 않는다. **워커를 띄운 뒤에는 그 워크트리의 파일과 빌드를 워커가 맡는다**(`base` 스택 「따로 떼어 낼 만큼 큰 일만 워커에게 맡긴다」) — 빌드가 다시 필요해지면 워커에게 시킨다. 메인 세션이 직접 하는 일이면 같은 세팅을 하고 이어서 일한다.
 
 ## 디스패치 상태는 에이전트의 생사가 아니다
 
@@ -43,17 +43,17 @@ pnpm -C .worktrees/feat-<작업명> exec guideline apply  # install 의 prepare 
 
 **How to apply:**
 
-- **재개·중복 판단 전에 `orca terminal list`로 실제 생존을 확인한다.** 그 워크트리에 붙은
-  터미널과 `connected`를 본다. 디스패치 상태만으로 판단하지 않는다. **목록이 그 워크트리의 터미널을 하나도 안 내면(자기 세션도 안 보이면) 목록이 그 런타임의 터미널을 못 본 것이다** — «없다» 로 읽지 말고, 작업하는 동안 그 워크트리의 추적 파일 색인 md5(`git ls-files -s <경로> | md5`)와 `git status --short` 를 시작 · 끝에 견줘 다른 쓰는 자가 없었는지를 값으로 적는다.
-- 살아 있으면 **재개 워커를 띄우지 않는다.** 그 에이전트에게 `terminal send`로 정보를 주거나
+- **재개·중복 판단 전에 `orca orchestration worker-list` 의 생존 상태와 `next` 로 실제 생존을 확인한다**(하던 일은
+  `worker-read --dispatch <id>`). 디스패치 상태만으로 판단하지 않는다. **생존 상태가 `unverifiable` 이면 «없다» 로 읽지 말고 새로 띄우지 않은 채 사용자에게 알린다.** 이미 그 워크트리에서 일하는 워커면, 작업하는 동안 그 워크트리의 추적 파일 색인 md5(`git ls-files -s <경로> | md5`)와 `git status --short` 를 시작 · 끝에 견줘 다른 쓰는 자가 없었는지를 값으로 적는다.
+- 살아 있으면 **재개 워커를 띄우지 않는다.** 그 에이전트에게 `orca orchestration send --to dispatch:<id>` 로 정보를 주거나
   기다린다. 이미 띄웠으면 **새로 온 쪽을 물린다** — 맥락은 먼저 있던 쪽에 있다.
 - **물릴 때 «자기 것과 남의 것을 구분 못 하면 복구하지 말고 그대로 두고 보고하라»고 한다.**
   남의 프로브를 덮는 것이 더 나쁘다.
 - 디스패치가 닫힌 채 도는 에이전트는 `worker_done`이 거부된다(`capability is revoked`).
   **거부된 본문은 코디네이터에게 그대로 전달되므로 보고를 잃지는 않는다.** 완료는
   **커밋으로 감지**하면 된다.
-- **디스패치가 닫힌 워커의 `orca orchestration ask` 도 코디네이터에게 안 닿는다** — 워커는 타임아웃까지 답을 못 받고 브리프의 기본값으로 간다. **물음은 파일로 받는다** — 브리프에 «물을 것은 `q-<트랙>.md` 에 적어라(답이 없으면 기본값으로 가고 보고에 적어라)»를 쓰고, 대기 루프는 그 파일의 수정 시각을 본다. 답은 그 파일 끝에 붙이고 워커 터미널에 «답을 붙였다»만 보낸다 — 답을 붙인 뒤 수정 시각을 대기 루프의 기록에 옮겨 적지 않으면 루프가 자기 답에 다시 깬다. **터미널에 묻게 하지 않는다** — 워커가 «물었다»고 믿고 출력하지 않는 일이 생긴다. 터미널 표지(`❓ 코디네이터에게`)는 보조로만 쓰고, 쓸 때는 **줄 머리로** 잡는다 — 브리프 본문이 같은 표지를 인용하므로 글자만 찾으면 제출 직후에 거짓으로 깬다. 워커가 코디네이터 스크래치의 물음 파일에 셸로(`cat >>`) 덧붙이면 그 경로가 안 보여 튕기는 판이 있다 — 파일 도구(Edit)로 붙이고 붙었는지 다시 읽게 한다.
-- **채팅 워커(핸들이 `structworker_…`)는 `orca terminal send` 를 안 받는다**(`terminal_unsupported_for_agent_session`) — 답을 붙였다는 알림 · 정보는 `orca orchestration send --to dispatch:<dispatchId>` 로 보낸다. 끝난 워커의 세션에 `worker-start --terminal <핸들>` 로 새 태스크를 이어 붙이면 `session_caller_not_live` 로 거절된다(효과 없음) — 새 워커를 `--agent` 로 띄운다.
+- **물음은 `orca orchestration ask` 로 받는다** — 워커는 묻고 턴을 끝내고, 답이 오면 Orca 가 깨운다. 브리프에 «답이 없으면 쓸 기본값»을 적어 둔다. 디스패치가 닫힌 워커의 `ask` 는 코디네이터에게 안 닿으므로, 코디네이터가 `orca orchestration send --to dispatch:<id>` 로 일을 다시 이어 준 뒤 묻게 한다.
+- **답 · 추가 지시 · 수정 회차는 모두 `orca orchestration send --to dispatch:<id>` 로 보낸다** — 끝난 워커도 이 명령이 다시 연다. 워커의 터미널에 직접 쓰지 않는다. 채팅 워커(핸들이 `structworker_…`)는 터미널 입력을 아예 안 받는다(`terminal_unsupported_for_agent_session`).
 - **트랙 키를 고르기 전에 `.worktrees/.coord/` 에 `brief-<키>.md` · `q-<키>.md` 가 이미 있는지 본다** — 옛 트랙의 키를 다시 쓰면 파일 도구가 옛 브리프를 말없이 덮고, 남은 옛 물음 파일이 새 워커의 물음으로 읽힌다.
 - 리뷰어를 여럿 붙이는 것도 같은 사고다. **둘이 동시에 변조를 심으면 서로의 복구를 망친다** —
   한쪽이 되돌린 것을 다른 쪽이 자기 변조로 알고 다시 되돌린다. 그래도 이미 붙어 완주한 중복
@@ -78,12 +78,7 @@ git worktree remove .worktrees/<워크트리명>
 - 그 워크트리에 붙어 있는 Orca 터미널이 있으면 먼저 종료한다. 세션이 살아 있으면 제거가 실패하거나 지워진 경로에서 도는 좀비 세션이 남는다.
 - **워커가 띄운 dev 서버가 남아 있는지 본다.** 컨테이너·볼륨과 달리 이것은 `pnpm db down` 이 안 지운다. api 를 띄운 워커·리뷰어가 저마다 `tsx watch` 를 남기고, 상류 컨테이너가 사라져도 supervisor 는 안 죽는다. 워크트리를 지우면 **지워진 경로에서 도는 좀비**가 된다.
 
-  ```bash
-  ps -eo pid,etime,command | grep '<워크트리명>' | grep -v grep   # 경로로 확인하고
-  kill <pid>…                                                     # 안 죽으면 kill -9
-  ```
-
-  명령 줄에 경로가 없는 서버(그 디렉터리에서 상대 경로로 띄운 것)는 `ps … | grep` 에 안 걸린다 — 그 워크트리의 포트로 `lsof -nP -t -iTCP:<PORT> -sTCP:LISTEN` 을 세고, pid 의 cwd(`lsof -p <pid> -a -d cwd`)가 그 워크트리인지 본 뒤 내린다.
+  띄울 때 적어 둔 PID 로 내린다(`kill <pid>`). 적어 둔 것이 없으면 `docs/guideline/base/07-worktree-cleanup.md` 「지우기 전에 그 워크트리에서 도는 프로세스를 찾는다」 의 명령으로 작업 폴더가 그 워크트리인 PID 를 찾고, 무엇인지 본 뒤 그 PID 만 내린다. 이름 · 명령 줄로 고르지 않는다 — 이름이 이어지는 옆 워크트리의 서버까지 잡힌다. 누가 띄웠는지 모르면 끄지 않고 사용자에게 묻는다.
 
   **브리프에 «끝나면 서버를 내려라»를 적어도 남는다** — 세션이 중간에 끊기거나 재개되면 앞 세션의 것이 그대로 산다. 폐기 직전에 메인 세션이 한 번 본다.
 - 디렉터리를 `rm -rf`로 먼저 지웠다면 `git worktree prune`을 함께 돌려 등록 정보를 지운다.
