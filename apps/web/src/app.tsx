@@ -3,8 +3,9 @@
  * `BrowserRouter`를, 테스트는 메모리 라우터를 씌운다. 그래야 테스트가 주소를 정하고
  * 읽을 수 있다.
  */
-import type { ReactElement } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router'
+import { useCallback, useRef, type ReactElement } from 'react'
+import { UIProvider } from '@develma/ui'
+import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
 import { AdminScreen } from './admin/admin-screen'
 import { AuditSection } from './admin/audit-section'
 import { InvitesSection } from './admin/invites-section'
@@ -23,7 +24,24 @@ import { SettingsRoute } from './routes/settings'
 import { CodesRoute } from './routes/codes'
 import { SessionProvider } from './session/session-context'
 
+/** `useNavigate` 의 함수는 주소가 바뀔 때마다 새것이다. `ui` 부품이 그때마다 다시 그려지지 않게 하나로 굳힌다. */
+function useSteadyNavigate(): (path: string) => void {
+  const navigate = useNavigate()
+  const latest = useRef(navigate)
+  latest.current = navigate
+  return useCallback((path) => void latest.current(path), [])
+}
+
 export function App(): ReactElement {
+  // `href` 를 받은 `ui` 부품(단추 · 메뉴 · 옆 메뉴)이 새로 고치지 않고 라우터로 옮긴다.
+  return (
+    <UIProvider navigate={useSteadyNavigate()}>
+      <AppRoutes />
+    </UIProvider>
+  )
+}
+
+function AppRoutes(): ReactElement {
   return (
     // 라우트 표 **바깥**이다 — 주소가 바뀌어도 세션 상태가 살아 있어야 한다.
     //

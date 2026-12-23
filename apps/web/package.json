@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@develma/ui": "^0.8.0",
     "@wirebound/renderer": "workspace:*",
     "@wirebound/schema": "workspace:*",
     "@wirebound/theme-gallery": "workspace:*",
@@ -16,6 +17,8 @@
     "@wirebound/themes": "workspace:*",
     "lucide-react": "^1.49.0",
     "react": "^19.0.0",
+    "react-aria": "^3.54.0",
+    "react-aria-components": "^1.23.0",
     "react-dom": "^19.0.0",
     "react-router": "^7.0.0"
   },
