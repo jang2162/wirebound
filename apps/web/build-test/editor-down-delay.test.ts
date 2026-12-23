@@ -87,7 +87,7 @@ describe.skipIf(!전제.ok)('서버 → 브라우저 지연으로 뒤집은 도�
       )
       await page.locator('li button', { hasText: 'Text' }).nth(1).click()
       await page.getByRole('tab', { name: /^코멘트/ }).click()
-      await page.locator('#wb-comment-draft').fill('앨리스의 코멘트')
+      await page.getByLabel('새 코멘트', { exact: true }).fill('앨리스의 코멘트')
 
       const bobs = await stack.request(bob, 'POST', `${P}/comments`, { nodeId: 'n_ga00000001', body: '밥의 코멘트' })
       expect(bobs.status).toBe(201)

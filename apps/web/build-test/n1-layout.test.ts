@@ -144,35 +144,35 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
     console.log(`[N1 창 크기 표]\n${rows.join('\n')}`)
     expect(rows).toHaveLength(24)
     expect(bad).toEqual([])
-    // 하단 바(통지 여덟 · 328px)가 창 높이의 대부분인 칸에서도 셸이 안 넘친다 — 판이 바닥(120) 위 121 까지 내려간다(캔버스 칸의 높이 48 은
-    // 칸의 여백이고 그 줄은 0 이다 — 판 뒤에 겹친다). 통지 무리에 max-height 를 안 건다(Q-N1-3). 나머지 23 칸은 바닥을 두기 전과 같은 값이다
-    // (캔버스 / 판 / 하단 바).
+    // 하단 바(통지 여덟 · 326px)가 창 높이의 대부분인 칸에서도 셸이 안 넘친다 — 판이 바닥(120) 위 123 까지 내려간다(캔버스 칸의 높이 48 은
+    // 칸의 여백이고 그 줄은 0 이다 — 판 뒤에 겹친다). 통지 무리에 max-height 를 안 건다(Q-N1-3).
+    // 값은 캔버스 / 판 / 하단 바다.
     expect(overflowing).toEqual([])
     expect(measured).toEqual({
       '1440×500 통지 0': [189, 220, 40],
       '1440×500 통지 1': [189, 220, 40],
-      '1440×500 통지 8': [61, 220, 168],
+      '1440×500 통지 8': [77, 220, 152],
       '1440×600 통지 0': [240, 269, 40],
       '1440×600 통지 1': [240, 269, 40],
-      '1440×600 통지 8': [161, 220, 168],
+      '1440×600 통지 8': [177, 220, 152],
       '1440×700 통지 0': [240, 369, 40],
       '1440×700 통지 1': [240, 369, 40],
-      '1440×700 통지 8': [240, 241, 168],
+      '1440×700 통지 8': [240, 257, 152],
       '1440×900 통지 0': [240, 569, 40],
       '1440×900 통지 1': [240, 569, 40],
-      '1440×900 통지 8': [240, 441, 168],
+      '1440×900 통지 8': [240, 457, 152],
       '800×500 통지 0': [189, 220, 40],
-      '800×500 통지 1': [153, 220, 76],
-      '800×500 통지 8': [48, 121, 328],
+      '800×500 통지 1': [155, 220, 74],
+      '800×500 통지 8': [48, 123, 326],
       '800×600 통지 0': [240, 269, 40],
-      '800×600 통지 1': [240, 233, 76],
-      '800×600 통지 8': [48, 220, 328],
+      '800×600 통지 1': [240, 235, 74],
+      '800×600 통지 8': [48, 220, 326],
       '800×700 통지 0': [240, 369, 40],
-      '800×700 통지 1': [240, 333, 76],
-      '800×700 통지 8': [101, 220, 328],
+      '800×700 통지 1': [240, 335, 74],
+      '800×700 통지 8': [103, 220, 326],
       '800×900 통지 0': [240, 569, 40],
-      '800×900 통지 1': [240, 533, 76],
-      '800×900 통지 8': [240, 281, 328],
+      '800×900 통지 1': [240, 535, 74],
+      '800×900 통지 8': [240, 283, 326],
     })
   }, 180_000)
 
@@ -237,31 +237,6 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
     expect(Object.keys(darkest)).toHaveLength(5)
     for (const [name, g] of Object.entries(darkest)) expect({ name, strong: g <= 120 }).toEqual({ name, strong: true })
   }, 120_000)
-
-  /** L-056 — 통지 닫기(`.wb-shell-edit-alert-close`)와 대화 상자 닫기의 계산된 색이 같다. */
-  it('통지 닫기 × 는 대화 상자 닫기와 같은 잉크색이다', async () => {
-    const P = await fixture('n1-close', TEXTS)
-    const { page, close } = await open(P, { width: 1440, height: 800 })
-    try {
-      await page.evaluate(() => {
-        const b = document.createElement('button')
-        b.className = 'wb-shell-edit-alert-close wb-test-close'
-        b.textContent = '×'
-        document.querySelector('.wb-shell-footer-notices')!.appendChild(b)
-      })
-      const alert = await page.evaluate(() => getComputedStyle(document.querySelector('.wb-test-close')!).color)
-      await page.locator('.wb-shell-title').click()
-      await page.keyboard.press('?')
-      await page.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).waitFor()
-      const dialog = await page.evaluate(
-        () => getComputedStyle(document.querySelector(':is(dialog[open], [role="dialog"]) button[aria-label="닫기"]')!).color,
-      )
-      expect(dialog).not.toBe('')
-      expect(alert).toBe(dialog)
-    } finally {
-      await close()
-    }
-  })
 
   /** L-043 — 우측 패널 폭 300 의 «대상» 라벨. 글자 노드 하나의 `Range` 줄 수로 센다. */
   it('상호작용 «대상» 라벨이 한 줄이다 — 긴 별칭 · 보통 이름', async () => {

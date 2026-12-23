@@ -804,7 +804,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
       }
     }, 60_000)
 
-    /** 정본(`shell/action-menu.tsx` 머리말 «끈 항목은 …» — 누르기 · Enter · Space 는 아무것도 안 한다)과 같은 값이라 고치기 전에도 초록이다(L-070). */
+    /** 끈 항목은 까닭을 글 아래에 달고 남는다. 눌러도 아무것도 안 한다(L-070). */
     it('꺼진 항목을 누르면 메뉴는 열린 채 남고 아무 편집도 안 나간다 — 정본대로(L-070)', async () => {
       const fx = await fixture('n4-disabled')
       const { page, close } = await open(fx.url)
@@ -820,7 +820,12 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         const result = { off, menus: await menus(page), focus: await focusOf(page), server: await serverPage(fx.url) }
         // eslint-disable-next-line no-console
         console.log(`[N4 꺼진 항목] ${JSON.stringify(result)}`)
-        expect(result).toEqual({ off: ['위로', '들여쓰기'], menus: 1, focus: 'menuitem', server: WHOLE })
+        expect(result).toEqual({
+          off: ['위로앞에 형제가 있는 노드를 고르세요', '들여쓰기앞 형제가 자식을 담을 수 있어야 합니다'],
+          menus: 1,
+          focus: 'menuitem',
+          server: WHOLE,
+        })
       } finally {
         await close()
       }

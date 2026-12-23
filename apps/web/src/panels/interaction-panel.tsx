@@ -251,7 +251,7 @@ export function InteractionPanel(props: {
                 // 상태면 보이는 상태로 바꾸고, 고른 뒤 펼침(`reveal`)이 캔버스 칸 안으로 굴린다. 탭은 안 옮긴다 — 위에 그 노드의 규칙이 선다.
                 <ListItem
                   key={`${item.nodeId}:${item.index}`}
-                  title={item.text}
+                  title={<span data-wb-sentence="">{item.text}</span>}
                   isCurrent={item.nodeId === selectedNodeId}
                   onClick={() => go(item.nodeId)}
                 >
@@ -296,7 +296,7 @@ function NodeRules(props: {
 
   return (
     <section className="wb-shell-panel-section" aria-label={`${title}의 상호작용`}>
-      <Heading level={3} size="title">
+      <Heading level={3} size="title" className="wb-anywhere">
         {title}
       </Heading>
 
@@ -307,8 +307,9 @@ function NodeRules(props: {
           <legend>규칙 {index + 1}</legend>
 
           <div className="wb-shell-group wb-fill">
-            <Field label="트리거">
+            <Field className="wb-shrink" label="트리거">
               <NativeSelect
+                className="wb-shrink"
                 disabled={disabled}
                 value={interaction.on}
                 onChange={(event) => replaceAt(index, { ...interaction, on: event.target.value as InteractionTrigger })}
@@ -412,8 +413,9 @@ function ActionRow(props: {
       {/* **보이는 라벨은 `종류`이고 그룹의 이름이 `액션 N`이다.** 둘 다 `액션 N`이면
           접근성 이름이 겹쳐 보조 기술이 두 컨트롤을 같은 것으로 읽는다(실측: RTL의
           `getByLabelText('액션 1')`이 둘을 찾아 던졌다). */}
-      <Field label="종류">
+      <Field className="wb-shrink" label="종류">
         <NativeSelect
+          className="wb-shrink"
           disabled={disabled}
           value={action.type}
           // **타입을 바꾸면 액션을 새로 만든다.** 남은 필드를 이어 쓰면 `setProp`의 `prop`이
@@ -443,8 +445,13 @@ function ActionRow(props: {
           onCommit={(value) => onChange({ ...action, target: value })}
         />
       ) : (
-        <Field label="대상">
-          <NativeSelect disabled={disabled} value={action.target} onChange={(event) => onChange({ ...action, target: event.target.value })}>
+        <Field className="wb-shrink" label="대상">
+          <NativeSelect
+            className="wb-shrink"
+            disabled={disabled}
+            value={action.target}
+            onChange={(event) => onChange({ ...action, target: event.target.value })}
+          >
             {/* 빈 값이 선택지에 있어야 `<NativeSelect>`가 아직 안 고른 상태를 그릴 수 있다. */}
             <option value="">{UNSET_TARGET_OPTION}</option>
             {/* 탭 전환의 대상은 탭 패널이다 — 패널만 고르게 한다(이미 적힌 다른 대상은 그대로 보인다 — 고칠 길을 남긴다). */}
@@ -460,8 +467,9 @@ function ActionRow(props: {
       )}
 
       {action.type === 'setVisible' && (
-        <Field label="어떻게">
+        <Field className="wb-shrink" label="어떻게">
           <NativeSelect
+            className="wb-shrink"
             disabled={disabled}
             value={action.value ? 'show' : 'hide'}
             onChange={(event) => onChange({ ...action, value: event.target.value === 'show' })}
@@ -510,8 +518,13 @@ function ViewStateTargetField(props: {
   const known = props.value === '' || props.value === DEFAULT_VIEW_STATE || states.some((state) => state.id === props.value)
   return (
     <>
-      <Field label="대상 상태">
-        <NativeSelect disabled={props.disabled} value={props.value} onChange={(event) => props.onCommit(event.target.value)}>
+      <Field className="wb-shrink" label="대상 상태">
+        <NativeSelect
+          className="wb-shrink"
+          disabled={props.disabled}
+          value={props.value}
+          onChange={(event) => props.onCommit(event.target.value)}
+        >
           <option value="">{UNSET_TARGET_OPTION}</option>
           <option value={DEFAULT_VIEW_STATE}>{viewStateName(states, DEFAULT_VIEW_STATE)}</option>
           {order.map(({ state, depth }) => (
@@ -558,8 +571,9 @@ function PropPicker(props: {
         // 손으로 적게 두되, 그 값이 유효한지는 검증이 `invalid-interaction-prop`으로 말한다.
         <TextField label="속성" value={props.prop} disabled={props.disabled} onCommit={(value) => props.onChange({ prop: value })} />
       ) : (
-        <Field label="속성">
+        <Field className="wb-shrink" label="속성">
           <NativeSelect
+            className="wb-shrink"
             disabled={props.disabled}
             value={props.prop}
             onChange={(event) => props.onChange({ prop: event.target.value, value: defaultFor(fields, event.target.value) })}
@@ -594,8 +608,9 @@ function ValueField(props: {
 }): ReactElement {
   if (props.field?.control === 'switch') {
     return (
-      <Field label="값">
+      <Field className="wb-shrink" label="값">
         <NativeSelect
+          className="wb-shrink"
           disabled={props.disabled}
           value={props.value === true ? 'on' : 'off'}
           onChange={(event) => props.onChange(event.target.value === 'on')}
@@ -683,8 +698,9 @@ function PageTargetField(props: { projectId: string; value: string; disabled: bo
       ))
   return (
     <>
-      <Field label="페이지">
+      <Field className="wb-shrink" label="페이지">
         <NativeSelect
+          className="wb-shrink"
           disabled={props.disabled}
           value={known ? props.value : ''}
           onChange={(event) => {
@@ -735,7 +751,7 @@ function TextField(props: {
   }
 
   return (
-    <Field label={props.label}>
+    <Field className="wb-shrink" label={props.label}>
       <TextInput
         disabled={props.disabled}
         value={shown}

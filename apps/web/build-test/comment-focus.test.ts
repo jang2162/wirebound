@@ -151,7 +151,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
     try {
       await openCommentTab(page)
       // 고른 노드(페이지를 열면 뿌리)의 초안을 친다 — 포커스가 «달 곳» 을 옮기면 상자가 다른 노드의 초안(빈 칸)이 된다.
-      const draft = page.locator('#wb-comment-draft')
+      const draft = page.getByLabel('새 코멘트', { exact: true })
       await draft.fill('쓰던 말')
       const before = {
         selected: await selectedOutline(page),

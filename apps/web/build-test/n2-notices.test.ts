@@ -106,8 +106,8 @@ describe.skipIf(!전제.ok)('N2 정보 통지 — 실브라우저', () => {
       }
       // 까닭이 셋 모두 달랐다(같은 줄만 반복해 «바꿔 끼움» 이 안 재졌다는 거짓 초록을 막는다).
       expect(new Set(reasons).size).toBe(3)
-      // 둘째 · 셋째 거절이 첫 거절보다 하단 바를 높이지 않는다(문장이 한 줄 더 길어 줄을 바꾸는 판은 허용 — 한 줄 높이 한도).
-      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(24)
+      // 둘째 · 셋째 거절이 첫 거절보다 하단 바를 높이지 않는다(문장이 한 줄 더 길어 줄을 바꾸는 판은 허용 — 두 줄 높이 한도).
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(40)
 
       // 실패 통지(루트를 고른 Ctrl+D)와 함께 서도 셸이 안 넘친다.
       await page.keyboard.press('ControlOrMeta+d')

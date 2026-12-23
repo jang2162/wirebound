@@ -156,7 +156,7 @@ function sizes(page: Page): Promise<{
       minGearW = Math.min(minGearW, gear.width)
     }
     window.scrollTo(0, 0)
-    const add = g.querySelector('li[data-open] > button')?.getBoundingClientRect().height ?? -1
+    const add = g.querySelector('li[data-open] button')?.getBoundingClientRect().height ?? -1
     const box = document.querySelector('[data-wb-scroller]')!
     const width = document.documentElement.clientWidth
     const texts: string[] = []

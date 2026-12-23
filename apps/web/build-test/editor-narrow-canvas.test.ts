@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { panelWidthDefault } from '../src/shell/sidebar-layout'
 import {
   canvasFrame,
+  modeTool,
   editorStackPrerequisite,
   poll,
   shownDrops,
@@ -113,7 +114,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
     for (const mode of ['편집 모드', '뷰 모드'] as const) {
       const { page, close } = await open(P, { width: 1440, height: 800 })
       try {
-        await page.getByRole('button', { name: mode, exact: true }).click()
+        await modeTool(page, mode).click()
         for (const width of [1440, 1024, 900, 836, 700]) {
           await page.setViewportSize({ width, height: 800 })
           // 창 폭이 바뀐 뒤 셸이 `resize` 를 받아 다시 그릴 때까지 — 창 값만 기다리면 앞 창의 폭을 읽는다(두 프레임을 넘긴다).
@@ -605,7 +606,7 @@ async function widths(page: Page) {
       side: width('.wb-shell-side'),
       panel: width('.wb-shell-panel'),
       canvas: width('.wb-shell-canvas'),
-      handles: [...document.querySelectorAll('[role="separator"][aria-orientation="vertical"]')].map((element) =>
+      handles: [...document.querySelectorAll('[role="separator"][aria-orientation="vertical"][aria-label]')].map((element) =>
         element.getAttribute('aria-label'),
       ),
       folded: { side: folded('좌측'), panel: folded('우측') },

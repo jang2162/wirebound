@@ -95,11 +95,15 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
         const name = profile.getByText('앨리스', { exact: true })
         const email = profile.getByText('이메일', { exact: true })
         await email.waitFor()
-        // 줄(라벨 | 값)의 상자로 잰다 — 값이 라벨 밑으로 접힌 판(좁은 창)에도 줄 사이를 잰다.
+        // 글의 상자로 잰다 — 줄 상자는 안쪽 여백을 품어 서로 붙는다.
         const gap = await tab.page.evaluate(
           ([a, b]) => {
-            const row = (el: Element): DOMRect => (el.parentElement as HTMLElement).getBoundingClientRect()
-            return row(b!).top - row(a!).bottom
+            const text = (el: Element): DOMRect => {
+              const range = document.createRange()
+              range.selectNodeContents(el)
+              return range.getBoundingClientRect()
+            }
+            return text(b!).top - text(a!).bottom
           },
           [await name.elementHandle(), await email.elementHandle()],
         )

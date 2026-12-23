@@ -266,7 +266,7 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
               className="wb-card-link"
               href={`/projects/${project.id}`}
               color="neutral"
-              underline="none"
+              underline="hover"
               weight="semibold"
               aria-label={`${project.name} 열기`}
             >

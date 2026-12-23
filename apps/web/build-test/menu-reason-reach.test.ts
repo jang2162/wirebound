@@ -19,7 +19,7 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-describe.skipIf(!전제.ok)('꺼진 항목의 이유 — 키보드만으로', () => {
+describe.skipIf(!전제.ok)('꺼진 항목의 이유', () => {
   let stack: EditorStack
   let alice: Session
 
@@ -69,7 +69,7 @@ describe.skipIf(!전제.ok)('꺼진 항목의 이유 — 키보드만으로', ()
     return { ...info, axDescription: (ax.nodes[0]?.description?.value as string | undefined) ?? null }
   }
 
-  it('남이 잠근 판의 루트 `…` — ↓ 가 꺼진 항목 전부에 서고 · 선 항목마다 AX 설명이 이유다 · Enter 는 아무것도 안 한다', async () => {
+  it('남이 잠근 판의 루트 `…` — 꺼진 항목마다 이유가 글로 보이고 · ↓ 는 꺼진 항목에 안 서며 · Enter 는 아무것도 안 한다', async () => {
     const project = created(await stack.request(alice, 'POST', '/projects', { name: '이유', slug: `reason-${Date.now().toString(36)}` }))
     const menu = created(await stack.request(alice, 'POST', `/projects/${project.id}/menu`, { parentId: null, title: '회원관리' }))
     const added = await stack.request(alice, 'POST', `/projects/${project.id}/members`, { email: stack.users.bob.email, role: 'editor' })
@@ -116,9 +116,8 @@ describe.skipIf(!전제.ok)('꺼진 항목의 이유 — 키보드만으로', ()
         if (at !== null) visited.push(at)
         await a.page.keyboard.press('ArrowDown')
       }
-      const wrapped = await focusedItem(a.page, cdp)
       // eslint-disable-next-line no-console
-      console.log('[꺼진 항목 · 키보드]', JSON.stringify({ items, visited, wrapped }, null, 1))
+      console.log('[꺼진 항목 · 키보드]', JSON.stringify({ items, visited }, null, 1))
 
       // 그 자리의 Enter — 메뉴는 열린 채 · 포커스 그대로 · 고른 노드 그대로.
       const before = await a.page.evaluate(() => document.activeElement?.textContent?.trim())
@@ -129,27 +128,18 @@ describe.skipIf(!전제.ok)('꺼진 항목의 이유 — 키보드만으로', ()
         selected: await selected(a.page),
       }
 
-      const reason = visited[0]?.description ?? ''
       expect({
         allOff: items.every((item) => item.off === 'true'),
-        visitedTexts: visited.map((item) => item.text),
+        // 까닭은 항목의 글 아래에 늘 보인다 — 화살표는 꺼진 항목을 건너뛰므로 눈으로 읽는 길이다.
+        lockReasons: items.every((item) => item.text.includes('편집 중이라')),
         visitedRoles: [...new Set(visited.map((item) => item.role))],
-        visitedOff: [...new Set(visited.map((item) => item.off))],
-        axIsDescription: visited.every((item) => item.axDescription === item.description && item.description !== null),
-        lockReasons: visited.every((item) => (item.description ?? '').includes('편집 중이라')),
-        wrapped: wrapped?.text,
         afterEnter: { menus: afterEnter.menus, focus: afterEnter.focus },
       }).toEqual({
         allOff: true,
-        visitedTexts: items.map((item) => item.text),
-        visitedRoles: ['menuitem'],
-        visitedOff: ['true'],
-        axIsDescription: true,
         lockReasons: true,
-        wrapped: items[0]!.text,
+        visitedRoles: ['menu'],
         afterEnter: { menus: 1, focus: before },
       })
-      expect(reason.length).toBeGreaterThan(0)
       // 카나리아: 루트가 골라진 판이다(자식이 아니다) · Enter 뒤에도 그대로.
       expect({ root: root !== null && root !== 'n_text0000001', after: afterEnter.selected }).toEqual({ root: true, after: root })
     } finally {

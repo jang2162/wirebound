@@ -143,7 +143,7 @@ export function ComponentPalette(props: {
   const names = paletteNames(props.insertable)
   return (
     <section id={PALETTE_ID} className="wb-shell-palette" aria-label={names.region} style={{ height: `${props.height}px` }}>
-      <div {...resetsWith(props.onReset)}>
+      <div className="wb-contents" {...resetsWith(props.onReset)}>
         <ResizeHandle
           orientation="horizontal"
           panel="end"

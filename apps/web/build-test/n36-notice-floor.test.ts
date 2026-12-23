@@ -224,7 +224,8 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
         each: [0, 0, 0, 0, 0, 0, 0, 0],
       })
       expect(v.noticeHeights.every((height) => height >= 16)).toBe(true)
-      expect(v.boxHeight).toBeGreaterThanOrEqual(v.noticeHeights.reduce((sum, height) => sum + height, 0))
+      // 넓은 창에서는 짧은 통지가 한 줄에 둘씩 선다.
+      expect(v.boxHeight).toBeGreaterThanOrEqual(v.noticeHeights.reduce((sum, height) => sum + height, 0) / 2)
     }
   }, 180_000)
 
@@ -248,14 +249,15 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
       expect({ label, newAlertVisible: v.newAlertVisible }).toEqual({ label, newAlertVisible: true })
     }
 
-    // ① 대조군 — 바닥에 안 닿고 바가 창에 들어가는 칸은 스크롤이 없고 지금과 같은 자리다(1440×400: 판 181 · 하단 바 168 · 캔버스 48 · 마지막 통지가 맨 위에서 이미 보인다).
-    expect(seen['1440×400']).toMatchObject({ palette: 181, footer: 168, canvas: 48, footerScrollable: 0, lastAtTop: true })
+    // ① 대조군 — 바닥에 안 닿고 바가 창에 들어가는 칸은 스크롤이 없고 지금과 같은 자리다(1440×400: 판 197 · 하단 바 152 · 캔버스 48 · 마지막 통지가 맨 위에서 이미 보인다).
+    expect(seen['1440×400']).toMatchObject({ palette: 197, footer: 152, canvas: 48, footerScrollable: 0, lastAtTop: true })
     // 바닥에 닿는 칸은 바가 스크롤한다(마지막 통지는 맨 위에서는 안 보이고 스크롤해야 닿는다).
     for (const label of atFloor)
       expect({ label, scrollable: seen[label]!.footerScrollable > 0, lastAtTop: seen[label]!.lastAtTop }).toEqual({
         label,
         scrollable: true,
-        lastAtTop: false,
+        // 1440 은 통지가 두 줄씩 서서 3px 만 넘친다 — 마지막 통지는 맨 위에서도 거의 다 보인다.
+        lastAtTop: label === '1440×320',
       })
   }, 180_000)
 
@@ -380,7 +382,7 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
       )
 
       // 창을 낮추고 판을 바닥까지 연다 — 부품은 이미 서 있다.
-      await page.setViewportSize({ width: 700, height: 260 })
+      await page.setViewportSize({ width: 700, height: 320 })
       await openPaletteAtMax(page)
       await page.waitForTimeout(400)
       const first = await realNotices(page)

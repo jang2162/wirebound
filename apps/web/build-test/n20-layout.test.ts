@@ -193,12 +193,12 @@ describe.skipIf(!전제.ok)('N20 레이아웃 값 — 실브라우저', () => {
       // eslint-disable-next-line no-console
       console.log(`[N20 세로 몫] 800×500 · 통지 8 · 판 최소: ${JSON.stringify(v)}`)
       expect(Object.values(v).filter((value) => value === null)).toEqual([])
-      // 판이 바닥(120) 위 121 까지 내려가 셸이 안 넘친다 — 하단 바 328 · 캔버스 칸 48(여백 · 그 줄은 0 이라 판 뒤에 겹친다) · 판 머리 60 +
-      // 카드 칸 55(카드 한 장이 사라지지 않고 스크롤된다).
+      // 판이 바닥(120) 위 123 까지 내려가 셸이 안 넘친다 — 하단 바 326 · 캔버스 칸 48(여백 · 그 줄은 0 이라 판 뒤에 겹친다) · 판 머리 98 +
+      // 카드 칸 16(카드 한 장이 사라지지 않고 스크롤된다).
       expect(v.shellOverflow).toBe(0)
-      expect(v.palette).toBe(121)
+      expect(v.palette).toBe(123)
       expect(v.canvas).toBe(48)
-      expect(v.footer).toBe(328)
+      expect(v.footer).toBe(326)
       expect(v.paletteCards!).toBeGreaterThan(0)
       expect(v.paletteCards!).toBeLessThan(v.card!)
       // 카드는 칸 안에 있고(맨 위가 칸 위) 칸의 내용이 칸보다 길어 스크롤된다.

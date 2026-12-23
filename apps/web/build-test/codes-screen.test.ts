@@ -75,7 +75,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
     expect(after).toEqual({ processes: 0, listeningPorts: [], databases: 0 })
   })
 
-  it('창 390 · 720 · 899 · 900 · 1000 · 1099 · 1100 · 1920 — 넘침 0 · 창 밖 글자 0 · 899 이하는 카드', async () => {
+  it('창 390 · 720 · 899 · 900 · 1000 · 1099 · 1100 · 1920 — 화면 넘침 0 · 창 밖 글자 0 · 좁으면 표가 제 칸 안에서 가로로 구른다', async () => {
     const seen: Record<string, unknown>[] = []
     for (const width of [390, 720, 899, 900, 1000, 1099, 1100, 1920]) {
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 900 } })
@@ -86,9 +86,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
         const got = await measure(page)
         seen.push({ width, ...got })
         expect({ width, doc: got.doc, workspace: got.workspace, texts: got.texts }).toEqual({ width, doc: 0, workspace: 0, texts: [] })
-        expect({ width, head: got.head, row: got.row }).toEqual(
-          width < 900 ? { width, head: 'none', row: 'grid' } : { width, head: 'table-header-group', row: 'table-row' },
-        )
+        expect({ width, head: got.head, row: got.row }).toEqual({ width, head: 'table-header-group', row: 'table-row' })
         // 판 카나리아 — 긴 글이 실제로 그려졌다.
         expect(got.counted).toBeGreaterThan(5)
         expect(got.longSeen).toBe(true)

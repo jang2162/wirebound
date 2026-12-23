@@ -97,7 +97,7 @@ describe.skipIf(!전제.ok)('노드 별칭 · 줄 요약 — 실브라우저', (
     const b = await openEditor(P, 'bob')
     try {
       await b.page.getByRole('tab', { name: '상호작용' }).click()
-      const sentence = b.page.locator('.wb-shell-interaction-sentence').first()
+      const sentence = b.page.locator('[data-wb-sentence]').first()
       await expect.poll(() => sentence.textContent()).toBe('① 저장 버튼 클릭 시 ② 그리드가 숨겨집니다')
 
       await rowButton(a.page, 'n_save00000001').click()

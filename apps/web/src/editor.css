@@ -266,13 +266,12 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
   background: var(--ui-bg);
   font-size: var(--ui-text);
   color: var(--ui-fg);
 }
 
-/* 판의 머리 줄 — 갈래 탭 · 검색 칸 · 거절 문장. 캔버스 칸이 좁으면(두 폭이 최소인 좁은 창은 캔버스 몫 480 아래다) 안에서 줄을 바꾼다 — 판이 `overflow: hidden` 이라 넘치면
+/* 판의 머리 줄 — 갈래 탭 · 검색 칸 · 거절 문장. 캔버스 칸이 좁으면(두 폭이 최소인 좁은 창은 캔버스 몫 480 아래다) 안에서 줄을 바꾼다 — 판 몸이 `overflow: hidden` 이라 넘치면
    검색 칸이 잘린다. 줄이 늘면 카드 줄이 그만큼 준다. */
 .wb-shell-palette-head {
   flex: none;
@@ -1951,11 +1950,13 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* 넘침은 판이 아니라 여기서 자른다 — 판이 자르면 위로 걸친 손잡이의 절반이 안 잡힌다. */
 .wb-shell-palette-body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
 }
 .wb-shell-zoom-value[data-fitted] {
   font-weight: 600;

@@ -167,7 +167,7 @@ describe.skipIf(!전제.ok)('아이콘 단추 — 실브라우저', () => {
     }
   })
 
-  it('휴지통(속성 목록 · 상호작용 · 코멘트)은 마우스를 올리면 · 키보드 포커스에 위험 색이고, 그 전에는 아니다', async () => {
+  it('휴지통(속성 목록 · 상호작용 · 코멘트)은 다른 아이콘 단추와 같은 글자색이다 — 올리거나 포커스를 줘도 그대로다', async () => {
     const { P } = await fixture(stack, alice, 'icons-danger')
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
     try {
@@ -204,10 +204,10 @@ describe.skipIf(!전제.ok)('아이콘 단추 — 실브라우저', () => {
       const ink = seen['1번째 지우기']!.rest
       expect(ink).not.toBe(DANGER)
       expect(seen).toEqual({
-        '1번째 지우기': { rest: ink, hover: DANGER, focus: DANGER },
-        '규칙 1 삭제': { rest: ink, hover: DANGER, focus: DANGER },
-        '액션 1 삭제': { rest: ink, hover: DANGER, focus: DANGER },
-        삭제: { rest: ink, hover: DANGER, focus: DANGER },
+        '1번째 지우기': { rest: ink, hover: ink, focus: ink },
+        '규칙 1 삭제': { rest: ink, hover: ink, focus: ink },
+        '액션 1 삭제': { rest: ink, hover: ink, focus: ink },
+        삭제: { rest: ink, hover: ink, focus: ink },
       })
     } finally {
       await context.close()

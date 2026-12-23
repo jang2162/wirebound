@@ -64,7 +64,7 @@ describe.skipIf(!전제.ok)('번호 어긋남 통지 — 실제 이력', () => {
       await page.goto(fx.P1)
       await selectFirstText(page, '원문')
       await page.getByRole('tab', { name: /^코멘트/ }).click()
-      await page.locator('#wb-comment-draft').fill('번호를 붙일 코멘트')
+      await page.getByLabel('새 코멘트', { exact: true }).fill('번호를 붙일 코멘트')
       await page.getByRole('button', { name: '코멘트 달기' }).click()
       await poll(
         '번호가 붙는다',

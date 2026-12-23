@@ -83,7 +83,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
           // 탭을 누르는 실클릭이 blur 로 A 를 낸다 — 행에 줄 선다.
           await page.getByRole('tab', { name: /^코멘트/ }).click()
           await hold.waitForWaiters(1)
-          await page.locator('#wb-comment-draft').fill('사이에 낀 게시')
+          await page.getByLabel('새 코멘트', { exact: true }).fill('사이에 낀 게시')
           await page.getByRole('button', { name: '코멘트 달기' }).click()
           await hold.waitForWaiters(2)
           await page.getByRole('tab', { name: '컴포넌트' }).click()
@@ -146,7 +146,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
       try {
         await page.getByRole('tab', { name: /^코멘트/ }).click()
         await hold.waitForWaiters(1)
-        await page.locator('#wb-comment-draft').fill('사이에 낀 게시')
+        await page.getByLabel('새 코멘트', { exact: true }).fill('사이에 낀 게시')
         await page.getByRole('button', { name: '코멘트 달기' }).click()
         await hold.waitForWaiters(2)
         await page.getByRole('tab', { name: '컴포넌트' }).click()
@@ -238,7 +238,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
       try {
         await page.getByRole('tab', { name: /^코멘트/ }).click()
         await hold.waitForWaiters(1)
-        await page.locator('#wb-comment-draft').fill('사이에 낀 게시')
+        await page.getByLabel('새 코멘트', { exact: true }).fill('사이에 낀 게시')
         await page.getByRole('button', { name: '코멘트 달기' }).click()
         await hold.waitForWaiters(2)
         await page.getByRole('tab', { name: '컴포넌트' }).click()

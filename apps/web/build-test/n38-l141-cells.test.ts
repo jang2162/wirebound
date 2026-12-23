@@ -238,7 +238,7 @@ describe.skipIf(!전제.ok)('L-141 — 이 기계에서 잰 칸', () => {
         try {
           const target = kind === '글' ? 'n_t00' : 'n_l'
           await row(page, target).click()
-          const field = kind === '글' ? page.getByLabel('내용', { exact: true }) : page.locator('.wb-shell-list-cell').first()
+          const field = kind === '글' ? page.getByLabel('내용', { exact: true }) : page.locator('.wb-shell-tree-item input').first()
           await field.click()
           await page.keyboard.type('Z')
           const typed = patches.length

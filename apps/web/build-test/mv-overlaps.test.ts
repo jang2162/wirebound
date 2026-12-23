@@ -269,9 +269,8 @@ describe.skipIf(!전제.ok)('트랙 겹침 — 실브라우저', () => {
       const list = document.querySelector('[role="tablist"][aria-label="우측 패널 탭"]') as HTMLElement
       const panel = list.closest('.wb-shell-panel') as HTMLElement
       const tabs = [...list.querySelectorAll('[role="tab"]')].map((tab) => {
-        const text = [...tab.childNodes].find((node) => node.nodeType === 3)!
         const range = document.createRange()
-        range.selectNodeContents(text)
+        range.selectNodeContents(document.createTreeWalker(tab, NodeFilter.SHOW_TEXT).nextNode()!)
         const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)))
         const r = tab.getBoundingClientRect()
         return {

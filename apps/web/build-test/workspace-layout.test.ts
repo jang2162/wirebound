@@ -214,7 +214,9 @@ describe.skipIf(!전제.ok)('작업 공간 뼈대 — 실브라우저', () => {
         await page.getByRole('region', { name: '멤버' }).waitFor()
         seen[width] = await page.evaluate(() => {
           const tabs = document.querySelector('[role="tablist"][aria-label="설정 절"]')!.getBoundingClientRect()
-          const panel = document.querySelector('[role="tabpanel"]:not([hidden])')!.getBoundingClientRect()
+          const panel = [...document.querySelectorAll('[role="tabpanel"]')]
+            .find((el) => el.getBoundingClientRect().height > 0)!
+            .getBoundingClientRect()
           return { stacked: tabs.bottom <= panel.top + 0.5, tabs: Math.round(tabs.width), panel: Math.round(panel.width) }
         })
       } finally {

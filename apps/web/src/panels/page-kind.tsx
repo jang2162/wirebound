@@ -41,8 +41,8 @@ export function PageLayoutField(props: { projectId: string; pageId: string; titl
     if (next !== layout && !blocked(next)) commitOps(layoutOps(document, next, props.title))
   }
   return (
-    <div className="wb-shell-group" title={notice ?? undefined}>
-      <Text size="sm" color="muted" aria-hidden="true">
+    <div className="wb-lines" title={notice ?? undefined}>
+      <Text size="sm" weight="semibold" aria-hidden="true">
         레이아웃
       </Text>
       <SegmentedControl aria-label="레이아웃" value={layout} onChange={(next) => choose(next as typeof layout)}>

@@ -121,7 +121,7 @@ describe.skipIf(!전제.ok)('코멘트 토큰 리뷰 대응 — 실브라우저'
     try {
       await openComments(tab, p.id, list, 'n_a')
       await tab.locator('.wb-shell-comment', { hasText: '뒤 글' }).getByRole('button', { name: '수정' }).click()
-      const box = tab.locator(`#wb-comment-edit-${editable}`)
+      const box = tab.getByLabel('코멘트 수정', { exact: true })
       await box.waitFor()
       const raw = await box.inputValue()
       const caret = raw.indexOf('#1') + 2
@@ -151,7 +151,7 @@ describe.skipIf(!전제.ok)('코멘트 토큰 리뷰 대응 — 실브라우저'
     try {
       await openComments(tab, p.id, list, 'n_a')
       await tab.locator('.wb-shell-comment', { hasText: '참고' }).getByRole('button', { name: '수정' }).click()
-      const box = tab.locator(`#wb-comment-edit-${editable}`)
+      const box = tab.getByLabel('코멘트 수정', { exact: true })
       await box.waitFor()
       const raw = await box.inputValue()
       const caret = raw.indexOf('#12') + 3

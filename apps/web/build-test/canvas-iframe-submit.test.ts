@@ -46,7 +46,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 폼 제출', () => {
       await withTab(stack, async (page) => {
         await page.goto(P)
         await canvasFrame(page).locator('[data-wb-id="n_text0000001"]').waitFor()
-        await page.getByRole('button', { name: mode }).click()
+        await modeTool(page, mode).click()
         const before = await read(page)
         await submitIn(page, form)
         const after = await settleRead(page, (value) => value.nodes === 0)

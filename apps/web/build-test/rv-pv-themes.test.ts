@@ -212,7 +212,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
       const after = {
         selected: await tabs.getByRole('tab', { selected: true }).textContent(),
         notices: await page.getByRole('group', { name: '토큰', exact: true }).getByRole('status').allTextContents(),
-        view: await page.locator('[role="radiogroup"][aria-label="미리보기 보기"] label:has(input:checked)').textContent(),
+        view: await page.locator('[role="radiogroup"][aria-label="미리보기 보기"] [role="radio"][aria-checked="true"]').textContent(),
         example: await shownExample(page),
         popups: await preview(page).locator('[data-wb-popup-frame]').count(),
       }
@@ -291,7 +291,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
     const SELECTORS = [
       '[role="tablist"][aria-label="토큰 무리"] [role="tab"]',
       '[data-wb-token-actions] button',
-      '[role="radiogroup"][aria-label="미리보기 보기"] label',
+      '[role="radiogroup"][aria-label="미리보기 보기"] [role="radio"]',
       'nav[aria-label="예제 페이지"] button',
     ]
     const run = async (page: Page) => {

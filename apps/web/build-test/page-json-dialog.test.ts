@@ -111,6 +111,28 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
         대상_메뉴의_페이지: ['디스크에서 온 목록'],
         통지: true,
       })
+      // L-056 — 통지의 닫기는 통지의 바탕에서 읽히는 색이고, 누르면 그 통지가 걷힌다.
+      const button = page.locator('.wb-shell-footer').getByRole('button', { name: '가져오기 결과 닫기', exact: true })
+      const contrast = await button.evaluate((el) => {
+        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+        const luminance = (color: string): number => {
+          context.clearRect(0, 0, 1, 1)
+          context.fillStyle = color
+          context.fillRect(0, 0, 1, 1)
+          const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((v) => {
+            const c = v / 255
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+        }
+        let ground: Element = el
+        while (/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(ground).backgroundColor)) ground = ground.parentElement!
+        const [x, y] = [luminance(getComputedStyle(el).color), luminance(getComputedStyle(ground).backgroundColor)]
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+      })
+      expect(contrast).toBeGreaterThanOrEqual(4.5)
+      await button.click()
+      await button.waitFor({ state: 'detached' })
     } finally {
       await context.close()
     }

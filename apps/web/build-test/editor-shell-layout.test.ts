@@ -13,7 +13,7 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, modeTool, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -253,7 +253,7 @@ describe.skipIf(!전제.ok)('에디터 셸 가로 배치 — 실브라우저', (
       const least: Record<string, number> = {}
       for (const mode of ['편집 모드', '뷰 모드'] as const) {
         await page.setViewportSize({ width: 2400, height: 900 })
-        await page.getByRole('button', { name: mode }).click()
+        await modeTool(page, mode).click()
         const one = await height()
         let narrow = 300
         let wide = 2400

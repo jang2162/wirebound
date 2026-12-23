@@ -10,7 +10,7 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, modeTool, editorStackPrerequisite, startEditorStack, type EditorStack, type Session } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -115,7 +115,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
       const { page, close } = await open(P, viewport)
       try {
         for (const mode of ['편집 모드', '뷰 모드'] as const) {
-          await page.getByRole('button', { name: mode, exact: true }).click()
+          await modeTool(page, mode).click()
           await page.waitForTimeout(100)
           seen[`${viewport.width} ${mode}`] = await shape(page)
         }
@@ -136,7 +136,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
       ...(mode === '편집 모드' ? ['되돌리기', '다시 실행', '배치 선', ...(switcher ? ['보기'] : [])] : []),
       '편집 모드',
       '뷰 모드',
-      '뷰포트',
+      '뷰포트 폭',
       ...(folded ? [] : zoom),
       '우측 패널 접기',
       '더 보기',
@@ -166,8 +166,9 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
       const { page, close } = await open(P, { width, height: 700 })
       try {
         await page.getByLabel('뷰포트 폭').selectOption('375')
-        const visible = await page.locator('.wb-shell-header label').evaluate((label) => {
-          const text = [...label.querySelectorAll('span')].find((span) => span.textContent === '뷰포트 폭')!
+        const visible = await page.locator('.wb-shell-header').evaluate((header) => {
+          const text = [...header.querySelectorAll('*')].find((el) => el.childElementCount === 0 && el.textContent === '뷰포트 폭')
+          if (text === undefined) return 0
           return Math.round(text.getBoundingClientRect().width)
         })
         const frame = await page.locator('.wb-shell-canvas-frame').evaluate((el) => (el as HTMLElement).style.width)
@@ -247,12 +248,12 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
       const { page, close } = await open(P, { width, height: 700 })
       try {
         for (const mode of ['편집 모드', '뷰 모드'] as const) {
-          await page.getByRole('button', { name: mode, exact: true }).click()
+          await modeTool(page, mode).click()
           await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
           const s = await shape(page)
           // «뷰포트 폭» 글이 눈에 보이는가 — `wide` 단계에서만 선다(`short` 부터 눈에서만 감춘다).
-          const label = await page.locator('.wb-shell-header label').evaluate((el) => {
-            const text = [...el.querySelectorAll('span')].find((span) => span.textContent === '뷰포트 폭')
+          const label = await page.locator('.wb-shell-header').evaluate((el) => {
+            const text = [...el.querySelectorAll('*')].find((one) => one.childElementCount === 0 && one.textContent === '뷰포트 폭')
             return text !== undefined && text.getBoundingClientRect().width > 1
           })
           seen[`${width} ${mode}`] = {
@@ -295,7 +296,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
       const least: Record<string, number> = {}
       for (const mode of ['편집 모드', '뷰 모드'] as const) {
         await page.setViewportSize({ width: 2400, height: 900 })
-        await page.getByRole('button', { name: mode, exact: true }).click()
+        await modeTool(page, mode).click()
         const one = await height()
         let narrow = 300
         let wide = 2400

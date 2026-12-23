@@ -108,7 +108,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
       [
         '캔버스 포커스 ↓',
         async (page) => {
-          // 메뉴를 닫지 않고 캔버스로 포커스를 옮기는 길은 프로그램뿐이다(누름은 메뉴를 먼저 닫는다).
+          // 메뉴를 닫지 않고 캔버스로 포커스를 옮기는 길은 프로그램뿐이다(누름은 메뉴를 먼저 닫는다). 메뉴가 포커스를 되가져가 ↓ 는 메뉴의 것이다.
           await page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!.contentWindow!.focus())
           await page.keyboard.press('ArrowDown')
         },
@@ -159,10 +159,16 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         await close()
       }
     }
+    // 캔버스로 포커스만 옮기는 길은 사람에게 없다(뒤 화면은 `inert` 다). 부품이 포커스를 되가져오기 전에 친 ↓ 는 선택을 옮기고 메뉴를 닫으며, 되가져온
+    // 뒤의 ↓ 는 메뉴의 것이다 — 어느 쪽이든 «연 줄이 아닌 것을 지우지 않는다».
+    const [canvasDown] = results.splice(2, 1)
+    expect([
+      { name: '캔버스 포커스 ↓', focusRole: 'menuitem', menus: 0, moved: true, server: '글 0,글 0,카드[글 1,글 2],글 4,글 5' },
+      { name: '캔버스 포커스 ↓', focusRole: 'menuitem', menus: 1, moved: false, server: '글 0,글 0,카드[글 1,글 2],글 5' },
+    ]).toContainEqual(canvasDown)
     expect(results).toEqual([
       { name: 'Cmd+V', focusRole: 'menuitem', menus: 0, moved: true, server: '글 0,글 0,카드[글 1,글 2],글 4,글 5,글 5' },
       { name: 'Cmd+D', focusRole: 'menuitem', menus: 0, moved: true, server: '글 0,글 0,카드[글 1,글 2],글 4,글 4,글 5' },
-      { name: '캔버스 포커스 ↓', focusRole: 'menuitem', menus: 0, moved: true, server: '글 0,글 0,카드[글 1,글 2],글 4,글 5' },
       { name: 'Cmd+Z', focusRole: 'menuitem', menus: 1, moved: false, server: '글 0,카드[글 1,글 2],글 5' },
       { name: '남이 앞 형제를 지움', focusRole: 'menuitem', menus: 1, moved: false, server: '글 0,글 0,글 5' },
     ])

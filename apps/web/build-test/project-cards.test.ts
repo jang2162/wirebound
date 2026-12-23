@@ -68,7 +68,7 @@ function measure(page: Page): Promise<CardSizes> {
             ?.closest(':is(a[aria-label$=" 공통코드"], a[aria-label$=" 설정"])') === gearEl
         return { name: link.textContent ?? '', openPoints, openMiss, gearHeight: gear.height, gearWidth: gear.width, gearOnTop }
       })
-    const add = grid.querySelector('li[data-open] > button')!.getBoundingClientRect()
+    const add = grid.querySelector('li[data-open] button')!.getBoundingClientRect()
     const box = document.querySelector('[data-wb-scroller]')!
     const width = document.documentElement.clientWidth
     const texts: string[] = []
@@ -176,7 +176,7 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
     console.log(`[카드 크기] ${measured.join(' | ')}`)
   })
 
-  it('호버하면 카드의 테두리가 강조색으로 바뀐다 — 카드 가운데 줄의 맨 위 요소가 이름 링크다', async () => {
+  it('카드 어디에 올려도 이름 링크에 밑줄이 선다 — 카드 가운데 줄의 맨 위 요소가 이름 링크다', async () => {
     const measured: string[] = []
     for (const width of [1280, 390]) {
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 844 } })
@@ -187,20 +187,15 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
           await link.waitFor()
           await link.scrollIntoViewIfNeeded()
           const row = page.locator('ul[aria-label="프로젝트"] > li', { has: link })
-          // 테두리를 그리는 상자 — 줄 자신이거나 그 첫 상자다.
-          const border = () =>
-            row.evaluate((li) => {
-              const box = [li, li.firstElementChild!].find((el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0)!
-              return getComputedStyle(box).borderTopColor
-            })
+          const line = () => link.evaluate((el) => getComputedStyle(el).textDecorationLine)
           await page.mouse.move(0, 0)
           await page.waitForTimeout(300)
-          const rest = await border()
+          const rest = await line()
           // 카드의 왼쪽 가운데 — 늘인 링크 위다(이름 글자 밖).
           const card = (await row.boundingBox())!
           await page.mouse.move(card.x + 8, card.y + card.height / 2)
           await page.waitForTimeout(300)
-          const hover = await border()
+          const hover = await line()
           const onLink = await link.evaluate(
             (el, [x, y]) => document.elementFromPoint(x!, y!) === el,
             [card.x + card.width - 8, card.y + card.height / 2],

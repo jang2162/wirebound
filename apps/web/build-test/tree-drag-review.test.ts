@@ -1090,13 +1090,17 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
       const item = page.getByRole('menuitem', { name: '삭제' })
       const box = (await item.boundingBox())!
       const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-      // 목록을 잠깐 감춰 그 자리 밑을 읽는다 — 감춘 채 누르지 않는다.
-      const under = await page.evaluate(({ x, y }) => {
-        const list = document.querySelector<HTMLElement>('[role="menu"]')!.parentElement!
-        // 목록과 그 밑의 가림막(바깥 누름을 받는 층)을 지나 트리의 줄을 찾는다.
-        const el = document.elementsFromPoint(x, y).find((hit) => !list.contains(hit) && hit.closest('[data-tree-row]') !== null) ?? null
-        return el === null ? 'null' : el.closest('[data-tree-row]') === null ? el.tagName : 'row'
-      }, at)
+      // 뒤 화면은 `inert` 라 `elementsFromPoint` 로 안 잡힌다 — 그 자리를 품는 트리 줄이 있는지 상자로 본다.
+      const under = await page.evaluate(
+        ({ x, y }) =>
+          [...document.querySelectorAll('[data-tree-row]')].some((el) => {
+            const r = el.getBoundingClientRect()
+            return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+          })
+            ? 'row'
+            : 'null',
+        at,
+      )
       const before = new URL(page.url()).pathname
       await page.mouse.dblclick(at.x, at.y)
       await page.waitForTimeout(500)

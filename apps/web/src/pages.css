@@ -157,6 +157,17 @@
   flex: 1 1 160px;
   min-width: 0;
 }
+.wb-contents {
+  display: contents;
+}
+/* 줄 안의 칸 — 긴 선택지나 이름이 칸을 패널 밖으로 밀지 않는다. */
+.wb-shrink {
+  min-width: 0;
+  max-width: 100%;
+}
+.wb-anywhere {
+  overflow-wrap: anywhere;
+}
 .wb-fill {
   width: 100%;
 }

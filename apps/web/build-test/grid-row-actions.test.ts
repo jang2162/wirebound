@@ -507,7 +507,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         .getByRole('button', { name: /더 보기$/ })
         .click()
       const item = a.page.getByRole('menuitem', { name: '열 틀로 칸 짓기', exact: true })
-      const off = { disabled: await item.getAttribute('aria-disabled'), why: await item.getAttribute('aria-description') }
+      const off = { disabled: await item.getAttribute('aria-disabled'), why: (await item.textContent())?.replace('열 틀로 칸 짓기', '') }
       await item.click({ force: true })
       await a.page.keyboard.press('Escape')
       await a.page.waitForTimeout(800)

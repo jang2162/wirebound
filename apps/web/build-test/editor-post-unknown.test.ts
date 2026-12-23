@@ -72,7 +72,7 @@ describe.skipIf(!전제.ok)('번호를 모르는 게시의 503 «모름»', () =
       stack.dbHalfCut!.arm('insert into "comments"')
       await selectFirstText(aliceTab.page, '원문')
       await aliceTab.page.getByRole('tab', { name: /^코멘트/ }).click()
-      await aliceTab.page.locator('#wb-comment-draft').fill('답을 잃을 코멘트')
+      await aliceTab.page.getByLabel('새 코멘트', { exact: true }).fill('답을 잃을 코멘트')
       await aliceTab.page.getByRole('button', { name: '코멘트 달기' }).click()
       await poll(
         '앨리스가 503 을 받고 같은 키로 다시 보내 재생을 받는다',
