@@ -208,7 +208,7 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
       {props.noteSlot !== null &&
         all.length > 0 &&
         createPortal(
-          <span className="wb-shell-home-count">
+          <span className="wb-shell-home-count" data-wb-count="">
             {shown.length === all.length ? `${all.length}개` : `${all.length}개 중 ${shown.length}개`}
           </span>,
           props.noteSlot,
@@ -311,8 +311,8 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
           </time>
         </span>
       </div>
-      <div className="wb-shell-home-actions">
-        <span className="wb-shell-home-slug" title={project.slug}>
+      <div className="wb-shell-home-actions" data-wb-foot="">
+        <span className="wb-shell-home-slug" data-wb-slug="" title={project.slug}>
           {project.slug}
         </span>
         {/* **보조 단추 둘 — 아이콘 + 글.** 아이콘만으로는 «공통코드» 를 못 읽고 `title` 은 터치 기기에서 안 보인다. 보이는 글은 «공통코드» · «설정»

@@ -183,7 +183,7 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
       ])
 
       // 캔버스 — 필드마다 라벨 «라벨» · 값 조각 안 입력 상자가 보인다(폭 · 높이 > 0).
-      const handle = await page.$('iframe.wb-shell-canvas-iframe')
+      const handle = await page.$('iframe[title="캔버스 문서"]')
       const shown = await poll(
         '캔버스에 필드 넷',
         async () =>

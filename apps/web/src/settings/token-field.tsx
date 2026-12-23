@@ -46,7 +46,7 @@ export function TokenField(props: {
   const { decl, value, readOnly } = props
   const text = String(value)
   return (
-    <div className="wb-shell-settings-token">
+    <div className="wb-shell-settings-token" data-wb-token={props.tokenKey}>
       <label className="wb-shell-settings-label" htmlFor={id}>
         {decl.label}
       </label>

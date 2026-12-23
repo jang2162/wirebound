@@ -72,7 +72,7 @@ describe.skipIf(!전제.ok)('클립보드 — 실브라우저', () => {
       const copied = await page.evaluate(() => {
         const seen: string[] = []
         ;(window as unknown as { __copies: string[] }).__copies = seen
-        const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
         frame.contentDocument!.addEventListener('copy', (event) => seen.push(`copy ${event.defaultPrevented}`))
         return true
       })

@@ -118,7 +118,7 @@ describe.skipIf(!전제.ok)('문서 아래 바탕에 놓기 — 실브라우저'
     return page.evaluate(() => {
       const plain = (r: DOMRect) => ({ x: r.x, y: r.y, width: r.width, height: r.height })
       const cell = document.querySelector('.wb-shell-canvas') as HTMLElement
-      const frame = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLElement
+      const frame = document.querySelector('iframe[title="캔버스 문서"]') as HTMLElement
       return {
         cell: plain(cell.getBoundingClientRect()),
         frame: plain(frame.getBoundingClientRect()),

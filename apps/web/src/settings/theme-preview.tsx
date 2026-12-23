@@ -85,7 +85,7 @@ export function ThemePreview(props: {
 
   return (
     // 틀이 높이를 창에 묶고 안쪽 상자가 스크롤한다(`shell.css` 의 `.wb-shell-settings-preview-frame`).
-    <div ref={frameBox} className="wb-shell-settings-preview-frame">
+    <div ref={frameBox} className="wb-shell-settings-preview-frame" data-wb-preview-frame="">
       <div className="wb-shell-settings-preview-head">
         <div className="wb-shell-settings-preview-views" role="radiogroup" aria-label="미리보기 보기">
           {VIEWS.map((one) => (

@@ -75,15 +75,16 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
         await page.getByRole('table', { name: '공통코드 항목' }).locator('tbody tr').nth(3).waitFor()
         const got = await page.evaluate(() => {
           const mid = (rect: DOMRect) => rect.top + rect.height / 2
-          const head = document.querySelector('.wb-shell-codes-group .wb-shell-admin-bar-end')
-          const add = head?.querySelector('button.wb-shell-project-action')?.getBoundingClientRect()
-          const more = head?.querySelector('button.wb-shell-action-menu-toggle')?.getBoundingClientRect()
+          const add = [...document.querySelectorAll('main section button')]
+            .find((button) => button.textContent?.trim() === '항목 추가')
+            ?.getBoundingClientRect()
+          const more = document.querySelector('main section button[aria-label$="그룹 더 보기"]')?.getBoundingClientRect()
           const rows = [...document.querySelectorAll('table[aria-label="공통코드 항목"] tbody tr')].map((row) => {
-            const name = row.querySelector('.wb-shell-admin-cell-name')
+            const name = row.children[2]
             const range = document.createRange()
             range.selectNodeContents(name!)
             const text = range.getBoundingClientRect()
-            const menu = row.querySelector('.wb-shell-action-menu-toggle')!.getBoundingClientRect()
+            const menu = row.querySelector('button[aria-label$="더 보기"]')!.getBoundingClientRect()
             return Math.abs(mid(text) - mid(menu))
           })
           return { head: add && more ? Math.abs(mid(add) - mid(more)) : null, rows }
@@ -112,7 +113,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
       const cdp = await context.newCDPSession(page)
       const names = () =>
         page.evaluate(() =>
-          [...document.querySelectorAll('ul[aria-label="공통코드 그룹"] .wb-shell-admin-pick-name')].map((el) => el.textContent ?? ''),
+          [...document.querySelectorAll('ul[aria-label="공통코드 그룹"] [data-wb-name]')].map((el) => el.textContent ?? ''),
         )
       const steps: { value: string; shown: number }[] = []
       for (const [text, commit] of [
@@ -156,7 +157,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
         const pick = list.querySelector('[aria-current="true"]')!.getBoundingClientRect()
         const box = list.getBoundingClientRect()
         // 목록 칸 위 끝이 창 위로 넘어갈 만큼만 굴린다 — 상세가 끝나는 곳까지 굴리면 격자 칸이 끝나 붙을 자리가 없다(그것이 맞다).
-        const scroller = document.querySelector('.wb-shell-workspace')!
+        const scroller = document.querySelector('[data-wb-scroller]')!
         scroller.scrollTop = box.top + 300
         return {
           listScrolls: list.scrollHeight > list.clientHeight,

@@ -72,7 +72,7 @@ describe.skipIf(!전제.ok)('기본테마 서브페이지 틀 — 캔버스 ifra
   }
 
   const iframeHeight = (page: Page) =>
-    page.evaluate(() => (document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement).offsetHeight)
+    page.evaluate(() => (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).offsetHeight)
 
   it.each(['subpage', 'blank'] as const)(
     '%s — 끌다 취소하면 iframe 이 끌기 전 높이로 돌아오고, 남이 노드를 지우면 준다',

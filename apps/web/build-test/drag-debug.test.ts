@@ -103,7 +103,7 @@ describe.skipIf(!전제.ok)('끌기 진단 줄 — 실브라우저', () => {
       const plain = (r: DOMRect) => ({ x: r.x, y: r.y, width: r.width, height: r.height })
       return {
         cell: plain((document.querySelector('.wb-shell-canvas') as HTMLElement).getBoundingClientRect()),
-        frame: plain((document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLElement).getBoundingClientRect()),
+        frame: plain((document.querySelector('iframe[title="캔버스 문서"]') as HTMLElement).getBoundingClientRect()),
       }
     })
   }

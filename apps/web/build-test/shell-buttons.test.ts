@@ -32,7 +32,7 @@ interface Seen {
 async function measure(page: Page): Promise<Seen> {
   return page.evaluate(
     ({ drawn, skip }) => {
-      const root = document.querySelector('.wb-shell-workspace')
+      const root = document.querySelector('[data-wb-scroller]')
       const read = (name: string): number => (root === null ? NaN : parseFloat(getComputedStyle(root).getPropertyValue(name)))
       const selector = ['button', ...drawn.map((cls) => `.${cls}`)].join(', ')
       const buttons = [...document.querySelectorAll<HTMLElement>(selector)]
@@ -87,10 +87,14 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
         path: `/projects/${projectId}/codes`,
         ready: (page) => page.getByRole('table', { name: '공통코드 항목' }).locator('tbody tr').nth(2).waitFor(),
       },
-      { name: '테마 관리', path: '/admin/themes', ready: (page) => page.locator('.wb-shell-project-item').first().waitFor() },
-      { name: '사용자', path: '/admin/users', ready: (page) => page.locator('.wb-shell-admin-row').nth(1).waitFor() },
-      { name: '초대 링크', path: '/admin/invites', ready: (page) => page.locator('.wb-shell-admin-row').first().waitFor() },
-      { name: '관리자 프로젝트', path: '/admin/projects', ready: (page) => page.locator('.wb-shell-admin-row').first().waitFor() },
+      {
+        name: '테마 관리',
+        path: '/admin/themes',
+        ready: (page) => page.getByRole('list', { name: '판 목록' }).getByRole('listitem').first().waitFor(),
+      },
+      { name: '사용자', path: '/admin/users', ready: (page) => page.locator('tbody tr').nth(1).waitFor() },
+      { name: '초대 링크', path: '/admin/invites', ready: (page) => page.locator('tbody tr').first().waitFor() },
+      { name: '관리자 프로젝트', path: '/admin/projects', ready: (page) => page.locator('tbody tr').first().waitFor() },
     ]
     const log: Record<string, unknown>[] = []
     for (const width of [1280, 390]) {
@@ -127,15 +131,15 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 900 } })
       try {
         await page.goto('/admin/themes')
-        await page.locator('.wb-shell-admin-version').first().waitFor()
+        await page.getByRole('list', { name: '판 목록' }).getByRole('listitem').first().waitFor()
         const rows = await page.evaluate(() =>
-          [...document.querySelectorAll('.wb-shell-admin-version')].map((row) => {
+          [...document.querySelectorAll('ul[aria-label="판 목록"] > li')].map((row) => {
             const box = (el: Element | null) => {
               const rect = el?.getBoundingClientRect()
               return rect === undefined ? null : { top: rect.top, height: rect.height, mid: rect.top + rect.height / 2 }
             }
             const [preview, hide] = [...row.querySelectorAll('button')].map(box)
-            return { name: box(row.querySelector('.wb-shell-tokens-name')), preview, hide }
+            return { name: box(row.querySelector('[data-wb-name]')), preview, hide }
           }),
         )
         // 판 카나리아 — 판 줄이 있고 줄마다 단추 둘 · 판 이름이 섰다.
@@ -173,15 +177,15 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
       await page.goto('/')
       await page.getByRole('link', { name: '설명 있음 열기' }).waitFor()
       const got = await page.evaluate(() => {
-        const root = document.querySelector('.wb-shell-workspace')!
+        const root = document.querySelector('[data-wb-scroller]')!
         const md = parseFloat(getComputedStyle(root).getPropertyValue('--wb-shell-button-md'))
-        const controls = [...document.querySelectorAll('.wb-shell-home-bar input, .wb-shell-home-bar select')].map(
+        const controls = [...document.querySelectorAll('main input[type="search"], main select')].map(
           (el) => el.getBoundingClientRect().height,
         )
-        const cards = [...document.querySelectorAll('.wb-shell-home-card:not(.wb-shell-home-add)')].map((card) => ({
+        const cards = [...document.querySelectorAll('ul[aria-label="프로젝트"] > li:not([data-open])')].map((card) => ({
           top: card.getBoundingClientRect().top,
-          described: card.querySelector('.wb-shell-home-desc') !== null,
-          actions: card.querySelector('.wb-shell-home-actions')!.getBoundingClientRect().top,
+          described: card.querySelector('p') !== null,
+          actions: card.querySelector('[data-wb-foot]')!.getBoundingClientRect().top,
         }))
         return { md, controls, cards }
       })

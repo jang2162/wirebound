@@ -43,11 +43,11 @@ interface CardSizes {
 function measure(page: Page): Promise<CardSizes> {
   return page.evaluate(() => {
     const grid = document.querySelector('ul[aria-label="프로젝트"]')!
-    const cards = [...grid.querySelectorAll<HTMLElement>('li.wb-shell-home-card')]
-      .filter((li) => li.querySelector('.wb-shell-home-name') !== null)
+    const cards = [...grid.querySelectorAll<HTMLElement>('ul[aria-label="프로젝트"] > li')]
+      .filter((li) => li.querySelector('a[aria-label$=" 열기"]') !== null)
       .map((li) => {
         // 카드 전체가 이름 링크다(늘인 링크) — 카드 안 표본 점마다 맨 위 요소가 그 링크(의 안)인지 센다. 보조 단추 위의 점은 뺀다.
-        const link = li.querySelector('.wb-shell-home-name')!
+        const link = li.querySelector('a[aria-label$=" 열기"]')!
         li.scrollIntoView({ block: 'center' })
         const r = li.getBoundingClientRect()
         let openPoints = 0
@@ -55,19 +55,21 @@ function measure(page: Page): Promise<CardSizes> {
         for (const fy of [0.1, 0.3, 0.5, 0.7, 0.9])
           for (const fx of [0.05, 0.25, 0.5, 0.75, 0.95]) {
             const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)
-            if (hit?.closest('.wb-shell-home-settings')) continue
+            if (hit?.closest(':is(a[aria-label$=" 공통코드"], a[aria-label$=" 설정"])')) continue
             openPoints += 1
             if (hit?.closest('a') !== link) openMiss += 1
           }
-        const gearEl = li.querySelector('.wb-shell-home-settings')!
+        const gearEl = li.querySelector(':is(a[aria-label$=" 공통코드"], a[aria-label$=" 설정"])')!
         const gear = gearEl.getBoundingClientRect()
         // 보조 단추가 늘인 링크 위에 섰다 — 가운데의 맨 위 요소가 그 단추(의 안)다.
         const gearOnTop =
-          document.elementFromPoint(gear.left + gear.width / 2, gear.top + gear.height / 2)?.closest('.wb-shell-home-settings') === gearEl
+          document
+            .elementFromPoint(gear.left + gear.width / 2, gear.top + gear.height / 2)
+            ?.closest(':is(a[aria-label$=" 공통코드"], a[aria-label$=" 설정"])') === gearEl
         return { name: link.textContent ?? '', openPoints, openMiss, gearHeight: gear.height, gearWidth: gear.width, gearOnTop }
       })
-    const add = grid.querySelector('.wb-shell-home-add-button')!.getBoundingClientRect()
-    const box = document.querySelector('.wb-shell-workspace')!
+    const add = grid.querySelector('li[data-open] > button')!.getBoundingClientRect()
+    const box = document.querySelector('[data-wb-scroller]')!
     const width = document.documentElement.clientWidth
     const texts: string[] = []
     let counted = 0
@@ -88,13 +90,13 @@ function measure(page: Page): Promise<CardSizes> {
 
 /** 내용 칸의 카드 격자 — 사이드바의 칸 목록과 가른다. */
 function grid(page: Page): ReturnType<Page['getByRole']> {
-  return page.locator('.wb-shell-workspace-main').getByRole('list', { name: '프로젝트' })
+  return page.locator('main').getByRole('list', { name: '프로젝트' })
 }
 
 /** 추가 카드를 눌러 그 자리의 폼으로 만든다 — 끝나면 만든 프로젝트로 간다. */
 async function createFromCard(page: Page, name: string, slug: string): Promise<void> {
   await grid(page).getByRole('button', { name: '프로젝트 추가', exact: true }).click()
-  const card = grid(page).locator('li.wb-shell-home-add')
+  const card = grid(page).locator('li[data-open]')
   await card.getByLabel('이름').fill(name)
   await card.getByLabel('슬러그').fill(slug)
   await card.getByRole('button', { name: '만들기', exact: true }).click()
@@ -156,12 +158,12 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
 
         // 추가 카드를 연 판 — 그 자리의 만들기 폼(칸 셋 · 단추 둘)도 카드 폭 안에 선다.
         await grid(page).getByRole('button', { name: '프로젝트 추가', exact: true }).click()
-        const form = grid(page).locator('li.wb-shell-home-add form')
+        const form = grid(page).locator('li[data-open] form')
         await form.waitFor()
         const opened = await form.evaluate((el) => {
           const card = el.closest('li')!.getBoundingClientRect()
           const past = [...el.querySelectorAll('input, button')].filter((child) => child.getBoundingClientRect().right > card.right + 0.5)
-          const box = document.querySelector('.wb-shell-workspace')!
+          const box = document.querySelector('[data-wb-scroller]')!
           return { controls: el.querySelectorAll('input, button').length, past: past.length, workspace: box.scrollWidth - box.clientWidth }
         })
         measured.push(`폼@${width}: 칸 ${opened.controls} · 카드 밖 ${opened.past} · 넘침 ${opened.workspace}`)
@@ -185,7 +187,7 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
           await link.waitFor()
           await link.scrollIntoViewIfNeeded()
           // 카드의 왼쪽 가운데 — 늘인 링크 위다(이름 글자 밖).
-          const card = (await page.locator('li.wb-shell-home-card', { has: link }).boundingBox())!
+          const card = (await page.locator('ul[aria-label="프로젝트"] > li', { has: link }).boundingBox())!
           await page.mouse.move(card.x + 8, card.y + card.height / 2)
           const got = await link.evaluate((el) => {
             const arrow = getComputedStyle(el, '::before')
@@ -255,8 +257,8 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
       await page.goto('/')
       await page.getByRole('link', { name: '카드로 만든 판 열기', exact: true }).waitFor()
       const order = await grid(page)
-        .locator('li.wb-shell-home-card')
-        .evaluateAll((items) => items.map((li) => li.querySelector('.wb-shell-home-name')?.textContent ?? '(추가)'))
+        .locator('ul[aria-label="프로젝트"] > li')
+        .evaluateAll((items) => items.map((li) => li.querySelector('a[aria-label$=" 열기"]')?.textContent ?? '(추가)'))
       expect(order.slice(0, 2)).toEqual(['(추가)', '카드로 만든 판'])
     } finally {
       await context.close()

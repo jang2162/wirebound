@@ -14,7 +14,7 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-const PREVIEW_BOX = '.wb-shell-settings-preview'
+const PREVIEW_BOX = '[role="region"][aria-label="미리보기"]'
 const preview = (page: Page): FrameLocator => page.frameLocator(`${PREVIEW_BOX} iframe`)
 
 /** 미리보기 iframe 문서에서 지금 그린 예제 장(`[data-wb-examples]`). 예제 보기가 아니면 `null`. */
@@ -85,14 +85,14 @@ describe.skipIf(!전제.ok)('테마 미리보기 — 실브라우저', () => {
       expect(await colorTab.getAttribute('aria-selected')).toBe('true')
       const tabs = page.getByRole('tablist', { name: '토큰 무리' }).getByRole('tab')
       expect(await tabs.count()).toBeGreaterThanOrEqual(4)
-      const fields = await page.locator('.wb-shell-settings-token-grid:not([hidden]) .wb-shell-settings-token').count()
+      const fields = await page.locator('[role="tabpanel"] [role="tabpanel"]:not([hidden]) [data-wb-token]').count()
       expect(fields).toBeGreaterThanOrEqual(8)
       await page.locator(`${PREVIEW_BOX} iframe`).waitFor()
-      const top = await page.locator('.wb-shell-settings-preview-frame').evaluate((el) => el.getBoundingClientRect().top)
+      const top = await page.locator('[data-wb-preview-frame]').evaluate((el) => el.getBoundingClientRect().top)
       expect(top).toBeGreaterThan(0)
       expect(top).toBeLessThan(900)
       // 안 고른 탭의 칸은 보이지 않는다(`hidden` 이 `display: grid` 에 지지 않는다).
-      expect(await page.locator('.wb-shell-settings-token-grid[hidden]').first().isVisible()).toBe(false)
+      expect(await page.locator('[role="tabpanel"] [role="tabpanel"][hidden]').first().isVisible()).toBe(false)
     } finally {
       await context.close()
     }
@@ -232,13 +232,13 @@ describe.skipIf(!전제.ok)('테마 미리보기 — 실브라우저', () => {
       expect(await preview(page).locator('[data-wb-gallery-item]').count()).toBeGreaterThan(20)
       expect(lefts).toHaveLength(1)
       const overflow = await page
-        .locator('.wb-shell-workspace')
+        .locator('[data-wb-scroller]')
         .evaluate((workspace) => ({ scroll: workspace.scrollWidth, client: workspace.clientWidth }))
       expect(overflow.client).toBeGreaterThan(0)
       expect(overflow.scroll).toBeLessThanOrEqual(overflow.client)
       // 예제 페이지도 같은 상자 안에 선다.
       await openExamples(page)
-      const after = await page.locator('.wb-shell-workspace').evaluate((workspace) => workspace.scrollWidth - workspace.clientWidth)
+      const after = await page.locator('[data-wb-scroller]').evaluate((workspace) => workspace.scrollWidth - workspace.clientWidth)
       expect(after).toBeLessThanOrEqual(0)
     } finally {
       await context.close()

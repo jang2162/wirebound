@@ -49,7 +49,7 @@ function project(overrides: Partial<ProjectListItem> = {}): ProjectListItem {
  */
 /** 내용 칸 — 사이드바의 칸 목록(`<ul>`)과 가른다. */
 function content(): HTMLElement {
-  const found = document.body.querySelector<HTMLElement>('.wb-shell-workspace-main')
+  const found = document.body.querySelector<HTMLElement>('main')
   if (found === null) throw new Error('내용 칸을 찾지 못했습니다')
   return found
 }
@@ -164,7 +164,7 @@ describe('프로젝트 목록 화면', () => {
     expect(
       within(content())
         .getAllByRole('listitem')
-        .map((li) => li.querySelector('.wb-shell-home-name')),
+        .map((li) => li.querySelector('a[aria-label$=" 열기"]')),
     ).toEqual([null])
 
     // 양성 대조: 응답이 오면 그때 안내가 나오고 로딩 표시는 사라진다.
@@ -240,7 +240,7 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     return within(within(content()).getByRole('list', { name: '프로젝트' }))
       .queryAllByRole('listitem')
       .flatMap((card) => {
-        const name = card.querySelector('.wb-shell-home-name')
+        const name = card.querySelector('a[aria-label$=" 열기"]')
         return name === null ? [] : [name.textContent ?? '']
       })
   }
@@ -248,7 +248,7 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
   function card(name: string): HTMLElement {
     const found = within(content())
       .getAllByRole('listitem')
-      .find((li) => li.querySelector('.wb-shell-home-name')?.textContent === name)
+      .find((li) => li.querySelector('a[aria-label$=" 열기"]')?.textContent === name)
     if (found === undefined) throw new Error(`카드가 없다: ${name}`)
     return found
   }
@@ -257,12 +257,12 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     renderList(async () => ROWS)
     await screen.findByText('관리자 콘솔')
     const a = card('관리자 콘솔')
-    expect(a.querySelector('.wb-shell-home-role')?.textContent).toBe('owner')
+    expect(a.querySelector('[data-role]')?.textContent).toBe('owner')
     expect(a.textContent).toContain('멤버 3명')
     expect(a.querySelector('time')?.textContent).toBe('1시간 전')
     expect(within(a).getByRole('link', { name: '관리자 콘솔 설정' }).getAttribute('href')).toBe('/projects/p-a/settings')
     expect(card('고객 포털').querySelector('time')?.textContent).toBe('5분 전')
-    expect(card('가나 보고서').querySelector('.wb-shell-home-role')?.textContent).toBe('viewer')
+    expect(card('가나 보고서').querySelector('[data-role]')?.textContent).toBe('viewer')
     expect(card('가나 보고서').querySelector('time')?.textContent).toBe('2일 전')
   })
 
@@ -280,10 +280,13 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     const heading = screen.getByRole('heading', { level: 1, name: '프로젝트' })
     const card = within(content()).getByRole('link', { name: '고객 포털 열기' }).closest('li')!
     expect({
-      note: heading.parentElement?.querySelector('.wb-shell-home-count')?.textContent ?? null,
-      slugRow: card.querySelector('.wb-shell-home-slug')?.parentElement?.className ?? null,
-      slugText: card.querySelector('.wb-shell-home-slug')?.textContent ?? null,
-    }).toEqual({ note: '3개', slugRow: 'wb-shell-home-actions', slugText: 'portal' })
+      note: heading.parentElement?.querySelector('[data-wb-count]')?.textContent ?? null,
+      slugRow: card
+        .querySelector('[data-wb-slug]')
+        ?.closest('[data-wb-foot]')
+        ?.contains(within(card).getByRole('link', { name: '고객 포털 설정' })),
+      slugText: card.querySelector('[data-wb-slug]')?.textContent ?? null,
+    }).toEqual({ note: '3개', slugRow: true, slugText: 'portal' })
   })
 
   it('검색 결과가 없으면 «검색 결과가 없습니다» — 빈 목록의 안내와 다른 문장이다', async () => {
@@ -293,7 +296,7 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     expect(screen.getByText('검색 결과가 없습니다')).toBeTruthy()
     expect(screen.queryByText(EMPTY_NOTICE)).toBeNull()
     expect(names()).toEqual([])
-    expect(content().querySelector('.wb-shell-home-count')?.textContent).toBe('3개 중 0개')
+    expect(content().querySelector('[data-wb-count]')?.textContent).toBe('3개 중 0개')
   })
 
   it('검색어 · 역할 · 정렬은 주소 질의에 둔다 — 고르면 주소가 바뀌고, 그 주소로 열면 그대로 선다', async () => {
@@ -376,7 +379,7 @@ describe('추가 카드 · 열기 · 톱니 설정', () => {
     renderList(async () => ROWS)
     await screen.findByText('관리자 콘솔')
     expect(screen.queryByRole('button', { name: '새 프로젝트' })).toBeNull()
-    expect(document.body.querySelector('.wb-shell-workspace-head')?.querySelector('button')).toBeNull()
+    expect(document.body.querySelector('main > header')?.querySelector('button')).toBeNull()
   })
 
   it('검색 결과 0 에서도 추가 카드가 남고 만들 수 있다', async () => {
@@ -393,8 +396,7 @@ describe('추가 카드 · 열기 · 톱니 설정', () => {
     await screen.findByText(EMPTY_NOTICE)
     expect(within(grid()).getAllByRole('listitem')).toHaveLength(1)
     expect(within(grid()).getByRole('button', ADD)).toBeTruthy()
-    const hint = content().querySelector('.wb-shell-home-empty-hint')?.textContent ?? ''
-    expect(hint).toBe(EMPTY_HINT)
+    const hint = within(content()).getByText(EMPTY_HINT).textContent ?? ''
     expect(hint).not.toMatch(/새 프로젝트/)
   })
 
@@ -442,11 +444,8 @@ describe('추가 카드 · 열기 · 톱니 설정', () => {
     for (const row of ROWS) {
       const open = within(grid()).getByRole('link', { name: `${row.name} 열기` })
       expect(open.getAttribute('href')).toBe(`/projects/${row.id}`)
-      // 보이는 글은 이름이다 — 카드 상자만큼 늘인 이름 링크(`.wb-shell-home-name`)라 주색 «열기» 단추가 따로 없다.
-      expect({ text: open.textContent?.trim(), name: open.classList.contains('wb-shell-home-name') }).toEqual({
-        text: row.name,
-        name: true,
-      })
+      // 보이는 글은 이름이다 — 카드 상자만큼 늘인 이름 링크라 주색 «열기» 단추가 따로 없다.
+      expect(open.textContent?.trim()).toBe(row.name)
       // 에디터로 가는 링크는 카드마다 그것 하나다.
       expect(grid().querySelectorAll(`a[href="/projects/${row.id}"]`)).toHaveLength(1)
       const gear = within(grid()).getByRole('link', { name: `${row.name} 설정` })

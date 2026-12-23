@@ -147,7 +147,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
     options: { exact?: boolean; nodeId?: string } = {},
   ): Promise<{ x: number; y: number } | null> {
     return (await page.evaluate(
-      `(() => { const f = document.querySelector('iframe.wb-shell-canvas-iframe'); const r = f.getBoundingClientRect(); const d = f.contentDocument;
+      `(() => { const f = document.querySelector('iframe[title="캔버스 문서"]'); const r = f.getBoundingClientRect(); const d = f.contentDocument;
         const scale = r.width / f.clientWidth; const target = d.querySelector(${JSON.stringify(css)}); if (target === null) return null;
         const b = target.getBoundingClientRect();
         const left = r.left + b.left * scale, top = r.top + b.top * scale, right = left + b.width * scale, bottom = top + b.height * scale;
@@ -454,14 +454,14 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
         () => selectedId(page),
         (id) => id === null,
       )
-      const heightBefore = await page.locator('iframe.wb-shell-canvas-iframe').evaluate((el) => (el as HTMLIFrameElement).clientHeight)
+      const heightBefore = await page.locator('iframe[title="캔버스 문서"]').evaluate((el) => (el as HTMLIFrameElement).clientHeight)
       await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
       await poll(
         '뷰 모드의 LNB',
         () => regionCount(page, 'lnb'),
         (n) => n === 1,
       ).catch(() => undefined)
-      const heightAfter = await page.locator('iframe.wb-shell-canvas-iframe').evaluate((el) => (el as HTMLIFrameElement).clientHeight)
+      const heightAfter = await page.locator('iframe[title="캔버스 문서"]').evaluate((el) => (el as HTMLIFrameElement).clientHeight)
       const viewLeft = (await frameBox(page, '[data-wb-id="n_last"]'))!.left
       await page.waitForTimeout(300)
       const view = await markerGap(page, 'n_last')
@@ -483,7 +483,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
     const { page, close } = await open(f.path(f.first))
     try {
       const lnb =
-        (await page.evaluate(`(() => { const f = document.querySelector('iframe.wb-shell-canvas-iframe'); const r = f.getBoundingClientRect();
+        (await page.evaluate(`(() => { const f = document.querySelector('iframe[title="캔버스 문서"]'); const r = f.getBoundingClientRect();
         const scale = r.width / f.clientWidth; const d = f.contentDocument; const region = d.querySelector('[data-wb-layout-region="lnb"]');
         const links = region.querySelectorAll('a'); const last = links[links.length - 1].getBoundingClientRect(); const b = region.getBoundingClientRect();
         const text = d.querySelector('[data-wb-id="n_text"]').getBoundingClientRect();
@@ -497,7 +497,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
       // 판 카나리아 — 누를 자리가 LNB 안의 빈 자리이고(링크 밑) 그 위가 캔버스 iframe 이다.
       expect(lnb.y < lnb.bottom).toBe(true)
       const startsOn =
-        await page.evaluate(`(() => { const f = document.querySelector('iframe.wb-shell-canvas-iframe'); const r = f.getBoundingClientRect();
+        await page.evaluate(`(() => { const f = document.querySelector('iframe[title="캔버스 문서"]'); const r = f.getBoundingClientRect();
         const scale = r.width / f.clientWidth; const el = f.contentDocument.elementFromPoint((${lnb.x} - r.left) / scale, (${lnb.y} - r.top) / scale);
         return document.elementFromPoint(${lnb.x}, ${lnb.y}) === f && el !== null && el.closest('[data-wb-layout-region="lnb"]') !== null })()`)
       expect(startsOn, 'LNB 빈 자리에서 누른다').toBe(true)

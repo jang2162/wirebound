@@ -253,7 +253,7 @@ describe.skipIf(!전제.ok)('트리 끌어 놓기 · 줄 행동 — 실브라우
     const { projectId, P, ids } = await menuFixture('over-canvas')
     const { page, close } = await openEditor(P)
     try {
-      const canvas = (await page.locator('iframe.wb-shell-canvas-iframe').boundingBox())!
+      const canvas = (await page.locator('iframe[title="캔버스 문서"]').boundingBox())!
       await grab(page, ids['나1']!)
       // 캔버스 한가운데까지 갔다가 머문다.
       await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2, { steps: 12 })
@@ -284,7 +284,7 @@ describe.skipIf(!전제.ok)('트리 끌어 놓기 · 줄 행동 — 실브라우
     const { P, ids } = await menuFixture('drop-on-canvas')
     const { page, close, writes } = await openEditor(P)
     try {
-      const canvas = (await page.locator('iframe.wb-shell-canvas-iframe').boundingBox())!
+      const canvas = (await page.locator('iframe[title="캔버스 문서"]').boundingBox())!
       await grab(page, ids['나1']!)
       await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2, { steps: 12 })
       await page.mouse.up()

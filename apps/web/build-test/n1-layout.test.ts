@@ -426,7 +426,7 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
       await page.locator('.wb-shell-guide-tag').first().waitFor()
       await page.waitForTimeout(300)
       const overlaps = await page.evaluate(() => {
-        const iframe = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+        const iframe = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
         const f = iframe.getBoundingClientRect()
         const scale = f.width / iframe.offsetWidth
         const out: Record<string, { overlap: number; tags: number }> = {}
@@ -508,13 +508,13 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
     const { page, close } = await open(P, { width: 1440, height: 800 })
     try {
       await page.evaluate(() => {
-        const d = (document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement).contentDocument!
+        const d = (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).contentDocument!
         const style = d.createElement('style')
         style.textContent = 'body{min-height:100vh}'
         d.head.appendChild(style)
       })
       const height = () =>
-        page.evaluate(() => Math.round(document.querySelector('iframe.wb-shell-canvas-iframe')!.getBoundingClientRect().height))
+        page.evaluate(() => Math.round(document.querySelector('iframe[title="캔버스 문서"]')!.getBoundingClientRect().height))
       const idle: number[] = []
       for (let i = 0; i < 5; i += 1) {
         await page.waitForTimeout(400)

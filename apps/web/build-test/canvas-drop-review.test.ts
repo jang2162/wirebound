@@ -211,7 +211,7 @@ describe.skipIf(!전제.ok)('D1 리뷰 — 놓은 자리 = 보인 자리 · 손�
 
   /** 문서 노드 상자 — 주 창 좌표. 배율은 iframe 의 그려진 폭 ÷ 레이아웃 폭(머리말 «오라클은 구현의 환산을 안 쓴다»). */
   async function nodeBoxes(page: Page, ids: readonly string[]): Promise<Record<string, Box>> {
-    const iframe = (await page.$('iframe.wb-shell-canvas-iframe'))!
+    const iframe = (await page.$('iframe[title="캔버스 문서"]'))!
     const outer = await iframe.evaluate((el) => {
       const r = el.getBoundingClientRect()
       return { x: r.x, y: r.y, scale: r.width / (el as HTMLElement).offsetWidth }
@@ -350,7 +350,7 @@ describe.skipIf(!전제.ok)('D1 리뷰 — 놓은 자리 = 보인 자리 · 손�
         const { P } = await fixture(`oracle-${theme}`, DOC, { theme })
         const { page, patches, close } = await openTab(P)
         try {
-          const frame = (await (await page.$('iframe.wb-shell-canvas-iframe'))!.contentFrame())!
+          const frame = (await (await page.$('iframe[title="캔버스 문서"]'))!.contentFrame())!
           await frame.evaluate((css) => {
             const style = document.createElement('style')
             style.textContent = css
@@ -923,7 +923,7 @@ describe.skipIf(!전제.ok)('D1 리뷰 — 놓은 자리 = 보인 자리 · 손�
       const { P } = await fixture('visual-order', DOC)
       const tab = await openTab(P)
       try {
-        const frame = (await (await tab.page.$('iframe.wb-shell-canvas-iframe'))!.contentFrame())!
+        const frame = (await (await tab.page.$('iframe[title="캔버스 문서"]'))!.contentFrame())!
         await frame.evaluate((rule) => {
           const style = document.createElement('style')
           style.textContent = rule

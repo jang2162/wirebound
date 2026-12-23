@@ -158,7 +158,7 @@ function measure(
   return page.evaluate(
     ([long]) => {
       const width = document.documentElement.clientWidth
-      const box = document.querySelector('.wb-shell-workspace')!
+      const box = document.querySelector('[data-wb-scroller]')!
       const texts: string[] = []
       let counted = 0
       let longSeen = false

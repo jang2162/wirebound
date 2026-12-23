@@ -27,37 +27,32 @@ const HEIGHT = 900
 /** 뼈대 전 판(기준 `20b398e2`)의 창 1920 미리보기 틀 폭(px) — 머리말. */
 const PREVIEW_BEFORE = 580
 
-/** 화면 넷 — 주소 · 다 섰다는 표지 · 몸의 선택자. */
-function screens(projectId: string): [string, string, (page: Page) => Promise<void>, string][] {
+/** 화면 넷 — 주소 · 다 섰다는 표지. */
+function screens(projectId: string): [string, string, (page: Page) => Promise<void>][] {
   return [
-    ['프로젝트 목록', '/', (page) => page.getByRole('link', { name: '테마 판 열기', exact: true }).waitFor(), '.wb-shell-project-list'],
-    ['계정 설정', '/account', (page) => page.getByText('alice@browser.test').waitFor(), '.wb-shell-settings'],
-    [
-      '프로젝트 설정',
-      `/projects/${projectId}/settings`,
-      (page) => page.getByRole('region', { name: '일반' }).waitFor(),
-      '.wb-shell-settings',
-    ],
-    ['테마 관리', '/admin/themes', (page) => page.getByRole('list', { name: '테마 목록' }).waitFor(), '.wb-shell-settings'],
+    ['프로젝트 목록', '/', (page) => page.getByRole('link', { name: '테마 판 열기', exact: true }).waitFor()],
+    ['계정 설정', '/account', (page) => page.getByText('alice@browser.test').waitFor()],
+    ['프로젝트 설정', `/projects/${projectId}/settings`, (page) => page.getByRole('region', { name: '일반' }).waitFor()],
+    ['테마 관리', '/admin/themes', (page) => page.getByRole('list', { name: '테마 목록' }).waitFor()],
   ]
 }
 
 /** 몸 폭과 그 기대값(창 − 사이드바 − 내용 칸 좌우 여백). */
-function bodyWidth(page: Page, selector: string): Promise<{ body: number; expected: number; side: number }> {
-  return page.evaluate((sel) => {
-    const body = document.querySelector(sel)!.getBoundingClientRect().width
-    const side = document.querySelector('.wb-shell-workspace-side')!.getBoundingClientRect().width
-    const main = getComputedStyle(document.querySelector('.wb-shell-workspace-main')!)
+function bodyWidth(page: Page): Promise<{ body: number; expected: number; side: number }> {
+  return page.evaluate(() => {
+    const body = document.querySelector('main > :last-child')!.getBoundingClientRect().width
+    const side = document.querySelector('aside')!.getBoundingClientRect().width
+    const main = getComputedStyle(document.querySelector('main')!)
     const pad = parseFloat(main.paddingLeft) + parseFloat(main.paddingRight)
     return { body, expected: document.documentElement.clientWidth - side - pad, side }
-  }, selector)
+  })
 }
 
 /** 넘침 — 문서 · 뼈대 상자의 가로 넘침(px)과 창 오른끝을 넘는 글자 노드(글 앞 24 자 · 넘은 px). */
 function overflow(page: Page): Promise<{ doc: number; workspace: number; texts: string[]; counted: number }> {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth
-    const box = document.querySelector('.wb-shell-workspace')!
+    const box = document.querySelector('[data-wb-scroller]')!
     const texts: string[] = []
     let counted = 0
     const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
@@ -104,10 +99,10 @@ describe.skipIf(!전제.ok)('작업 공간 뼈대 — 실브라우저', () => {
     for (const width of [1280, 1920]) {
       const tab = await stack.openTab(stack.users.alice, { viewport: { width, height: HEIGHT } })
       try {
-        for (const [name, path, ready, body] of screens(projectId)) {
+        for (const [name, path, ready] of screens(projectId)) {
           await tab.page.goto(path)
           await ready(tab.page)
-          const got = await bodyWidth(tab.page, body)
+          const got = await bodyWidth(tab.page)
           // 카나리아 — 사이드바가 선다(좁은 창의 위 줄이 아니다).
           expect(got.side, `${name}@${width}`).toBeGreaterThan(150)
           measured.push(`${name}@${width}: ${Math.round(got.body)} / ${Math.round(got.expected)}`)
@@ -165,8 +160,8 @@ describe.skipIf(!전제.ok)('작업 공간 뼈대 — 실브라우저', () => {
         await tab.page.goto(path)
         await ready(tab.page)
         const got = await tab.page.evaluate(() => {
-          const side = document.querySelector('.wb-shell-workspace-side')!.getBoundingClientRect()
-          const main = document.querySelector('.wb-shell-workspace-main')!.getBoundingClientRect()
+          const side = document.querySelector('aside')!.getBoundingClientRect()
+          const main = document.querySelector('main')!.getBoundingClientRect()
           return { sideHeight: side.height, gap: main.top - side.bottom, mainHeight: main.height }
         })
         seen.push(`${name}: 틈 ${Math.round(got.gap)} · 위 줄 ${Math.round(got.sideHeight)} · 내용 ${Math.round(got.mainHeight)}`)
@@ -218,8 +213,8 @@ describe.skipIf(!전제.ok)('작업 공간 뼈대 — 실브라우저', () => {
         await page.goto(`/projects/${projectId}/settings?section=members`)
         await page.getByRole('region', { name: '멤버' }).waitFor()
         seen[width] = await page.evaluate(() => {
-          const tabs = document.querySelector('.wb-shell-settings-tabs')!.getBoundingClientRect()
-          const panel = document.querySelector('.wb-shell-settings-panel:not([hidden])')!.getBoundingClientRect()
+          const tabs = document.querySelector('[role="tablist"][aria-label="설정 절"]')!.getBoundingClientRect()
+          const panel = document.querySelector('[role="tabpanel"]:not([hidden])')!.getBoundingClientRect()
           return { stacked: tabs.bottom <= panel.top + 0.5, tabs: Math.round(tabs.width), panel: Math.round(panel.width) }
         })
       } finally {
@@ -237,8 +232,8 @@ describe.skipIf(!전제.ok)('작업 공간 뼈대 — 실브라우저', () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1920, height: HEIGHT } })
     try {
       await page.goto(`/projects/${projectId}/settings?section=theme`)
-      await page.locator('.wb-shell-settings-preview iframe.wb-shell-canvas-iframe').waitFor()
-      const width = await page.locator('.wb-shell-settings-preview').evaluate((el) => el.getBoundingClientRect().width)
+      await page.locator('[role="region"][aria-label="미리보기"] iframe[title="캔버스 문서"]').waitFor()
+      const width = await page.locator('[role="region"][aria-label="미리보기"]').evaluate((el) => el.getBoundingClientRect().width)
       // eslint-disable-next-line no-console
       console.log('[설정 미리보기 폭 1920]', Math.round(width), '뼈대 전', PREVIEW_BEFORE)
       expect(PREVIEW_BEFORE).toBeGreaterThan(0)

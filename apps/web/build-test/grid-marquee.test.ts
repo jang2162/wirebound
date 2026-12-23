@@ -131,7 +131,7 @@ describe.skipIf(!전제.ok)('캔버스 사각형으로 그리드 고르기 — �
   async function boxOf(page: Page, selector: string, nths: readonly number[]): Promise<{ x0: number; y0: number; x1: number; y1: number }> {
     const box = (await page.evaluate(
       async ([selector, nths, pad]) => {
-        const f = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+        const f = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
         const d = f.contentDocument!
         const all = d.querySelectorAll(selector)
         const targets = nths.map((nth) => all[nth])

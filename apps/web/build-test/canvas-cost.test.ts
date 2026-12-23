@@ -87,7 +87,7 @@ describe.skipIf(!전제.ok)('계산 비용 — 실브라우저', () => {
         } catch {
           return null
         }
-        const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')
+        const iframe = document.querySelector('iframe[title="캔버스 문서"]')
         const f = iframe.getBoundingClientRect()
         const zoom = f.width / iframe.offsetWidth
         const win = iframe.contentWindow
@@ -155,7 +155,7 @@ describe.skipIf(!전제.ok)('계산 비용 — 실브라우저', () => {
         } catch {
           return null
         }
-        const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')
+        const iframe = document.querySelector('iframe[title="캔버스 문서"]')
         const doc = iframe.contentDocument
         const out = {}
         for (const node of input) {

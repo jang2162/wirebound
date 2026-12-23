@@ -330,7 +330,7 @@ describe('프로젝트 만들기', () => {
     let moved: HTMLElement | null = null
     await failWhileFocusLost(() => {
       // 요청이 나가 있는 동안 사람이 사이드바의 링크로 옮겼다.
-      moved = document.body.querySelector<HTMLElement>('.wb-shell-workspace a[href]')
+      moved = document.body.querySelector<HTMLElement>('[data-wb-scroller] a[href]')
       moved?.focus()
     })
     expect(moved).not.toBeNull()
@@ -395,7 +395,7 @@ describe('프로젝트 고치기는 설정 페이지다', () => {
 })
 /** 카드 목록 — 사이드바의 칸 목록(`<ul>`)과 가른다. */
 function cards(): HTMLElement {
-  const main = document.body.querySelector<HTMLElement>('.wb-shell-workspace-main')
+  const main = document.body.querySelector<HTMLElement>('main')
   if (main === null) throw new Error('내용 칸을 찾지 못했습니다')
   return within(main).getByRole('list')
 }
@@ -456,7 +456,7 @@ describe('통합 — 한 화면에서 이어서', () => {
     await screen.findByText('내 프로젝트')
 
     // 내용 칸만 센다 — 사이드바(칸 · «메뉴» · 로그아웃)는 이 폼과 무관하게 늘 같다(`test/shell/workspace-layout.test.tsx`).
-    const main = (): HTMLElement => document.body.querySelector<HTMLElement>('.wb-shell-workspace-main')!
+    const main = (): HTMLElement => document.body.querySelector<HTMLElement>('main')!
     const stops = (): number =>
       within(main()).queryAllByRole('button').length +
       within(main()).queryAllByRole('textbox').length +

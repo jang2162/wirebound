@@ -153,7 +153,7 @@ describe.skipIf(!전제.ok)('로그인 화면 — 실브라우저', () => {
           const el = document.activeElement as HTMLElement
           const style = getComputedStyle(el)
           const drawn = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
-          return { name: el.id || el.className, color: style.outlineColor, drawn }
+          return { name: el.id || (el.getAttribute('aria-label') ?? el.textContent ?? ''), color: style.outlineColor, drawn }
         })
         rings[at.name] = { color: at.color, drawn: at.drawn }
         await page.keyboard.press('Tab')
@@ -162,8 +162,8 @@ describe.skipIf(!전제.ok)('로그인 화면 — 실브라우저', () => {
       expect(rings).toEqual({
         'login-email': accent,
         'login-password': accent,
-        'wb-shell-password-toggle': accent,
-        'wb-shell-login-submit': accent,
+        '비밀번호 보기': accent,
+        로그인: accent,
       })
     } finally {
       await context.close()
@@ -182,17 +182,17 @@ describe.skipIf(!전제.ok)('로그인 화면 — 실브라우저', () => {
         await page.goto(`${stack.webUrl}/login`)
         await page.getByLabel('이메일', { exact: true }).waitFor()
         seen[`${viewport.width}x${viewport.height}`] = await page.evaluate(() => {
-          const card = document.querySelector('.wb-shell-login-card')!.getBoundingClientRect()
-          const label = document.querySelector('.wb-shell-login-label')!
+          const card = document.querySelector('main > div')!.getBoundingClientRect()
+          const label = document.querySelector('label[for="login-email"]')!
           const input = document.getElementById('login-email')!.getBoundingClientRect()
-          const hint = document.querySelector('.wb-shell-login-hint')
+          const hint = [...document.querySelectorAll('main p')].find((p) => p.textContent?.startsWith('비밀번호를 잊었으면')) ?? null
           return {
             dx: Math.round(card.left + card.width / 2 - window.innerWidth / 2),
             dy: Math.round(card.top + card.height / 2 - window.innerHeight / 2),
             top: Math.round(card.top),
             labelPx: getComputedStyle(label).fontSize,
             inputH: Math.round(input.height),
-            hintInCard: hint !== null && hint.closest('.wb-shell-login-card') !== null,
+            hintInCard: hint !== null && hint.closest('main > div') !== null,
             overflowX: document.documentElement.scrollWidth - window.innerWidth,
           }
         })

@@ -107,7 +107,7 @@ describe.skipIf(!전제.ok)('토큰 폐기 확인', () => {
         const asked = await ask.boundingBox()
         if (asked === null) throw new Error(`${target.ask} 단추가 안 보인다`)
         await ask.click()
-        const confirm = await page.locator('.wb-shell-project-danger').boundingBox()
+        const confirm = await page.getByRole('button', { name: /폐기 확정$/ }).boundingBox()
         if (confirm === null) throw new Error(`${target.key} 확정이 안 보인다`)
         const dx = Math.max(0, confirm.x - (asked.x + asked.width), asked.x - (confirm.x + confirm.width))
         const dy = Math.max(0, confirm.y - (asked.y + asked.height), asked.y - (confirm.y + confirm.height))
@@ -130,9 +130,9 @@ describe.skipIf(!전제.ok)('토큰 폐기 확인', () => {
         {
           const deletes = await load()
           await page.getByRole('button', { name: target.ask, exact: true }).click()
-          await page.locator('.wb-shell-project-danger').waitFor()
+          await page.getByRole('button', { name: /폐기 확정$/ }).waitFor()
           await page.waitForTimeout(300)
-          await page.locator('.wb-shell-project-danger').click()
+          await page.getByRole('button', { name: /폐기 확정$/ }).click()
           await settle(page)
           expect({ 대상: target.key, DELETE: deletes.length, 남은: await count() }).toEqual({
             대상: target.key,

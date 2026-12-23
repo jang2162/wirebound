@@ -154,7 +154,7 @@ describe.skipIf(!전제.ok)('캔버스에서 그리드 행 고르기 — 실브�
   async function pointOf(page: Page, spot: Spot): Promise<{ x: number; y: number } | null> {
     return (await page.evaluate(
       async ([selector, nth, mode]) => {
-        const f = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+        const f = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
         const d = f.contentDocument!
         const target = d.querySelectorAll(selector)[nth]
         if (target === undefined) return null

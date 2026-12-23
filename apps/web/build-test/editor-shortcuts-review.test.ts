@@ -93,7 +93,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
   async function open(P: string, viewport = { width: 1440, height: 900 }): Promise<{ page: Page; close: () => Promise<void> }> {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport })
     await page.goto(P)
-    await page.locator('iframe.wb-shell-canvas-iframe').waitFor()
+    await page.locator('iframe[title="캔버스 문서"]').waitFor()
     await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
     return { page, close: () => context.close() }
   }
@@ -134,7 +134,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
     await page.evaluate(() => {
       const box = window as unknown as { __repeats: number }
       box.__repeats = 0
-      const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+      const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
       for (const doc of [document, frame.contentDocument!]) {
         doc.addEventListener(
           'keydown',
@@ -394,7 +394,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
     try {
       await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
       await page.evaluate(() => {
-        const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
         const doc = frame.contentDocument!
         const host = doc.createElement('div')
         host.id = 'closed-host'
@@ -407,7 +407,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       })
       const value = () =>
         page.evaluate(() => {
-          const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+          const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
           return (frame.contentWindow as unknown as { __closedInput: HTMLInputElement }).__closedInput.value
         })
       await page.keyboard.type('xy')
@@ -418,7 +418,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
 
       await canvasFrame(page).locator('[data-wb-id="n_btn00000001"]').click()
       const focus = await page.evaluate(
-        () => document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!.contentDocument!.activeElement?.tagName,
+        () => document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!.contentDocument!.activeElement?.tagName,
       )
       await page.keyboard.press('Delete')
       const deleted = await poll(
@@ -502,7 +502,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
             return document.documentElement
           }
           const inside = (rect: DOMRect, box: DOMRect) => rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1
-          const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+          const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
           const node = frame.contentDocument!.querySelector(`[data-wb-id="${nodeId}"]`)!
           const frameRect = frame.getBoundingClientRect()
           const nodeRect = node.getBoundingClientRect()
@@ -546,7 +546,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
     try {
       await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
       await page.evaluate(() => {
-        const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
         const box = window as unknown as { __prevented: boolean | null }
         box.__prevented = null
         frame.contentWindow!.addEventListener('keydown', (event) => {
@@ -556,7 +556,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       await page.keyboard.press('ControlOrMeta+a')
       await sleep(100)
       const picked = await page.evaluate(() => {
-        const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
         return {
           prevented: (window as unknown as { __prevented: boolean | null }).__prevented,
           canvasText: (frame.contentWindow!.getSelection()?.toString() ?? '').length > 0,

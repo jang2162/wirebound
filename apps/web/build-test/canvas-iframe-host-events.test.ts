@@ -23,7 +23,7 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-const IFRAME = 'iframe.wb-shell-canvas-iframe'
+const IFRAME = 'iframe[title="캔버스 문서"]'
 
 describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버스 위의 조작을 받는다', () => {
   let stack: EditorStack

@@ -418,7 +418,7 @@ describe.skipIf(!전제.ok)('팝업 안의 파일첨부 · 반복 행 표 — �
         ['추가', 3],
       ])
       // 캔버스 — 몸통의 둘은 `body` 조각 안 · 바닥의 표는 `body` 밖(덮개 층이 몸통만 굴린다).
-      const frame = await (await page.$('iframe.wb-shell-canvas-iframe'))?.contentFrame()
+      const frame = await (await page.$('iframe[title="캔버스 문서"]'))?.contentFrame()
       if (frame === null || frame === undefined) throw new Error('캔버스 iframe 이 없다')
       const inBody = await frame.evaluate(
         (ids) => {
@@ -449,7 +449,7 @@ async function withView(stack: EditorStack, path: string, run: (page: Page, fram
     await page.goto(path)
     await canvasFrame(page).locator('[data-wb-id="n_open_small"]').waitFor()
     await page.getByRole('button', { name: '뷰 모드' }).click()
-    const handle = await page.$('iframe.wb-shell-canvas-iframe')
+    const handle = await page.$('iframe[title="캔버스 문서"]')
     const frame = await handle?.contentFrame()
     if (frame === null || frame === undefined) throw new Error('캔버스 iframe 이 없다')
     await run(page, frame)

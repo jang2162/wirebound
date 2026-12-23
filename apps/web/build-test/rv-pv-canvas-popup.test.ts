@@ -73,7 +73,7 @@ async function frames(page: Page, frame: Frame): Promise<void> {
 async function measure(page: Page, frame: Frame): Promise<Measured> {
   await frames(page, frame)
   const host = await page.evaluate(() => {
-    const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')!
+    const iframe = document.querySelector('iframe[title="캔버스 문서"]')!
     // `usePopupArea` 의 `scrollParent` 와 같은 셈 — 가장 가까운 세로 스크롤 조상.
     let scroller: Element | null = null
     for (let at = iframe.parentElement; at !== null; at = at.parentElement) {
@@ -120,7 +120,7 @@ async function enterView(page: Page, path: string, ready: string): Promise<Frame
   await page.goto(path)
   await canvasFrame(page).locator(`[data-wb-id="${ready}"]`).waitFor()
   await page.getByRole('button', { name: '뷰 모드' }).click()
-  const handle = await page.$('iframe.wb-shell-canvas-iframe')
+  const handle = await page.$('iframe[title="캔버스 문서"]')
   const frame = await handle?.contentFrame()
   if (frame === null || frame === undefined) throw new Error('캔버스 iframe 이 없다')
   return frame
@@ -229,7 +229,7 @@ describe.skipIf(!전제.ok)('RV-PV — 에디터 뷰 모드 팝업 덮개 구간
           await page.getByLabel('뷰포트 폭').selectOption(preset)
           await poll(
             '프리셋',
-            () => page.locator('iframe.wb-shell-canvas-iframe').evaluate((el) => (el as HTMLElement).offsetWidth),
+            () => page.locator('iframe[title="캔버스 문서"]').evaluate((el) => (el as HTMLElement).offsetWidth),
             (width) => width === Number(preset),
           )
         }
@@ -268,7 +268,7 @@ describe.skipIf(!전제.ok)('RV-PV — 에디터 뷰 모드 팝업 덮개 구간
       // iframe 요소의 `getBoundingClientRect` 를 세면 덮개 셈 수다(셈마다 한 번 — 다른 자리는 호스트에서 iframe 상자를 안 묻는다).
       const count = async (selector: string): Promise<{ calls: number; ms: number; events: number }> =>
         page.evaluate((selector) => {
-          const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')!
+          const iframe = document.querySelector('iframe[title="캔버스 문서"]')!
           const target = document.querySelector(selector)
           if (target === null) throw new Error(`${selector} 없음`)
           let calls = 0

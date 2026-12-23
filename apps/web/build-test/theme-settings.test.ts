@@ -21,7 +21,7 @@ if (!전제.ok) {
 
 /** 미리보기 iframe 문서의 `:root` 에서 변수의 계산값. */
 async function previewVar(page: Page, name: string): Promise<string> {
-  const handle = await page.$('.wb-shell-settings-preview iframe')
+  const handle = await page.$('[role="region"][aria-label="미리보기"] iframe')
   const frame = await handle?.contentFrame()
   if (frame === null || frame === undefined) return ''
   return frame.evaluate((variable) => getComputedStyle(document.documentElement).getPropertyValue(variable).trim(), name)

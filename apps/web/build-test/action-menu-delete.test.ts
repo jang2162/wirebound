@@ -250,8 +250,7 @@ describe.skipIf(!전제.ok)('열린 행동 메뉴의 Delete · Backspace — 실
       ['캔버스 누름', (page) => canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()],
       [
         '캔버스 포커스',
-        (page) =>
-          page.evaluate(() => (document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement).contentWindow!.focus()),
+        (page) => page.evaluate(() => (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).contentWindow!.focus()),
       ],
     ]
     for (const [name, leave] of ways) {

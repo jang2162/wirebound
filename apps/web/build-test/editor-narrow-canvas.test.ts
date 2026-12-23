@@ -329,7 +329,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
         await page.locator('.wb-shell-marker[data-wb-marker-for="n_note"]').waitFor()
         await page.locator('.wb-shell-guide[data-wb-guide-for="n_grid"]').waitFor()
         const m = await page.evaluate(() => {
-          const iframe = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+          const iframe = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
           const f = iframe.getBoundingClientRect()
           const scale = f.width / iframe.offsetWidth
           const node = (id: string) => {
@@ -435,7 +435,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
       try {
         const hiddenBefore = await page.evaluate(() => {
           const pane = document.querySelector('.wb-shell-canvas')!.getBoundingClientRect()
-          const iframe = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+          const iframe = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
           const r = iframe.contentDocument!.querySelector('[data-wb-id="n_w3"]')!.getBoundingClientRect()
           return iframe.getBoundingClientRect().x + r.x > pane.right
         })

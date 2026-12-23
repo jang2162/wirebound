@@ -285,7 +285,7 @@ export function TokenEditor(props: {
             </div>
           )}
           {canEdit && (
-            <div className="wb-shell-settings-token-actions">
+            <div className="wb-shell-settings-token-actions" data-wb-token-actions="">
               <button className="wb-shell-project-action" type="button" disabled={busy} onClick={() => setDraft(draftOf(manifest, {}))}>
                 전부 기본값으로
               </button>

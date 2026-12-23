@@ -94,7 +94,7 @@ const LINE_COUNTS: Record<string, { x: number; y: number } | 'wrap'> = {
  * 그 노드 요소 안에서 가장 가까운 노드 조상이 그 노드인 `data-wb-id` 요소다. 줄 수(`rows`)는 서로 다른 윗끝(1px 안은 같다)의 수다.
  */
 const LINES = `(() => {
-  const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')
+  const iframe = document.querySelector('iframe[title="캔버스 문서"]')
   const f = iframe.getBoundingClientRect()
   const zoom = f.width / iframe.offsetWidth
   const doc = iframe.contentDocument
@@ -138,7 +138,7 @@ type Lines = Record<string, { children: number; rows: number; gap: number | null
 
 /** 배치 선마다 — 모서리 글과, 선 상자와 노드 상자(외곽선과 같은 `data-wb-focus` 상자 · 호스트 좌표)의 네 변 차 최대(px). */
 const GUIDES = `(() => {
-  const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')
+  const iframe = document.querySelector('iframe[title="캔버스 문서"]')
   const f = iframe.getBoundingClientRect()
   const zoom = f.width / iframe.offsetWidth
   const doc = iframe.contentDocument
@@ -268,7 +268,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     try {
       await page.getByRole('button', { name: '배치 선', exact: true }).click()
       await guides(page)
-      const frameHeight = () => page.evaluate(() => (document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLElement).offsetHeight)
+      const frameHeight = () => page.evaluate(() => (document.querySelector('iframe[title="캔버스 문서"]') as HTMLElement).offsetHeight)
       // 형제 차례만 바꾼다 — 문서 높이가 그대로라 iframe 이 다시 재지 않는다(그 신호에 기대지 않고 남의 편집으로 다시 잰다).
       const heightBefore = await frameHeight()
       const swapped = await stack.request(alice, 'PATCH', `${P}/ops`, {
@@ -533,7 +533,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
         } catch {
           return null
         }
-        const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')
+        const iframe = document.querySelector('iframe[title="캔버스 문서"]')
         const doc = iframe.contentDocument
         const out = {}
         for (const node of input) {
@@ -620,7 +620,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
         (value) => value['n_vwrap'] !== undefined,
         5_000,
       )
-      const frame = (await (await page.$('iframe.wb-shell-canvas-iframe'))!.contentFrame())!
+      const frame = (await (await page.$('iframe[title="캔버스 문서"]'))!.contentFrame())!
       await frame.evaluate(() => {
         const style = document.createElement('style')
         style.textContent = '[data-wb-id="s1"]{grid-column: span 2}[data-wb-id="n_vwrap"]{height:90px !important}'

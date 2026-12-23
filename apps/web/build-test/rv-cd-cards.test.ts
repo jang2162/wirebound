@@ -36,7 +36,7 @@ const LONG_NAME = 'AnotherVeryLongProjectNameWithoutAnySpaceForNarrowWindows'
 const BIDI_NAME = 'Mallory\u202E'
 
 function grid(page: Page): ReturnType<Page['getByRole']> {
-  return page.locator('.wb-shell-workspace-main').getByRole('list', { name: '프로젝트' })
+  return page.locator('main').getByRole('list', { name: '프로젝트' })
 }
 
 /** 지금 포커스 — `body` 이거나 «태그:이름»(접근 이름 → 감싼 label 의 첫 글 → 글). */
@@ -52,11 +52,11 @@ function focusOf(page: Page): Promise<string> {
 /** 내용 칸의 알림마다 — 글 · 카드 안인가 · 실패한 그 순간 창 안인가 · 폼과의 거리. */
 function alerts(page: Page): Promise<{ text: string; inCard: boolean; inView: boolean; top: number; scrollY: number }[]> {
   return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('.wb-shell-workspace-main [role="alert"]')].map((a) => {
+    [...document.querySelectorAll<HTMLElement>('main [role="alert"]')].map((a) => {
       const r = a.getBoundingClientRect()
       return {
         text: a.textContent?.trim() ?? '',
-        inCard: a.closest('li.wb-shell-home-add') !== null,
+        inCard: a.closest('li[data-open]') !== null,
         inView: r.top >= 0 && r.bottom <= window.innerHeight && r.height > 0,
         top: Math.round(r.top),
         scrollY: Math.round(window.scrollY),
@@ -68,7 +68,7 @@ function alerts(page: Page): Promise<{ text: string; inCard: boolean; inView: bo
 /** 알림을 `scrollIntoView` 한 뒤 창 안인가. */
 function alertReachable(page: Page): Promise<boolean[]> {
   return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('.wb-shell-workspace-main [role="alert"]')].map((a) => {
+    [...document.querySelectorAll<HTMLElement>('main [role="alert"]')].map((a) => {
       a.scrollIntoView({ block: 'nearest' })
       const r = a.getBoundingClientRect()
       return r.top >= 0 && r.bottom <= window.innerHeight && r.height > 0
@@ -79,7 +79,7 @@ function alertReachable(page: Page): Promise<boolean[]> {
 /** 추가 카드의 폼 칸 값. 폼이 없으면 `null`. */
 function formValues(page: Page): Promise<{ name: string; slug: string } | null> {
   return page.evaluate(() => {
-    const form = document.querySelector('li.wb-shell-home-add form')
+    const form = document.querySelector('li[data-open] form')
     if (form === null) return null
     const inputs = [...form.querySelectorAll<HTMLInputElement>('input')]
     return { name: inputs[0]?.value ?? '', slug: inputs[1]?.value ?? '' }
@@ -129,8 +129,8 @@ function sizes(page: Page): Promise<{
 }> {
   return page.evaluate(() => {
     const g = document.querySelector('ul[aria-label="프로젝트"]')!
-    const cards = [...g.querySelectorAll<HTMLElement>('li.wb-shell-home-card')].filter(
-      (li) => li.querySelector('.wb-shell-home-name') !== null,
+    const cards = [...g.querySelectorAll<HTMLElement>('ul[aria-label="프로젝트"] > li')].filter(
+      (li) => li.querySelector('a[aria-label$=" 열기"]') !== null,
     )
     let openPoints = Infinity
     let openMiss = 0
@@ -138,25 +138,25 @@ function sizes(page: Page): Promise<{
     let minGearW = Infinity
     for (const li of cards) {
       // 카드 전체가 이름 링크다(늘인 링크) — 카드 안 표본 점마다 맨 위 요소가 그 링크(의 안)인지 센다. 보조 단추 위의 점은 뺀다.
-      const link = li.querySelector('.wb-shell-home-name')!
+      const link = li.querySelector('a[aria-label$=" 열기"]')!
       li.scrollIntoView({ block: 'center' })
       const r = li.getBoundingClientRect()
       let points = 0
       for (const fy of [0.1, 0.3, 0.5, 0.7, 0.9])
         for (const fx of [0.05, 0.25, 0.5, 0.75, 0.95]) {
           const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)
-          if (hit?.closest('.wb-shell-home-settings')) continue
+          if (hit?.closest(':is(a[aria-label$=" 공통코드"], a[aria-label$=" 설정"])')) continue
           points += 1
           if (hit?.closest('a') !== link) openMiss += 1
         }
       openPoints = Math.min(openPoints, points)
-      const gear = li.querySelector('.wb-shell-home-settings')!.getBoundingClientRect()
+      const gear = li.querySelector(':is(a[aria-label$=" 공통코드"], a[aria-label$=" 설정"])')!.getBoundingClientRect()
       minGearH = Math.min(minGearH, gear.height)
       minGearW = Math.min(minGearW, gear.width)
     }
     window.scrollTo(0, 0)
-    const add = g.querySelector('.wb-shell-home-add-button')?.getBoundingClientRect().height ?? -1
-    const box = document.querySelector('.wb-shell-workspace')!
+    const add = g.querySelector('li[data-open] > button')?.getBoundingClientRect().height ?? -1
+    const box = document.querySelector('[data-wb-scroller]')!
     const width = document.documentElement.clientWidth
     const texts: string[] = []
     let counted = 0
@@ -190,11 +190,11 @@ function sizes(page: Page): Promise<{
 
 /** 추가 카드를 연 판 — 폼의 칸 · 단추가 카드 오른끝 안인가 · 넘침. */
 function openedForm(page: Page): Promise<{ controls: number; past: number; workspace: number; doc: number }> {
-  return page.locator('li.wb-shell-home-add form').evaluate((el) => {
+  return page.locator('li[data-open] form').evaluate((el) => {
     const card = el.closest('li')!.getBoundingClientRect()
     const all = [...el.querySelectorAll('input, button')]
     const past = all.filter((child) => child.getBoundingClientRect().right > card.right + 0.5)
-    const box = document.querySelector('.wb-shell-workspace')!
+    const box = document.querySelector('[data-wb-scroller]')!
     return {
       controls: all.length,
       past: past.length,
@@ -289,15 +289,15 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
             await page.goto('/')
             await page.getByRole('link', { name: '고객 포털 열기', exact: true }).waitFor()
             await grid(page).getByRole('button', { name: '프로젝트 추가', exact: true }).click()
-            const card = grid(page).locator('li.wb-shell-home-add')
+            const card = grid(page).locator('li[data-open]')
             await card.getByLabel('이름').fill('실패 판')
             const slugBox = card.getByLabel('슬러그')
             const typed = slug()
             await slugBox.fill(typed)
             // 키보드 사람의 길 — 슬러그 칸에서 Enter.
             await slugBox.press('Enter')
-            await page.locator('.wb-shell-workspace-main [role="alert"]').first().waitFor()
-            await page.waitForFunction(() => !(document.querySelector('li.wb-shell-home-add input') as HTMLInputElement | null)?.disabled)
+            await page.locator('main [role="alert"]').first().waitFor()
+            await page.waitForFunction(() => !(document.querySelector('li[data-open] input') as HTMLInputElement | null)?.disabled)
             const at = await alerts(page)
             const values = await formValues(page)
             const focus = await focusOf(page)
@@ -361,7 +361,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
         await page.goto('/')
         await page.getByText('불러오는 중…').waitFor()
         await grid(page).getByRole('button', { name: '프로젝트 추가', exact: true }).click()
-        const card = grid(page).locator('li.wb-shell-home-add')
+        const card = grid(page).locator('li[data-open]')
         await card.getByLabel('이름').pressSequentially('도중')
         await page.keyboard.press('Tab')
         await page.keyboard.type('mid')
@@ -369,7 +369,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
         mode = outcome === 'arrive' ? 'pass' : 'abort'
         for (const route of held.splice(0)) await (outcome === 'arrive' ? route.continue() : route.abort('connectionreset'))
         if (outcome === 'arrive') await page.getByRole('link', { name: '고객 포털 열기', exact: true }).waitFor()
-        else await page.locator('.wb-shell-workspace-main [role="alert"]').first().waitFor()
+        else await page.locator('main [role="alert"]').first().waitFor()
         const values = await formValues(page)
         const focus = await focusOf(page)
         // 이어 친 글자가 그 칸에 드는가 — 포커스 · 캐럿이 그대로인지의 값.
@@ -403,11 +403,11 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
       try {
         await page.goto(`/${query}`)
         await grid(page).getByRole('button', { name: '프로젝트 추가', exact: true }).waitFor()
-        await page.locator('.wb-shell-home-count').waitFor()
+        await page.locator('[data-wb-count]').waitFor()
         const name = `거름 판 ${label}`
         const slug = `filtered-${Date.now().toString(36)}`
         await grid(page).getByRole('button', { name: '프로젝트 추가', exact: true }).click()
-        const card = grid(page).locator('li.wb-shell-home-add')
+        const card = grid(page).locator('li[data-open]')
         await card.getByLabel('이름').fill(name)
         await card.getByLabel('슬러그').fill(slug)
         await card.getByRole('button', { name: '만들기', exact: true }).click()
@@ -418,10 +418,10 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
         expect(landed, label).toBe(true)
         await page.getByRole('region', { name: '메뉴·페이지 트리' }).waitFor()
         await page.goBack()
-        await page.locator('.wb-shell-home-count').waitFor()
+        await page.locator('[data-wb-count]').waitFor()
         const back = {
           search: new URL(page.url()).search,
-          count: (await page.locator('.wb-shell-home-count').textContent()) ?? '',
+          count: (await page.locator('[data-wb-count]').textContent()) ?? '',
           visible: await grid(page)
             .getByRole('link', { name: `${name} 열기`, exact: true })
             .count(),
@@ -442,7 +442,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
     try {
       await page.goto('/')
       await page.getByRole('link', { name: '고객 포털 열기', exact: true }).waitFor()
-      await page.locator('.wb-shell-home-search input').focus()
+      await page.locator('input[type="search"]').focus()
       const stops: string[] = []
       for (let i = 0; i < 11; i += 1) {
         await page.keyboard.press('Tab')
@@ -450,12 +450,14 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
       }
       seen.stops = stops
       // 접근 이름 — 방향 제어 글자가 든 이름의 카드.
-      const bidiCard = grid(page).locator('li.wb-shell-home-card', { has: page.locator('.wb-shell-home-name', { hasText: 'Mallory' }) })
+      const bidiCard = grid(page).locator('ul[aria-label="프로젝트"] > li', {
+        has: page.locator('a[aria-label$=" 열기"]', { hasText: 'Mallory' }),
+      })
       seen.bidi = await bidiCard.evaluate((li) => {
-        const name = li.querySelector('.wb-shell-home-name')!.getBoundingClientRect()
-        const badge = li.querySelector('.wb-shell-home-role')?.getBoundingClientRect()
-        const open = li.querySelector('.wb-shell-home-name')!
-        const gear = li.querySelector('.wb-shell-home-settings')!
+        const name = li.querySelector('a[aria-label$=" 열기"]')!.getBoundingClientRect()
+        const badge = li.querySelector('[data-role]')?.getBoundingClientRect()
+        const open = li.querySelector('a[aria-label$=" 열기"]')!
+        const gear = li.querySelector(':is(a[aria-label$=" 공통코드"], a[aria-label$=" 설정"])')!
         const esc = (s: string | null): string =>
           (s ?? '').replace(/[\u202A-\u202E\u2066-\u2069]/g, (c) => `<U+${c.charCodeAt(0).toString(16).toUpperCase()}>`)
         return {
@@ -534,7 +536,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
       await page.getByRole('link', { name: '고객 포털 열기', exact: true }).waitFor()
       const got = await sizes(page)
       await grid(page).getByRole('button', { name: '프로젝트 추가', exact: true }).click()
-      await grid(page).locator('li.wb-shell-home-add form').waitFor()
+      await grid(page).locator('li[data-open] form').waitFor()
       seen[where] = { ...got, form: await openedForm(page) }
     }
     for (const width of [320, 390]) {
@@ -606,7 +608,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
         await page.goBack()
         await page.getByRole('link', { name: `${name} 설정`, exact: true }).click()
         await page.waitForURL(/\/settings/)
-        const nameBox = page.locator('.wb-shell-workspace-main').getByLabel('이름', { exact: true })
+        const nameBox = page.locator('main').getByLabel('이름', { exact: true })
         await nameBox.waitFor()
         seen[role] = {
           editor: editor === `/projects/${ids.get(name)}`,

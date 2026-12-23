@@ -38,6 +38,15 @@ function field(name: string): HTMLInputElement {
   return within(screen.getByRole('region', { name: '일반' })).getByLabelText(name)
 }
 
+/** 오류 글이 붙은 칸 — 그 글에서 올라가며 처음 만나는 입력. */
+function inputBeside(alert: HTMLElement): HTMLInputElement | null {
+  for (let box = alert.parentElement; box !== null; box = box.parentElement) {
+    const input = box.querySelector('input')
+    if (input !== null) return input
+  }
+  return null
+}
+
 function type(name: string, value: string): void {
   fireEvent.change(field(name), { target: { value } })
 }
@@ -55,7 +64,7 @@ describe('설정 페이지 — 뼈대', () => {
     expect(field('이름').value).toBe('관리자 콘솔')
     expect(field('슬러그').value).toBe('admin')
     expect(field('설명').value).toBe('운영 도구')
-    expect(document.querySelector('main.wb-shell-workspace-main .wb-shell-settings')).not.toBeNull()
+    expect(document.querySelector('main [role="tablist"][aria-label="설정 절"]')).not.toBeNull()
   })
 
   it('«에디터 열기» 와 빵부스러기의 이름은 프로젝트를 받은 뒤에 선다', async () => {
@@ -140,7 +149,7 @@ describe('설정 페이지 — «일반»', () => {
     type('슬러그', 'taken')
     fireEvent.click(screen.getByRole('button', { name: '저장' }))
     const alert = await screen.findByText('이미 쓰는 슬러그입니다')
-    expect(alert.closest('.wb-shell-settings-field')?.querySelector('input')).toBe(field('슬러그'))
+    expect(inputBeside(alert)).toBe(field('슬러그'))
     // 친 값은 남는다 — 고칠 자리를 잃지 않는다.
     expect(field('슬러그').value).toBe('taken')
   })

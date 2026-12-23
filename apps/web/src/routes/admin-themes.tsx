@@ -298,7 +298,9 @@ function ThemeList(props: { packages: readonly ThemePackageSummary[]; selected: 
               aria-current={pkg.themeId === props.selected ? 'true' : undefined}
               onClick={() => props.onPick({ themeId: pkg.themeId, version: first })}
             >
-              <span className="wb-shell-admin-pick-name">{pkg.name}</span>
+              <span className="wb-shell-admin-pick-name" data-wb-name="">
+                {pkg.name}
+              </span>
               <span className="wb-shell-admin-pick-meta">
                 {`${pkg.themeId} · ${pkg.versions.length}판${hidden > 0 ? ` · 숨김 ${hidden}` : ''}`}
               </span>
@@ -323,10 +325,12 @@ function ThemeDetail(props: {
     <section className="wb-shell-admin-theme" aria-label={pkg.themeId}>
       <h2 className="wb-shell-admin-theme-title">{`${pkg.name} (${pkg.themeId})`}</h2>
       {pkg.description !== null && <p className="wb-shell-admin-desc">{pkg.description}</p>}
-      <ul className="wb-shell-project-items">
+      <ul className="wb-shell-project-items" aria-label="판 목록">
         {pkg.versions.map((row) => (
           <li key={row.version} className="wb-shell-project-item wb-shell-admin-version">
-            <span className="wb-shell-tokens-name">{row.version}</span>
+            <span className="wb-shell-tokens-name" data-wb-name="">
+              {row.version}
+            </span>
             <span className="wb-shell-tokens-project">{row.name}</span>
             {row.hidden && <span className="wb-shell-admin-hidden">숨김</span>}
             <span className="wb-shell-tokens-meta">

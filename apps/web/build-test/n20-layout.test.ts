@@ -312,7 +312,7 @@ describe.skipIf(!전제.ok)('N20 레이아웃 값 — 실브라우저', () => {
         await canvasFrame(page).locator('body', { hasText: '원문' }).waitFor()
         await page.waitForTimeout(800)
         const height = () =>
-          page.evaluate(() => Math.round(document.querySelector('iframe.wb-shell-canvas-iframe')!.getBoundingClientRect().height))
+          page.evaluate(() => Math.round(document.querySelector('iframe[title="캔버스 문서"]')!.getBoundingClientRect().height))
         const cardBox = () =>
           canvasFrame(page)
             .locator('.sample-card')

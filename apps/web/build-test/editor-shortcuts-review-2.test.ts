@@ -74,7 +74,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
   async function open(P: string, origin?: string): Promise<{ page: Page; close: () => Promise<void> }> {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 }, origin })
     await page.goto(P)
-    await page.locator('iframe.wb-shell-canvas-iframe').waitFor()
+    await page.locator('iframe[title="캔버스 문서"]').waitFor()
     await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
     return { page, close: () => context.close() }
   }
@@ -109,7 +109,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         '캔버스 포커스 ↓',
         async (page) => {
           // 메뉴를 닫지 않고 캔버스로 포커스를 옮기는 길은 프로그램뿐이다(누름은 메뉴를 먼저 닫는다).
-          await page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!.contentWindow!.focus())
+          await page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!.contentWindow!.focus())
           await page.keyboard.press('ArrowDown')
         },
       ],

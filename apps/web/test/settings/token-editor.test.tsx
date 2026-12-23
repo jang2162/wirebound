@@ -87,7 +87,7 @@ function save(): HTMLButtonElement {
 }
 
 function preview(): Document {
-  const frame = document.querySelector<HTMLIFrameElement>('.wb-shell-settings-preview iframe')
+  const frame = document.querySelector<HTMLIFrameElement>('[role="region"][aria-label="미리보기"] iframe')
   if (frame?.contentDocument == null) throw new Error('미리보기 iframe 이 없습니다')
   return frame.contentDocument
 }
@@ -124,7 +124,7 @@ describe('토큰 편집기 — 폼', () => {
     await ready()
     openTab('색')
     type('주색', '#12')
-    const field = input('주색').closest('.wb-shell-settings-token')!
+    const field = input('주색').closest('[data-wb-token]')!
     expect(within(field as HTMLElement).getByRole('alert').textContent).toMatch(/색/)
     expect(save().disabled).toBe(true)
     expect(within(editor()).getByText('고칠 칸이 있습니다 — 주색')).toBeDefined()
@@ -150,7 +150,7 @@ describe('토큰 편집기 — 폼', () => {
     await ready()
     type('카드 그림자', '0 1px 2px #000')
     openTab('색')
-    fireEvent.click(within(input('주색').closest('.wb-shell-settings-token') as HTMLElement).getByRole('button', { name: '기본값으로' }))
+    fireEvent.click(within(input('주색').closest('[data-wb-token]') as HTMLElement).getByRole('button', { name: '기본값으로' }))
     expect(input('주색').value).toBe('#2563eb')
     fireEvent.click(save())
     await waitFor(() => expect(api.putProjectTheme).toHaveBeenCalledTimes(1))
@@ -292,7 +292,7 @@ describe('토큰 편집기 — 저장의 실패', () => {
     openTab('색')
     type('본문 글꼴', 'Pretendard')
     fireEvent.click(save())
-    const field = input('본문 글꼴').closest('.wb-shell-settings-token') as HTMLElement
+    const field = input('본문 글꼴').closest('[data-wb-token]') as HTMLElement
     await waitFor(() => expect(within(field).getByRole('alert').textContent).toBe('토큰 값은 200 글자까지입니다(201)'))
   })
 })

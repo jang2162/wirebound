@@ -201,7 +201,7 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
       )
       const template = find(typed, grid.id)!.children!.map((column) => (column.children ?? []).map((piece) => piece.props?.value ?? null))
       steps['값 바꿈 — 서버'] = { rows: rowsOf(typed, grid.id).map(([, cells]) => cells), template }
-      const canvasDoc = (await (await page.$('iframe.wb-shell-canvas-iframe'))!.contentFrame())!
+      const canvasDoc = (await (await page.$('iframe[title="캔버스 문서"]'))!.contentFrame())!
       // 판이 섰다 = 둘째 행에 입력이 그려졌다. 값은 그 뒤 한 번 읽는다(폴의 끝 조건에 단언할 값을 넣지 않는다).
       await poll(
         '캔버스에 둘째 행 입력',

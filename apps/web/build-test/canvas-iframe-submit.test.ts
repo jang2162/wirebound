@@ -84,7 +84,7 @@ interface Seen {
 }
 
 async function read(page: Page): Promise<Seen> {
-  const handle = await page.$('iframe.wb-shell-canvas-iframe')
+  const handle = await page.$('iframe[title="캔버스 문서"]')
   const frame = await handle?.contentFrame()
   if (frame === null || frame === undefined) throw new Error('캔버스 iframe 이 없다')
   return {

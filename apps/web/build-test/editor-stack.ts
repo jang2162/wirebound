@@ -1114,12 +1114,12 @@ export async function zoomToFull(page: Page): Promise<void> {
  * 호스트 문서 그대로다.
  */
 export function canvasFrame(page: Page): FrameLocator {
-  return page.frameLocator('iframe.wb-shell-canvas-iframe')
+  return page.frameLocator('iframe[title="캔버스 문서"]')
 }
 
 /** 캔버스 문서의 글자(`body.innerText`). iframe 이 없으면(페이지 없음 · 불러오는 중 · 실패) 빈 문자열이다. */
 export async function canvasText(page: Page): Promise<string> {
-  const handle = await page.$('iframe.wb-shell-canvas-iframe')
+  const handle = await page.$('iframe[title="캔버스 문서"]')
   const frame = await handle?.contentFrame()
   if (frame === null || frame === undefined) return ''
   return frame.evaluate(() => document.body.innerText)
@@ -1131,7 +1131,7 @@ export async function canvasText(page: Page): Promise<string> {
  * 본다 — 칸이 없는 문서는 곧바로 0 이다. 선 칸 수를 돌려준다.
  */
 export async function dragLayoutSettled(page: Page): Promise<number> {
-  const frame = await (await page.$('iframe.wb-shell-canvas-iframe'))?.contentFrame()
+  const frame = await (await page.$('iframe[title="캔버스 문서"]'))?.contentFrame()
   if (frame === null || frame === undefined) return 0
   const read = () =>
     frame.evaluate(
@@ -1188,7 +1188,7 @@ export async function shownDrops(page: Page): Promise<ShownDrop[]> {
     }
     const surface = document.querySelector('.wb-shell-canvas-surface')
     const placement = surface?.getAttribute('data-wb-preview') ?? null
-    const iframe = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement | null
+    const iframe = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement | null
     const doc = iframe?.contentDocument ?? null
     if (placement !== null && iframe !== null && doc !== null) {
       const isPreview = (el: Element | null) => (el?.getAttribute('data-wb-id') ?? '').startsWith('wb:preview:')

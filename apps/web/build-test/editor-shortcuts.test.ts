@@ -215,7 +215,7 @@ describe.skipIf(!전제.ok)('에디터 단축키 — 실브라우저', () => {
       await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
       const before = await server(P)
       const foreignRealm = await page.evaluate(() => {
-        const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
         const input = frame.contentDocument!.createElement('input')
         input.id = 'planted-input'
         frame.contentDocument!.body.appendChild(input)

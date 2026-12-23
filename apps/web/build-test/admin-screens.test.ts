@@ -287,7 +287,7 @@ function measure(
 ): Promise<{ doc: number; workspace: number; texts: string[]; counted: number; whenLines: number; whenCells: number }> {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth
-    const box = document.querySelector('.wb-shell-workspace')!
+    const box = document.querySelector('[data-wb-scroller]')!
     const texts: string[] = []
     let counted = 0
     const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
@@ -303,7 +303,7 @@ function measure(
     }
     let whenLines = 0
     // 시각 상자(`When`) 하나의 글 노드 전부의 서로 다른 `top` — 꺾는 자리를 정하는 클래스(`-nowrap`)로 고르지 않는다(그 클래스를 뗀 판을 못 본다).
-    const cells = [...document.querySelectorAll('.wb-shell-admin-when')]
+    const cells = [...document.querySelectorAll('main time')]
     for (const cell of cells) {
       const tops = new Set<number>()
       const inner = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)

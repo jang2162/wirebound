@@ -206,7 +206,7 @@ describe.skipIf(!전제.ok)('끌기 — 마우스 · 펜 · 터치 × 입구 —
       const k = w.__k
       window.addEventListener('pointerup', () => (k.hostUp += 1), true)
       window.addEventListener('pointercancel', () => (k.hostCancel += 1), true)
-      const frame = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+      const frame = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
       frame.contentWindow!.addEventListener('pointermove', () => (k.frameMove += 1), true)
       frame.contentWindow!.addEventListener('pointerup', () => (k.frameUp += 1), true)
     })
@@ -419,7 +419,7 @@ describe.skipIf(!전제.ok)('끌기 — 마우스 · 펜 · 터치 × 입구 —
         const card = page.locator('[data-wb-palette-card="Divider"]')
         await card.waitFor()
         const reads = () =>
-          page.evaluate(() => ({ iframe: getComputedStyle(document.querySelector('iframe.wb-shell-canvas-iframe')!).pointerEvents }))
+          page.evaluate(() => ({ iframe: getComputedStyle(document.querySelector('iframe[title="캔버스 문서"]')!).pointerEvents }))
         const idle = await reads()
         const d = await driver(page, kind)
         const from = center((await card.boundingBox())!)

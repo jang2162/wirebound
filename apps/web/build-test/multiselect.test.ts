@@ -838,7 +838,7 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
       const start = await nodeBox(a.page, id(0))
       const firstHidden = await a.page.evaluate(() => {
         const canvas = document.querySelector('.wb-shell-canvas')!.getBoundingClientRect()
-        const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')!
+        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')!
         const top = frame.getBoundingClientRect().top
         const nodes = [...frame.contentDocument!.querySelectorAll('[data-wb-id]')]
         return (

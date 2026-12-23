@@ -84,7 +84,7 @@ describe.skipIf(!전제.ok)('팝업 덮개 층 — 실브라우저', () => {
         expect(await layerState(frame)).toEqual({ levels: 1, modal: ['true'], focus: 'close', inert: 0 })
         // ✖ 가 호스트에서 보이는 캔버스 칸 안이다 — 판 카나리아로 iframe 이 칸보다 넓은 판인지 함께 적는다.
         const pane = (await page.locator('.wb-shell-canvas').boundingBox())!
-        const iframe = (await page.locator('iframe.wb-shell-canvas-iframe').boundingBox())!
+        const iframe = (await page.locator('iframe[title="캔버스 문서"]').boundingBox())!
         const close = (await canvasFrame(page).locator('[data-wb-popup-frame] [data-wb-part="close"]').boundingBox())!
         expect(iframe.x + iframe.width).toBeGreaterThan(pane.x + pane.width)
         expect({
@@ -183,7 +183,7 @@ describe.skipIf(!전제.ok)('팝업 덮개 층 — 실브라우저', () => {
         })
         // 판 카나리아 — 연 단추 자리가 상자 밖(덮개)이다.
         expect({ inLayer: box.inLayer, inFrame: box.inFrame }).toEqual({ inLayer: true, inFrame: false })
-        const iframe = (await page.locator('iframe.wb-shell-canvas-iframe').boundingBox())!
+        const iframe = (await page.locator('iframe[title="캔버스 문서"]').boundingBox())!
         await page.mouse.click(iframe.x + box.x, iframe.y + box.y)
         await page.waitForTimeout(300)
         expect(await layerState(frame)).toEqual({ levels: 1, modal: ['true'], focus: 'close', inert: 0 })
@@ -238,7 +238,7 @@ describe.skipIf(!전제.ok)('팝업 덮개 층 — 실브라우저', () => {
           })
           await settleFrames(page, frame)
           const pane = (await page.locator('.wb-shell-canvas').boundingBox())!
-          const iframe = (await page.locator('iframe.wb-shell-canvas-iframe').boundingBox())!
+          const iframe = (await page.locator('iframe[title="캔버스 문서"]').boundingBox())!
           const close = (await canvasFrame(page).locator('[data-wb-popup-frame] [data-wb-part="close"]').boundingBox())!
           // 굴린 뒤 칸 아래쪽에 선 뒤 화면의 «아래 열기» 가운데 — 층이 칸을 따라왔으면 그 점의 맨 위 요소가 층이다.
           const bottom = await frame.evaluate(() => {
@@ -556,7 +556,7 @@ async function withView(
     // 배율 100% 판 — 덮개 판들은 iframe(문서 1280)이 칸보다 넓은 판을 잰다. 폭 맞춤이면 문서가 칸 안에 들어 그 판이 안 선다.
     await zoomToFull(page)
     await page.getByRole('button', { name: '뷰 모드' }).click()
-    const handle = await page.$('iframe.wb-shell-canvas-iframe')
+    const handle = await page.$('iframe[title="캔버스 문서"]')
     const frame = await handle?.contentFrame()
     if (frame === null || frame === undefined) throw new Error('캔버스 iframe 이 없다')
     await run(page, frame)

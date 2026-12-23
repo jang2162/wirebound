@@ -46,7 +46,7 @@ describe('배치 선', () => {
       'grid',
     ])
     // 셸 겹이다 — 캔버스 문서(iframe)에는 아무것도 안 넣는다.
-    const frame = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+    const frame = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
     expect(frame.contentDocument?.querySelectorAll('[data-wb-guide-for], .wb-shell-guide')).toHaveLength(0)
 
     fireEvent.click(toggle()!)

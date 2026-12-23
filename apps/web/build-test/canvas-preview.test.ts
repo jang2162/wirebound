@@ -64,7 +64,7 @@ const BASIC: SeedNode[] = [
 
 /** 캔버스 문서 안에서 미리보기 노드(머리 `wb:preview:`)의 루트가 섰다 걷힌 수를 센다 — 판을 세우기 전에 건다. */
 const COUNT_PREVIEW = `(() => {
-  const doc = document.querySelector('iframe.wb-shell-canvas-iframe').contentDocument
+  const doc = document.querySelector('iframe[title="캔버스 문서"]').contentDocument
   const hit = (n) => n.nodeType === 1 && (n.matches('[data-wb-id^="wb:preview:"]') || n.querySelector('[data-wb-id^="wb:preview:"]') !== null)
   window.__preview = { adds: 0, removes: 0 }
   new MutationObserver((records) => {
@@ -136,7 +136,7 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
   /** 미리보기 루트 · 그 계산 투명도. 없으면 `null`. */
   async function previewLook(page: Page): Promise<{ opacity: string; count: number } | null> {
     return page.evaluate(() => {
-      const doc = (document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement).contentDocument!
+      const doc = (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).contentDocument!
       const roots = Array.from(doc.querySelectorAll<HTMLElement>('[data-wb-id]')).filter(
         (el) =>
           (el.getAttribute('data-wb-id') ?? '').startsWith('wb:preview:') &&
@@ -149,7 +149,7 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
   /** 캔버스 문서에서 `data-wb-id` 가 그 값인 요소 수와 첫 요소의 인라인 투명도. */
   async function nodeLook(page: Page, id: string): Promise<{ count: number; opacity: string }> {
     return page.evaluate((wanted) => {
-      const doc = (document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement).contentDocument!
+      const doc = (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).contentDocument!
       const found = Array.from(doc.querySelectorAll<HTMLElement>('[data-wb-id]')).filter((el) => el.getAttribute('data-wb-id') === wanted)
       return { count: found.length, opacity: found[0]?.style.opacity ?? '' }
     }, id)
@@ -237,7 +237,7 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
     const P = await fixture('pv-hidden', tabsDoc)
     const { page, close } = await openEditor(P, 'n_move')
     try {
-      const frame = (await (await page.$('iframe.wb-shell-canvas-iframe'))!.contentFrame())!
+      const frame = (await (await page.$('iframe[title="캔버스 문서"]'))!.contentFrame())!
       await frame.evaluate(() => {
         const style = document.createElement('style')
         style.textContent = '[data-wb-id="n_p0"] ~ * { display: none !important }'
@@ -250,7 +250,7 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
       /** 인라인 `outline` 이 걸린 노드 id 들과 그 값 — 걸린 것이 없으면 `[]`. */
       const outlined = () =>
         page.evaluate(() => {
-          const doc = (document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement).contentDocument!
+          const doc = (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).contentDocument!
           return Array.from(doc.querySelectorAll<HTMLElement>('[data-wb-id]'))
             .filter((el) => el.style.outline !== '')
             .map((el) => `${el.getAttribute('data-wb-id')} ${el.style.outline} ${el.style.outlineOffset}`)
@@ -422,7 +422,7 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
     try {
       const heights = () =>
         page.evaluate(() => {
-          const iframe = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+          const iframe = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
           return { iframe: iframe.offsetHeight, content: Math.ceil(iframe.contentDocument!.documentElement.getBoundingClientRect().height) }
         })
       const settled = (until: (h: { iframe: number; content: number }) => boolean) =>

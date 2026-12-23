@@ -27,7 +27,7 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-const PREVIEW_BOX = '.wb-shell-settings-preview'
+const PREVIEW_BOX = '[role="region"][aria-label="미리보기"]'
 const preview = (page: Page): FrameLocator => page.frameLocator(`${PREVIEW_BOX} iframe`)
 
 async function shownExample(page: Page): Promise<string | null> {
@@ -192,7 +192,7 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
       await openExamples(page)
       await pick(page, '주문 목록', 'orders')
       await settle(page)
-      const FRAME = '.wb-shell-settings-preview-frame'
+      const FRAME = '[data-wb-preview-frame]'
       // 바깥 칸(틀의 가장 가까운 세로 스크롤 조상)을 틀 위 끝이 창 위로 200px 나가게 굴린다. 설정에서는 틀이 맨 끝이고 높이가 창에 묶여
       // 끝까지 굴려도 틀 위 끝이 창 안에 남는다 — 틀 밑에 내용이 더 있는 화면을 바깥 칸의 아래 여백으로 흉내 낸다.
       const pushed = await page.locator(FRAME).evaluate((frame) => {
@@ -307,7 +307,7 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
         await page.locator('[role="tabpanel"]:not([hidden])').getByLabel('모서리(작게) — 입력칸 · 단추', { exact: true }).fill('5')
         const save = page.getByRole('button', { name: '토큰 저장', exact: true })
         await save.click()
-        const alert = page.locator('p.wb-shell-settings-field-alert', { hasText: '고칠 칸이 있습니다' })
+        const alert = page.getByText('고칠 칸이 있습니다')
         await alert.waitFor()
         const names = await tabs.getByRole('tab').evaluateAll((all) => all.map((t) => t.getAttribute('aria-label') ?? t.textContent))
         const where = await alert.evaluate((el) => ({ text: el.textContent, top: el.getBoundingClientRect().top, innerHeight }))
@@ -367,7 +367,7 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
       const button = (await save.boundingBox())!
       expect(button.y + button.height).toBeLessThan(844)
       await save.click()
-      const alert = page.locator('p.wb-shell-settings-field-alert', { hasText: '고칠 칸이 있습니다' })
+      const alert = page.getByText('고칠 칸이 있습니다')
       await alert.waitFor()
       expect(await alert.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(844)
     } finally {

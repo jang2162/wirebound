@@ -151,7 +151,7 @@ const TARGETS_POPUP = ['p_t1', 'p_ft', 'p_t2', 'p_dg', 'p_t3']
 /** 머무는 동안의 판 — surface 의 미리보기 자리 · 미리보기 노드의 부모 id 와 차례. iframe 이 없으면 `NO-IFRAME`. 글로 넘긴다. */
 const STATE = `(() => {
   const surface = document.querySelector('.wb-shell-canvas-surface')
-  const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')
+  const iframe = document.querySelector('iframe[title="캔버스 문서"]')
   const doc = iframe && iframe.contentDocument
   if (iframe === null || doc === null) return 'NO-IFRAME'
   const placement = surface && surface.getAttribute('data-wb-preview')
@@ -214,7 +214,7 @@ describe.skipIf(!전제.ok)('기본테마 — 끄는 동안 캔버스가 안 멈
 
   /** 겨눌 점 — 노드마다 위끝 −1 · +1 · 아래끝 −1 · +1, 형제 사이 틈 가운데, 마지막 노드 아래 끝 띠(+4 · +12). 주 창 좌표. */
   async function points(page: Page, ids: string[]): Promise<{ id: string; tag: string; x: number; y: number }[]> {
-    const iframe = (await page.$('iframe.wb-shell-canvas-iframe'))!
+    const iframe = (await page.$('iframe[title="캔버스 문서"]'))!
     const outer = await iframe.evaluate((el) => {
       const r = el.getBoundingClientRect()
       return { x: r.x, y: r.y, scale: r.width / (el as HTMLElement).offsetWidth }
@@ -266,10 +266,10 @@ describe.skipIf(!전제.ok)('기본테마 — 끄는 동안 캔버스가 안 멈
     let frame = { frames: -1, regions: -1 }
     try {
       await page.goto(url)
-      await page.frameLocator('iframe.wb-shell-canvas-iframe').locator(`[data-wb-id="${ids[0]}"]`).waitFor({ state: 'attached' })
+      await page.frameLocator('iframe[title="캔버스 문서"]').locator(`[data-wb-id="${ids[0]}"]`).waitFor({ state: 'attached' })
       await page.waitForTimeout(500)
       frame = await page
-        .frameLocator('iframe.wb-shell-canvas-iframe')
+        .frameLocator('iframe[title="캔버스 문서"]')
         .locator('html')
         .evaluate(() => ({
           frames: document.querySelectorAll('[data-wb-layout="subpage"]').length,

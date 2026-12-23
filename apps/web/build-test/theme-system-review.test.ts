@@ -204,7 +204,7 @@ async function openCanvas(
   anchor: string,
 ): Promise<{ iframe: import('playwright-core').ElementHandle; frame: Frame }> {
   await page.goto(`/projects/${projectId}/pages/${pageId}`)
-  const iframe = await page.waitForSelector('iframe.wb-shell-canvas-iframe')
+  const iframe = await page.waitForSelector('iframe[title="캔버스 문서"]')
   const frame = (await iframe.contentFrame())!
   await frame.waitForSelector(`[data-wb-id="${anchor}"]`, { state: 'attached' })
   await frame.waitForFunction(() =>
@@ -429,7 +429,7 @@ describe.skipIf(!전제.ok)('시스템 테마 — 캔버스 · 번들 · PPTX', 
         await tabs.getByRole('tab').first().waitFor()
         // 칸은 무리마다 탭이고 고른 탭의 칸만 보인다 — 칸을 고치기 전에 그 무리의 탭을 고른다(«기타» 는 무리 없는 키 · 선언에 없는 무리).
         const groups = new Map<string, string>((manifest.tokens.groups ?? []).map((g: { id: string; label: string }) => [g.id, g.label]))
-        const handle = await page.waitForSelector('.wb-shell-settings-preview iframe')
+        const handle = await page.waitForSelector('[role="region"][aria-label="미리보기"] iframe')
         const frame = (await handle.contentFrame())!
         await frame.waitForSelector('[data-wb-gallery-item]')
         await frame.evaluate(() => document.fonts.ready.then(() => undefined))
@@ -455,7 +455,7 @@ describe.skipIf(!전제.ok)('시스템 테마 — 캔버스 · 번들 · PPTX', 
           await page.waitForTimeout(150)
           const after = await snapshot()
           if (!after.some((row, i) => row !== before[i])) silent.push(`${key}(${decl.label})`)
-          await field.locator('xpath=ancestor::div[@class="wb-shell-settings-token"]').getByRole('button', { name: '기본값으로' }).click()
+          await field.locator('xpath=ancestor::div[@data-wb-token]').getByRole('button', { name: '기본값으로' }).click()
         }
       } finally {
         await context.close()

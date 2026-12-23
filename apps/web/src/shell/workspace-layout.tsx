@@ -54,7 +54,7 @@ export function WorkspaceLayout(props: {
   const listId = useId()
 
   return (
-    <div className="wb-shell-workspace">
+    <div className="wb-shell-workspace" data-wb-scroller="">
       <aside className="wb-shell-workspace-side">
         <div className="wb-shell-workspace-top">
           <BrandLink />
@@ -82,7 +82,9 @@ export function WorkspaceLayout(props: {
             </nav>
           )}
           <div className="wb-shell-workspace-user">
-            <span className="wb-shell-workspace-user-name">{user?.name ?? ''}</span>
+            <span className="wb-shell-workspace-user-name" data-wb-user-name="">
+              {user?.name ?? ''}
+            </span>
             {/* 요청이 도는 동안 끈다 — 두 번 눌러 두 번 나갈 이유가 없다(로그인 폼과 같은 관례). */}
             <button className="wb-shell-workspace-logout" type="button" onClick={logout} disabled={loggingOut}>
               {shellIcon('logout', 16, 'wb-shell-icon-lead')}

@@ -223,7 +223,7 @@ export function chooseFromShellMenu(name: string): void {
  * 선택 외곽선 · 마커 · 배너처럼 셸이 그리는 것은 호스트 문서 그대로다. iframe 이 아직 없으면 던진다.
  */
 export function canvasDocument(): Document {
-  const iframe = document.body.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')
+  const iframe = document.body.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')
   const doc = iframe?.contentDocument ?? null
   if (doc === null) throw new Error('캔버스 iframe 을 찾지 못했습니다')
   return doc
@@ -231,7 +231,7 @@ export function canvasDocument(): Document {
 
 /** iframe 이 없으면 `null` 인 판. 문서가 없는 화면을 재는 자리가 쓴다. */
 function canvasDocumentOrNull(): Document | null {
-  return document.body.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')?.contentDocument ?? null
+  return document.body.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')?.contentDocument ?? null
 }
 
 /**

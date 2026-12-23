@@ -197,7 +197,7 @@ describe.skipIf(!전제.ok)('트리 항목 칸(실브라우저)', () => {
         indented,
       )
       steps['들여쓴 뒤 포커스'] = await focusedName(page)
-      const frame = (await (await page.$('iframe.wb-shell-canvas-iframe'))!.contentFrame())!
+      const frame = (await (await page.$('iframe[title="캔버스 문서"]'))!.contentFrame())!
       await poll(
         '캔버스에 들인 줄',
         () => drawnRows(frame),

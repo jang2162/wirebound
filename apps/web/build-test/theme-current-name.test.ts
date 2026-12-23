@@ -52,9 +52,9 @@ describe.skipIf(!전제.ok)('설정 «테마» — 지금 테마 요약의 이�
       await page.goto(`/projects/${projectId}/settings?section=theme`)
       const group = page.getByRole('group', { name: '지금 테마', exact: true })
       await group.waitFor()
-      const newer = group.locator('.wb-shell-settings-newer')
+      const newer = group.getByText(/^새 버전 /)
       return {
-        current: (await group.locator('.wb-shell-settings-current').textContent()) ?? '',
+        current: (await group.getByText(/@\d/).textContent()) ?? '',
         newer: (await newer.count()) === 0 ? null : await newer.textContent(),
       }
     } finally {

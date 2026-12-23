@@ -174,7 +174,7 @@ export async function putTheme(
 
 /** 캔버스 문서의 `:root` 에서 토큰 변수의 **계산값** — 시트의 겹침까지 지난 값이다. */
 export async function canvasVar(page: Page, name: string): Promise<string> {
-  const handle = await page.$('iframe.wb-shell-canvas-iframe')
+  const handle = await page.$('iframe[title="캔버스 문서"]')
   const frame = await handle?.contentFrame()
   if (frame === null || frame === undefined) return ''
   return frame.evaluate((variable) => getComputedStyle(document.documentElement).getPropertyValue(variable).trim(), name)

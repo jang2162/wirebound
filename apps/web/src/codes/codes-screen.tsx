@@ -251,7 +251,9 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                       aria-current={group.key === selected.key ? 'true' : undefined}
                       onClick={() => choose(group.key)}
                     >
-                      <span className="wb-shell-admin-pick-name">{isolate(group.name)}</span>
+                      <span className="wb-shell-admin-pick-name" data-wb-name="">
+                        {isolate(group.name)}
+                      </span>
                       <span className="wb-shell-admin-pick-meta">{`${group.key} · 항목 ${group.items.length} · 사용 ${counts[group.key]?.group ?? 0}`}</span>
                     </button>
                   </li>
@@ -262,7 +264,9 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
           <section className="wb-shell-codes-group" aria-label={`그룹 ${selected.name}`}>
             <div className="wb-shell-admin-bar">
               <h2 className="wb-shell-codes-title">{isolate(selected.name)}</h2>
-              <span className="wb-shell-codes-key">{selected.key}</span>
+              <span className="wb-shell-codes-key" data-wb-key="">
+                {selected.key}
+              </span>
               {props.canEdit && (
                 <div className="wb-shell-admin-bar-end">
                   <button
@@ -498,7 +502,9 @@ function UsageList(props: {
     <section className="wb-shell-codes-group" aria-label="사용처">
       <div className="wb-shell-admin-bar">
         <h3 className="wb-shell-codes-subtitle">쓰는 곳</h3>
-        <span className="wb-shell-codes-key">{list.status === 'ready' ? `${scope} · ${usageSummary(list.value)}` : scope}</span>
+        <span className="wb-shell-codes-key" data-wb-key="">
+          {list.status === 'ready' ? `${scope} · ${usageSummary(list.value)}` : scope}
+        </span>
         {item !== undefined && (
           <button className="wb-shell-project-action" type="button" onClick={props.onAll}>
             그룹 전체 보기
@@ -537,7 +543,7 @@ function UsageList(props: {
                       </>
                     )
                     return (
-                      <li className="wb-shell-codes-usage-node" key={node.nodeId}>
+                      <li className="wb-shell-codes-usage-node" data-wb-usage="" key={node.nodeId}>
                         {href === null ? (
                           <span className="wb-shell-codes-usage-line">{line}</span>
                         ) : (

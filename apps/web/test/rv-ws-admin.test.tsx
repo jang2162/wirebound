@@ -22,7 +22,7 @@ const ADMIN: SessionUser = { ...MEMBER, isInstanceAdmin: true }
 const SERVER_FORBIDDEN = '관리자 권한이 없습니다 [RV-WS-403]'
 
 function side(): HTMLElement {
-  const found = document.body.querySelector<HTMLElement>('.wb-shell-workspace-side')
+  const found = document.body.querySelector<HTMLElement>('aside')
   if (found === null) throw new Error('사이드바를 찾지 못했습니다')
   return found
 }

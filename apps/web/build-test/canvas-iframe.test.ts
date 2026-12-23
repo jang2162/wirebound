@@ -22,7 +22,7 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-const IFRAME = 'iframe.wb-shell-canvas-iframe'
+const IFRAME = 'iframe[title="캔버스 문서"]'
 
 describe.skipIf(!전제.ok)('캔버스 iframe — 실브라우저', () => {
   let stack: EditorStack
@@ -91,7 +91,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 실브라우저', () => {
         content: `(() => {
           const ys = []; let first = 0
           const tick = (now) => {
-            const iframe = document.querySelector('iframe.wb-shell-canvas-iframe')
+            const iframe = document.querySelector('iframe[title="캔버스 문서"]')
             const node = iframe && iframe.contentDocument && iframe.contentDocument.querySelector('[data-wb-id="n_text0000002"]')
             if (node) { if (first === 0) first = now; ys.push(Math.round(node.getBoundingClientRect().y * 100) / 100) }
             if (first !== 0 && now - first > 600) window.__wbStill = ys
@@ -211,7 +211,7 @@ async function withTab(stack: EditorStack, run: (page: Page) => Promise<void>): 
  */
 async function appendToThemeSheet(page: Page, css: string): Promise<void> {
   const found = await page.evaluate((text) => {
-    const iframe = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')
+    const iframe = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')
     const docs = [document, iframe?.contentDocument].filter((doc): doc is Document => doc !== null && doc !== undefined)
     for (const doc of docs) {
       const sheet = doc.querySelector('[data-wb-style="theme"]')

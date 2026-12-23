@@ -422,7 +422,7 @@ describe.skipIf(!전제.ok)('구역 에디터 리뷰 — 실브라우저', () =>
     /** 캔버스 문서의 노드 id 와 그 위 끝(호스트 창 좌표). */
     const nodeTops = () =>
       tab.page.evaluate(() => {
-        const iframe = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+        const iframe = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
         const f = iframe.getBoundingClientRect()
         const zoom = f.height / iframe.offsetHeight
         const out: Record<string, number> = {}
@@ -514,7 +514,7 @@ describe.skipIf(!전제.ok)('구역 에디터 리뷰 — 실브라우저', () =>
     /** 캔버스 칸 위 끝 아래에서 가장 가까운 노드와 그 화면 위 끝(호스트 창 좌표). */
     const topmost = () =>
       tab.page.evaluate(() => {
-        const iframe = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+        const iframe = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
         const paneTop = document.querySelector('.wb-shell-canvas')!.getBoundingClientRect().top
         const f = iframe.getBoundingClientRect()
         const zoom = f.height / iframe.offsetHeight
@@ -546,7 +546,7 @@ describe.skipIf(!전제.ok)('구역 에디터 리뷰 — 실브라우저', () =>
           before === null
             ? null
             : await tab.page.evaluate((id) => {
-                const iframe = document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement
+                const iframe = document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement
                 const f = iframe.getBoundingClientRect()
                 const zoom = f.height / iframe.offsetHeight
                 const el = Array.from(iframe.contentDocument!.querySelectorAll('[data-wb-id]')).find(

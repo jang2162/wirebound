@@ -80,7 +80,7 @@ describe('API 토큰 절', () => {
 
     // 내용 칸 안에서 센다 — 사이드바의 칸도 `listitem` 이다.
     await screen.findByText('멤버가 아닌 프로젝트 (p-9)')
-    const rows = within(document.body.querySelector<HTMLElement>('.wb-shell-workspace-main')!).getAllByRole('listitem')
+    const rows = within(document.body.querySelector<HTMLElement>('main')!).getAllByRole('listitem')
     expect(rows).toHaveLength(2)
     within(rows[0]!).getByText('관리자 콘솔')
     expect(rows[0]!.textContent).toContain('마지막 사용 없음')

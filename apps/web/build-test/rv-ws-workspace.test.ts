@@ -54,7 +54,7 @@ function screens(projectId: string): [string, string, (page: Page) => Promise<vo
 function overflow(page: Page): Promise<{ doc: number; workspace: number; texts: string[]; counted: number }> {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth
-    const box = document.querySelector('.wb-shell-workspace')!
+    const box = document.querySelector('[data-wb-scroller]')!
     const texts: string[] = []
     let counted = 0
     const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
@@ -76,7 +76,7 @@ function overflow(page: Page): Promise<{ doc: number; workspace: number; texts: 
 function focused(page: Page): Promise<{ text: string; inLinks: boolean }> {
   return page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null
-    return { text: el?.textContent?.trim() ?? '', inLinks: el?.closest('.wb-shell-workspace-links') !== null && el !== null }
+    return { text: el?.textContent?.trim() ?? '', inLinks: el?.closest('[data-folded]') !== null && el !== null }
   })
 }
 
@@ -203,7 +203,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
           }
         }
         // 카나리아 — 720 부터는 사이드바(위 줄이 아니다)다.
-        const side = await page.evaluate(() => document.querySelector('.wb-shell-workspace-side')!.getBoundingClientRect().width)
+        const side = await page.evaluate(() => document.querySelector('aside')!.getBoundingClientRect().width)
         if (width >= 720) expect(side, `${width}`).toBeGreaterThan(150)
         else expect(side, `${width}`).toBeGreaterThan(width - 2)
       } finally {
@@ -227,7 +227,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
           await page.goto(path)
           await ready(page)
           const got = await page.evaluate(() => {
-            const side = document.querySelector('.wb-shell-workspace-side')!
+            const side = document.querySelector('aside')!
             const items = [...side.querySelectorAll<HTMLElement>('a, button')].filter((el) => el.offsetParent !== null)
             const unreachable: string[] = []
             for (const el of items) {
@@ -283,7 +283,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
     page.on('pageerror', (error) => errors.push(error.message))
     const read = () =>
       page.evaluate(() => {
-        const main = document.querySelector('.wb-shell-workspace-main')!
+        const main = document.querySelector('main')!
         const selects = [...main.querySelectorAll('select')].map((s) => s.value)
         const input = main.querySelector<HTMLInputElement>('input[type="search"]')
         return {
@@ -291,8 +291,8 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
           role: selects[0] ?? null,
           sort: selects[1] ?? null,
           // 프로젝트 카드만 센다 — 격자 맨 앞의 «프로젝트 추가» 카드는 늘 선다.
-          cards: main.querySelectorAll('.wb-shell-home-card:not(.wb-shell-home-add)').length,
-          count: main.querySelector('.wb-shell-home-count')?.textContent ?? null,
+          cards: main.querySelectorAll('ul[aria-label="프로젝트"] > li:not([data-open])').length,
+          count: main.querySelector('[data-wb-count]')?.textContent ?? null,
           noMatch: main.textContent?.includes('검색 결과가 없습니다') ?? false,
           empty: main.textContent?.includes('참여 중인 프로젝트가 없습니다') ?? false,
         }
@@ -312,7 +312,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
       for (const [name, path] of cases) {
         await page.goto(path)
         await page.getByRole('heading', { name: '프로젝트', exact: true }).waitFor()
-        await page.locator('.wb-shell-home-bar').waitFor()
+        await page.getByRole('searchbox', { name: '검색' }).waitFor()
         seen[name] = { ...(await read()), over: await overflow(page) }
       }
       // eslint-disable-next-line no-console
@@ -355,7 +355,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
 
       // 뒤로 가기 — 거른 채 카드로 에디터에 갔다가 돌아오면 거름이 남는다.
       await page.goto('/')
-      await page.locator('.wb-shell-home-bar').waitFor()
+      await page.getByRole('searchbox', { name: '검색' }).waitFor()
       await page.getByRole('searchbox').fill('포털')
       await page.getByRole('combobox', { name: '정렬' }).selectOption('name')
       await page.waitForURL(/q=/)
@@ -363,7 +363,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
       await page.getByRole('link', { name: '고객 포털 운영 열기', exact: true }).click()
       await page.waitForURL(/\/projects\//)
       await page.goBack()
-      await page.locator('.wb-shell-home-bar').waitFor()
+      await page.getByRole('searchbox', { name: '검색' }).waitFor()
       const back = await read()
       expect({ url: page.url(), text: back.text, sort: back.sort, cards: back.cards }).toEqual({
         url: filtered,
@@ -422,7 +422,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
 
       // (나) 상태가 든 입력 — «프로젝트 추가» 카드 폼의 «이름».
       await page.getByRole('button', { name: '프로젝트 추가', exact: true }).click()
-      const nameBox = page.locator('.wb-shell-project-form').getByLabel('이름')
+      const nameBox = page.locator('li[data-open] form').getByLabel('이름')
       const stateful = await compose(nameBox)
       await page.getByRole('button', { name: '취소' }).click()
 
@@ -468,7 +468,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
       })
       await page.getByRole('button', { name: '메뉴' }).click()
       await page.getByRole('button', { name: '로그아웃', exact: true }).click()
-      const alert = page.locator('.wb-shell-workspace-main [role="alert"]')
+      const alert = page.locator('main [role="alert"]')
       await alert.waitFor()
       const placed = await alert.evaluate((el) => {
         const r = el.getBoundingClientRect()
@@ -490,7 +490,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
       await other.getByLabel('비밀번호', { exact: true }).fill(stack.users.bob.password)
       await other.getByRole('button', { name: '로그인' }).click()
       await page.waitForURL((url) => !url.pathname.startsWith('/login'))
-      const name = await page.locator('.wb-shell-workspace-user-name').textContent()
+      const name = await page.locator('[data-wb-user-name]').textContent()
       // eslint-disable-next-line no-console
       console.log(`[rv-ws 세션] 실패 줄 top ${placed.top} · 다른 탭 로그인 뒤 이 탭 ${new URL(page.url()).pathname} · 이름 «${name}»`)
       expect(name).toBe(stack.users.bob.name)
@@ -589,8 +589,8 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
         await narrow.page.getByRole('region', { name: '일반' }).waitFor()
         const before = await verticalScroll(narrow.page, true)
         const point = await narrow.page.evaluate(() => {
-          const row = document.querySelector('.wb-shell-settings-tabs')!.getBoundingClientRect()
-          const tab = [...document.querySelectorAll('.wb-shell-settings-tab')].at(-1)!.getBoundingClientRect()
+          const row = document.querySelector('[role="tablist"][aria-label="설정 절"]')!.getBoundingClientRect()
+          const tab = [...document.querySelectorAll('[aria-label="설정 절"] > [role="tab"]')].at(-1)!.getBoundingClientRect()
           return {
             x: Math.round((tab.left + Math.min(tab.right, row.right)) / 2),
             y: Math.round(tab.top + tab.height / 2),
@@ -702,7 +702,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
             select.dispatchEvent(new Event('change', { bubbles: true }))
             return select.value
           }
-          const [r, s] = [...document.querySelectorAll<HTMLSelectElement>('.wb-shell-home-bar select')]
+          const [r, s] = [...document.querySelectorAll<HTMLSelectElement>('main select')]
           const right = [pick(r!, 'editor'), pick(s!, 'name'), pick(r!, 'owner')]
           await new Promise((resolve) => setTimeout(resolve, 300))
           return { right, later: [r!.value, s!.value], search: location.search }
@@ -730,11 +730,11 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
         await other.getByLabel('이메일').fill(stack.users.bob.email)
         await other.getByLabel('비밀번호', { exact: true }).fill(stack.users.bob.password)
         await other.getByRole('button', { name: '로그인' }).click()
-        const notice = page.locator('.wb-shell-workspace-main [role="status"]', { hasText: SWITCHED_LEAD })
+        const notice = page.locator('main [role="status"]', { hasText: SWITCHED_LEAD })
         await notice.waitFor()
         // 전환은 이 탭을 목록으로 옮긴다 — 목록이 다 선 뒤에 잰다(옮기는 도중의 판은 통지가 잠깐 창 밖이다).
         await page.waitForURL((url) => url.pathname === '/')
-        await page.locator('.wb-shell-workspace-main').getByRole('list', { name: '프로젝트' }).waitFor()
+        await page.locator('main').getByRole('list', { name: '프로젝트' }).waitFor()
         await page.waitForTimeout(300)
         const got = await notice.evaluate((el) => {
           const r = el.getBoundingClientRect()
@@ -837,7 +837,7 @@ async function logoutFromListAfterEdit(
     }
     await page.getByRole('heading', { name: 'wirebound' }).waitFor()
     await page.waitForTimeout(800)
-    const said = (await page.locator('.wb-shell-login [role="status"]').allTextContents()).join(' | ')
+    const said = (await page.locator('main [role="status"]').allTextContents()).join(' | ')
     const after = (await stack.request(alice, 'GET', P1)).body
     const content = (after.schema.root.children ?? []).map((child: any) => child.props?.content)
     // eslint-disable-next-line no-console
@@ -856,7 +856,7 @@ async function logoutFromListAfterEdit(
  */
 function verticalScroll(page: Page, arm = false): Promise<{ top: number; room: number; most: number }> {
   return page.evaluate((arming) => {
-    let el: Element | null = document.querySelector('.wb-shell-settings-tabs')
+    let el: Element | null = document.querySelector('[role="tablist"][aria-label="설정 절"]')
     while (el !== null && !(el.scrollHeight > el.clientHeight && /(auto|scroll)/.test(getComputedStyle(el).overflowY)))
       el = el.parentElement
     const box = el ?? document.scrollingElement!
@@ -889,11 +889,11 @@ async function tabRowAfterEnd(page: Page): Promise<{
   await page.getByRole('region', { name: '위험 구역' }).waitFor()
   await page.waitForTimeout(300)
   return page.evaluate(() => {
-    const row = document.querySelector('.wb-shell-settings-tabs')!
-    const tab = document.querySelector('.wb-shell-settings-tab[aria-selected="true"]')!.getBoundingClientRect()
+    const row = document.querySelector('[role="tablist"][aria-label="설정 절"]')!
+    const tab = document.querySelector('[aria-label="설정 절"] > [role="tab"][aria-selected="true"]')!.getBoundingClientRect()
     const box = row.getBoundingClientRect()
     const width = document.documentElement.clientWidth
-    const workspace = document.querySelector('.wb-shell-workspace')!
+    const workspace = document.querySelector('[data-wb-scroller]')!
     const outside: string[] = []
     const walker = document.createTreeWalker(workspace, NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {

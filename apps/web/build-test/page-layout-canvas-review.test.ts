@@ -140,7 +140,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 리뷰 대응(실
     options: { exact?: boolean; nodeId?: string } = {},
   ): Promise<{ x: number; y: number } | null> {
     return (await page.evaluate(
-      `(() => { const f = document.querySelector('iframe.wb-shell-canvas-iframe'); const r = f.getBoundingClientRect(); const d = f.contentDocument;
+      `(() => { const f = document.querySelector('iframe[title="캔버스 문서"]'); const r = f.getBoundingClientRect(); const d = f.contentDocument;
         const scale = r.width / f.clientWidth; const target = d.querySelector(${JSON.stringify(css)}); if (target === null) return null;
         const b = target.getBoundingClientRect();
         const left = r.left + b.left * scale, top = r.top + b.top * scale, right = left + b.width * scale, bottom = top + b.height * scale;
@@ -228,7 +228,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 리뷰 대응(실
   /** 캔버스 문서 끝 띠(바닥 − 6px · 왼쪽 여백 x 20)의 호스트 점 — 캔버스 칸을 바닥까지 굴린 뒤 잰다. 그 점의 iframe 요소가 막 자신인지도 낸다. */
   async function bottomStrip(page: Page): Promise<{ x: number; y: number; host: boolean; hit: string | null }> {
     return (await page.evaluate(`(() => { const pane = document.querySelector('.wb-shell-canvas'); pane.scrollTop = pane.scrollHeight;
-      const f = document.querySelector('iframe.wb-shell-canvas-iframe'); const r = f.getBoundingClientRect(); const d = f.contentDocument;
+      const f = document.querySelector('iframe[title="캔버스 문서"]'); const r = f.getBoundingClientRect(); const d = f.contentDocument;
       const s = r.width / f.clientWidth; const x = 20, y = f.clientHeight - 6; const hx = r.left + x * s, hy = r.top + y * s;
       const el = d.elementFromPoint(x, y);
       return { x: hx, y: hy, host: document.elementFromPoint(hx, hy) === f,
@@ -249,7 +249,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 리뷰 대응(실
       const { page, close } = await open(f.path(f.popup), '[data-wb-id="n_pop"]')
       try {
         await page.waitForTimeout(500)
-        const iframeHeight = () => page.locator('iframe.wb-shell-canvas-iframe').evaluate((el) => (el as HTMLIFrameElement).clientHeight)
+        const iframeHeight = () => page.locator('iframe[title="캔버스 문서"]').evaluate((el) => (el as HTMLIFrameElement).clientHeight)
         const height = await iframeHeight()
         const cover = await canvasFrame(page)
           .locator('html')

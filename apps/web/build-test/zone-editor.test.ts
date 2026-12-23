@@ -215,7 +215,7 @@ describe.skipIf(!전제.ok)('구역 에디터 — 실브라우저', () => {
 
   /** 캔버스의 빈 구역 칸 — `부모:구역`(정렬). */
   async function slots(page: Page): Promise<string[]> {
-    const handleEl = await page.$('iframe.wb-shell-canvas-iframe')
+    const handleEl = await page.$('iframe[title="캔버스 문서"]')
     const frame = await handleEl!.contentFrame()
     const list = (await frame!.evaluate(() =>
       Array.from(document.querySelectorAll('[data-zone-slot]')).map(
@@ -307,7 +307,7 @@ describe.skipIf(!전제.ok)('구역 에디터 — 실브라우저', () => {
 
   /** 끼운 미리보기가 선 구역 — 미리보기 뿌리의 가장 가까운 `[data-wb-zone]`(없으면 `null` — 몸통). */
   async function previewZone(page: Page): Promise<string | null> {
-    const handleEl = await page.$('iframe.wb-shell-canvas-iframe')
+    const handleEl = await page.$('iframe[title="캔버스 문서"]')
     const frame = await handleEl!.contentFrame()
     return (await frame!.evaluate(() => {
       const preview = Array.from(document.querySelectorAll('[data-wb-id]')).find((el) =>

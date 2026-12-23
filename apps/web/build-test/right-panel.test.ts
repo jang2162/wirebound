@@ -85,7 +85,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
           panel: Math.round(box('.wb-shell-panel').width),
           canvas: Math.round(box('.wb-shell-canvas').width),
           // 문서(iframe)의 오른끝이 캔버스 칸 안인가 — 폭 맞춤의 성질(값은 `ui-zoom-fit.test.ts` 가 잰다).
-          inside: box('iframe.wb-shell-canvas-iframe').right <= box('.wb-shell-canvas').right,
+          inside: box('iframe[title="캔버스 문서"]').right <= box('.wb-shell-canvas').right,
           zoom: document.querySelector('.wb-shell-zoom-value')?.textContent ?? '',
         }
       })

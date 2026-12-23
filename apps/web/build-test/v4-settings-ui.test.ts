@@ -32,7 +32,7 @@ const HEIGHT = 900
 function overflowX(page: Page): Promise<number> {
   return page.evaluate(() => {
     const doc = document.documentElement.scrollWidth - document.documentElement.clientWidth
-    const box = document.querySelector('.wb-shell-workspace')
+    const box = document.querySelector('[data-wb-scroller]')
     return Math.max(doc, box === null ? 0 : box.scrollWidth - box.clientWidth)
   })
 }
@@ -64,8 +64,8 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
       ['홈', '/', (page) => page.getByRole('link', { name: '테마 판 열기', exact: true }).waitFor()],
       ['계정', '/account', (page) => page.getByText('alice@browser.test').waitFor()],
       ['설정', `/projects/${projectId}/settings`, (page) => page.getByRole('region', { name: '일반' }).waitFor()],
-      ['설정 «테마»', `/projects/${projectId}/settings?section=theme`, (page) => page.locator('iframe.wb-shell-canvas-iframe').waitFor()],
-      ['테마 관리', '/admin/themes', (page) => page.locator('iframe.wb-shell-canvas-iframe').waitFor()],
+      ['설정 «테마»', `/projects/${projectId}/settings?section=theme`, (page) => page.locator('iframe[title="캔버스 문서"]').waitFor()],
+      ['테마 관리', '/admin/themes', (page) => page.locator('iframe[title="캔버스 문서"]').waitFor()],
       ['빈 캔버스', `/projects/${projectId}`, (page) => page.getByText('왼쪽 트리에서 페이지를 고르세요').waitFor()],
     ]
     const measured: string[] = []
@@ -115,7 +115,7 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
     try {
       const { page } = tab
       await page.goto('/admin/themes?theme=sample&version=1.0.0')
-      const preview = page.frameLocator('.wb-shell-settings-preview iframe.wb-shell-canvas-iframe')
+      const preview = page.frameLocator('[role="region"][aria-label="미리보기"] iframe[title="캔버스 문서"]')
       await preview.locator('body', { hasText: '샘플 카드' }).waitFor()
       expect(await preview.locator('head link[data-wb-style="theme"]').getAttribute('href')).toBe(
         '/api/theme-packages/sample/1.0.0/files/theme.css',
@@ -150,13 +150,13 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
       try {
         await tab.page.goto(`/projects/${projectId}/settings?section=theme`)
         await tab.page
-          .frameLocator('.wb-shell-settings-preview iframe.wb-shell-canvas-iframe')
+          .frameLocator('[role="region"][aria-label="미리보기"] iframe[title="캔버스 문서"]')
           .locator('[data-wb-component]')
           .first()
           .waitFor()
         const m = await tab.page.evaluate(() => {
-          const frame = document.querySelector('.wb-shell-settings-preview-frame') as HTMLElement
-          const box = document.querySelector('.wb-shell-settings-preview') as HTMLElement
+          const frame = document.querySelector('[data-wb-preview-frame]') as HTMLElement
+          const box = document.querySelector('[role="region"][aria-label="미리보기"]') as HTMLElement
           return { frame: frame.getBoundingClientRect().height, gallery: box.scrollHeight }
         })
         // 카나리아 — 갤러리가 틀보다 길다(묶지 않으면 틀이 갤러리 길이로 선다).

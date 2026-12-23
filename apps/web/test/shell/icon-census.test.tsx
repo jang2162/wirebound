@@ -347,7 +347,7 @@ async function outsideScreen(
   await screen.findByRole('heading', { name: at.heading })
   const found = iconOnlyButtons()
   // 사이드바의 칸(`shell/workspace-layout.tsx`)도 «아이콘 + 글» 이다 — 행동 메뉴 항목과 같은 성질을 센다.
-  const side = document.body.querySelector<HTMLElement>('.wb-shell-workspace-side')
+  const side = document.body.querySelector<HTMLElement>('aside')
   const sideLinks = [...(side?.querySelectorAll<HTMLElement>('.wb-shell-workspace-link') ?? [])].map((link) => ({
     name: link.textContent ?? '',
     icon: link.querySelector('svg.wb-shell-icon-lead') !== null,

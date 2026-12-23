@@ -116,7 +116,7 @@ describe('세션 — 쿠키의 사람이 다르다는 답을 받으면 다시 �
   async function shownUser(): Promise<string> {
     // 카드의 이름 링크(접근 이름 «<이름> 열기»)를 기다린다 — 목록이 섰다는 표지다.
     await screen.findByRole('link', { name: `${PROJECT.name} 열기` })
-    return document.querySelector('.wb-shell-workspace-user-name')?.textContent ?? ''
+    return document.querySelector('[data-wb-user-name]')?.textContent ?? ''
   }
 
   /** 혼자 죽는 변조: 세션이 holder 에 적지 않는다(`session-context.tsx`의 레이아웃 이펙트). */

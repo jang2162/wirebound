@@ -130,7 +130,7 @@ describe.skipIf(!전제.ok)('폼의 주 단추 — 기본테마 캔버스', () =
       await frame.locator('head link[data-wb-style="theme"]').waitFor({ state: 'attached' })
       // 테마 시트가 실린 뒤 두 프레임 — 늦게 온 시트의 계산값을 읽는다.
       await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))')
-      const handle = await page.$('iframe.wb-shell-canvas-iframe')
+      const handle = await page.$('iframe[title="캔버스 문서"]')
       const measured = (await (await handle!.contentFrame())!.evaluate(
         `(${MEASURE})(${JSON.stringify(['n_newsf0000', 'n_newef0000', 'n_oldsf00001', 'n_oldef00001'])})`,
       )) as Measured

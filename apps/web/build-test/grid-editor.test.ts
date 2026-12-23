@@ -543,7 +543,7 @@ describe.skipIf(!전제.ok)('그리드 — 에디터(실브라우저)', () => {
               type: 'longtask',
             })
           watch(window)
-          const frame = document.querySelector<HTMLIFrameElement>('iframe.wb-shell-canvas-iframe')?.contentWindow
+          const frame = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')?.contentWindow
           if (frame !== null && frame !== undefined) watch(frame)
         })
         const editStarted = Date.now()

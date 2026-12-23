@@ -29,7 +29,7 @@ if (!전제.ok) {
 }
 
 const SAMPLE_ROOT = fileURLToPath(new URL('../../../packages/theme-kit/test/fixtures/sample-theme/', import.meta.url))
-const PREVIEW_BOX = '.wb-shell-settings-preview'
+const PREVIEW_BOX = '[role="region"][aria-label="미리보기"]'
 const preview = (page: Page): FrameLocator => page.frameLocator(`${PREVIEW_BOX} iframe`)
 
 /** `throws@1.0.0` — 무리 하나(«하나»)만 선언 · `Button` · `Link` · `Popup` 뷰가 던진다. */
@@ -146,7 +146,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
       return {
         tablist: list !== null,
         tabs: [...(list?.querySelectorAll('[role="tab"]') ?? [])].map((t) => t.textContent),
-        panels: document.querySelectorAll('.wb-shell-settings-token-grid:not([hidden])').length,
+        panels: document.querySelectorAll('[role="tabpanel"] [role="tabpanel"]:not([hidden])').length,
       }
     })
 
@@ -177,7 +177,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
       await page.goto(settings(controls))
       await page.locator(PREVIEW_BOX).waitFor()
       // 판 카나리아 — 토큰 칸 묶음(«토큰» 머리)은 섰다.
-      await page.locator('.wb-shell-settings-tokens').waitFor()
+      await page.getByRole('group', { name: '토큰', exact: true }).waitFor()
       const shape = await tabsOf(page)
       expect(shape.tablist && shape.tabs.length === 0).toBe(false)
     } finally {
@@ -211,8 +211,8 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
       )
       const after = {
         selected: await tabs.getByRole('tab', { selected: true }).textContent(),
-        notices: await page.locator('.wb-shell-settings-tokens [role="status"]').allTextContents(),
-        view: await page.locator('.wb-shell-settings-preview-view-on').textContent(),
+        notices: await page.getByRole('group', { name: '토큰', exact: true }).getByRole('status').allTextContents(),
+        view: await page.locator('[role="radiogroup"][aria-label="미리보기 보기"] label:has(input:checked)').textContent(),
         example: await shownExample(page),
         popups: await preview(page).locator('[data-wb-popup-frame]').count(),
       }
@@ -289,10 +289,10 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
 
   it('좁은 창 390 · 확대 200 % — 탭 · 저장 단추 · 보기 전환 · 장 이름 줄이 창 안이고 가운데 점이 그 요소다', async () => {
     const SELECTORS = [
-      '.wb-shell-settings-token-tab',
-      '.wb-shell-settings-token-actions button',
-      '.wb-shell-settings-preview-view',
-      '.wb-shell-settings-preview-page',
+      '[role="tablist"][aria-label="토큰 무리"] [role="tab"]',
+      '[data-wb-token-actions] button',
+      '[role="radiogroup"][aria-label="미리보기 보기"] label',
+      'nav[aria-label="예제 페이지"] button',
     ]
     const run = async (page: Page) => {
       await page.getByRole('tablist', { name: '토큰 무리' }).waitFor()
@@ -314,7 +314,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
           const past = clipped || r.left < 0 || r.right > innerWidth
           if (past || hit === null || !(el === hit || el.contains(hit))) misses.push(`${el.textContent}`)
         }
-        const workspace = document.querySelector('.wb-shell-workspace')!
+        const workspace = document.querySelector('[data-wb-scroller]')!
         return { count: all.length, misses, over: workspace.scrollWidth - workspace.clientWidth }
       }, SELECTORS)
     }
@@ -365,7 +365,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
       const boxHeight = async (height: number): Promise<number> => {
         await page.setViewportSize({ width: 1300, height })
         await page.waitForTimeout(600)
-        return page.evaluate(() => document.querySelector('.wb-shell-settings-preview')!.getBoundingClientRect().height)
+        return page.evaluate(() => document.querySelector('[role="region"][aria-label="미리보기"]')!.getBoundingClientRect().height)
       }
       const natural = await boxHeight(1400)
       const SHORT = 420
@@ -382,7 +382,10 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
         w.__changes = 0
         new MutationObserver(() => {
           w.__changes += 1
-        }).observe(document.querySelector('.wb-shell-settings-preview iframe')!, { attributes: true, attributeFilter: ['style'] })
+        }).observe(document.querySelector('[role="region"][aria-label="미리보기"] iframe')!, {
+          attributes: true,
+          attributeFilter: ['style'],
+        })
       })
       const unsettled: number[] = []
       let bounced = 0

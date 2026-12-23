@@ -109,7 +109,7 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
   async function clickCanvasNode(page: Page, id: string): Promise<void> {
     const box = (await canvasFrame(page).locator(`[data-wb-id="${id}"]`).boundingBox())!
     const at = (await page.evaluate(
-      `(() => { const f = document.querySelector('iframe.wb-shell-canvas-iframe'); const r = f.getBoundingClientRect(); const d = f.contentDocument;
+      `(() => { const f = document.querySelector('iframe[title="캔버스 문서"]'); const r = f.getBoundingClientRect(); const d = f.contentDocument;
         const scale = r.width / f.clientWidth;
         for (let y = ${box.y} + 2; y < ${box.y + box.height} - 1; y += 4) for (let x = ${box.x} + 2; x < ${box.x + box.width} - 1; x += 4) {
           if (document.elementFromPoint(x, y) !== f) continue

@@ -120,7 +120,7 @@ describe('공통코드 화면', () => {
     // 머리 — 조사 없이 «쓰는 곳» · 고른 범위 · 수.
     const region = screen.getByRole('region', { name: '사용처' })
     within(region).getByRole('heading', { name: '쓰는 곳' })
-    expect(region.querySelector('.wb-shell-codes-key')?.textContent).toBe(`«${isolate('주문 상태')}» · 페이지 1 · 노드 1`)
+    expect(region.querySelector('[data-wb-key]')?.textContent).toBe(`«${isolate('주문 상태')}» · 페이지 1 · 노드 1`)
   })
 
   /** 같은 이름의 노드 둘이 조상 이름으로 갈린다 — 내부 id 는 줄에 안 보인다. 조상이 셋 이상이면 가까운 둘만 · 앞은 «…». */
@@ -142,7 +142,7 @@ describe('공통코드 화면', () => {
       `페이지 ${isolate('과목관리')}2`,
       `모듈 ${isolate('기본 틀')}1`,
     ])
-    const lines = [...usage.querySelectorAll('.wb-shell-codes-usage-node')].map((line) => line.textContent)
+    const lines = [...usage.querySelectorAll('[data-wb-usage]')].map((line) => line.textContent)
     expect(lines).toEqual([
       `Select${isolate('셀렉트')}${isolate('검색 폼')} › ${isolate('과목분류 필드')}`,
       `Select${isolate('셀렉트')}${isolate('교수법 필드')}`,
@@ -156,7 +156,7 @@ describe('공통코드 화면', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual([`/projects/${PROJECT_ID}/pages/${PAGE_ID}?node=n_s1`, `/projects/${PROJECT_ID}/pages/${PAGE_ID}?node=n_s2`])
-    expect(screen.getByRole('region', { name: '사용처' }).querySelector('.wb-shell-codes-key')?.textContent).toBe(
+    expect(screen.getByRole('region', { name: '사용처' }).querySelector('[data-wb-key]')?.textContent).toBe(
       `«${isolate('주문 상태')}» · 페이지 1 · 모듈 1 · 노드 3`,
     )
   })
@@ -167,7 +167,7 @@ describe('공통코드 화면', () => {
     const shown = () =>
       within(screen.getByRole('list', { name: '공통코드 그룹' }))
         .getAllByRole('button')
-        .map((pick) => pick.querySelector('.wb-shell-admin-pick-name')?.textContent)
+        .map((pick) => pick.querySelector('[data-wb-name]')?.textContent)
     expect(shown()).toEqual([isolate('주문 상태'), isolate('등급')])
     fireEvent.change(find, { target: { value: 'grade' } })
     expect(shown()).toEqual([isolate('등급')])

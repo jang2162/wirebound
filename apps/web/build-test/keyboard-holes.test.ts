@@ -482,7 +482,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         [
           '캔버스 포커스',
           (page) =>
-            page.evaluate(() => (document.querySelector('iframe.wb-shell-canvas-iframe') as HTMLIFrameElement).contentWindow!.focus()),
+            page.evaluate(() => (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).contentWindow!.focus()),
         ],
         [
           '단추에서 Tab',

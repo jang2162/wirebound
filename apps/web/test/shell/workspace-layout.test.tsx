@@ -51,7 +51,7 @@ async function open(at: Screen, user: SessionUser, overrides: Partial<ApiClient>
 }
 
 function side(): HTMLElement {
-  const found = document.body.querySelector<HTMLElement>('.wb-shell-workspace-side')
+  const found = document.body.querySelector<HTMLElement>('aside')
   if (found === null) throw new Error('사이드바를 찾지 못했습니다')
   return found
 }
@@ -118,7 +118,7 @@ describe.each(SCREENS)('$screen 은 뼈대 안에 선다', (at) => {
     fireEvent.click(within(side()).getByRole('button', { name: '로그아웃' }))
     const alert = await screen.findByText(SERVER_MESSAGE)
     expect(alert.getAttribute('role')).toBe('alert')
-    const head = document.body.querySelector('.wb-shell-workspace-head')
+    const head = document.body.querySelector('main > header')
     expect(alert.previousElementSibling).toBe(head)
     expect(currentPath()).toBe(at.route)
   })

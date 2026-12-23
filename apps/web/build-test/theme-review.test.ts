@@ -34,7 +34,7 @@ function remake(
 
 /** 캔버스 문서에서 값 하나를 읽는다 — iframe 이 없으면 `null`. */
 async function inCanvas<T>(page: Page, read: () => T): Promise<T | null> {
-  const handle = await page.$('iframe.wb-shell-canvas-iframe')
+  const handle = await page.$('iframe[title="캔버스 문서"]')
   const frame = await handle?.contentFrame()
   if (frame === null || frame === undefined) return null
   return frame.evaluate(read)

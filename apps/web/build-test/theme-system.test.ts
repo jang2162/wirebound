@@ -101,7 +101,7 @@ const MARK = `(scope) => {
 /** 설정 페이지의 확인 상자 — 확인 줄과 «없는 variant» 목록. 준비(manifest · impact 읽기)가 끝난 뒤에 읽는다. */
 async function confirmBox(page: Page): Promise<{ tokens: { kept: number; dropped: number; defaulted: number }; variants: string[] }> {
   const box = page.getByRole('group', { name: '테마 바꾸기 확인' })
-  const line = box.locator('.wb-shell-settings-confirm-line')
+  const line = box.getByText(/^이어짐 /)
   await line.waitFor()
   const m = /^이어짐 (\d+) · 버려짐 (\d+) · 기본값 (\d+)$/.exec((await line.textContent()) ?? '')
   if (m === null) throw new Error(`확인 줄의 꼴이 다르다: ${await line.textContent()}`)
@@ -126,7 +126,7 @@ async function apply(page: Page): Promise<void> {
 /** 에디터에서 그 페이지를 열고 캔버스 문서를 낸다 — 테마 시트가 실린 뒤. */
 async function openCanvas(page: Page, projectId: string, pageId: string): Promise<Frame> {
   await page.goto(`/projects/${projectId}/pages/${pageId}`)
-  const frame = (await (await page.waitForSelector('iframe.wb-shell-canvas-iframe')).contentFrame())!
+  const frame = (await (await page.waitForSelector('iframe[title="캔버스 문서"]')).contentFrame())!
   await frame.waitForSelector('[data-wb-id="m_btn"]', { state: 'attached' })
   await frame.waitForFunction(() =>
     [...document.querySelectorAll('link[data-wb-style="theme"]')].every((l) => (l as HTMLLinkElement).sheet !== null),

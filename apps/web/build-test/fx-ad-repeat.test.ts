@@ -143,7 +143,7 @@ describe.skipIf(!전제.ok)('FX-AD H2 — 에디터 줄 «…» 의 키 반복',
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
     try {
       await page.goto(P)
-      await page.locator('iframe.wb-shell-canvas-iframe').waitFor()
+      await page.locator('iframe[title="캔버스 문서"]').waitFor()
       await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
       await row(page, rowId).click()
       await rowMore(page, rowId).click()
