@@ -102,7 +102,7 @@ export function InvitesSection(): ReactElement {
               <Cell>{`${invite.signups}명`}</Cell>
               <Cell>{STATE_TEXT[invite.state] ?? invite.state}</Cell>
               <Cell>{isolate(invite.createdBy.name)}</Cell>
-              <Cell align="end" nowrap>
+              <Cell align="end" nowrap label="">
                 {invite.state === 'usable' && (
                   <ActionMenu
                     label={`«${invite.name}» 더 보기`}

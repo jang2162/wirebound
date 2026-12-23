@@ -1,5 +1,6 @@
 /**
- * 편집기 밖 화면의 표 — `@develma/ui` 의 `Table` 에 «열 이름 배열 · 마지막 행동 열» 의 꼴을 준 것이다.
+ * 편집기 밖 화면의 표 — `@develma/ui` 의 `Table` 에 «열 이름 배열 · 마지막 행동 열» 의 꼴을 준 것이다. 좁은 자리에서는 줄이 카드로
+ * 접히고 칸마다 열 이름이 선다. 행동 칸은 부르는 쪽이 `<Cell label="">` 로 이름을 뗀다.
  */
 import type { ReactElement, ReactNode } from 'react'
 import { Column, Table, TableBody, TableHeader } from '@develma/ui'
@@ -15,7 +16,7 @@ export function PageTable(props: {
   children: ReactNode
 }): ReactElement {
   return (
-    <Table aria-label={props.label}>
+    <Table aria-label={props.label} narrow="stack">
       <TableHeader>
         {props.columns.map((name, index) => (
           <Column key={name} id={name} isRowHeader={props.rowHeader === undefined ? index === 0 : name === props.rowHeader}>

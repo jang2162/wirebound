@@ -260,13 +260,22 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
           await page.locator(`table[aria-label="${table}"]`).waitFor()
           const got = await measure(page)
           seen.push({ width, path, ...got })
-          expect({ width, path, doc: got.doc, workspace: got.workspace, texts: got.texts, whenLines: got.whenLines <= 2 }).toEqual({
+          expect({
+            width,
+            path,
+            doc: got.doc,
+            workspace: got.workspace,
+            texts: got.texts,
+            whenLines: got.whenLines <= 2,
+            cutOff: got.cutOff,
+          }).toEqual({
             width,
             path,
             doc: 0,
             workspace: 0,
             texts: [],
             whenLines: true,
+            cutOff: 0,
           })
           expect(got.counted).toBeGreaterThan(5)
           expect(got.whenCells).toBeGreaterThan(0)
@@ -286,7 +295,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
  */
 function measure(
   page: Page,
-): Promise<{ doc: number; workspace: number; texts: string[]; counted: number; whenLines: number; whenCells: number }> {
+): Promise<{ doc: number; cutOff: number; workspace: number; texts: string[]; counted: number; whenLines: number; whenCells: number }> {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth
     const box = document.querySelector('[data-wb-scroller]')!
@@ -322,6 +331,14 @@ function measure(
     }
     return {
       doc: document.documentElement.scrollWidth - width,
+      // 표 자리가 640px 보다 좁으면 줄이 카드로 접혀 옆으로 안 구른다. 넓은 자리의 가로 굴림은 재지 않는다.
+      cutOff: Math.max(
+        0,
+        ...[...document.querySelectorAll('main table, [data-wb-scroller] table')]
+          .map((table) => table.parentElement!)
+          .filter((room) => room.clientWidth < 640)
+          .map((room) => room.scrollWidth - room.clientWidth),
+      ),
       workspace: box.scrollWidth - box.clientWidth,
       texts,
       counted,

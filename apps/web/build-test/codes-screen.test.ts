@@ -1,11 +1,11 @@
 /**
- * **공통코드 화면 — 실브라우저**(`src/codes/codes-screen.tsx`). 관리자 칸과 같은 꼴(목록 | 상세 · 표 → 900px 아래 카드)이 긴 영문 이름 · 코드값 ·
+ * **공통코드 화면 — 실브라우저**(`src/codes/codes-screen.tsx`). 관리자 칸과 같은 꼴(목록 | 상세 · 좁은 자리의 표 → 카드)이 긴 영문 이름 · 코드값 ·
  * 페이지 제목에서도 창 밖으로 안 넘는지 잰다. jsdom 의 흐름 판(만들기 · 지우기 · 사용처 이동)은 `apps/web/test/codes/codes-screen.test.tsx`.
  *
  * | 판 | 무엇이 거짓이면 죽나 |
  * |---|---|
  * | 창 390 · 720 · 899 · 900 · 1000 · 1099 · 1100 · 1920 | 문서 · 뼈대 상자의 가로 넘침 0 · 창 밖 글자 노드 0(`docs/guides/testing-browser.md` «화면 넘침은 요소 상자로만 세지 않는다») |
- * | 접힘 | 899 이하는 표 머리가 숨고 줄이 카드(`grid`) · 900 이상은 표 머리가 선다 |
+ * | 접힘 | 표가 놓인 자리가 640px 보다 좁으면 줄이 카드(칸마다 열 이름)이고 옆으로 안 구른다 · 넓으면 표다 |
  *
  * 긴 낱말은 끊을 자리 없는 영문이고 붙임표가 없다(`docs/guides/testing-browser.md` 의 같은 절 — 한글 · 붙임표는 Chrome 이 스스로 꺾어 넘침을 못 낸다).
  */
@@ -75,7 +75,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
     expect(after).toEqual({ processes: 0, listeningPorts: [], databases: 0 })
   })
 
-  it('창 390 · 720 · 899 · 900 · 1000 · 1099 · 1100 · 1920 — 화면 넘침 0 · 창 밖 글자 0 · 좁으면 표가 제 칸 안에서 가로로 구른다', async () => {
+  it('창 390 · 720 · 899 · 900 · 1000 · 1099 · 1100 · 1920 — 화면 넘침 0 · 창 밖 글자 0 · 표 자리가 640px 보다 좁으면 줄이 카드로 접혀 옆으로 안 구른다', async () => {
     const seen: Record<string, unknown>[] = []
     for (const width of [390, 720, 899, 900, 1000, 1099, 1100, 1920]) {
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 900 } })
@@ -86,7 +86,14 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
         const got = await measure(page)
         seen.push({ width, ...got })
         expect({ width, doc: got.doc, workspace: got.workspace, texts: got.texts }).toEqual({ width, doc: 0, workspace: 0, texts: [] })
-        expect({ width, head: got.head, row: got.row }).toEqual({ width, head: 'table-header-group', row: 'table-row' })
+        const folded = got.tableRoom < 640
+        expect({ width, row: got.row, sideways: folded ? got.sideways : 0 }).toEqual({
+          width,
+          row: folded ? 'block' : 'table-row',
+          sideways: 0,
+        })
+        // 카드의 칸은 열 이름이 앞에 서고, 단추가 든 칸은 이름이 없다.
+        expect({ width, labels: got.labels }).toEqual({ width, labels: ['차례', '코드값', null, '사용 여부', '사용 수', ''] })
         // 판 카나리아 — 긴 글이 실제로 그려졌다.
         expect(got.counted).toBeGreaterThan(5)
         expect(got.longSeen).toBe(true)
@@ -151,10 +158,18 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
   })
 })
 
-/** 문서 · 뼈대 상자의 가로 넘침, 창 오른끝을 넘는 글자 노드, 표 머리 · 첫 줄의 `display`. */
-function measure(
-  page: Page,
-): Promise<{ doc: number; workspace: number; texts: string[]; counted: number; longSeen: boolean; head: string; row: string }> {
+/** 문서 · 뼈대 상자의 가로 넘침, 창 오른끝을 넘는 글자 노드, 표 자리의 폭과 옆 넘침, 첫 줄의 칸 이름과 `display`. */
+function measure(page: Page): Promise<{
+  doc: number
+  workspace: number
+  texts: string[]
+  counted: number
+  longSeen: boolean
+  tableRoom: number
+  sideways: number
+  labels: (string | null)[]
+  row: string
+}> {
   return page.evaluate(
     ([long]) => {
       const width = document.documentElement.clientWidth
@@ -184,7 +199,9 @@ function measure(
         texts,
         counted,
         longSeen,
-        head: getComputedStyle(table.querySelector('thead')!).display,
+        tableRoom: table.parentElement!.clientWidth,
+        sideways: table.parentElement!.scrollWidth - table.parentElement!.clientWidth,
+        labels: [...table.querySelector('tbody tr')!.children].map((cell) => cell.getAttribute('data-label')),
         row: getComputedStyle(table.querySelector('tbody tr')!).display,
       }
     },
