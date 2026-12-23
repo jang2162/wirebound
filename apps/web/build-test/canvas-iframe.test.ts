@@ -6,6 +6,7 @@
  * |---|---|
  * | 문서가 iframe 안에 | 호스트 문서에 `data-wb-component` 가 있다 |
  * | 늦게 온 테마 시트가 노드를 전이로 안 미끄러뜨린다 | theme.css(`<link>`)가 첫 그림 뒤에 얹혀 그 `transition` 이 단추 padding 을 전이로 키우고, 아래 노드가 수백 ms 동안 움직인다 — 외곽선 · 마커가 전이 도중에 잰 자리에 남는다 |
+ * | 에디터의 CSS 가 설계물의 문서에 안 들어간다 | iframe 문서에 `--ui-` 토큰 · `ui:` 규칙 · `data-ui-*` 표지가 있다(카나리아: 호스트 문서에는 넷 다 있다) |
  * | 테마 CSS 가 에디터를 안 칠한다 | iframe 에 넣은 `button { … !important }` 가 셸의 모드 단추에 닿는다(카나리아: iframe 안의 버튼은 칠해진다) |
  * | `@media` 가 프리셋 폭으로 | iframe 폭이 아니라 창 폭(1440)으로 판정된다 |
  * | 클릭 선택 · 외곽선 자리 | 외곽선이 노드와 1px 넘게 어긋난다(줌 1 · 0.5) |
@@ -52,6 +53,41 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 실브라우저', () => {
         iframe안: await canvasFrame(page).locator('[data-wb-component]').count(),
         호스트: await page.locator('[data-wb-component]').count(),
       }).toEqual({ iframe안: 3, 호스트: 0 })
+    })
+  })
+
+  it('에디터의 CSS(`@develma/ui`)가 설계물의 문서 — 캔버스 · 하단 판의 축소판 — 에 안 들어간다', async () => {
+    const P = await fixture(stack, alice, 'iframe-ui', 1)
+    await withTab(stack, async (page) => {
+      await page.goto(P)
+      await canvasFrame(page).locator('button[data-wb-id]').waitFor()
+      await page.getByRole('button', { name: '컴포넌트', exact: true }).last().click()
+      await poll(
+        '축소판이 그려진다',
+        async () => page.frames().length,
+        (count) => count > 2,
+        8_000,
+      )
+      const read = () => {
+        const text = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)).join('\n')
+        const root = getComputedStyle(document.documentElement)
+        return {
+          규칙: /--ui-|\.ui\\:|\.wb-shell/.test(text),
+          토큰: root.getPropertyValue('--ui-accent') !== '',
+          표지: document.querySelector('[data-ui-theme], [data-ui-density], .ui-root') !== null,
+          앱클래스: document.querySelector('[class*="ui:"], [class*="wb-shell"]') !== null,
+        }
+      }
+      const inner = await Promise.all(
+        page
+          .frames()
+          .filter((frame) => frame !== page.mainFrame())
+          .map((frame) => frame.evaluate(read)),
+      )
+      // 카나리아 — 같은 자가 호스트 문서에서는 넷 다 본다.
+      expect(await page.evaluate(read)).toEqual({ 규칙: true, 토큰: true, 표지: true, 앱클래스: true })
+      expect(inner.length).toBeGreaterThan(1)
+      expect(inner.filter((seen) => seen.규칙 || seen.토큰 || seen.표지 || seen.앱클래스)).toEqual([])
     })
   })
 
