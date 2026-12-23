@@ -13,7 +13,7 @@
  *
  * **항목의 갈래.** `checked` 는 하나를 고르는 무리, `toggled` 는 켜고 끄는 항목이다(골라도 안 닫힌다). 이어진 같은 갈래가 한 묶음이 된다.
  */
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, Icon, IconButton, Menu, MenuItem, MenuSection, SystemIcon } from '@develma/ui'
 import type { LucideIcon } from 'lucide-react'
@@ -104,16 +104,17 @@ export function ActionMenu(props: {
     }
   }, [open])
 
+  // 부품은 사라지는 움직임이 끝나야 포커스를 돌려준다 — 그 사이의 키가 `body` 로 가 편집기의 단축키가 된다. 닫힌 그 커밋에서 단추에 준다.
+  const wasOpen = useRef(false)
+  useLayoutEffect(() => {
+    if (wasOpen.current && !open) boxRef.current?.querySelector('button')?.focus({ preventScroll: true })
+    wasOpen.current = open
+  }, [open])
+
   function change(next: boolean): void {
     if (!next && keep.current) return
-    if (next) {
-      props.onOpen?.()
-      setOpen(true)
-      return
-    }
-    // 부품은 사라지는 움직임이 끝나야 포커스를 돌려준다 — 그 사이의 키가 `body` 로 가 편집기의 단축키가 된다. 닫는 즉시 단추에 준다.
-    flushSync(() => setOpen(false))
-    boxRef.current?.querySelector('button')?.focus({ preventScroll: true })
+    if (next) props.onOpen?.()
+    setOpen(next)
   }
 
   function choose(item: ActionMenuItem): void {

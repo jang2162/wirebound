@@ -214,6 +214,9 @@ describe('에디터 단축키 — 셸', () => {
     expect(screen.queryByRole('menu')).toBeNull()
     expect(selectedType()).toBe('Card')
 
+    // 포커스가 돌아온 단추에 말풍선이 뜬다 — 그다음 Escape 는 말풍선을 닫고, 그 뒤의 것이 선택을 푼다.
+    if (screen.queryByRole('tooltip') !== null) fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(selectedType()).toBeNull()
   })
