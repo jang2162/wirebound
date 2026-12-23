@@ -106,8 +106,14 @@ export function ActionMenu(props: {
 
   function change(next: boolean): void {
     if (!next && keep.current) return
-    if (next) props.onOpen?.()
-    setOpen(next)
+    if (next) {
+      props.onOpen?.()
+      setOpen(true)
+      return
+    }
+    // 부품은 사라지는 움직임이 끝나야 포커스를 돌려준다 — 그 사이의 키가 `body` 로 가 편집기의 단축키가 된다. 닫는 즉시 단추에 준다.
+    flushSync(() => setOpen(false))
+    boxRef.current?.querySelector('button')?.focus({ preventScroll: true })
   }
 
   function choose(item: ActionMenuItem): void {
