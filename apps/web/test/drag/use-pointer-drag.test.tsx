@@ -583,3 +583,20 @@ describe('놓는 답은 보인 답이다', () => {
     expect(onDrop).not.toHaveBeenCalled()
   })
 })
+
+describe('끄는 동안 글자를 고르지 않는다', () => {
+  /** 브라우저가 글자 고르기를 시작하려 할 때 — 막혔으면 `true`. */
+  const blocked = (): boolean => !fireEvent(document.body, new Event('selectstart', { bubbles: true, cancelable: true }))
+
+  // 카드가 `user-select: none` 이어도 WebKit 은 카드 밖의 글자에서 고르기를 시작한다(`build-test/drag-selection-webkit.test.ts`).
+  it('마우스로 누른 때부터 뗄 때까지 어디서 시작하는 고르기든 막고, 뗀 뒤에는 안 막는다', () => {
+    render(<Harness onDrop={vi.fn()} />)
+    expect(blocked()).toBe(false)
+    press('가')
+    expect(blocked()).toBe(true)
+    moveTo(10, 100)
+    expect(blocked()).toBe(true)
+    release(10, 100)
+    expect(blocked()).toBe(false)
+  })
+})

@@ -71,6 +71,12 @@
  * `<a>` · 그림은 누른 채 움직이면 브라우저의 기본 DnD 가 선다 — 그러면 `pointercancel` 이 와 이 끌기가 취소된다. `bind` 가 주는
  * `onDragStart` 가 그것을 막는다.
  *
+ * ## 끄는 동안 글자를 고르지 않는다
+ *
+ * 카드의 `user-select: none` 만으로는 모자란다 — WebKit(Safari)은 그런 카드에서 누른 끌기도 포인터가 고를 수 있는 글자에 닿으면 거기서부터 고르기를
+ * 시작해, 화면의 글이 통째로 파랗게 선다(`build-test/drag-selection-webkit.test.ts`). 그래서 누른 동안 창의 `selectstart` 를 막는다. 문턱(4px)을 기다리지
+ * 않는 것은 고르기가 그보다 먼저 시작할 수 있어서다. 끌기를 거는 것은 카드 · 줄 · 손잡이뿐이라(글을 치는 칸은 없다) 막아서 잃는 고르기가 없다.
+ *
  * ## 전역 리스너는 끌기 동안만, 캔버스 문서에도
  *
  * Escape 는 호스트 `window` 와 캔버스 iframe 의 문서(`canvas/canvas-document.tsx` 의 통로) 둘에서 듣는다 — 초점이 캔버스 안에 있으면
@@ -445,7 +451,7 @@ export function usePointerDrag<S, D>(options: PointerDragOptions<S, D>): Pointer
           }, TOUCH_HOLD_MS)
         }
         if (touch) {
-          // 끌기가 선 뒤의 스크롤 · 길게 누름 메뉴 · 글자 고르기를 막는다. `touchmove` 는 **누른 때부터** `passive: false` 로 건다(머리말).
+          // 끌기가 선 뒤의 스크롤 · 길게 누름 메뉴를 막는다. `touchmove` 는 **누른 때부터** `passive: false` 로 건다(머리말).
           listen(
             window,
             'touchmove',
@@ -454,12 +460,14 @@ export function usePointerDrag<S, D>(options: PointerDragOptions<S, D>): Pointer
             },
             { passive: false },
           )
-          for (const type of ['contextmenu', 'selectstart']) {
-            listen(window, type, (raw) => {
-              if (current.started) raw.preventDefault()
-            })
-          }
+          listen(window, 'contextmenu', (raw) => {
+            if (current.started) raw.preventDefault()
+          })
         }
+        // 터치는 길게 누르기 전의 몸짓이 스크롤이라 끌기가 선 뒤부터, 마우스 · 펜은 누른 때부터 막는다(머리말).
+        listen(window, 'selectstart', (raw) => {
+          if (!touch || current.started) raw.preventDefault()
+        })
         listen(window, 'pointermove', move)
         listen(window, 'pointerup', up)
         // 포인터를 잃은 것(창 밖 · 기기 분리 · 기본 DnD)도 끝이다 — 안 걷으면 다음 클릭이 끌기처럼 보인다.
