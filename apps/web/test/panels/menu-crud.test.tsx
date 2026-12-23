@@ -592,7 +592,7 @@ describe('삭제', () => {
 
     expect(isOff(tool('삭제'))).toBe(false)
     fireEvent.click(tool('삭제'))
-    expect(screen.getByRole('dialog', { name: '메뉴 삭제' })).toBeDefined()
+    expect(screen.getByRole('alertdialog', { name: '메뉴 삭제' })).toBeDefined()
     expect(within(toolbar()).queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
   })
 })

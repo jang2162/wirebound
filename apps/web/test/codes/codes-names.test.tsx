@@ -110,7 +110,7 @@ describe('상태 지우기 상자', () => {
     fireEvent.click(screen.getByRole('tab', { name: '페이지 정보' }))
     fireEvent.click(await screen.findByRole('button', { name: '상태 손님 더 보기' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: '삭제' }))
-    const dialog = await screen.findByRole('dialog', { name: REMOVE_STATE_TITLE })
+    const dialog = await screen.findByRole('alertdialog', { name: REMOVE_STATE_TITLE })
     expect([...dialog.querySelectorAll('[data-node-id]')].map((li) => li.textContent)).toEqual(['Button 새 이름'])
   })
 })

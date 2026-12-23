@@ -492,7 +492,11 @@ function tier(el: Element): number {
  * **대화 상자의 «취소»도 누르지 않는다** — «닫기»와 같은 까닭이다(가져오기 상자의 «취소»는 «가져오기»보다 문서 순서가 앞이다).
  */
 function closesDialog(el: Element): boolean {
-  return el.closest('[role="dialog"], dialog') !== null && el.tagName === 'BUTTON' && ['닫기', '취소'].includes(labelOf(el).trim())
+  return (
+    el.closest('[role="dialog"], [role="alertdialog"], dialog') !== null &&
+    el.tagName === 'BUTTON' &&
+    ['닫기', '취소'].includes(labelOf(el).trim())
+  )
 }
 
 /** 모드는 바깥 고리(`sweepEditor`)가 정한다 — 훑기가 모드를 바꾸면 그 판의 나머지가 다른 모드를 훑는다. */
