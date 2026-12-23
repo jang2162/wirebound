@@ -498,7 +498,8 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
               .click()
             await page.getByRole('menuitem', { name: '비활성화' }).click()
             seen['상자 fenced'] = await page
-              .getByRole('dialog', { name: '비활성화' })
+              .getByRole('alertdialog', { name: '비활성화' })
+              .or(page.getByRole('dialog', { name: '비활성화' }))
               .getByText(/계정을 비활성화합니다/)
               .evaluate(new Function(`return ${VISUAL}`)() as (el: Element) => string)
             await page.keyboard.press('Escape')

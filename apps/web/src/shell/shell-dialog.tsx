@@ -13,6 +13,8 @@
  *
  * ## `@develma/ui` 의 `Dialog` 다
  *
+ * TODO(develma-ui): 초점이 `body` 로 떨어진 동안의 Escape 를 `Dialog` 가 받으면 아래 `escape` 이펙트를 지운다. 0.8.0 은 안 받는다.
+ *
  * 포커스 가둠 · 뒤 화면의 `inert`(캔버스 iframe 까지) · Escape · 닫힌 뒤의 포커스를 부품이 한다. **한글 조합 중의 Escape 로는 닫지 않는다** — 그
  * Escape 는 조합을 취소하는 키이고 `isComposing` 으로 온다. **바깥(막) 누름으로도 닫지 않는다**(`isDismissable` 을 안 준다) — 스냅샷 폼에 친
  * 태그 · 설명을 잘못 누른 한 번에 잃지 않게 한다.
@@ -50,6 +52,8 @@ export function ShellDialog(props: {
 }
 
 function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
+  /** 이 상자의 몸 — 맨 위 상자가 이것인지 가린다. */
+  const anchor = useRef<HTMLSpanElement>(null)
   const fallback = useRef(props.focusFallback)
   fallback.current = props.focusFallback
   /** 부품은 `ref` 를 받는다 — 닫는 순간에 읽으므로 그때의 자리를 준다. */
@@ -61,6 +65,19 @@ function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
     }),
     [],
   )
+  const close = useRef(props.onClose)
+  close.current = props.onClose
+  useEffect(() => {
+    // 보내는 동안 꺼진 단추가 초점을 쥐고 있었으면 초점이 `body` 로 떨어져 Escape 가 상자에 안 닿는다 — 그때만 창에서 받는다. 위에 다른 상자가
+    // 서 있으면 그 상자의 것이다.
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || document.activeElement !== document.body) return
+      const top = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].at(-1)
+      if (top?.contains(anchor.current) === true) close.current()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [])
   useEffect(() => {
     window.addEventListener('dragover', swallowFiles)
     window.addEventListener('drop', swallowFiles)
@@ -80,6 +97,7 @@ function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
       aria-describedby={props.describedBy}
       fallbackFocusRef={fallbackRef}
     >
+      <span ref={anchor} hidden />
       {props.children}
     </Dialog>
   )

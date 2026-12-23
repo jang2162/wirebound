@@ -131,6 +131,12 @@
   align-items: flex-end;
   gap: 12px;
 }
+/* 고르개는 가장 긴 선택지만큼 넓어진다 — 좁은 창에서 줄을 넘지 않게. */
+.wb-page-bar > *,
+.wb-page-bar select {
+  min-width: 0;
+  max-width: 100%;
+}
 .wb-page-bar-middle {
   align-items: center;
 }

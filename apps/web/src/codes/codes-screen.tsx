@@ -255,7 +255,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
               <EmptyState title={NO_MATCH} />
             ) : (
               <div className="wb-pick-list" ref={listRef}>
-                <List aria-label="공통코드 그룹">
+                <List aria-label="공통코드 그룹" wrap>
                   {shownGroups.map((group) => (
                     <ListItem
                       key={group.key}

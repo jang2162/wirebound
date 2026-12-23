@@ -171,11 +171,11 @@ const ALLOWED: { label: string; source: string }[] = [
   // 지켜지는지를 본다. 재는 대상이 `=` 결정이 아니라 **닻의 좁기**다.
   {
     label: '[닻] JSX 속성 뒤에 `htmlFor` 로 온 `wb-shell-…` 이름은 클래스가 아니다',
-    source: `<label className="wb-shell-module-dialog-label" htmlFor="wb-shell-module-save-name">이름</label>`,
+    source: `<label className="wb-shell-region-title" htmlFor="wb-shell-module-save-name">이름</label>`,
   },
   {
     label: '[닻] `id` 가 앞에 와도 클래스로 세지 않는다',
-    source: `<input id="wb-shell-module-save-input" className="wb-shell-module-dialog-input" />`,
+    source: `<input id="wb-shell-module-save-input" className="wb-shell-region" />`,
   },
   {
     // 타입 자리(`routes/editor.tsx`·`shell/shell-resizer.tsx`)에 실재하는 형태.
