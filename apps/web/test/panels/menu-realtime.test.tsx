@@ -288,7 +288,7 @@ describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
     const view = await mount()
     fireEvent.click(within(region()).getByRole('button', { name: '회원관리', hidden: true }))
     fireEvent.click(treeTool(region(), '삭제'))
-    const box = screen.getByRole('dialog', { name: MENU_DELETE_TITLE })
+    const box = screen.getByRole('alertdialog', { name: MENU_DELETE_TITLE })
     expect(within(box).queryByText(CASCADE_CHANGED)).toBeNull()
 
     view.frame(2)
@@ -305,7 +305,7 @@ describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
     const view = await mount()
     fireEvent.click(within(region()).getByRole('button', { name: '회원관리', hidden: true }))
     fireEvent.click(treeTool(region(), '삭제'))
-    const box = screen.getByRole('dialog', { name: MENU_DELETE_TITLE })
+    const box = screen.getByRole('alertdialog', { name: MENU_DELETE_TITLE })
 
     view.frame(2)
     await view.answer(0, { menu: tree((menu) => (menu[0]!.pages[0]!.title = '회원 전체')), rev: 2 })
@@ -320,7 +320,7 @@ describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
 
     view.frame(2)
     await view.answer(0, { menu: tree((menu) => menu.shift()), rev: 2 })
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: MENU_DELETE_TITLE })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: MENU_DELETE_TITLE })).toBeNull())
     expect(alerts()).toContain(cascadeClosedNotice('회원관리'))
   })
 })

@@ -414,15 +414,17 @@ describe('상태 설명', () => {
 describe('상태 삭제 확인', () => {
   /** 상자가 보인 것 — 문장 둘 · 함께 지워지는 노드의 id. */
   function dialogShown(): { sentences: string[]; removed: string[]; button: string } {
-    const dialog = screen.getByRole('dialog', { name: REMOVE_STATE_TITLE })
+    const dialog = screen.getByRole('alertdialog', { name: REMOVE_STATE_TITLE })
     return {
       sentences: [...dialog.querySelectorAll('[data-wb-sentence]')].map((p) => p.textContent ?? ''),
       removed: [...dialog.querySelectorAll('[data-node-id]')].map((li) => li.getAttribute('data-node-id') ?? ''),
       button: within(dialog).getAllByRole('button').at(-1)!.textContent ?? '',
     }
   }
-  const confirm = (): void => {
-    const dialog = screen.getByRole('dialog', { name: REMOVE_STATE_TITLE })
+  /** 창이 선 직후의 누름은 연타로 보고 버린다(`shell/ask-dialog.tsx`) — 사람처럼 그 뒤에 누른다. */
+  const confirm = async (): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    const dialog = screen.getByRole('alertdialog', { name: REMOVE_STATE_TITLE })
     press(within(dialog).getAllByRole('button').at(-1)!)
   }
 
@@ -472,7 +474,7 @@ describe('상태 삭제 확인', () => {
       button: '삭제',
     })
 
-    confirm()
+    await confirm()
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     const after = srv.held()
     // **상자가 말한 것 = 묶음이 바꾼 것**(Review Focus 4) — 사라진 노드 · 사라진 상태 · 보임이 바뀐 노드를 앞뒤 문서로 센다.
@@ -486,7 +488,7 @@ describe('상태 삭제 확인', () => {
       )
       .map(({ node }) => [node.id, node.visibility])
     expect(changed).toEqual([['n-both', { mode: 'only', states: ['s_guest'] }]])
-    expect(screen.queryByRole('dialog', { name: REMOVE_STATE_TITLE })).toBeNull()
+    expect(screen.queryByRole('alertdialog', { name: REMOVE_STATE_TITLE })).toBeNull()
 
     undo()
     await waitFor(() => expect(srv.calls).toHaveLength(2))
@@ -500,7 +502,7 @@ describe('상태 삭제 확인', () => {
       '"손님" 상태를 지웁니다.',
       '노드 1개는 모든 상태에서 보이게 됩니다 · 노드 1개는 남은 상태에서만 보임이 유지됩니다.',
     ])
-    confirm()
+    await confirm()
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     const node = (id: string) => [...walkNodes(srv.held().root)].find((visit) => visit.node.id === id)!.node
     expect(node('n-noguest').visibility).toBeUndefined()
@@ -515,16 +517,16 @@ describe('상태 삭제 확인', () => {
     // 남이 «로그인 글»을 손님에서만 보이게 바꾼다 — 지우면 그 노드가 함께 지워진다.
     srv.remote([{ op: 'replace', path: '/root/children/0/visibility', value: { mode: 'only', states: ['s_guest'] } }])
     await waitFor(() =>
-      expect(within(screen.getByRole('dialog', { name: REMOVE_STATE_TITLE })).getByRole('status').textContent).toBe(STATES_CHANGED),
+      expect(within(screen.getByRole('alertdialog', { name: REMOVE_STATE_TITLE })).getByRole('status').textContent).toBe(STATES_CHANGED),
     )
     expect(dialogShown()).toMatchObject({ removed: ['n-login'], button: STATES_RECHECK })
 
-    confirm()
+    await confirm()
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(srv.calls).toEqual([])
     expect(dialogShown().button).toBe('삭제')
 
-    confirm()
+    await confirm()
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     expect(ids(srv.held())).not.toContain('n-login')
   })

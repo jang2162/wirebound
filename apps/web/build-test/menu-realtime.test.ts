@@ -413,7 +413,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       await target.locator('> button, > a').first().hover()
       await target.getByRole('button', { name: '가 더 보기', exact: true }).click()
       await bob.page.getByRole('menuitem', { name: '삭제', exact: true }).click()
-      const dialog = bob.page.getByRole('dialog', { name: '메뉴 삭제', exact: true })
+      const dialog = bob.page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
       await dialog.waitFor()
       const listed = () => dialog.locator('li').allTextContents()
       expect(await listed()).toEqual(['가1', '가2'])
@@ -484,8 +484,10 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       bob.page.on('requestfinished', ended)
       bob.page.on('requestfailed', ended)
       await openRowAction(bob.page, fx.ids['가']!, '가', '삭제')
-      const dialog = bob.page.getByRole('dialog', { name: '메뉴 삭제', exact: true })
+      const dialog = bob.page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
       await dialog.waitFor()
+      // 창이 선 직후의 포인터 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
+      await bob.page.waitForTimeout(400)
       const serverTitles = async (): Promise<string[]> => {
         const tree = await ok(call('GET', `${fx.P}/tree`))
         const walk = (nodes: { title: string; pages: { title: string }[]; children: unknown[] }[]): string[] =>
@@ -520,15 +522,15 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       try {
         // 목록(`li` 수)이 바뀌는 순간 30ms 뒤 단추를 누른다 — 사람이 단추에 손을 올린 채 그 순간 누른 판(리뷰 R2 의 판).
         await c.bob.page.evaluate(() => {
-          const before = document.querySelectorAll(':is(dialog, [role="dialog"]) li').length
+          const before = document.querySelectorAll(':is(dialog, [role="alertdialog"]) li').length
           const w = window as unknown as { __recheck: { changedAt?: number; clickedAt?: number } }
           w.__recheck = {}
           const observer = new MutationObserver(() => {
-            if (document.querySelectorAll(':is(dialog, [role="dialog"]) li').length === before) return
+            if (document.querySelectorAll(':is(dialog, [role="alertdialog"]) li').length === before) return
             observer.disconnect()
             w.__recheck.changedAt = performance.now()
             setTimeout(() => {
-              ;([...document.querySelectorAll(':is(dialog, [role="dialog"]) button')].at(-1) as HTMLButtonElement).click()
+              ;([...document.querySelectorAll(':is(dialog, [role="alertdialog"]) button')].at(-1) as HTMLButtonElement).click()
               w.__recheck.clickedAt = performance.now()
             }, 30)
           })

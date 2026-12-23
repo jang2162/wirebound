@@ -10,7 +10,7 @@
  *   앞 `PAGE_PREVIEW_LIMIT`개와 «외 N개». 페이지는 이력까지 지워져 되돌리기가 없다 — 안전망 스냅샷으로만 돌아온다.
  * - **지울 페이지가 있으면 링크 한 줄** — 밖에서 이 페이지들로 가는 링크가 끊긴다(`CASCADE_LINK_NOTE`). 어느 링크인지는 `wireb lint` 의 몫이다.
  * - 상자의 설명(`aria-describedby`)이 문장과 경고 상자를 함께 품는다 — 상자가 열릴 때 함께 읽힌다.
- * - 확인 단추는 글 + 위험 색이다(설계서 «글만» — 되돌릴 수 없는 일을 확정하는 단추).
+ * - 확인 단추는 글 + 채운 위험 색이다(설계서 «글만» — 되돌릴 수 없는 일을 확정하는 단추). 꺼진 까닭은 상자 안의 글로 보인다.
  *
  * # 보이는 목록이 보내는 id 집합이다
  *
@@ -28,9 +28,10 @@
  * 메뉴 트리가 그리는 자리는 `PageImportDialog`와 같다(`panels/menu-tree.tsx`의 `outside`) — 상자 단추에서 친 `Delete`가 뒤 트리의 삭제
  * 확인으로 버블되지 않게(`shell/shell-dialog.tsx` 머리말 «상자 안의 키는 React 트리를 따라 버블된다»).
  */
-import { useId, type ReactElement } from 'react'
-import { Alert, Button, Text } from '@develma/ui'
-import { ShellDialog } from '../shell/shell-dialog'
+import type { ReactElement } from 'react'
+import { Alert, Text } from '@develma/ui'
+import { AskDialog } from '../shell/ask-dialog'
+import { Loading } from '../shell/page-parts'
 import { cascadeShown, type RemoveTarget, type TreeCommands } from '../tree/use-tree-commands'
 
 /**
@@ -77,73 +78,59 @@ function OpenMenuDeleteDialog(props: {
   focusFallback: (() => HTMLElement | null) | undefined
 }): ReactElement {
   const { commands, target } = props
-  const sentenceId = useId()
-  const warningId = useId()
   const menu = commands.state.status === 'ready' ? commands.state.menu : null
   const subtree = cascadeShown(target, menu)
   const pages = subtree?.pages ?? []
   const shown = pages.slice(0, PAGE_PREVIEW_LIMIT)
   const rest = pages.length - shown.length
-  const describedBy = pages.length > 0 ? `${sentenceId} ${warningId}` : sentenceId
-  // 꺼진 확인 단추의 까닭 — 마우스를 올리면 보이고, 꺼진 동안도 포커스를 받아 키보드로 읽힌다.
-  const why = subtree === null ? CASCADE_GONE : commands.busy ? CASCADE_BUSY : null
 
   return (
-    <ShellDialog
-      open
+    <AskDialog
+      isOpen
+      staysOpen
+      onOpenChange={(open) => {
+        if (!open) commands.closeRemoving()
+      }}
+      tone="danger"
       title={MENU_DELETE_TITLE}
-      onClose={commands.closeRemoving}
-      describedBy={describedBy}
       focusFallback={props.focusFallback}
-    >
-      <div className="wb-page-stack">
-        {target.changed && (
-          <Alert color="warn" live="polite">
-            {CASCADE_CHANGED}
-          </Alert>
-        )}
-        <Text as="p" data-wb-sentence="" id={sentenceId}>
-          {subtree === null ? CASCADE_GONE : cascadeSentence(subtree.title, subtree.menus.length, pages.length)}
-        </Text>
-        {pages.length > 0 && (
-          <Alert id={warningId} color="danger" title={cascadeWarning(pages.length)}>
-            <ul className="wb-dialog-list" aria-label="함께 사라지는 페이지">
-              {shown.map((page) => (
-                <li key={page.id}>{page.title}</li>
-              ))}
-              {rest > 0 && <li>외 {rest}개</li>}
-            </ul>
-          </Alert>
-        )}
-        {subtree !== null && (
-          <Text as="p" color="muted">
-            {CASCADE_SAFETY_NOTE}
+      description={
+        <div className="wb-page-stack">
+          {target.changed && (
+            <Alert color="warn" live="polite">
+              {CASCADE_CHANGED}
+            </Alert>
+          )}
+          <Text as="p" data-wb-sentence="">
+            {subtree === null ? CASCADE_GONE : cascadeSentence(subtree.title, subtree.menus.length, pages.length)}
           </Text>
-        )}
-        {subtree !== null && pages.length > 0 && (
-          <Text as="p" color="muted">
-            {CASCADE_LINK_NOTE}
-          </Text>
-        )}
-        <div className="wb-page-actions wb-page-end">
-          <Button color="neutral" onClick={commands.closeRemoving}>
-            취소
-          </Button>
-          <Button
-            color="danger"
-            disabled={why !== null}
-            disabledMode="aria"
-            title={why ?? undefined}
-            aria-description={why ?? undefined}
-            onClick={(event) => {
-              if (why !== null || event.detail > 1) return
-              commands.confirmCascade()
-            }}
-          >
-            {target.recheck && subtree !== null ? CASCADE_RECHECK : MENU_DELETE_CONFIRM}
-          </Button>
+          {pages.length > 0 && (
+            <Alert color="danger" title={cascadeWarning(pages.length)}>
+              <ul className="wb-dialog-list" aria-label="함께 사라지는 페이지">
+                {shown.map((page) => (
+                  <li key={page.id}>{page.title}</li>
+                ))}
+                {rest > 0 && <li>외 {rest}개</li>}
+              </ul>
+            </Alert>
+          )}
         </div>
-      </div>
-    </ShellDialog>
+      }
+      confirmLabel={target.recheck && subtree !== null ? CASCADE_RECHECK : MENU_DELETE_CONFIRM}
+      isConfirmDisabled={subtree === null || commands.busy}
+      onConfirm={commands.confirmCascade}
+    >
+      {subtree !== null && (
+        <Text as="p" color="muted">
+          {CASCADE_SAFETY_NOTE}
+        </Text>
+      )}
+      {subtree !== null && pages.length > 0 && (
+        <Text as="p" color="muted">
+          {CASCADE_LINK_NOTE}
+        </Text>
+      )}
+      {subtree !== null && commands.busy && <Loading>{CASCADE_BUSY}</Loading>}
+    </AskDialog>
   )
 }

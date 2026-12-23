@@ -1,7 +1,7 @@
 /**
  * **앱의 모달 하나**(spec `docs/superpowers/specs/2026-09-30-editor-shell-design.md` 「대화 상자」). 스냅샷 · 프로젝트 내보내기(셸이 그린다) ·
- * 페이지 가져오기 · 하위가 있는 메뉴의 삭제 확인(메뉴 트리가 그린다 — `panels/page-import-dialog.tsx` · `panels/menu-delete-dialog.tsx`)이
- * 에디터 위에서 이 안에 선다. 되돌릴 수 없는 일의 확인(복원 · 토큰 폐기 …)은 `./ask-dialog.tsx` 이고, 페이지 · 빈 메뉴 삭제는 트리 줄
+ * 페이지 가져오기(메뉴 트리가 그린다 — `panels/page-import-dialog.tsx`)가
+ * 에디터 위에서 이 안에 선다. 되돌릴 수 없는 일의 확인(메뉴 · 상태 삭제 · 복원 · 토큰 폐기 …)은 `./ask-dialog.tsx` 이고, 페이지 · 빈 메뉴 삭제는 트리 줄
  * 아래의 인라인 확인이다.
  *
  * ## 상자 안의 키는 React 트리를 따라 버블된다 — 키 핸들러가 붙은 상자 안에 그리지 마라
@@ -36,7 +36,7 @@ export function ShellDialog(props: {
   title: string
   /** Escape · 닫기 단추. 부르는 쪽이 `open`을 거짓으로 내린다. */
   onClose: () => void
-  /** 상자의 설명이 되는 요소의 id(`aria-describedby` — 띄어 여럿). 열릴 때 제목과 함께 읽힌다(`panels/menu-delete-dialog.tsx`). */
+  /** 상자의 설명이 되는 요소의 id(`aria-describedby` — 띄어 여럿). 열릴 때 제목과 함께 읽힌다. */
   describedBy?: string
   /** 폭. 글과 단추뿐이면 `sm`, 목록 · 표가 있으면 `lg`. 기본은 `md` 다. */
   size?: 'sm' | 'md' | 'lg' | 'xl'
@@ -54,17 +54,7 @@ export function ShellDialog(props: {
 function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
   /** 이 상자의 몸 — 맨 위 상자가 이것인지 가린다. */
   const anchor = useRef<HTMLSpanElement>(null)
-  const fallback = useRef(props.focusFallback)
-  fallback.current = props.focusFallback
-  /** 부품은 `ref` 를 받는다 — 닫는 순간에 읽으므로 그때의 자리를 준다. */
-  const fallbackRef = useMemo(
-    () => ({
-      get current() {
-        return fallback.current?.() ?? null
-      },
-    }),
-    [],
-  )
+  const fallbackRef = useFallbackRef(props.focusFallback)
   const close = useRef(props.onClose)
   close.current = props.onClose
   useEffect(() => {
@@ -78,14 +68,7 @@ function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
-  useEffect(() => {
-    window.addEventListener('dragover', swallowFiles)
-    window.addEventListener('drop', swallowFiles)
-    return () => {
-      window.removeEventListener('dragover', swallowFiles)
-      window.removeEventListener('drop', swallowFiles)
-    }
-  }, [])
+  useSwallowFiles(true)
   return (
     <Dialog
       isOpen
@@ -101,6 +84,33 @@ function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
       {props.children}
     </Dialog>
   )
+}
+
+/** 부품은 포커스를 돌려줄 자리로 `ref` 를 받는다 — 닫는 순간에 읽으므로 그때의 자리를 준다. */
+export function useFallbackRef(find: (() => HTMLElement | null) | undefined): { readonly current: HTMLElement | null } {
+  const latest = useRef(find)
+  latest.current = find
+  return useMemo(
+    () => ({
+      get current() {
+        return latest.current?.() ?? null
+      },
+    }),
+    [],
+  )
+}
+
+/** 열려 있는 동안 창에 놓은 파일을 버린다(`swallowFiles`) — 확인 창(`./ask-dialog.tsx`)도 쓴다. */
+export function useSwallowFiles(open: boolean): void {
+  useEffect(() => {
+    if (!open) return
+    window.addEventListener('dragover', swallowFiles)
+    window.addEventListener('drop', swallowFiles)
+    return () => {
+      window.removeEventListener('dragover', swallowFiles)
+      window.removeEventListener('drop', swallowFiles)
+    }
+  }, [open])
 }
 
 /**

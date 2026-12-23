@@ -697,16 +697,21 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       await bobPage.page.locator('.wb-shell-region[aria-label="구조 트리"] [data-tree-id="n_admin"] > .wb-shell-structure-node').click()
       await lockBadge(alicePage.page, 'n_admin').waitFor()
       await stateItem(alicePage.page, '로그인', '삭제')
-      const dialog = alicePage.page.getByRole('dialog', { name: '상태 삭제' })
+      const dialog = alicePage.page.getByRole('alertdialog', { name: '상태 삭제' })
       await dialog.waitFor()
       const danger = dialog.getByRole('button').last()
+      /** 상자의 설명 가운데 문장 뒤의 것 — 꺼진 까닭. 없으면 `null`. */
+      const described = () =>
+        dialog.evaluate(
+          (el) => document.getElementById(el.getAttribute('aria-describedby')!)!.querySelector('[role="status"]')?.textContent ?? null,
+        )
       const sentences = await dialog.locator('[data-wb-sentence]').allTextContents()
       const removed = await dialog.locator('[data-node-id]').evaluateAll((els) => els.map((el) => el.getAttribute('data-node-id')))
       expect({ sentences, removed }).toEqual({
         sentences: ['"로그인" 상태와 하위 상태 1개(관리자)를 지웁니다.', '노드 2개가 함께 삭제됩니다.'],
         removed: ['n_login', 'n_admin'],
       })
-      expect({ off: await danger.getAttribute('aria-disabled'), why: await danger.getAttribute('aria-description') }).toEqual({
+      expect({ off: await danger.getAttribute('aria-disabled'), why: await described() }).toEqual({
         off: 'true',
         why: expect.stringContaining('편집 중인 노드가 있어 함께 지울 수 없습니다'),
       })
@@ -721,7 +726,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
         (count) => count === 0,
       )
       await frames(alicePage.page)
-      expect({ off: await danger.getAttribute('aria-disabled'), why: await danger.getAttribute('aria-description') }).toEqual({
+      expect({ off: await danger.getAttribute('aria-disabled'), why: await described() }).toEqual({
         off: null,
         why: null,
       })
@@ -772,7 +777,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
         (head) => head === '화면 상태: 손님',
       )
       await stateItem(tab.page, '손님', '삭제')
-      const dialog = tab.page.getByRole('dialog', { name: '상태 삭제' })
+      const dialog = tab.page.getByRole('alertdialog', { name: '상태 삭제' })
       await dialog.waitFor()
       const removed = () => dialog.locator('[data-node-id]').evaluateAll((els) => els.map((el) => el.getAttribute('data-node-id')))
       expect(await removed()).toEqual([])

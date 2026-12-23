@@ -138,18 +138,23 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       await shot(page, '1-tree-without-status-line')
       if (SHOTS !== undefined && SHOTS !== '') await tooltipShot(page)
       await chooseRowItem(page, fx.member, '회원관리', '삭제')
-      const dialog = page.getByRole('dialog', { name: '메뉴 삭제', exact: true })
+      const dialog = page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
       await dialog.waitFor()
       await shot(page, '3-cascade-dialog')
 
       const measured = await page.evaluate(() => {
-        const box = document.querySelector(':is(dialog[open], [role="dialog"])') as HTMLElement
+        const box = document.querySelector(':is(dialog[open], [role="alertdialog"])') as HTMLElement
         const rect = box.getBoundingClientRect()
         const items = [...box.querySelectorAll('li')]
         const itemHeight = items.length === 0 ? 0 : items[0]!.getBoundingClientRect().height
         const ids = (box.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id !== '')
-        const warning = document.getElementById(ids[1]!) as HTMLElement
+        const warning = box.querySelector('ul')!.parentElement!.parentElement as HTMLElement
         const confirm = [...box.querySelectorAll('button')].find((button) => button.textContent === '모두 삭제') as HTMLButtonElement
+        /** 흰 글자를 얹은 채운 빨강인가 — 마지막 확인 단추의 모양이다. */
+        const filled = (el: Element) => {
+          const [r, g, b, a = 1] = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).map(Number)
+          return a === 1 && r! - g! > 80 && r! - b! > 80 && getComputedStyle(el).color === 'rgb(255, 255, 255)'
+        }
         /** 글 · 테두리 · 바탕 가운데 하나가 위험을 말하는 빨강인가. */
         const red = (el: Element) => {
           const style = getComputedStyle(el)
@@ -167,7 +172,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
           items: items.map((item) => item.textContent),
           described: ids.map((id) => document.getElementById(id)?.textContent ?? null),
           warningRed: red(warning),
-          confirmRed: red(confirm),
+          confirmFilled: filled(confirm),
           confirmSvg: confirm.querySelector('svg') !== null,
         }
       })
@@ -188,7 +193,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
         items: measured.items,
         described: measured.described,
         warningRed: measured.warningRed,
-        confirmRed: measured.confirmRed,
+        confirmFilled: measured.confirmFilled,
         confirmSvg: measured.confirmSvg,
         tree: tree.map((node) => node.title),
         safety: snapshots.filter((snapshot) => snapshot.tag.startsWith('메뉴 "회원관리" 삭제 전 ')).length,
@@ -198,11 +203,10 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
         scrolls: false,
         items: ['회원 화면 1', '회원 화면 2', '회원 화면 3', '회원 화면 4', '회원 화면 5', '외 4개'],
         described: [
-          '"회원관리" 메뉴와 하위 메뉴 1개 · 페이지 9개가 함께 삭제됩니다',
-          '페이지 9개와 그 안의 설계가 모두 삭제됩니다회원 화면 1회원 화면 2회원 화면 3회원 화면 4회원 화면 5외 4개',
+          '"회원관리" 메뉴와 하위 메뉴 1개 · 페이지 9개가 함께 삭제됩니다페이지 9개와 그 안의 설계가 모두 삭제됩니다회원 화면 1회원 화면 2회원 화면 3회원 화면 4회원 화면 5외 4개',
         ],
         warningRed: true,
-        confirmRed: true,
+        confirmFilled: true,
         confirmSvg: false,
         tree: ['빈 메뉴', '설정'],
         safety: 1,
@@ -269,7 +273,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       created(await stack.request(bob, 'POST', `/projects/${project.id}/pages`, { menuNodeId: member.id, title: '새 결제 화면(bob)' }))
 
       await chooseRowItem(page, member.id, '회원관리', '삭제')
-      const dialog = page.getByRole('dialog', { name: '메뉴 삭제', exact: true })
+      const dialog = page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
       await dialog.waitFor()
       const before = await dialog.locator('li').allTextContents()
       await dialog.getByRole('button', { name: '모두 삭제', exact: true }).click()
@@ -299,6 +303,8 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       })
 
       // 첫 누름은 «새 목록 확인»만 푼다(`RemoveTarget.recheck` — 신호 길과 같다 · `./menu-realtime.test.ts`).
+      // 다시 선 창도 선 직후의 포인터 누름은 버린다(`src/shell/ask-dialog.tsx`).
+      await page.waitForTimeout(400)
       await dialog.getByRole('button', { name: '새 목록 확인', exact: true }).click()
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))))
       expect({ button: await dialog.getByRole('button', { name: '모두 삭제', exact: true }).count(), kept: await serverPages() }).toEqual({

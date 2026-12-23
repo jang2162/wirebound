@@ -9,12 +9,28 @@
  */
 import { useEffect, useRef, type ReactElement } from 'react'
 import { ConfirmDialog, type ConfirmDialogProps } from '@develma/ui'
+import { useFallbackRef, useSwallowFiles } from './shell-dialog'
 
 /** 창이 선 뒤 이만큼은 포인터 누름을 안 받는다. */
 const SETTLE_MS = 350
 
-export function AskDialog(props: ConfirmDialogProps): ReactElement {
+export function AskDialog({
+  staysOpen = false,
+  focusFallback,
+  ...props
+}: Omit<ConfirmDialogProps, 'fallbackFocusRef'> & {
+  /**
+   * 확정을 눌러도 닫지 않는다 — 부르는 쪽이 답을 보고 닫는다(메뉴 · 상태 삭제: 묻는 사이 목록이 바뀌면 새 목록으로 다시 묻는다). 부품은 확정이
+   * 끝나면 늘 닫으라고 하므로 그 한 번을 버린다.
+   */
+  staysOpen?: boolean
+  /** 연 요소가 그 사이 사라졌을 때 포커스를 돌려줄 자리(`./shell-dialog.tsx`). */
+  focusFallback?: () => HTMLElement | null
+}): ReactElement {
   const { isOpen } = props
+  const fallbackFocusRef = useFallbackRef(focusFallback)
+  useSwallowFiles(isOpen)
+  const confirmed = useRef(false)
   /** 닫히는 움직임 동안 글이 바뀌지 않게 열려 있을 때의 글을 든다. */
   const said = useRef({ title: props.title, description: props.description, confirmLabel: props.confirmLabel })
   if (isOpen) said.current = { title: props.title, description: props.description, confirmLabel: props.confirmLabel }
@@ -25,7 +41,23 @@ export function AskDialog(props: ConfirmDialogProps): ReactElement {
     window.addEventListener('click', guard, true)
     return () => window.removeEventListener('click', guard, true)
   }, [isOpen])
-  return <ConfirmDialog {...props} {...said.current} />
+  return (
+    <ConfirmDialog
+      {...props}
+      {...said.current}
+      fallbackFocusRef={fallbackFocusRef}
+      onConfirm={() => {
+        confirmed.current = staysOpen
+        return props.onConfirm?.()
+      }}
+      onOpenChange={(open) => {
+        const answered = confirmed.current
+        confirmed.current = false
+        if (!open && answered) return
+        props.onOpenChange(open)
+      }}
+    />
+  )
 }
 
 /** 창 안의 단추에 떨어진 연타의 둘째 누름을 부품에 닿기 전에 버린다. */

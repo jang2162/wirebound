@@ -20,8 +20,8 @@
  * 단추가 «새 목록 확인»이 되고 첫 누름은 안 보낸다). 끊기는 상호작용 수는 견주지 않는다 — 보낼 묶음을 안 바꾸므로 그 줄만 따라 고쳐 선다. 지울 · 고칠 노드 안에 남이 잡은 노드가 있으면 «삭제»를 끄고 까닭을 단다(`editBlockedBy` —
  * 서버도 423 으로 막는다).
  */
-import { useId, useState, type ReactElement } from 'react'
-import { Alert, Button, Text } from '@develma/ui'
+import { useState, type ReactElement } from 'react'
+import { Alert, Text } from '@develma/ui'
 import {
   isViewStateAction,
   nodeRowLabel,
@@ -34,7 +34,7 @@ import {
 } from '@wirebound/schema'
 import { useProjectCodes } from '../codes/project-codes'
 import { useEditCommit } from '../edit/use-edit-commit'
-import { ShellDialog } from '../shell/shell-dialog'
+import { AskDialog } from '../shell/ask-dialog'
 import { useEditorStoreInstance, useOpenDocument } from '../store/use-editor-store'
 import { useLockedBy } from '../store/use-locked-by'
 
@@ -126,7 +126,7 @@ export function RemoveStateDialog(props: {
   projectId: string
   target: { pageId: string; stateId: string } | null
   onClose: () => void
-  /** 연 줄이 사라졌을 때 포커스를 돌려줄 자리(`ShellDialog` 의 `focusFallback`). */
+  /** 연 줄이 사라졌을 때 포커스를 돌려줄 자리(`AskDialog` 의 `focusFallback`). */
   focusFallback?: () => HTMLElement | null
 }): ReactElement | null {
   const doc = useOpenDocument(props.target?.pageId)
@@ -147,7 +147,6 @@ function OpenRemoveStateDialog(props: {
   // 상자가 다시 안 그려져 «삭제»가 꺼진 채 남았다(`build-test/state-tree.test.ts` «두 사람»).
   useLockedBy()
   const { commitOps } = useEditCommit({ projectId: props.projectId, pageId: props.target.pageId })
-  const sentenceId = useId()
   // 지워질 줄의 이름은 구조 트리 줄과 같은 글이다 — 묶인 노드는 표의 이름.
   const codes = useProjectCodes().index
   const pending = removal(props.doc, props.target.stateId, codes)
@@ -155,8 +154,6 @@ function OpenRemoveStateDialog(props: {
   // 묻는 사이 집합이 바뀌었으면(남의 편집이 닿음) 새 집합으로 다시 선다 — 렌더 중에 고친다(«삭제»가 보는 열쇠와 같은 값).
   if (pending !== null && pending.key !== asking.key) setAsking({ key: pending.key, changed: true, recheck: true })
   const blocker = pending === null ? null : store.editBlockedBy(pending.ops)
-  const why =
-    pending === null ? STATE_GONE_REASON : blocker !== null ? `${blocker.userName}님이 편집 중인 노드가 있어 함께 지울 수 없습니다` : null
 
   function confirm(): void {
     const now = removal(props.doc, props.target.stateId, codes)
@@ -177,67 +174,61 @@ function OpenRemoveStateDialog(props: {
   const shown = pending?.removed.slice(0, REMOVED_PREVIEW_LIMIT) ?? []
   const rest = (pending?.removed.length ?? 0) - shown.length
   return (
-    <ShellDialog
-      open
+    <AskDialog
+      isOpen
+      staysOpen
+      onOpenChange={(open) => {
+        if (!open) props.onClose()
+      }}
+      tone="danger"
       title={REMOVE_STATE_TITLE}
-      onClose={props.onClose}
-      describedBy={sentenceId}
-      {...(props.focusFallback === undefined ? {} : { focusFallback: props.focusFallback })}
-    >
-      <div className="wb-page-stack">
-        {asking.changed && (
-          <Alert color="warn" live="polite">
-            {STATES_CHANGED}
-          </Alert>
-        )}
-        <Text as="p" data-wb-sentence="" id={sentenceId}>
-          {pending === null ? why : removeStateSentence(pending.stateNames)}
-        </Text>
-        {pending !== null && (
+      focusFallback={props.focusFallback}
+      description={
+        <div className="wb-page-stack">
+          {asking.changed && (
+            <Alert color="warn" live="polite">
+              {STATES_CHANGED}
+            </Alert>
+          )}
           <Text as="p" data-wb-sentence="">
-            {removeStateCounts({ removed: pending.removed.length, cleared: pending.cleared, trimmed: pending.trimmed })}
+            {pending === null ? STATE_GONE_REASON : removeStateSentence(pending.stateNames)}
           </Text>
-        )}
-        {pending !== null && pending.broken > 0 && (
-          <Text as="p" data-wb-sentence="">
-            {brokenInteractionsSentence(pending.broken)}
-          </Text>
-        )}
-        {shown.length > 0 && (
-          <ul className="wb-dialog-list" aria-label="함께 지워지는 노드">
-            {shown.map((entry) => (
-              <li key={entry.id} data-node-id={entry.id}>
-                {entry.label}
-              </li>
-            ))}
-            {rest > 0 && <li>외 {rest}개</li>}
-          </ul>
-        )}
-        {pending !== null && (
-          <Text as="p" color="muted">
-            {REMOVE_UNDO_NOTE}
-          </Text>
-        )}
-        <div className="wb-page-actions wb-page-end">
-          <Button color="neutral" onClick={props.onClose}>
-            취소
-          </Button>
-          <Button
-            color="danger"
-            disabled={why !== null}
-            disabledMode="aria"
-            title={why ?? undefined}
-            aria-description={why ?? undefined}
-            onClick={(event) => {
-              // 더블클릭의 둘째 누름은 버린다 — 첫 누름이 «목록이 바뀌었습니다»로 다시 세운 상자를 곧바로 지우지 않게.
-              if (why !== null || event.detail > 1) return
-              confirm()
-            }}
-          >
-            {asking.recheck && pending !== null ? STATES_RECHECK : '삭제'}
-          </Button>
+          {blocker !== null && (
+            <Alert color="warn" live="polite">
+              {`${blocker.userName}님이 편집 중인 노드가 있어 함께 지울 수 없습니다`}
+            </Alert>
+          )}
         </div>
-      </div>
-    </ShellDialog>
+      }
+      confirmLabel={asking.recheck && pending !== null ? STATES_RECHECK : '삭제'}
+      isConfirmDisabled={pending === null || blocker !== null}
+      onConfirm={confirm}
+    >
+      {pending !== null && (
+        <Text as="p" data-wb-sentence="">
+          {removeStateCounts({ removed: pending.removed.length, cleared: pending.cleared, trimmed: pending.trimmed })}
+        </Text>
+      )}
+      {pending !== null && pending.broken > 0 && (
+        <Text as="p" data-wb-sentence="">
+          {brokenInteractionsSentence(pending.broken)}
+        </Text>
+      )}
+      {shown.length > 0 && (
+        <ul className="wb-dialog-list" aria-label="함께 지워지는 노드">
+          {shown.map((entry) => (
+            <li key={entry.id} data-node-id={entry.id}>
+              {entry.label}
+            </li>
+          ))}
+          {rest > 0 && <li>외 {rest}개</li>}
+        </ul>
+      )}
+      {pending !== null && (
+        <Text as="p" color="muted">
+          {REMOVE_UNDO_NOTE}
+        </Text>
+      )}
+    </AskDialog>
   )
 }
