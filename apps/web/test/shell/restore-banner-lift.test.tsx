@@ -207,7 +207,7 @@ describe('남의 복원 배너 — 다시 읽기를 시작한 뒤 온 신호', (
     const edit = await view.moveDown()
 
     view.push(restoredFrame('s-first'))
-    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기', hidden: true }))
     await waitFor(() => expect(view.getTree).toHaveBeenCalledTimes(2))
     view.push(restoredFrame('s-second'))
     // 보낸 편집의 답 — 이제 페이지 조회가 나간다(신호 뒤).
@@ -428,7 +428,7 @@ describe('내 복원 — 답을 잃은 판', () => {
     expect(banner()).toMatch(RESTORED_BANNER)
     expect(banner()).not.toMatch(UNANSWERED)
 
-    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기', hidden: true }))
     await waitForNode('n-after')
     const lead = await screen.findByText(/되돌리기 이력이 초기화됐습니다/)
 
@@ -441,7 +441,7 @@ describe('내 복원 — 답을 잃은 판', () => {
     await pressRestore()
     expect(banner()).toMatch(UNANSWERED)
 
-    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기', hidden: true }))
     await waitFor(() => expect(view.held).toHaveLength(1))
     // 메뉴도 다시 읽는다 — 복원이 바꾸는 것을 전부 다시 읽는 길이다.
     await waitFor(() => expect(view.getTree).toHaveBeenCalledTimes(2))

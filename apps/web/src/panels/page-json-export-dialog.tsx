@@ -83,7 +83,7 @@ function ExportBody(props: { view: NonNullable<PageJsonExport['view']> }): React
       <Text as="p">
         파일 <Code>{fileName}</Code>
       </Text>
-      <Textarea ref={box} className="wb-json" aria-label="내보낸 JSON" rows={16} readOnly value={text} />
+      <Textarea ref={box} className="wb-json" aria-label="내보낸 JSON" rows={16} readonly value={text} />
       {copied === 'ok' && (
         <Alert color="success" live="polite">
           {EXPORT_COPIED}

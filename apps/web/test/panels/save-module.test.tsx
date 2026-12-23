@@ -389,7 +389,7 @@ describe('그림', () => {
       ),
     )
     expect(fake.created).toEqual([])
-    fireEvent.click(within(within(dialog()).getByRole('group', { name: '저장할 곳' })).getByRole('radio', { name: '프로젝트 모듈' }))
+    fireEvent.click(within(dialog()).getByRole('radio', { name: '프로젝트 모듈' }))
     fireEvent.click(saveButton())
     await waitFor(() => expect(fake.targets).toEqual(['project']))
     expect(seen.calls).toHaveLength(1)

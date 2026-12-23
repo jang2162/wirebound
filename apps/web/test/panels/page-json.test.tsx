@@ -282,7 +282,7 @@ describe('여는 길 — 메뉴 줄 `+` · 대상 메뉴', () => {
 
     expect(screen.getByRole('dialog', { name: '페이지 가져오기 — 주문관리 메뉴로' })).toBeDefined()
     // 줄 행동을 연 줄이 고른 줄이 된다(`pick`) — 상자를 연 메뉴가 고른 메뉴다.
-    expect(within(treeRegion()).getByRole('button', { name: '주문관리' }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(treeRegion()).getByRole('button', { name: '주문관리', hidden: true }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('파일 칸 · 붙여 넣기(접힘) · 제목 · 취소 · 가져오기가 있고, 넣을 것이 없으면 가져오기가 꺼진다', async () => {

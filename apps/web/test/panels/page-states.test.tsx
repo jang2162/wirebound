@@ -22,6 +22,7 @@ import { DESCRIBE_STATE_LABEL, SAVE_STATE_DESCRIPTION_LABEL, STATE_DESCRIPTION_L
 import { REMOVE_STATE_TITLE, STATES_CHANGED, STATES_RECHECK, brokenInteractionsSentence } from '../../src/panels/remove-state-dialog'
 import type { EditorStore } from '../../src/store/editor-store'
 import { HEAD_SEQ, OTHER_PAGE_ID, OTHER_PAGE_TITLE, PAGE_ID, PROJECT_ID, openPage, pageDetail, pageDoc } from '../editor-harness'
+import { press } from '../look'
 import '../../src/catalog-setup'
 
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
@@ -421,7 +422,7 @@ describe('상태 삭제 확인', () => {
   }
   const confirm = (): void => {
     const dialog = screen.getByRole('dialog', { name: REMOVE_STATE_TITLE })
-    fireEvent.click(within(dialog).getAllByRole('button').at(-1)!, { detail: 1 })
+    press(within(dialog).getAllByRole('button').at(-1)!)
   }
 
   /**
