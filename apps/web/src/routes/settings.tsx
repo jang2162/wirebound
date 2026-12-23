@@ -157,7 +157,8 @@ function SettingsTabs(props: { danger: boolean; children: Record<SectionKey, Rea
       <TabList aria-label="설정 절" className="wb-tabs-scroll">
         {sections.map((section) => (
           <Tab key={section.key} id={section.key}>
-            {uiIcon(section.icon)}
+            {/* 탭은 단추와 달리 안의 아이콘 크기를 안 정해 준다. */}
+            {uiIcon(section.icon, 'control')}
             {section.label}
           </Tab>
         ))}

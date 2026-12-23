@@ -86,6 +86,23 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
     expect(measured.filter((line) => !line.endsWith(':0'))).toEqual([])
   })
 
+  it('설정 — 탭의 아이콘이 왼쪽 메뉴의 아이콘과 같은 크기다', async () => {
+    const tab = await stack.openTab(stack.users.alice)
+    try {
+      await tab.page.goto(`/projects/${projectId}/settings`)
+      await tab.page.getByRole('tab', { name: '일반' }).waitFor()
+      const sizes = await tab.page.evaluate(() => {
+        const of = (selector: string) => [...document.querySelectorAll(selector)].map((svg) => svg.getBoundingClientRect().height)
+        return { tabs: of('[role="tab"] svg'), nav: of('nav a svg') }
+      })
+      expect(sizes.tabs).toHaveLength(4)
+      expect(sizes.nav.length).toBeGreaterThan(0)
+      expect(new Set([...sizes.tabs, ...sizes.nav]).size, JSON.stringify(sizes)).toBe(1)
+    } finally {
+      await tab.context.close()
+    }
+  })
+
   it('/account — 이름 줄과 이메일 줄 사이가 12px 이상이다(창 셋)', async () => {
     for (const width of WIDTHS) {
       const tab = await stack.openTab(stack.users.alice, { viewport: { width, height: HEIGHT } })

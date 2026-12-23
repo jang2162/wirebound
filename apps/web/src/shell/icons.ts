@@ -236,6 +236,6 @@ export function shellIcon(name: IconName, size: number, className = 'wb-shell-ic
 }
 
 /** 같은 표의 그림을 `ui` 부품의 아이콘 자리에 준다. 크기는 그 부품이 정한다. */
-export function uiIcon(name: IconName): ReactElement {
-  return createElement(Icon, { children: createElement(ICONS[name], { strokeWidth: 2 }) })
+export function uiIcon(name: IconName, size?: 'control' | 'sm'): ReactElement {
+  return createElement(Icon, { size, children: createElement(ICONS[name], { strokeWidth: 2 }) })
 }

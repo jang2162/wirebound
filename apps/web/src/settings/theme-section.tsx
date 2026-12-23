@@ -108,7 +108,7 @@ function CurrentTheme(props: { view: ProjectThemeView }): ReactElement {
   const changed = Object.keys(view.tokens).length
   return (
     <div className="wb-summary" role="group" aria-label="지금 테마">
-      {uiIcon('themes')}
+      {uiIcon('themes', 'sm')}
       <div>
         <Text as="p" weight="semibold">
           {`${view.latestName ?? view.manifest?.name ?? view.themeId} ${view.themeId}@${view.version}`}
