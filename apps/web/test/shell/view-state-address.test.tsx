@@ -8,6 +8,7 @@ import { useLocation } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { PageDocument } from '@wirebound/schema'
 import { PAGE_ROUTE, canvasDocument, openPage, pageDoc } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 import '../../src/catalog-setup'
 
 afterEach(cleanup)
@@ -53,7 +54,7 @@ async function open(route: string = PAGE_ROUTE, document: PageDocument = doc()):
 }
 
 function toView(): void {
-  fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+  fireEvent.click(modeTool('뷰 모드'))
 }
 
 async function pickFromHead(name: string): Promise<void> {

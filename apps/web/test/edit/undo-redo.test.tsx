@@ -81,7 +81,7 @@ function panel(): HTMLElement {
 
 function select(type: string): void {
   fireEvent.click(
-    within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', {
+    within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
       name: structureRowName(type),
     })[0]!,
   )
@@ -296,7 +296,7 @@ describe('undo / redo', () => {
     await waitFor(() => expect(calls).toHaveLength(1))
     await waitFor(() => expect(undoButton().disabled).toBe(false))
 
-    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: '회원 상세' }))
+    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: '회원 상세' }))
 
     await waitFor(() => expect(undoButton().disabled).toBe(true))
   })
@@ -420,7 +420,7 @@ describe('undo / redo', () => {
 
     // 두 번째 `Text` 노드를 **클릭**한다(사용자가 하는 동작).
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', {
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
         name: structureRowName('Text'),
       })[1]!,
     )

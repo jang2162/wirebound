@@ -76,8 +76,8 @@ async function mount() {
   const patches = (): SentPatch[] =>
     sockets.flatMap((socket) => socket.sent.filter((raw) => raw.includes('"patch"')).map((raw) => JSON.parse(raw) as SentPatch))
   const tool = async (node: string, label: string): Promise<void> => {
-    const tree = screen.getByRole('region', { name: '구조 트리' })
-    fireEvent.click(within(tree).getByRole('button', { name: structureRowName(node) }))
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
+    fireEvent.click(within(tree).getByRole('button', { name: structureRowName(node), hidden: true }))
     fireEvent.click(treeTool(tree, label))
     await act(async () => {})
   }

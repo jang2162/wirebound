@@ -76,7 +76,7 @@ describe.skipIf(!전제.ok)('늦게 커밋된 복원의 꼬리', () => {
         ),
       ])
       // 밥: 복원 앞의 판 — 트리에 둘째 페이지 · 코멘트 1.
-      await bobTab.page.getByRole('tab', { name: '코멘트' }).click()
+      await bobTab.page.getByRole('tab', { name: /^코멘트/ }).click()
       await bobTab.page.locator('li.wb-shell-comment').first().waitFor()
       expect(await secondPageRows(bobTab.page)).toBe(1)
       expect(await commentCount(bobTab.page)).toBe(1)
@@ -109,8 +109,8 @@ describe.skipIf(!전제.ok)('늦게 커밋된 복원의 꼬리', () => {
           (count) => count === 0,
           5_000,
         )
-        await aliceTab.page.locator('.wb-shell-remote-alert').getByRole('button', { name: '다시 불러오기' }).click()
-        await aliceTab.page.locator('.wb-shell-remote-alert').waitFor({ state: 'detached', timeout: 10_000 })
+        await aliceTab.page.locator('[data-wb-notice="remote"]').getByRole('button', { name: '다시 불러오기' }).click()
+        await aliceTab.page.locator('[data-wb-notice="remote"]').waitFor({ state: 'detached', timeout: 10_000 })
         const reread = {
           서버: await server(stack, alice, fx.P),
           캔버스: await canvasText(aliceTab.page),
@@ -147,18 +147,18 @@ describe.skipIf(!전제.ok)('늦게 커밋된 복원의 꼬리', () => {
         )
         const bobBefore = { 코멘트: await commentCount(bobTab.page), 캔버스: await canvasText(bobTab.page) }
 
-        await bobTab.page.locator('.wb-shell-remote-alert').getByRole('button', { name: '다시 불러오기' }).click()
+        await bobTab.page.locator('[data-wb-notice="remote"]').getByRole('button', { name: '다시 불러오기' }).click()
         await canvasFrame(bobTab.page).locator('body', { hasText: '원문' }).waitFor({ timeout: 10_000 })
-        await bobTab.page.locator('.wb-shell-remote-alert').waitFor({ state: 'detached', timeout: 10_000 })
+        await bobTab.page.locator('[data-wb-notice="remote"]').waitFor({ state: 'detached', timeout: 10_000 })
         await poll(
           '밥의 코멘트 목록이 비는다',
           () => commentCount(bobTab.page),
           (count) => count === 0,
           10_000,
         )
-        await aliceTab.page.locator('.wb-shell-remote-alert').getByRole('button', { name: '다시 불러오기' }).click()
+        await aliceTab.page.locator('[data-wb-notice="remote"]').getByRole('button', { name: '다시 불러오기' }).click()
         await canvasFrame(aliceTab.page).locator('body', { hasText: '원문' }).waitFor({ timeout: 10_000 })
-        await aliceTab.page.locator('.wb-shell-remote-alert').waitFor({ state: 'detached', timeout: 10_000 })
+        await aliceTab.page.locator('[data-wb-notice="remote"]').waitFor({ state: 'detached', timeout: 10_000 })
 
         const after = {
           밥: { 캔버스: await canvasText(bobTab.page), 코멘트: await commentCount(bobTab.page), 둘째줄: await secondPageRows(bobTab.page) },

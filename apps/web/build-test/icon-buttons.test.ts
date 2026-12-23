@@ -74,7 +74,7 @@ const ROW_LINES = `(title) => {
  */
 const TREE_LINES = `() => [...document.querySelectorAll('.wb-shell-tree-item-row')].map((row) => {
   const cell = row.querySelector('input').getBoundingClientRect()
-  const more = row.querySelector('.wb-shell-action-menu-toggle').getBoundingClientRect()
+  const more = row.querySelector('button[aria-haspopup]').getBoundingClientRect()
   return { oneLine: more.top < cell.bottom - 0.5, moreWidth: Math.round(more.width) }
 })`
 
@@ -197,7 +197,7 @@ describe.skipIf(!전제.ok)('아이콘 단추 — 실브라우저', () => {
       await page.getByRole('tab', { name: '상호작용' }).click()
       await probe('규칙 1 삭제')
       await probe('액션 1 삭제')
-      await page.getByRole('tab', { name: '코멘트' }).click()
+      await page.getByRole('tab', { name: /^코멘트/ }).click()
       await page.getByText('버튼 문구 확인').waitFor()
       await probe('삭제')
 

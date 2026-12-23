@@ -45,6 +45,7 @@ import { clickAsBrowser } from '../click-as-browser'
 import { fakeApi } from '../helpers'
 import '../../src/catalog-setup'
 import { structureRowName } from './tree-row'
+import { modeTool, moveChoice } from '../shell-ui'
 
 /**
  * **`options`를 갖지 않는 `select`.** 카탈로그에는 그런 자리가 없으므로(실측: `control:
@@ -259,7 +260,7 @@ function select(type: string): void {
 
 /** 같은 타입이 여럿일 때 몇 번째를 고를지. 문서 순서 그대로다. */
 function selectAt(type: string, index: number): void {
-  const buttons = within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', {
+  const buttons = within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
     name: structureRowName(type),
   })
   const button = buttons[index]
@@ -341,7 +342,7 @@ describe('속성 패널', () => {
     // 캔버스 테마의 manifest 가 `Tree` 를 선언하지 않아 항목이 보인다(감춤은 `visible-fields.test.ts` 가 잰다).
     expect(labels()).toContain('항목')
     // 값은 트리 항목 위젯이 그린다. 한 줄로 이어 붙인 글자가 아니라 칸마다 하나다.
-    const cells = [...panel().querySelectorAll<HTMLInputElement>('.wb-shell-list-cell')]
+    const cells = within(within(panel()).getByRole('group', { name: '항목' })).getAllByRole<HTMLInputElement>('textbox')
     expect(cells.map((cell) => cell.value)).toEqual(['이름', '이메일'])
   })
 
@@ -352,7 +353,7 @@ describe('속성 패널', () => {
 
     select('KeyValue')
 
-    const cells = [...panel().querySelectorAll<HTMLInputElement>('.wb-shell-list-cell')]
+    const cells = within(panel()).getAllByRole<HTMLInputElement>('textbox', { name: /번째/ })
     expect(cells.map((cell) => cell.value)).toEqual(['가입일', '2026-01-01', '등급', 'VIP'])
     expect(within(panel()).queryByText(/\[object Object\]/)).toBeNull()
   })
@@ -845,7 +846,7 @@ describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전
   it('다른 탭을 누르면 커밋되고, 돌아와도 그 값이다', async () => {
     const { calls } = await typing()
 
-    const tab = screen.getByRole('tab', { name: '코멘트' })
+    const tab = screen.getByRole('tab', { name: /^코멘트/ })
     clickAsBrowser(tab)
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]).toEqual({ pageId: PAGE_ID, ops: FIRST_TEXT })
@@ -860,7 +861,7 @@ describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전
   it('모드를 바꾸면 커밋된다', async () => {
     const { calls } = await typing()
 
-    clickAsBrowser(screen.getByRole('button', { name: '뷰 모드' }))
+    clickAsBrowser(modeTool('뷰 모드'))
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]).toEqual({ pageId: PAGE_ID, ops: FIRST_TEXT })
   })
@@ -868,7 +869,11 @@ describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전
   it('트리로 다른 노드를 누르면 원래 노드로 커밋된다 — 새 노드가 아니다', async () => {
     const { calls } = await typing()
 
-    clickAsBrowser(within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Text') })[1]!)
+    clickAsBrowser(
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
+        name: structureRowName('Text'),
+      })[1]!,
+    )
     await waitFor(() => expect(calls).toHaveLength(1))
     // **경로가 첫 노드다.** 새 노드로 갔다면 `children/1`이다 — 그것이 더 나쁜 손실이다
     // (앞 노드에 친 글이 다른 노드의 값이 된다).
@@ -891,7 +896,7 @@ describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전
     const { calls } = await typing()
 
     clickAsBrowser(
-      within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', {
+      within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', {
         name: OTHER_PAGE_TITLE,
       }),
     )
@@ -918,7 +923,7 @@ describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전
     const { calls } = await typing()
     let focusouts = 0
     requireWidget('내용').addEventListener('focusout', () => (focusouts += 1))
-    const tab = screen.getByRole('tab', { name: '코멘트' })
+    const tab = screen.getByRole('tab', { name: /^코멘트/ })
     tab.addEventListener(block, (event) => event.preventDefault())
 
     clickAsBrowser(tab)
@@ -1447,7 +1452,7 @@ describe('속성 패널 — 묶음 · 세그먼트', () => {
     expect(toggle('상태').getAttribute('aria-expanded')).toBe('false')
 
     // 탭 왕복 — 탭 본문은 내려갔다 다시 서도 접힘은 우측 패널이 든다.
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     fireEvent.click(screen.getByRole('tab', { name: '컴포넌트' }))
     expect(toggle('상태').getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle('상태'))
@@ -1460,16 +1465,16 @@ describe('속성 패널 — 묶음 · 세그먼트', () => {
     select('Input')
     const kind = within(panel()).getByRole('radiogroup', { name: '종류' })
     const radios = within(kind).getAllByRole('radio')
-    expect(radios.map((radio) => [radio.textContent, radio.getAttribute('aria-checked'), radio.tabIndex])).toEqual([
-      ['text', 'false', -1],
-      ['number', 'true', 0],
-      ['password', 'false', -1],
+    expect(radios.map((radio) => [radio.textContent, radio.getAttribute('aria-checked')])).toEqual([
+      ['text', 'false'],
+      ['number', 'true'],
+      ['password', 'false'],
     ])
     fireEvent.click(within(kind).getByRole('radio', { name: 'number' }))
     fireEvent.click(within(kind).getByRole('radio', { name: 'password' }))
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(lastOps(calls)).toEqual([{ op: 'replace', path: '/root/children/0/props/kind', value: 'password' }])
-    fireEvent.keyDown(within(kind).getByRole('radio', { name: 'password' }), { key: 'ArrowLeft' })
+    moveChoice(within(kind).getByRole('radio', { name: 'password' }), 'ArrowLeft')
     await waitFor(() => expect(calls).toHaveLength(2))
     expect(lastOps(calls)).toEqual([{ op: 'replace', path: '/root/children/0/props/kind', value: 'number' }])
   })

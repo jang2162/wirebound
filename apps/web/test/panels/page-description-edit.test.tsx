@@ -15,6 +15,7 @@ import { ApiError } from '../../src/api/client'
 import type { ApiClient } from '../../src/api/client'
 import type { PageDetail } from '../../src/api/types'
 import { openPage, OTHER_PAGE_ID, OTHER_PAGE_TITLE, PAGE_ID, pageDetail, pageDoc } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 import '../../src/catalog-setup'
 
 const ROOT_ID = 'n-root'
@@ -87,7 +88,7 @@ function type(value: string): void {
 }
 
 function toView(): void {
-  fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+  fireEvent.click(modeTool('뷰 모드'))
 }
 
 /** 편집 모드의 «페이지 정보» 탭을 연다 — 편집기가 서는 자리다. */
@@ -96,7 +97,7 @@ function toInfo(): void {
 }
 
 function toEdit(): void {
-  fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+  fireEvent.click(modeTool('편집 모드'))
 }
 
 /** 우측 패널의 탭을 **누른다** — 사용자가 하듯. */
@@ -109,7 +110,7 @@ const PAGE_TITLE = '회원 목록'
 
 /** 메뉴 트리에서 그 페이지로 옮긴다 — **사용자가 하듯** 누른다. */
 function toPage(title: string): void {
-  fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: title }))
+  fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: title }))
 }
 
 function toOtherPage(): void {

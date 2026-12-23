@@ -77,7 +77,7 @@ describe.skipIf(!전제.ok)('N2 정보 통지 — 실브라우저', () => {
         page.evaluate(() => {
           const shell = document.querySelector('.wb-shell') as HTMLElement
           return {
-            info: [...document.querySelectorAll('.wb-shell-info-notice')].map((el) => el.textContent ?? ''),
+            info: [...document.querySelectorAll('[data-wb-notice="info"]')].map((el) => el.textContent ?? ''),
             alerts: [...document.querySelectorAll('.wb-shell-footer [role="alert"]')].map((el) => el.textContent ?? ''),
             footer: Math.round(document.querySelector('.wb-shell-footer')!.getBoundingClientRect().height),
             overflow: shell.scrollHeight - shell.clientHeight,

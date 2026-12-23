@@ -74,7 +74,7 @@ describe.skipIf(!전제.ok)('코멘트 토큰 리뷰 대응 — 실브라우저'
   async function openComments(tab: Page, projectId: string, pageId: string, nodeId: string): Promise<void> {
     await tab.goto(`/projects/${projectId}/pages/${pageId}`)
     await canvasFrame(tab).locator(`[data-wb-id="${nodeId}"]`).waitFor()
-    await tab.getByRole('tab', { name: '코멘트', exact: true }).click()
+    await tab.getByRole('tab', { name: /^코멘트/ }).click()
     await tab.locator('.wb-shell-comments .wb-shell-comment-body').first().waitFor()
   }
 

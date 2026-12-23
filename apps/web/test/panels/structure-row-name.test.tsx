@@ -53,7 +53,7 @@ function server(): { calls: PatchOp[][]; api: Partial<ApiClient> } {
 }
 
 function region(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function rowButton(nodeId: string): HTMLButtonElement {
@@ -94,9 +94,9 @@ describe('구조 트리 줄 — `타입 (별칭) 요약`', () => {
   // 구조 트리 줄의 행동은 `…` 하나다(`+` 는 걷었다 — 넣기는 하단 판이 한다). 라벨이 «추가»인 줄은 메뉴 트리 `+` 의 이름 꼴(`… 추가`)과도 갈린다.
   it('줄 행동의 이름은 줄 글 전체다 — 라벨이 «추가»인 Button 줄과 그 줄의 `…` 가 갈린다', async () => {
     await openPage(doc())
-    expect(within(region()).getAllByRole('button', { name: 'Button 추가' })).toEqual([rowButton('n-save')])
+    expect(within(region()).getAllByRole('button', { name: 'Button 추가', hidden: true })).toEqual([rowButton('n-save')])
     const row = rowButton('n-save').closest<HTMLElement>('[data-tree-row]')!
-    expect(within(row).getByRole('button', { name: 'Button 추가 더 보기' }).getAttribute('aria-haspopup')).toBe('menu')
+    expect(within(row).getByRole('button', { name: 'Button 추가 더 보기' }).getAttribute('aria-haspopup')).toMatch(/^(menu|true)$/)
   })
 
   it('별칭을 바꾸면 줄 글이 따라간다', async () => {
@@ -114,14 +114,17 @@ describe('구조 트리 줄 — `타입 (별칭) 요약`', () => {
 describe('견주개 카나리아 — `structureRowName`', () => {
   it('같은 타입이 둘이면 `getByRole` 이 여럿으로 던지고 `getAllByRole` 은 줄 단추 둘만 고른다', async () => {
     await openPage(doc())
-    expect(() => within(region()).getByRole('button', { name: structureRowName('Text') })).toThrow(/multiple/)
-    expect(within(region()).getAllByRole('button', { name: structureRowName('Text') })).toEqual([rowButton('n-a'), rowButton('n-b')])
+    expect(() => within(region()).getByRole('button', { name: structureRowName('Text'), hidden: true })).toThrow(/multiple/)
+    expect(within(region()).getAllByRole('button', { name: structureRowName('Text'), hidden: true })).toEqual([
+      rowButton('n-a'),
+      rowButton('n-b'),
+    ])
   })
 
   it('줄 행동 토글(`… 추가` · `… 더 보기`)은 고르지 않는다', async () => {
     await openPage(doc())
-    expect(within(region()).getByRole('button', { name: structureRowName('Button') })).toBe(rowButton('n-save'))
-    expect(within(region()).getByRole('button', { name: structureRowName('Flex') })).toBe(rowButton('n-flex'))
+    expect(within(region()).getByRole('button', { name: structureRowName('Button'), hidden: true })).toBe(rowButton('n-save'))
+    expect(within(region()).getByRole('button', { name: structureRowName('Flex'), hidden: true })).toBe(rowButton('n-flex'))
   })
 
   it('머리 겹침 — 타입 이름이 다른 타입의 머리가 되는 판이 카탈로그에 없다 · `Tab` 은 `Tabs` 에 안 맞는다', async () => {
@@ -132,7 +135,7 @@ describe('견주개 카나리아 — `structureRowName`', () => {
       }
     }
     await openPage(doc())
-    expect(within(region()).queryAllByRole('button', { name: structureRowName('Tab') })).toEqual([])
+    expect(within(region()).queryAllByRole('button', { name: structureRowName('Tab'), hidden: true })).toEqual([])
   })
 })
 

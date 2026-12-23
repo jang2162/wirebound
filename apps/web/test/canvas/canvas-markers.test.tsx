@@ -16,6 +16,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { WbNode } from '@wirebound/schema'
 import { openPage, pageDoc, waitForNode, canvasQuery } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 /** 지금 캔버스에 그려진 마커. `노드 id → 번호`다. */
 function markers(): Record<string, string> {
@@ -75,7 +76,7 @@ describe('캔버스 번호 마커', () => {
     fireEvent.click(canvasQuery('[data-wb-id="n_a"]') as HTMLElement)
     await waitFor(() => expect(document.body.querySelector('[data-wb-selected-id]')).not.toBeNull())
 
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
 
     await waitFor(() => expect(document.body.querySelector('[data-wb-selected-id]')).toBeNull())
     expect(markers()).toEqual({ n_a: '1' })

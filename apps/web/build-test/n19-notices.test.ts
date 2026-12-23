@@ -251,7 +251,7 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
       // 판 카나리아 — 423 은 서버가 낸 것이다(늦춘 WS 로 앞선 patch-error 프레임이 닿았다) · 잠금 알림은 그 뒤에 닿았다.
       expect(log.some((line) => line.includes('"patch-error"'))).toBe(true)
       expect({
-        alerts: await a.page.locator('.wb-shell-edit-alert').allTextContents(),
+        alerts: await a.page.locator('[data-wb-notice="edit"]').allTextContents(),
         head: server.headSeq,
         ids: server.schema.root.children.map((c: { id: string }) => c.id),
       }).toEqual({

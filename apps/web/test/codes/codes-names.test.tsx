@@ -92,9 +92,12 @@ describe('상호작용 탭', () => {
     const NAME = "'새 이름 버튼'(손님 상태)"
     await waitFor(() => expect(panel.textContent).toContain(NAME))
     expect(panel.textContent).not.toContain('옛 이름')
-    const sentences = [...panel.querySelectorAll('.wb-shell-interaction-sentence')].map((p) => p.textContent)
+    const SENTENCE = `${NAME} 클릭 시 ${NAME}가 숨겨집니다`
+    const sentences = within(panel)
+      .getAllByText(SENTENCE)
+      .map((p) => p.textContent)
     // 규칙 곁의 문장과 아래 «이 페이지의 상호작용» 목록 — 같은 문장이 두 번 선다.
-    expect(sentences).toEqual(Array(2).fill(`${NAME} 클릭 시 ${NAME}가 숨겨집니다`))
+    expect(sentences).toEqual(Array(2).fill(SENTENCE))
     const options = [...panel.querySelectorAll('option')].map((option) => option.textContent ?? '')
     expect(options.filter((label) => label.includes('버튼'))).toEqual([NAME])
   })

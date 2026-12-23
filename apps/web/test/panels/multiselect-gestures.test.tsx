@@ -60,7 +60,7 @@ const picked = (): { ids: readonly string[]; anchor: string | null } => ({
 })
 
 function treeList(): HTMLElement {
-  const list = screen.getByRole('region', { name: '구조 트리' }).querySelector<HTMLElement>('.wb-shell-structure')
+  const list = screen.getByRole('region', { name: '구조 트리', hidden: true }).querySelector<HTMLElement>('.wb-shell-structure')
   if (list === null) throw new Error('구조 트리 목록이 없다')
   return list
 }

@@ -288,7 +288,7 @@ describe('편집 실패는 재조회로 수렴한다', () => {
     await waitFor(() => expect(harness.getPageCalls()).toBe(2))
 
     screen.getByRole('heading', { name: PROJECT_NAME })
-    screen.getByRole('region', { name: '메뉴·페이지 트리' })
+    screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
     screen.getByRole('main', { name: '캔버스' })
   })
 

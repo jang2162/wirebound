@@ -16,6 +16,7 @@ import { createEditChannel } from '../../src/realtime/edit-channel'
 import { createCommentSignals } from '../../src/realtime/comment-signals'
 import { HEAD_SEQ, PROJECT_ID, PROJECT_NAME, pageDoc, renderEditor, waitForNode } from '../editor-harness'
 import { currentPath, currentSearch } from '../helpers'
+import { modeTool } from '../shell-ui'
 import '../../src/catalog-setup'
 
 const LIST = '11111111-1111-4111-8111-111111111111'
@@ -108,7 +109,7 @@ async function stage(options: { indexes?: CommentIndex[]; codes?: CodeGroup[][];
   await screen.findByRole('heading', { name: PROJECT_NAME })
   await waitForNode('n_root')
   act(() => sockets[0]?.onopen?.())
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   await waitFor(() => expect(body().querySelectorAll('a').length).toBeGreaterThan(0))
   return {
     commentIndex,
@@ -196,7 +197,7 @@ describe('코멘트 토큰 — 누르면 간다', () => {
     fireEvent.click(within(body()).getByRole('link', { name: '회원 상세 #1' }))
     await waitFor(() => expect(currentPath()).toBe(`/projects/${PROJECT_ID}/pages/${DETAIL}`))
     await waitFor(() => expect(document.body.querySelector('[data-comment-node="n_form"]')?.hasAttribute('data-flash')).toBe(true))
-    expect(screen.getByRole('tab', { name: '코멘트' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: /^코멘트/ }).getAttribute('aria-selected')).toBe('true')
     // 고른 뒤 질의를 걷는다 — 뒤로 가기에 남지 않는다.
     await waitFor(() => expect(currentSearch()).toBe(''))
   })
@@ -211,8 +212,8 @@ describe('코멘트 토큰 — 누르면 간다', () => {
 
   it('뷰 모드에서도 간다', async () => {
     await stage()
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(modeTool('뷰 모드'))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     await waitFor(() => expect(links().length).toBeGreaterThan(0))
     fireEvent.click(within(body()).getByRole('link', { name: '회원 상세 #1' }))
     await waitFor(() => expect(document.body.querySelector('[data-comment-node="n_form"]')?.hasAttribute('data-flash')).toBe(true))

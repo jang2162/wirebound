@@ -10,7 +10,7 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, editorStackPrerequisite, startEditorStack, type EditorStack, type Session, modeTool } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -60,7 +60,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 폼 제출', () => {
     await withTab(stack, async (page) => {
       await page.goto(P)
       await canvasFrame(page).locator('[data-wb-id="n_text0000001"]').waitFor()
-      await page.getByRole('button', { name: '뷰 모드' }).click()
+      await modeTool(page, '뷰 모드').click()
       const before = await read(page)
       await submitIn(page, 'n_form_rule01')
       const after = await settleRead(page, (value) => value.nodes === 0 || !value.targetShown)

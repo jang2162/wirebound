@@ -172,6 +172,7 @@ describe.skipIf(!전제.ok)('로그아웃과 보낸 편집', () => {
       } finally {
         await hold.release()
       }
+      await page.locator('main [role="status"]').first().waitFor()
       const own = await farewell(page)
       const other = await context.newPage()
       await other.goto('/login')
@@ -207,7 +208,7 @@ describe.skipIf(!전제.ok)('로그아웃과 보낸 편집', () => {
 
 /** 로그인 화면의 `status` 글 — 로그아웃하며 남긴 한 줄. 없으면 빈 글. */
 async function farewell(page: Page): Promise<string> {
-  const notices = await page.locator('.wb-shell-login [role="status"]').allTextContents()
+  const notices = await page.locator('main [role="status"]').allTextContents()
   return notices.join(' | ')
 }
 

@@ -23,6 +23,7 @@ import { REMOVE_STATE_TITLE, STATES_CHANGED, STATES_RECHECK, brokenInteractionsS
 import type { EditorStore } from '../../src/store/editor-store'
 import { HEAD_SEQ, OTHER_PAGE_ID, OTHER_PAGE_TITLE, PAGE_ID, PROJECT_ID, openPage, pageDetail, pageDoc } from '../editor-harness'
 import { press } from '../look'
+import { descriptionOf, labelOf, modeTool } from '../shell-ui'
 import '../../src/catalog-setup'
 
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
@@ -182,7 +183,7 @@ function rows(): { name: string; indent: string; description: string | null }[] 
   return [...list.querySelectorAll<HTMLElement>(':scope > li')].map((row) => ({
     name: row.querySelector('.wb-shell-page-state-name')?.textContent ?? '',
     indent: row.style.paddingLeft,
-    description: row.querySelector('.wb-shell-page-state-description')?.textContent ?? null,
+    description: row.querySelector('[data-state-description]')?.textContent ?? null,
   }))
 }
 
@@ -206,8 +207,8 @@ function itemsOf(menu: HTMLElement): { label: string; why: string | null }[] {
   return within(menu)
     .getAllByRole('menuitem')
     .map((item) => ({
-      label: item.textContent ?? '',
-      why: item.getAttribute('aria-disabled') === 'true' ? item.getAttribute('aria-description') : null,
+      label: labelOf(item),
+      why: item.getAttribute('aria-disabled') === 'true' ? descriptionOf(item) : null,
     }))
 }
 
@@ -302,7 +303,7 @@ describe('상태 줄 `…` · «상태 추가»', () => {
     await open()
     // 판 카나리아 — 편집 모드에는 있다.
     expect(screen.getByRole('button', { name: '상태 로그인 더 보기' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await waitFor(() => expect(screen.queryByRole('button', { name: '상태 로그인 더 보기' })).toBeNull())
     expect(rows()).toHaveLength(3)
     expect(within(screen.getByRole('tabpanel')).queryByRole('button', { name: '상태 추가' })).toBeNull()

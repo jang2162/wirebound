@@ -28,7 +28,7 @@ export function EditAlert(): ReactElement | null {
   if (failure.kind === 'signed-out') return <SignedOut />
 
   const alert = (
-    <p className="wb-shell-edit-alert" role="alert">
+    <p className="wb-shell-edit-alert" data-wb-notice="edit" role="alert">
       {failure.message}
     </p>
   )

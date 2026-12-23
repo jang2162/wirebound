@@ -24,6 +24,7 @@ import {
 } from '../editor-harness'
 import { fakeRealtime } from '../fake-realtime'
 import { ADMIN_REF, adminThemeView, staticBundleLoader } from '../theme-loader'
+import { notice, noticeSelector } from '../shell-ui'
 
 /** 테마 뷰로 그렸는지 가르는 판 — `Text` 가 `data-theme` 를 단다(SDK 기본 뷰는 안 단다). */
 function themed(id: string, marker: string): ThemeDefinition {
@@ -154,7 +155,7 @@ describe('에디터의 프로젝트 테마', () => {
     const loader = staticBundleLoader({ 'system-admin@0.1.0': 'fail' })
     await openPage(DOC, { bundleLoader: loader, apiOverrides: { getProjectTheme: async () => adminThemeView() } })
     const alert = await screen.findByText(/테마를 불러오지 못해 기본 모양으로 그립니다 — 테마 번들을 받지 못했습니다/)
-    expect(alert.closest('.wb-shell-theme-alert')).not.toBeNull()
+    expect(alert.closest(noticeSelector('theme'))).not.toBeNull()
     expect(themeMarker()).toBeNull()
     await waitForNode('t1')
     // theme 시트를 빼고 base · tokens 만.
@@ -217,7 +218,7 @@ describe('에디터의 프로젝트 테마', () => {
     await openPage(DOC, { bundleLoader: loader, apiOverrides: { getProjectTheme: async () => adminThemeView() } })
     await waitForNode('t1')
     // 판이 섰다 — 알림이 섰거나 테마 뷰로 그렸다. 그 뒤 두 값을 함께 읽는다.
-    const read = () => ({ alert: document.querySelector('.wb-shell-theme-alert')?.textContent ?? null, marker: themeMarker() })
+    const read = () => ({ alert: notice('theme')?.textContent ?? null, marker: themeMarker() })
     await waitFor(() => expect(read().alert !== null || read().marker !== null).toBe(true))
     expect(read()).toEqual({
       alert: expect.stringContaining(

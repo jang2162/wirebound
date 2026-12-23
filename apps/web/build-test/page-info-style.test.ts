@@ -78,11 +78,7 @@ describe.skipIf(!전제.ok)('«페이지 정보» 탭의 입력 꼴 — 실브�
     try {
       await tab.page.locator('li button', { hasText: 'Text' }).first().click()
       await tab.page.getByRole('tab', { name: '컴포넌트', exact: true }).click()
-      const box = tab.page
-        .getByRole('tabpanel')
-        .getByRole('region', { name: '속성', exact: true })
-        .locator('textarea.wb-shell-control')
-        .first()
+      const box = tab.page.getByRole('tabpanel').getByRole('region', { name: '속성', exact: true }).locator('textarea').first()
       await box.waitFor()
       control = await lookOf(box)
       panelFont = await tab.page.locator('.wb-shell-panel').evaluate((element) => getComputedStyle(element).fontFamily)

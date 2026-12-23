@@ -26,6 +26,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { deselect, openPage, pageDetail, pageDoc, PROJECT_NAME, PROJECT_ROUTE, renderEditor } from '../editor-harness'
 import { chooseRowAction, rowAction, rowNamed } from '../panels/tree-row'
+import { modeTool } from '../shell-ui'
 
 const DOC = pageDoc({
   id: 'n-root',
@@ -38,11 +39,11 @@ function tabs(): string[] {
 }
 
 function toView(): void {
-  fireEvent.click(screen.getByRole('button', { name: '뷰 모드', hidden: true }))
+  fireEvent.click(modeTool('뷰 모드'))
 }
 
 function toEdit(): void {
-  fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+  fireEvent.click(modeTool('편집 모드'))
 }
 
 /** 편집 모드의 «페이지 정보» 탭을 연다 — 이름 · 설명을 고치는 자리다. */
@@ -243,20 +244,20 @@ describe('설계서 「설계서 화면 구조」 — 페이지 정보 탭', () 
 describe('설계서 「설계서 화면 구조」 — 좌측의 편집 도구도 편집 모드에 있다', () => {
   /** 좌측 상자. 툴바·JSON 패널을 여기 안에서 찾아 다른 자리의 같은 이름과 섞이지 않게 한다. */
   function treeRegion(): HTMLElement {
-    return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+    return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
   }
 
   it('뷰 모드에서는 메뉴 트리의 줄 행동이 없다', async () => {
     await openPage(DOC)
     // 양성 대조: 편집 모드에는 있다. 이것이 없으면 줄 행동을 아예 안 그리는 구현도 통과한다.
-    expect(within(treeRegion()).getByRole('button', { name: '회원관리 더 보기' })).toBeTruthy()
-    expect(within(treeRegion()).getByRole('button', { name: '메뉴 트리에 추가' })).toBeTruthy()
+    expect(within(treeRegion()).getByRole('button', { name: '회원관리 더 보기', hidden: true })).toBeTruthy()
+    expect(within(treeRegion()).getByRole('button', { name: '메뉴 트리에 추가', hidden: true })).toBeTruthy()
 
     toView()
 
     // **줄마다 · 제목 줄까지 센다.** 한 줄의 행동만 지우고 다른 줄 · 뿌리 `+`를 남긴 판이 이름 하나로는 통과한다.
     expect(treeRegion().querySelectorAll('.wb-shell-tree-row-actions')).toHaveLength(0)
-    expect(within(treeRegion()).queryByRole('button', { name: '메뉴 트리에 추가' })).toBeNull()
+    expect(within(treeRegion()).queryByRole('button', { name: '메뉴 트리에 추가', hidden: true })).toBeNull()
   })
 
   it('뷰 모드에서는 페이지 JSON 의 입구가 없다 — 열어 둔 가져오기 상자까지, 편집 모드로 돌아와도 상자가 되살아나지 않는다', async () => {
@@ -291,7 +292,7 @@ describe('설계서 「설계서 화면 구조」 — 좌측의 편집 도구도
     toView()
 
     expect(within(treeRegion()).getByText('회원관리')).toBeTruthy()
-    expect(within(treeRegion()).getByRole('link', { name: '회원 목록' })).toBeTruthy()
+    expect(within(treeRegion()).getByRole('link', { name: '회원 목록', hidden: true })).toBeTruthy()
   })
 
   it('편집 모드로 돌아오면 줄 행동과 페이지 JSON 의 입구가 되살아난다', async () => {
@@ -301,7 +302,7 @@ describe('설계서 「설계서 화면 구조」 — 좌측의 편집 도구도
 
     toEdit()
 
-    expect(within(treeRegion()).getByRole('button', { name: '회원관리 더 보기' })).toBeTruthy()
+    expect(within(treeRegion()).getByRole('button', { name: '회원관리 더 보기', hidden: true })).toBeTruthy()
     expect(rowAction(treeRegion(), 'JSON 에서 가져오기…', rowNamed(treeRegion(), '회원관리'))).toBeTruthy()
   })
 })

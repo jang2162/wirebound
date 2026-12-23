@@ -22,6 +22,7 @@ import {
   zoomToFull,
   type EditorStack,
   type Session,
+  modeTool,
 } from './editor-stack'
 import { LAYOUT_THEME, layoutTheme } from './layout-theme'
 import { makeAdmin, uploadRaw, putTheme } from './theme-fixtures'
@@ -193,7 +194,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 리뷰 대응(실
     const f = await fixture('lc-same-page')
     const { page, close } = await open(f.path(f.first))
     try {
-      await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+      await modeTool(page, '뷰 모드').click()
       await page.waitForTimeout(400)
       const length = () => page.evaluate(() => history.length)
       const opened = await length()

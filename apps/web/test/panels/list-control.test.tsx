@@ -48,7 +48,7 @@ function panel(): HTMLElement {
 }
 
 function selectAt(type: string, index = 0): void {
-  const buttons = within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', {
+  const buttons = within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
     name: structureRowName(type),
   })
   const button = buttons[index]

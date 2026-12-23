@@ -20,7 +20,7 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, modeTool } from './editor-stack'
 import { putTheme, seededVersion } from './theme-fixtures'
 
 const 전제 = await editorStackPrerequisite()
@@ -369,13 +369,13 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     try {
       await page.getByRole('button', { name: '배치 선', exact: true }).click()
       await guides(page)
-      await page.getByRole('button', { name: '뷰 모드' }).click()
+      await modeTool(page, '뷰 모드').click()
       await page.waitForTimeout(200)
       const view = {
         toggle: await page.getByRole('button', { name: '배치 선', exact: true }).count(),
         lines: await page.locator('[data-wb-guide-for]').count(),
       }
-      await page.getByRole('button', { name: '편집 모드' }).click()
+      await modeTool(page, '편집 모드').click()
       await page.reload()
       await canvasFrame(page).locator('[data-wb-id="n_grid0000001"]').waitFor()
       const reloaded = await guides(page)

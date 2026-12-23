@@ -30,7 +30,7 @@ function panel(): HTMLElement {
 }
 
 function selectAt(index: number): void {
-  const buttons = within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', {
+  const buttons = within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
     name: structureRowName('Placeholder'),
   })
   fireEvent.click(buttons[index]!)

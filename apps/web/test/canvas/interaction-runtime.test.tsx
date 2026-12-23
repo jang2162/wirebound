@@ -25,6 +25,7 @@ import {
   pageDoc,
   requireNode,
 } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 /** 셸이 만든 스토어를 쥔다. 근거는 `canvas.test.tsx`의 같은 장치 주석. */
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
@@ -65,11 +66,11 @@ const DOC = pageDoc({
 })
 
 function toView(): void {
-  fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+  fireEvent.click(modeTool('뷰 모드'))
 }
 
 function toEdit(): void {
-  fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+  fireEvent.click(modeTool('편집 모드'))
 }
 
 /** 캔버스 문서 안에서 고른 것 전부. */

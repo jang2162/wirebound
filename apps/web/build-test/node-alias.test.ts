@@ -498,7 +498,7 @@ describe.skipIf(!전제.ok)('노드 별칭 · 줄 요약 — 실브라우저', (
     try {
       await rowButton(a.page, 'n_save00000001').click()
       await a.page.getByRole('tab', { name: '상호작용' }).click()
-      const select = a.page.locator('aside label.wb-shell-field', { hasText: /^대상/ }).locator('select')
+      const select = a.page.getByRole('combobox', { name: '대상' })
       await select.waitFor({ timeout: 10_000 })
       const measured = await select.evaluate((element) => {
         const panel = element.closest('aside')!.getBoundingClientRect()

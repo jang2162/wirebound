@@ -137,7 +137,7 @@ async function mount(api: Partial<ApiClient> = {}) {
 }
 
 function region(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 const alerts = (): (string | null)[] => screen.queryAllByRole('alert').map((element) => element.textContent)
@@ -186,9 +186,9 @@ describe('신호와 판 번호', () => {
     view.frame(5)
     expect(view.pending).toHaveLength(1)
     // 내 조작 — 빈 메뉴 «주문관리» 지우기(두 번 누르기) → 그 뒤의 다시 받기가 둘째 조회다.
-    fireEvent.click(within(region()).getByRole('button', { name: '주문관리' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '주문관리', hidden: true }))
     fireEvent.click(treeTool(region(), '삭제'))
-    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?', hidden: true }))
     await waitFor(() => expect(view.pending).toHaveLength(2))
 
     // 먼저 낸 조회가 큰 번호(5)로 먼저 닿는다 — 남이 «배송관리»를 더한 판.
@@ -209,9 +209,9 @@ describe('신호와 판 번호', () => {
   it('겹친 조회 — 먼저 낸 조회가 큰 번호를 늦게 답해도 그 답이 선다', async () => {
     const view = await mount({ deleteMenu: vi.fn(async () => undefined) })
     view.frame(5)
-    fireEvent.click(within(region()).getByRole('button', { name: '주문관리' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '주문관리', hidden: true }))
     fireEvent.click(treeTool(region(), '삭제'))
-    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?', hidden: true }))
     await waitFor(() => expect(view.pending).toHaveLength(2))
 
     await view.answer(1, { menu: tree((menu) => menu.pop()), rev: 4 })
@@ -245,7 +245,7 @@ describe('신호와 판 번호', () => {
 describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
   it('이름 입력은 닫히고, 친 글이 있었으면 하단 바가 말한다', async () => {
     const view = await mount()
-    fireEvent.click(within(region()).getByRole('button', { name: '주문관리' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '주문관리', hidden: true }))
     fireEvent.click(treeTool(region(), '이름 변경'))
     fireEvent.change(within(region()).getByRole('textbox', { name: '이름' }), { target: { value: '주문 · 결제' } })
 
@@ -257,7 +257,7 @@ describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
 
   it('친 글이 없으면 닫기만 하고 말하지 않는다', async () => {
     const view = await mount()
-    fireEvent.click(within(region()).getByRole('button', { name: '주문관리' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '주문관리', hidden: true }))
     fireEvent.click(treeTool(region(), '이름 변경'))
 
     view.frame(2)
@@ -268,7 +268,7 @@ describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
 
   it('대상이 남았으면(옮겨졌다) 입력은 친 글째 남는다', async () => {
     const view = await mount()
-    fireEvent.click(within(region()).getByRole('button', { name: '주문관리' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '주문관리', hidden: true }))
     fireEvent.click(treeTool(region(), '이름 변경'))
     fireEvent.change(within(region()).getByRole('textbox', { name: '이름' }), { target: { value: '주문 · 결제' } })
 
@@ -286,7 +286,7 @@ describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
 
   it('연쇄 삭제 상자 — 서브트리가 바뀌면 «목록이 바뀌었습니다»와 새 목록으로 다시 선다', async () => {
     const view = await mount()
-    fireEvent.click(within(region()).getByRole('button', { name: '회원관리' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '회원관리', hidden: true }))
     fireEvent.click(treeTool(region(), '삭제'))
     const box = screen.getByRole('dialog', { name: MENU_DELETE_TITLE })
     expect(within(box).queryByText(CASCADE_CHANGED)).toBeNull()
@@ -303,7 +303,7 @@ describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
 
   it('연쇄 삭제 상자 — 이름만 바뀌면 같은 행이라 다시 세우지 않는다', async () => {
     const view = await mount()
-    fireEvent.click(within(region()).getByRole('button', { name: '회원관리' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '회원관리', hidden: true }))
     fireEvent.click(treeTool(region(), '삭제'))
     const box = screen.getByRole('dialog', { name: MENU_DELETE_TITLE })
 
@@ -315,7 +315,7 @@ describe('다시 받은 트리가 열린 것의 대상을 지우면', () => {
 
   it('연쇄 삭제 상자 — 그 메뉴가 사라지면 닫고 하단 바가 말한다', async () => {
     const view = await mount()
-    fireEvent.click(within(region()).getByRole('button', { name: '회원관리' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '회원관리', hidden: true }))
     fireEvent.click(treeTool(region(), '삭제'))
 
     view.frame(2)
@@ -351,7 +351,7 @@ describe('열린 페이지가 트리에서 사라지면', () => {
     const view = await mount({ deletePage, getPage })
     const before = getPage.mock.calls.length
     fireEvent.click(treeTool(region(), '삭제'))
-    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?', hidden: true }))
     await waitFor(() => expect(deletePage).toHaveBeenCalledTimes(1))
 
     view.frame(2)

@@ -20,6 +20,7 @@ import type { EditorStore } from '../../src/store/editor-store'
 import { ThemeBundleProvider } from '../../src/theme/bundle-context'
 import { staticBundleLoader } from '../theme-loader'
 import { currentPath, expiringSession, fakeApi, renderWithProviders, unauthenticatedError } from '../helpers'
+import { isOn, modeTool } from '../shell-ui'
 
 /**
  * 셸이 만든 `EditorStore` 인스턴스를 손에 쥐는 장치.
@@ -136,8 +137,8 @@ describe('에디터 셸', () => {
 
     // 스토어의 초기 모드가 편집이다. 토글이 그것을 그대로 비추는지 함께 본다 —
     // 이것이 없으면 모드와 무관하게 늘 구조 트리를 그리는 구현도 통과한다.
-    screen.getByRole('button', { name: '편집 모드', pressed: true })
-    screen.getByRole('region', { name: '구조 트리' })
+    expect(isOn(modeTool('편집 모드'))).toBe(true)
+    screen.getByRole('region', { name: '구조 트리', hidden: true })
   })
 
   it('뷰 모드에서는 구조 트리 자리가 접힌다', async () => {
@@ -145,34 +146,34 @@ describe('에디터 셸', () => {
 
     // 양성 대조: 누르기 전에는 있다. 이것이 없으면 구조 트리를 아예 그리지 않는
     // 구현도 아래 단언을 통과한다.
-    screen.getByRole('region', { name: '구조 트리' })
+    screen.getByRole('region', { name: '구조 트리', hidden: true })
 
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
 
-    expect(screen.queryByRole('region', { name: '구조 트리' })).toBeNull()
+    expect(screen.queryByRole('region', { name: '구조 트리', hidden: true })).toBeNull()
     // 접히는 것은 구조 트리뿐이다. 설계서 「설계서 화면 구조」에서 뷰 모드의 메뉴 트리는 사라지는 것이
     // 아니라 좌측 전체를 쓴다.
-    screen.getByRole('region', { name: '메뉴·페이지 트리' })
+    screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
   })
 
   it('모드 토글을 누르면 모드가 바뀐다', async () => {
     await openShell()
 
-    const edit = screen.getByRole('button', { name: '편집 모드' })
-    const view = screen.getByRole('button', { name: '뷰 모드' })
-    expect(edit.getAttribute('aria-pressed')).toBe('true')
-    expect(view.getAttribute('aria-pressed')).toBe('false')
+    const edit = modeTool('편집 모드')
+    const view = modeTool('뷰 모드')
+    expect(isOn(edit)).toBe(true)
+    expect(isOn(view)).toBe(false)
 
     fireEvent.click(view)
 
-    expect(edit.getAttribute('aria-pressed')).toBe('false')
-    expect(view.getAttribute('aria-pressed')).toBe('true')
+    expect(isOn(edit)).toBe(false)
+    expect(isOn(view)).toBe(true)
     // 토글과 좌측 트리는 서로 다른 자리다. **둘이 함께 움직여야** 모드가 한 곳에
     // 모여 있다고 할 수 있다.
     //
     // 토글이 모드를 자기 `useState`에 들고 스토어에 쓰지 않게 바꾸면 이 줄과 아래 마지막
     // 줄에서 죽는다 — 이 두 줄이 없으면 그 변이가 살아남는다.
-    expect(screen.queryByRole('region', { name: '구조 트리' })).toBeNull()
+    expect(screen.queryByRole('region', { name: '구조 트리', hidden: true })).toBeNull()
     // 그리고 그 한 곳이 **스토어**다. 위 두 줄은 셸 전체가 공유하는 로컬 상태로도
     // 만족되므로(그 변이는 화면만 보는 단언을 전부 통과한다 — 머리말) 여기서
     // 스토어를 직접 본다.
@@ -181,8 +182,8 @@ describe('에디터 셸', () => {
     // 되돌아오는 것까지 본다. 한 방향만 보면 "누르면 뷰 모드로 고정"인 구현도 통과한다.
     fireEvent.click(edit)
 
-    expect(edit.getAttribute('aria-pressed')).toBe('true')
-    screen.getByRole('region', { name: '구조 트리' })
+    expect(isOn(edit)).toBe(true)
+    screen.getByRole('region', { name: '구조 트리', hidden: true })
     expect(shellStore().getState().mode).toBe('edit')
   })
 
@@ -321,8 +322,8 @@ describe('에디터 셸', () => {
  *
  * ## jsdom에는 레이아웃이 없다 — 그래서 치수를 심는다
  *
- * `clientWidth`는 jsdom에서 언제나 0이고 `getComputedStyle`은 `shell.css`를 읽지 않는다
- * (그 파일은 `main.tsx`가 import 한다). 그래서 이 블록은 캔버스 칸에 **`shell.css`가 실제로
+ * `clientWidth`는 jsdom에서 언제나 0이고 `getComputedStyle`은 `editor.css`를 읽지 않는다
+ * (그 파일은 `main.tsx`가 import 한다). 그래서 이 블록은 캔버스 칸에 **`editor.css`가 실제로
  * 거는 값**을 심는다 — `padding: 24px`(그 파일의 `.wb-shell-canvas`)와 폭 하나.
  *
  * **심은 값이 곧 이 케이스의 하중이다.** `padding`을 심는 이유는 그것을 빼는지 재기
@@ -335,7 +336,7 @@ describe('에디터 셸', () => {
  */
 describe('화면 맞춤', () => {
   /**
-   * `shell.css`가 캔버스 칸에 거는 값을 심는다. 돌려주는 것은 폭을 바꾸는 손잡이다.
+   * `editor.css`가 캔버스 칸에 거는 값을 심는다. 돌려주는 것은 폭을 바꾸는 손잡이다.
    *
    * **프레임의 `margin-left`는 심지 않는다** — jsdom에서 `''`이고, 그 자리는 아래
    * `가운데 정렬한 만큼을 뺀다` 하나가 따로 심는다.

@@ -20,7 +20,7 @@
  */
 import type { Frame, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, editorStackPrerequisite, startEditorStack, type EditorStack, type Session, modeOn, modeTool } from './editor-stack'
 import { exportBundle, openBundlePage, type UnpackedBundle } from './layout-bundle'
 
 const 전제 = await editorStackPrerequisite()
@@ -85,7 +85,7 @@ describe.skipIf(!전제.ok)('화면 상태 바꾸기 — 실브라우저', () =>
         await switcher(page).click()
         await page.getByRole('menuitemradio', { name: '상세 열림' }).click()
         await canvasFrame(page).locator('[data-wb-id="n_detail_text"]').waitFor()
-        await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+        await modeTool(page, '뷰 모드').click()
         const frame = await canvasDocument(page)
         await canvasFrame(page).locator('[data-wb-id="n_cancel"]').click()
         await settle(async () => !(await present(frame, '[data-wb-id="n_detail"]')))
@@ -137,8 +137,8 @@ describe.skipIf(!전제.ok)('화면 상태 바꾸기 — 실브라우저', () =>
         await switcher(page).click()
         await page.getByRole('menuitemradio', { name: '상세 열림' }).click()
         await canvasFrame(page).locator('[data-wb-id="n_detail_text"]').waitFor()
-        await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
-        await page.locator('.wb-shell-mode[aria-pressed="true"]', { hasText: '뷰 모드' }).waitFor()
+        await modeTool(page, '뷰 모드').click()
+        await modeOn(page, '뷰 모드').waitFor()
         // 「다른」 에서 그 페이지의 상태를 바꾼 뒤 「목록」 으로 돌아온다 — 페이지를 옮기면 고름은 기본이다.
         await page.getByRole('link', { name: '다른', exact: true }).click()
         await canvasFrame(page).locator('[data-wb-id="n_b_add"]').click()
@@ -156,8 +156,8 @@ describe.skipIf(!전제.ok)('화면 상태 바꾸기 — 실브라우저', () =>
         await settle(async () => search(page) === '?state=s_detail')
         const exit = { ...(await screen(page, edit)), search: search(page) }
         // 「다른」 에서 나간다 — 그 페이지는 뷰 모드 전에 고른 것이 없다.
-        await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
-        await page.locator('.wb-shell-mode[aria-pressed="true"]', { hasText: '뷰 모드' }).waitFor()
+        await modeTool(page, '뷰 모드').click()
+        await modeOn(page, '뷰 모드').waitFor()
         await page.getByRole('link', { name: '다른', exact: true }).click()
         await canvasFrame(page).locator('[data-wb-id="n_b_add"]').click()
         await settle(async () => search(page) === '?state=s_detail')
@@ -315,8 +315,8 @@ function search(page: Page): string {
 }
 
 async function toEdit(page: Page): Promise<void> {
-  await page.getByRole('button', { name: '편집 모드', exact: true }).click()
-  await page.locator('.wb-shell-mode[aria-pressed="true"]', { hasText: '편집 모드' }).waitFor()
+  await modeTool(page, '편집 모드').click()
+  await modeOn(page, '편집 모드').waitFor()
 }
 
 function switcher(page: Page) {
@@ -371,7 +371,7 @@ async function withView(stack: EditorStack, path: string, run: (page: Page, fram
   try {
     await page.goto(path)
     await canvasFrame(page).locator('[data-wb-id="n_add"]').waitFor()
-    await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+    await modeTool(page, '뷰 모드').click()
     await run(page, await canvasDocument(page))
   } finally {
     await context.close()

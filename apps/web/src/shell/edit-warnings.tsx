@@ -42,7 +42,7 @@ export function EditWarnings(): ReactElement | null {
   if (warnings.length === 0) return null
 
   return (
-    <div className="wb-shell-edit-warnings" role="status">
+    <div className="wb-shell-edit-warnings" data-wb-notice="warnings" role="status">
       <p className="wb-shell-edit-warnings-title">{heading(warnings.length)}</p>
       <ul className="wb-shell-edit-warnings-list">
         {/* **키가 `path`다** — 이슈 하나는 문서의 한 자리에 매여 있고, 같은 자리에 두 코드가

@@ -238,7 +238,7 @@ describe('목록', () => {
   /**
    * **설명이 줄의 마지막 칸이다 — 이것이 레이아웃의 절반이다.**
    *
-   * `shell.css`에서 설명만 `flex-basis: 100%`라 자기 줄을 통째로 쓰는데, 그 성질은 **맨
+   * `editor.css`에서 설명만 `flex-basis: 100%`라 자기 줄을 통째로 쓰는데, 그 성질은 **맨
    * 뒤에 있을 때만** 뜻이 있다. 앞으로 옮기면 그 100%가 태그 **바로 뒤**에서 줄을 끊어
    * 태그 혼자 첫 줄에 남고 나머지가 셋째 줄로 밀린다.
    *
@@ -1277,7 +1277,7 @@ describe('복원 뒤 재동기화', () => {
       },
     })
     // 첫 탭(«컴포넌트»)이 고른 루트의 코멘트 묶음을 읽고(`src/panels/component-panel.tsx`), «코멘트» 탭이 한 번 더 읽는다.
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     await waitFor(() => expect(lists).toBe(2))
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')

@@ -112,10 +112,10 @@ function boot() {
 }
 
 function menuRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 /** 메뉴 트리의 단축키 상자. */
 function menuKeys(): HTMLElement {
@@ -124,7 +124,7 @@ function menuKeys(): HTMLElement {
   return box as HTMLElement
 }
 function structureRow(name: string): HTMLElement {
-  return within(structureRegion()).getByRole('button', { name: structureRowName(name) })
+  return within(structureRegion()).getByRole('button', { name: structureRowName(name), hidden: true })
 }
 
 /** 마지막 `patchOps`가 실은 `move` op. 없으면 그 자리에서 던져 케이스가 요란하게 깨진다. */
@@ -147,7 +147,7 @@ describe('두 트리의 단축키 방향', () => {
     await screen.findByText('회원관리')
 
     // 메뉴 트리: `등급`(앞 형제 `권한`이 있다) → 앞 형제의 자식이 된다.
-    fireEvent.click(within(menuRegion()).getByRole('button', { name: '등급' }))
+    fireEvent.click(within(menuRegion()).getByRole('button', { name: '등급', hidden: true }))
     fireEvent.keyDown(menuKeys(), INDENT_KEY)
     await waitFor(() => expect(api.updateMenu).toHaveBeenCalledTimes(1))
     expect(api.updateMenu).toHaveBeenCalledWith('p-1', 'm-grade', { parentId: 'm-auth' })
@@ -168,7 +168,7 @@ describe('두 트리의 단축키 방향', () => {
     await screen.findByText('회원관리')
 
     // 메뉴 트리: `등급`은 `회원관리`의 자식이라 내어쓰면 루트로 나온다.
-    fireEvent.click(within(menuRegion()).getByRole('button', { name: '등급' }))
+    fireEvent.click(within(menuRegion()).getByRole('button', { name: '등급', hidden: true }))
     fireEvent.keyDown(menuKeys(), OUTDENT_KEY)
     await waitFor(() => expect(api.updateMenu).toHaveBeenCalledTimes(1))
     expect(api.updateMenu).toHaveBeenCalledWith('p-1', 'm-grade', { parentId: null, sortOrder: 1 })

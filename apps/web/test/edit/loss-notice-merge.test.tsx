@@ -32,6 +32,7 @@ import {
   structureTypes,
 } from '../editor-harness'
 import { treeTool, structureRowName } from '../panels/tree-row'
+import { noticeSelector } from '../shell-ui'
 
 class FakeSocket implements RealtimeSocket {
   onopen: (() => void) | null = null
@@ -159,8 +160,8 @@ async function mount(
   const patches = (): SentPatch[] =>
     sockets.flatMap((socket) => socket.sent.filter((raw) => raw.includes('"patch"')).map((raw) => JSON.parse(raw) as SentPatch))
   const tool = async (node: string, label: string): Promise<void> => {
-    const tree = screen.getByRole('region', { name: '구조 트리' })
-    fireEvent.click(within(tree).getByRole('button', { name: structureRowName(node) }))
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
+    fireEvent.click(within(tree).getByRole('button', { name: structureRowName(node), hidden: true }))
     fireEvent.click(treeTool(tree, label))
     await act(async () => {})
   }
@@ -240,7 +241,7 @@ async function twoRefusals(second: { status: number; code: string; message: stri
 const alertText = (): string =>
   screen
     .queryAllByRole('alert')
-    .filter((node) => node.classList.contains('wb-shell-edit-alert'))
+    .filter((node) => node.matches(noticeSelector('edit')))
     .map((node) => node.textContent)
     .join(' | ')
 const closeButtons = (): number => screen.queryAllByRole('button', { name: '통지 닫기' }).length

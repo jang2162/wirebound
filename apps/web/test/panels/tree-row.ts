@@ -9,6 +9,7 @@
  * jsdom 은 CSS 를 안 읽으므로 줄 행동이 줄마다 보인다(실브라우저에서는 마우스 · 포커스 · 고른 줄에서만 — `build-test/tree-drag.test.ts`).
  */
 import { fireEvent, within } from '@testing-library/react'
+import { descriptionOf, labelOf, MENU_TOGGLE } from '../shell-ui'
 
 /** `+` 에 드는 항목 — 나머지는 `…`에 있다. */
 const ADD_ITEMS = new Set(['하위 메뉴', '페이지 추가', '팝업 페이지 추가', 'JSON 에서 가져오기…'])
@@ -25,7 +26,7 @@ export function pickedRow(region: HTMLElement): HTMLElement {
  * «… 더 보기» — `src/panels/tree-row-actions.tsx` 의 `TreeRowActions`)으로 가른다.
  */
 export function rowToggle(row: HTMLElement, which: '+' | '…'): HTMLButtonElement | null {
-  const toggles = [...row.querySelectorAll<HTMLButtonElement>('[aria-haspopup="menu"]')]
+  const toggles = [...row.querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)]
   const suffix = which === '+' ? ' 추가' : ' 더 보기'
   return toggles.find((toggle) => (toggle.getAttribute('aria-label') ?? '').endsWith(suffix)) ?? null
 }
@@ -49,21 +50,14 @@ export function queryRowAction(region: HTMLElement, name: string, row: HTMLEleme
   return within(list).queryByRole('menuitem', { name })
 }
 
-/**
- * 꺼진 항목이 드는 이유 — `aria-description`. **`title` 이 같은 문장이 아니면 던진다** — 둘은 한 문장이다(`src/panels/toolbar-status.ts`
- * 머리말 «어디에 붙나»). 켜진 항목이면 `null`이다(그때 `title` 도 없다).
- */
+/** 꺼진 항목이 드는 이유 — 보조 기술이 읽는 설명이다. 켜진 항목이면 `null`이다. */
 export function reasonOf(item: Element): string | null {
-  const description = item.getAttribute('aria-description')
-  const title = item.getAttribute('title')
-  if (description !== title)
-    throw new Error(`«${item.textContent ?? ''}»의 title(${String(title)})과 aria-description(${String(description)})이 다르다`)
-  return description
+  return descriptionOf(item)
 }
 
 /** 그 줄에서 열린 `+` · `…`를 닫는다 — 열린 목록이 다음 걸음의 포커스 · 키를 쥐지 않게. */
 function closeRowMenus(row: HTMLElement): void {
-  for (const toggle of row.querySelectorAll<HTMLButtonElement>('[aria-haspopup="menu"][aria-expanded="true"]')) fireEvent.click(toggle)
+  for (const toggle of row.querySelectorAll<HTMLButtonElement>(`${MENU_TOGGLE}[aria-expanded="true"]`)) fireEvent.click(toggle)
 }
 
 /** 고른 줄(또는 준 줄)의 항목 하나가 드는 꺼진 이유(`reasonOf`). 연 목록은 닫는다. 항목이 없으면 던진다. */
@@ -76,11 +70,11 @@ export function rowReason(region: HTMLElement, name: string, row: HTMLElement = 
 /** 고른 줄(또는 준 줄)의 `+` · `…` 항목 전부의 꺼진 이유 — 항목 글 → 이유(켜졌으면 `null`). 연 목록은 닫는다. */
 export function rowReasons(region: HTMLElement, row: HTMLElement = pickedRow(region)): Record<string, string | null> {
   const reasons: Record<string, string | null> = {}
-  for (const toggle of row.querySelectorAll<HTMLButtonElement>('[aria-haspopup="menu"]')) {
+  for (const toggle of row.querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)) {
     if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
     const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
     if (list === null) throw new Error('열었는데 목록이 없다')
-    for (const item of within(list).getAllByRole('menuitem')) reasons[item.textContent ?? ''] = reasonOf(item)
+    for (const item of within(list).getAllByRole('menuitem')) reasons[labelOf(item)] = reasonOf(item)
     fireEvent.click(toggle)
   }
   return reasons
@@ -91,10 +85,7 @@ export function chooseRowAction(region: HTMLElement, name: string, row?: HTMLEle
   fireEvent.click(rowAction(region, name, row))
 }
 
-/** 끈 항목인가 — 옛 `단추.disabled`. */
-export function isOff(item: HTMLElement): boolean {
-  return item.getAttribute('aria-disabled') === 'true'
-}
+export { isOff } from '../shell-ui'
 
 /** 영역 안에서 이름이 `title`인 줄(줄 단추 · 링크의 글자로 찾는다). */
 export function rowNamed(region: HTMLElement, title: string): HTMLElement {
@@ -112,7 +103,7 @@ const ROOT_ITEMS = new Set(['최상위 메뉴 추가'])
 
 /** 영역 제목 줄의 뿌리 `+`에서 항목 하나 — 닫혀 있으면 연다. */
 export function rootAction(region: HTMLElement, name: string): HTMLElement {
-  const toggle = region.querySelector<HTMLButtonElement>('.wb-shell-region-actions [aria-haspopup="menu"]')
+  const toggle = region.querySelector<HTMLButtonElement>(`.wb-shell-region-actions ${MENU_TOGGLE}`)
   if (toggle === null) throw new Error('제목 줄에 뿌리 `+`가 없다')
   if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
   const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')

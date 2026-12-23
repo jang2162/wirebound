@@ -22,7 +22,7 @@ const DOC = pageDoc({
 })
 
 function commentPart(): HTMLElement {
-  return screen.getByRole('region', { name: '코멘트' })
+  return screen.getByRole('region', { name: '코멘트', hidden: true })
 }
 
 describe('«컴포넌트» 탭의 코멘트 묶음', () => {

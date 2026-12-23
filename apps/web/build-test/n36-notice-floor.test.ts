@@ -105,7 +105,8 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
         for (const p of box.querySelectorAll('.wb-test-notice')) p.remove()
         for (let i = 0; i < (n as number); i += 1) {
           const p = document.createElement('p')
-          p.className = 'wb-shell-remote-alert wb-test-notice'
+          p.className = 'wb-test-notice'
+          p.style.cssText = 'flex-basis: 100%; margin: 0; font-size: 13px'
           p.setAttribute('role', i === (n as number) - 1 ? 'alert' : 'status')
           p.textContent = (make as string[])[i]!
           box.appendChild(p)
@@ -163,7 +164,8 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
       const footer = document.querySelector('.wb-shell-footer') as HTMLElement
       footer.scrollTop = 0
       const p = document.createElement('p')
-      p.className = 'wb-shell-remote-alert wb-test-notice wb-test-new'
+      p.className = 'wb-test-notice wb-test-new'
+      p.style.cssText = 'flex-basis: 100%; margin: 0; font-size: 13px'
       p.setAttribute('role', 'alert')
       p.textContent = '새 실패 통지 — 방금 저장하지 못했습니다.'
       document.querySelector('.wb-shell-footer-notices')!.appendChild(p)
@@ -371,7 +373,7 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
       await page.keyboard.press('Alt+ArrowDown')
       await poll(
         '편집 실패 통지가 선다',
-        async () => page.locator('.wb-shell-edit-alert').count(),
+        async () => page.locator('[data-wb-notice="edit"]').count(),
         (n) => n >= 1,
       )
 
@@ -386,11 +388,11 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
       if (restored.status !== 200) throw new Error(`restore ${restored.status}`)
       await poll(
         '복원 배너가 선다',
-        async () => page.locator('.wb-shell-remote-alert').count(),
+        async () => page.locator('[data-wb-notice="remote"]').count(),
         (n) => n >= 1,
       )
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-      const newOne = await seeNew(page, '.wb-shell-remote-alert')
+      const newOne = await seeNew(page, '[data-wb-notice="remote"]')
       const second = await realNotices(page)
       // eslint-disable-next-line no-console
       console.log(`[실제 통지 부품] ${JSON.stringify({ refused, first, newOne, second })}`)

@@ -50,6 +50,7 @@ import {
   TreeRowActions,
 } from '../../src/panels/tree-row-actions'
 import { reasonOf } from './tree-row'
+import { labelOf, MENU_TOGGLE } from '../shell-ui'
 import '../../src/catalog-setup'
 
 afterEach(cleanup)
@@ -209,7 +210,7 @@ interface Drawn {
 function readItems(container: HTMLElement): { items: Drawn[]; reach: number; reached: string[] } {
   const items: Drawn[] = []
   const reached = new Set<Element>()
-  for (const toggle of container.querySelectorAll<HTMLButtonElement>('[aria-haspopup="menu"]')) {
+  for (const toggle of container.querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)) {
     fireEvent.click(toggle)
     const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
     if (list === null) throw new Error('열었는데 목록이 없다')
@@ -217,7 +218,7 @@ function readItems(container: HTMLElement): { items: Drawn[]; reach: number; rea
     for (const item of menuItems) {
       const off = item.getAttribute('aria-disabled') === 'true'
       const reason = reasonOf(item)
-      items.push({ label: item.textContent ?? '', off, reason })
+      items.push({ label: labelOf(item), off, reason })
     }
     for (let step = 0; step <= menuItems.length; step += 1) {
       const at = document.activeElement
@@ -226,7 +227,7 @@ function readItems(container: HTMLElement): { items: Drawn[]; reach: number; rea
     }
     fireEvent.click(toggle)
   }
-  return { items, reach: reached.size, reached: [...reached].map((element) => element.textContent ?? '') }
+  return { items, reach: reached.size, reached: [...reached].map(labelOf) }
 }
 
 /**

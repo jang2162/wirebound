@@ -19,6 +19,7 @@ import { lockedNotice } from '../../src/panels/property-panel'
 import { EditorStore } from '../../src/store/editor-store'
 import { HEAD_SEQ, PAGE_ID, PROJECT_ID, openPage, pageDoc } from '../editor-harness'
 import { adminThemeView } from '../theme-loader'
+import { choicesOf, modeTool, notice as shellNotice, pressMouse } from '../shell-ui'
 
 const createdStores: EditorStore[] = []
 
@@ -195,7 +196,9 @@ function footer(): HTMLElement {
 
 /** 판 — 넣을 수 있으면 «컴포넌트 목록», 없으면 «모듈 목록»(`paletteNames`). */
 function palette(): HTMLElement {
-  return screen.queryByRole('region', { name: '컴포넌트 목록' }) ?? screen.getByRole('region', { name: '모듈 목록' })
+  return (
+    screen.queryByRole('region', { name: '컴포넌트 목록', hidden: true }) ?? screen.getByRole('region', { name: '모듈 목록', hidden: true })
+  )
 }
 
 /** 카드 단추의 접근 이름 전부 — 묶음 하나에서. */
@@ -206,7 +209,7 @@ function buttonsIn(name: string): string[] {
 }
 
 function infoNotice(): string {
-  return footer().querySelector('.wb-shell-info-notice')?.textContent ?? ''
+  return shellNotice('info')?.textContent ?? ''
 }
 
 function viewTabs(): HTMLElement[] {
@@ -246,9 +249,9 @@ describe('위층 탭', () => {
       ['컴포넌트', 'true'],
       ['모듈', 'false'],
     ])
-    expect(within(palette()).queryByRole('tablist', { name: '갈래' })).not.toBeNull()
+    expect(choicesOf(palette(), '갈래')).not.toBeNull()
     await openModules()
-    expect(within(palette()).queryByRole('tablist', { name: '갈래' })).toBeNull()
+    expect(choicesOf(palette(), '갈래')).toBeNull()
     expect(within(palette()).getByRole('searchbox', { name: '모듈 찾기' })).not.toBeNull()
   })
 
@@ -418,9 +421,9 @@ describe('넣기', () => {
     await openModules()
     await select(null)
     const button = within(palette()).getByRole('button', { name: '내 카드 넣기' })
-    fireEvent.click(button, { detail: 1, clientX: 10, clientY: 10 })
+    pressMouse(button, { detail: 1, clientX: 10, clientY: 10 })
     await act(async () => {})
-    fireEvent.click(button, { detail: 2, clientX: 10, clientY: 10 })
+    pressMouse(button, { detail: 2, clientX: 10, clientY: 10 })
     await act(async () => {})
     await waitFor(() => expect(fake.sent).toHaveLength(1))
     await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
@@ -443,7 +446,7 @@ describe('넣기', () => {
     await select(null)
     fireEvent.click(within(palette()).getByRole('button', { name: '내 카드 넣기' }))
     await act(async () => {})
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await act(async () => release())
     await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
     expect(fake.sent).toEqual([])
@@ -598,7 +601,7 @@ describe('역할 · 모드', () => {
 
   it('owner · 뷰 모드 — 판 «모듈 목록» · 탭 «모듈» 하나 · 넣기 없음 · 모듈 쓰기와 복사는 선다', async () => {
     await openWithPalette(both())
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await act(async () => {})
     expect(await shape()).toEqual({
       toggle: ['모듈'],
@@ -623,10 +626,10 @@ describe('역할 · 모드', () => {
 
   it('넣을 수 없는 판은 기억한 탭을 안 쓴다 — 편집 모드로 돌아오면 «컴포넌트» 로 선다', async () => {
     await openWithPalette(both())
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await act(async () => {})
     expect(localStorage.getItem(PALETTE_VIEW_KEY)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+    fireEvent.click(modeTool('편집 모드'))
     await act(async () => {})
     expect(viewTabs().map((tab) => [tab.textContent, tab.getAttribute('aria-selected')])).toEqual([
       ['컴포넌트', 'true'],

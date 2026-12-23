@@ -16,7 +16,7 @@ import { ApiError, type ApiClient } from '../../src/api/client'
 import type { PageDetail, PatchResult } from '../../src/api/types'
 import { deselect, HEAD_SEQ, openPage, pageDetail, pageDoc, structureTypes } from '../editor-harness'
 import '../../src/catalog-setup'
-import { isOff, rowReason, rowReasons, treeTool, structureRowName, structureRowType } from './tree-row'
+import { isOff, reasonOf, rowReason, rowReasons, treeTool, structureRowName, structureRowType } from './tree-row'
 
 /**
  * 타입이 전부 다른 문서. **이름으로 노드를 고를 수 있어야** 순서가 바뀐 뒤에도 같은
@@ -101,7 +101,7 @@ function server(options: { failAt?: number } = {}): Server {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function toolbar(): HTMLElement {
@@ -115,7 +115,7 @@ function toolButton(name: string): HTMLElement {
 
 /** 트리에서 노드 하나를 고른다. 줄 이름이 타입이므로 문서의 타입이 전부 달라야 한다. */
 function select(type: string): void {
-  fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName(type) }))
+  fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true }))
 }
 
 /** 지금 선택 표시가 붙은 줄의 이름. 표시가 없으면 `null`이다. */
@@ -141,10 +141,10 @@ const BUTTONS = ['삭제', '위로', '아래로', '들여쓰기', '내어쓰기'
  */
 function isNestedIn(childType: string, parentType: string): boolean {
   const child = within(structureRegion())
-    .getByRole('button', { name: structureRowName(childType) })
+    .getByRole('button', { name: structureRowName(childType), hidden: true })
     .closest('li')
   const parent = within(structureRegion())
-    .getByRole('button', { name: structureRowName(parentType) })
+    .getByRole('button', { name: structureRowName(parentType), hidden: true })
     .closest('li')
   if (child === null || parent === null) throw new Error('구조 트리의 줄이 목록 항목이 아닙니다')
   return parent.contains(child)
@@ -170,9 +170,9 @@ describe('구조 툴바 — 삭제와 순서 이동', () => {
     // 하고, 여기 있는 것은 "그 버튼이 활성이려면 무엇이 필요한가"뿐이다.
     await openPage(doc(), { apiOverrides: server().api })
 
-    expect(toolButton('삭제').title).toBe('루트가 아닌 노드를 고르세요')
-    expect(toolButton('위로').title).toBe('앞에 형제가 있는 노드를 고르세요')
-    expect(toolButton('아래로').title).toBe('뒤에 형제가 있는 노드를 고르세요')
+    expect(reasonOf(toolButton('삭제'))).toBe('루트가 아닌 노드를 고르세요')
+    expect(reasonOf(toolButton('위로'))).toBe('앞에 형제가 있는 노드를 고르세요')
+    expect(reasonOf(toolButton('아래로'))).toBe('뒤에 형제가 있는 노드를 고르세요')
   })
 
   it('할 수 있는 조작에는 이유를 붙이지 않는다', async () => {
@@ -180,7 +180,7 @@ describe('구조 툴바 — 삭제와 순서 이동', () => {
     await openPage(doc(), { apiOverrides: server().api })
     select('Text')
 
-    expect(toolButton('삭제').title).toBe('')
+    expect(reasonOf(toolButton('삭제'))).toBeNull()
   })
 
   it('삭제하면 트리에서 사라진다', async () => {
@@ -234,7 +234,7 @@ describe('구조 툴바 — 삭제와 순서 이동', () => {
     select('Page')
 
     expect(isOff(toolButton('삭제'))).toBe(true)
-    expect(toolButton('삭제').title).toBe('루트가 아닌 노드를 고르세요')
+    expect(reasonOf(toolButton('삭제'))).toBe('루트가 아닌 노드를 고르세요')
   })
 
   it('위로 옮기면 형제 순서가 바뀐다', async () => {
@@ -502,7 +502,7 @@ describe('구조 툴바 — 들여쓰기와 내어쓰기', () => {
     select('Text')
 
     expect(isOff(toolButton('들여쓰기'))).toBe(true)
-    expect(toolButton('들여쓰기').title).toBe('앞 형제가 자식을 담을 수 있어야 합니다')
+    expect(reasonOf(toolButton('들여쓰기'))).toBe('앞 형제가 자식을 담을 수 있어야 합니다')
   })
 
   it('첫 형제는 들여쓰기가 비활성이다', async () => {
@@ -542,7 +542,7 @@ describe('구조 툴바 — 들여쓰기와 내어쓰기', () => {
     select('Divider')
 
     expect(isOff(toolButton('내어쓰기'))).toBe(true)
-    expect(toolButton('내어쓰기').title).toBe('부모가 루트가 아니어야 합니다')
+    expect(reasonOf(toolButton('내어쓰기'))).toBe('부모가 루트가 아니어야 합니다')
   })
 
   it('들여쓴 뒤 내어쓰면 제자리로 돌아온다', async () => {

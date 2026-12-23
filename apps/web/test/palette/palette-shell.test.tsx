@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ProjectRole, ProjectView } from '../../src/api/types'
 import { STORAGE_KEY } from '../../src/shell/sidebar-layout'
 import { PROJECT_ID, PROJECT_NAME, openPage, pageDoc } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 const DOC: PageDocument = pageDoc({ id: 'n-root', type: 'Page', children: [{ id: 'n-a', type: 'Text', props: {} }] })
 
@@ -32,18 +33,18 @@ function moduleToggle(): HTMLElement | null {
 }
 
 function palette(): HTMLElement | null {
-  return screen.queryByRole('region', { name: '컴포넌트 목록' })
+  return screen.queryByRole('region', { name: '컴포넌트 목록', hidden: true })
 }
 
 function modulePalette(): HTMLElement | null {
-  return screen.queryByRole('region', { name: '모듈 목록' })
+  return screen.queryByRole('region', { name: '모듈 목록', hidden: true })
 }
 
 /** 판이 «모듈» 탭을 그리면 두 목록을 읽는다 — 빈 목록으로 답한다. */
 const EMPTY_LISTS = { listModules: async () => [], listMyModules: async () => [] }
 
 function setMode(name: '편집 모드' | '뷰 모드'): void {
-  fireEvent.click(within(screen.getByRole('group', { name: '모드' })).getByRole('button', { name }))
+  fireEvent.click(modeTool(name))
 }
 
 beforeEach(() => localStorage.clear())

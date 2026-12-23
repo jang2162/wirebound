@@ -12,6 +12,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import type { PageDocument } from '@wirebound/schema'
 import { describe, expect, it } from 'vitest'
 import { openPage, pageDoc } from '../editor-harness'
+import { MENU_TOGGLE } from '../shell-ui'
 import '../../src/catalog-setup'
 
 function doc(): PageDocument {
@@ -32,7 +33,7 @@ function doc(): PageDocument {
 }
 
 function region(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 /** 그 노드 줄의 «빈 구역 N» 칩 글 — 없으면 `null`. */
@@ -99,14 +100,14 @@ describe('구조 트리 — 구역 줄', () => {
       const head = zone.querySelector(':scope > .wb-shell-structure-zone-label') as HTMLElement
       expect(head.tagName).toBe('BUTTON')
       // 머리 단추 곁에 줄 행동(`…` — 메뉴를 여는 단추)이 없다. 구역 안 노드 줄의 `…` 는 그 노드의 것이라 머리와 형제가 아니다.
-      expect([...zone.querySelectorAll(':scope > button[aria-haspopup="menu"], :scope > div > button[aria-haspopup="menu"]')]).toEqual([])
+      expect([...zone.querySelectorAll(`:scope > button${MENU_TOGGLE}, :scope > div > button${MENU_TOGGLE}`)]).toEqual([])
     }
   })
 
   it('구역 줄을 누르면 넣을 자리로 고른다 — 노드 선택이 비어도 그 줄은 서고, 노드를 누르면 구역이 빈다', async () => {
     await openPage(doc())
     pick('n-card')
-    const footer = within(region()).getByRole('button', { name: '바닥 · 비어 있음' })
+    const footer = within(region()).getByRole('button', { name: '바닥 · 비어 있음', hidden: true })
     fireEvent.click(footer)
     expect(footer.getAttribute('aria-current')).toBe('true')
     // 노드 줄의 고른 표시가 없다 — 고른 노드가 비었다.
@@ -132,7 +133,7 @@ describe('구조 트리 — 구역 줄', () => {
   it('빈 구역 줄이 접힐 때 그 줄에 있던 포커스는 노드 줄 단추로 간다', async () => {
     await openPage(doc())
     pick('n-card')
-    const footer = within(region()).getByRole('button', { name: '바닥 · 비어 있음' })
+    const footer = within(region()).getByRole('button', { name: '바닥 · 비어 있음', hidden: true })
     fireEvent.click(footer)
     footer.focus()
     pick('n-text')

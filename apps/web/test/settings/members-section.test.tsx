@@ -71,7 +71,7 @@ function server(myRole: ProjectRole, others: ProjectMember[] = [member('u-2', '�
 
 async function open(client: ApiClient): Promise<HTMLElement> {
   renderWithProviders(<App />, { client, route: '/projects/p-1/settings?section=members' })
-  const section = await screen.findByRole('region', { name: '멤버' })
+  const section = await screen.findByRole('region', { name: '멤버', hidden: true })
   await within(section).findByText(isolate('u-2@example.com'))
   return section
 }
@@ -196,11 +196,13 @@ describe('멤버 절 — 나를 바꾸면 설정 페이지가 권한을 다시 �
     const section = await open(client)
     expect(calls.getProject).toBe(1)
     fireEvent.change(within(row(section, '테스터')).getByLabelText('테스터의 역할'), { target: { value: 'editor' } })
-    await waitFor(() => expect(within(screen.getByRole('region', { name: '멤버' })).queryByRole('button', { name: '초대' })).toBeNull())
+    await waitFor(() =>
+      expect(within(screen.getByRole('region', { name: '멤버', hidden: true })).queryByRole('button', { name: '초대' })).toBeNull(),
+    )
     expect(calls.getProject).toBe(2)
     // «일반» 칸도 읽기 전용이 된다 — 같은 역할에서 판정한다(절은 탭 판 안이라 탭을 옮겨 본다).
     fireEvent.click(screen.getByRole('tab', { name: '일반' }))
-    expect(within(screen.getByRole('region', { name: '일반' })).queryByRole('button', { name: '저장' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: '일반', hidden: true })).queryByRole('button', { name: '저장' })).toBeNull()
   })
 
   it('owner 가 둘일 때 나를 빼면 프로젝트를 다시 받고 — 이제 비멤버라 «찾을 수 없음» 이다', async () => {
@@ -210,6 +212,6 @@ describe('멤버 절 — 나를 바꾸면 설정 페이지가 권한을 다시 �
     fireEvent.click(screen.getByRole('button', { name: `${isolate('테스터')} 제외 확정` }))
     await screen.findByText('프로젝트를 찾을 수 없습니다')
     expect(calls.getProject).toBe(2)
-    expect(screen.queryByRole('region', { name: '멤버' })).toBeNull()
+    expect(screen.queryByRole('region', { name: '멤버', hidden: true })).toBeNull()
   })
 })

@@ -117,7 +117,7 @@ describe('공통코드 화면', () => {
     expect(usage.querySelector('summary')?.textContent).toBe(`페이지 ${isolate('회원 목록')}1`)
     expect(within(usage).getByRole('link').textContent).toBe(`Affix${isolate('결제 대기 사이 글자')}`)
     // 머리 — 조사 없이 «쓰는 곳» · 고른 범위 · 수.
-    const region = screen.getByRole('region', { name: '사용처' })
+    const region = screen.getByRole('region', { name: '사용처', hidden: true })
     within(region).getByRole('heading', { name: '쓰는 곳' })
     expect(region.querySelector('[data-wb-key]')?.textContent).toBe(`«${isolate('주문 상태')}» · 페이지 1 · 노드 1`)
   })
@@ -155,7 +155,7 @@ describe('공통코드 화면', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual([`/projects/${PROJECT_ID}/pages/${PAGE_ID}?node=n_s1`, `/projects/${PROJECT_ID}/pages/${PAGE_ID}?node=n_s2`])
-    expect(screen.getByRole('region', { name: '사용처' }).querySelector('[data-wb-key]')?.textContent).toBe(
+    expect(screen.getByRole('region', { name: '사용처', hidden: true }).querySelector('[data-wb-key]')?.textContent).toBe(
       `«${isolate('주문 상태')}» · 페이지 1 · 모듈 1 · 노드 3`,
     )
   })
@@ -177,12 +177,12 @@ describe('공통코드 화면', () => {
     // 고른 그룹(주문 상태)이 걸러져도 오른쪽은 그대로 — 찾기는 고르기가 아니다.
     fireEvent.change(find, { target: { value: '등' } })
     expect(shown()).toEqual([isolate('등급')])
-    expect(screen.getByRole('region', { name: '그룹 주문 상태' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: '그룹 주문 상태', hidden: true })).toBeTruthy()
     expect(currentSearch()).toBe('')
     fireEvent.change(find, { target: { value: '없는 그룹' } })
     expect(screen.queryByRole('list', { name: '공통코드 그룹' })).toBeNull()
     screen.getByText(NO_MATCH)
-    expect(screen.getByRole('region', { name: '그룹 주문 상태' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: '그룹 주문 상태', hidden: true })).toBeTruthy()
     // 비우면 다 선다.
     fireEvent.change(find, { target: { value: '' } })
     expect(shown()).toEqual([isolate('주문 상태'), isolate('등급')])
@@ -288,7 +288,7 @@ describe('공통코드 화면', () => {
     fireEvent.change(within(dialog).getByLabelText('이름'), { target: { value: '결제 수단' } })
     fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
     await waitFor(() => expect(board.writes).toEqual(['create-group PAY_METHOD']))
-    await waitFor(() => expect(screen.getByRole('region', { name: '그룹 결제 수단' })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('region', { name: '그룹 결제 수단', hidden: true })).toBeTruthy())
   })
 
   it('사용처 줄을 누르면 에디터로 가 그 노드가 골라진다', async () => {

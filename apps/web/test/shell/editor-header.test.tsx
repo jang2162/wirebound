@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { ProjectRole, ProjectView } from '../../src/api/types'
 import { PROJECT_ID, PROJECT_NAME, SHELL_MENU, chooseFromShellMenu, openPage, pageDoc } from '../editor-harness'
 import { openedMenu } from '../opened-menu'
+import { modeTool } from '../shell-ui'
 
 const DOC = pageDoc({ id: 'n-root', type: 'Page', children: [] })
 
@@ -60,9 +61,9 @@ describe('머리에 선 것', () => {
   it('가운데에 되돌리기 · 모드, 오른쪽 끝에 `…`', async () => {
     await open('editor')
     expect(within(header()).getByRole('group', { name: '편집 이력' })).toBeTruthy()
-    expect(within(header()).getByRole('group', { name: '모드' })).toBeTruthy()
+    expect(modeTool('편집 모드', header())).toBeTruthy()
     const menu = within(header()).getByRole('button', { name: SHELL_MENU })
-    expect(menu.getAttribute('aria-haspopup')).toBe('menu')
+    expect(menu.getAttribute('aria-haspopup')).toMatch(/^(menu|true)$/)
   })
 
   it('viewer 에게는 되돌리기가 없고 `…` 는 있다', async () => {
@@ -106,7 +107,7 @@ describe('`…` 메뉴', () => {
     chooseFromShellMenu('스냅샷')
     const dialog = screen.getByRole('dialog', { name: '스냅샷' })
     await within(dialog).findByText('아직 스냅샷이 없습니다.')
-    expect(within(dialog).getByRole('region', { name: '스냅샷 저장' })).toBeTruthy()
+    expect(within(dialog).getByRole('region', { name: '스냅샷 저장', hidden: true })).toBeTruthy()
     expect(dialog.contains(document.activeElement)).toBe(true)
 
     fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }))

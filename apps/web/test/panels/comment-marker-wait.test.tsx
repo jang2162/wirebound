@@ -40,7 +40,7 @@ describe('판정에 머문 번호 쓰기', () => {
         },
       },
     })
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     fireEvent.click(canvasQuery('[data-wb-id="n-b"]') as HTMLElement)
     fireEvent.change(await screen.findByLabelText('새 코멘트'), { target: { value: '새 말' } })
     fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
@@ -51,8 +51,8 @@ describe('판정에 머문 번호 쓰기', () => {
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
-      const tree = screen.getByRole('region', { name: '구조 트리' })
-      fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
+      const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
+      fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text'), hidden: true }))
       fireEvent.click(treeTool(tree, '아래로'))
       await act(async () => {})
       await act(async () => {})

@@ -17,6 +17,7 @@ import { createLockChannel } from '../../src/realtime/lock-channel'
 import type { NodeLockView, ServerFrame } from '../../src/realtime/protocol'
 import { HEAD_SEQ, PAGE_ID, PROJECT_ID, openPage, pageDetail, pageDoc } from '../editor-harness'
 import { installPointerEvents } from '../pointer-events'
+import { isOff } from '../shell-ui'
 import '../../src/catalog-setup'
 
 beforeAll(installPointerEvents)
@@ -151,7 +152,7 @@ async function board(start: PageDocument = doc()): Promise<Board> {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function row(id: string): HTMLElement {
@@ -179,11 +180,7 @@ describe('행 내용', () => {
     const srv = await board()
     pick('n-r1')
     await waitFor(() => expect(checked()).toBe('기본'))
-    expect([(radio('커스텀') as HTMLButtonElement).disabled, why(), radio('커스텀').getAttribute('aria-description')]).toEqual([
-      true,
-      FIRST_ROW_WHY,
-      FIRST_ROW_WHY,
-    ])
+    expect([isOff(radio('커스텀')), why()]).toEqual([true, FIRST_ROW_WHY])
     fireEvent.click(radio('커스텀'))
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(srv.calls).toEqual([])

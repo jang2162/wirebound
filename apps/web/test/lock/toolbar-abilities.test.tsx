@@ -47,8 +47,9 @@ import { createLockChannel } from '../../src/realtime/lock-channel'
 import type { NodeLockView, ServerFrame } from '../../src/realtime/protocol'
 import type { EditorStore } from '../../src/store/editor-store'
 import { HEAD_SEQ, OTHER_PAGE_TITLE, PAGE_ID, PROJECT_ID, openPage, pageDetail, pageDoc } from '../editor-harness'
-import { isOff, rowReason, rowReasons, treeTool, structureRowName } from '../panels/tree-row'
+import { rowReason, rowReasons, treeTool, structureRowName } from '../panels/tree-row'
 import { installPointerEvents } from '../pointer-events'
+import { isMenuToggle, isOff, modeTool, notice } from '../shell-ui'
 
 beforeAll(installPointerEvents)
 
@@ -226,7 +227,7 @@ function foreign(nodeId: string): NodeLockView {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function toolbar(): HTMLElement {
@@ -251,12 +252,12 @@ function live(): string[] {
 
 /** 트리에서 노드 하나를 고른다. 줄 이름이 타입이다. */
 function select(type: string): void {
-  fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName(type) }))
+  fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true }))
 }
 
 /** 그 노드의 트리 줄. 단축키를 여기에 친다. */
 function row(type: string): HTMLElement {
-  return within(structureRegion()).getByRole('button', { name: structureRowName(type) })
+  return within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true })
 }
 
 /** 고른 줄 항목의 꺼진 이유(`title` · `aria-description` — `../panels/tree-row.ts`의 `rowReason`). */
@@ -271,7 +272,7 @@ function namedReasons(): number {
 }
 
 function alertText(): string | null {
-  return document.body.querySelector('.wb-shell-edit-alert')?.textContent ?? null
+  return notice('edit')?.textContent ?? null
 }
 
 /** 낙관적 적용·전송·재조회가 다 흐르도록 흘린다. */
@@ -402,7 +403,7 @@ describe('막힌 자리에서는 서버로 아무것도 나가지 않는다', ()
 
     const rowBox = (type: string): HTMLElement =>
       within(structureRegion())
-        .getByRole('button', { name: structureRowName(type) })
+        .getByRole('button', { name: structureRowName(type), hidden: true })
         .closest<HTMLElement>('[data-tree-row]')!
     expect(rowBox('Card').querySelector('.wb-shell-tree-row-actions')).toBeNull()
     expect(rowBox('Text').querySelector('.wb-shell-tree-row-actions')).not.toBeNull()
@@ -430,7 +431,7 @@ describe('막힌 자리에서는 서버로 아무것도 나가지 않는다', ()
     view.lock([foreign('n-1')])
 
     const card = within(structureRegion())
-      .getByRole('button', { name: structureRowName('Card') })
+      .getByRole('button', { name: structureRowName('Card'), hidden: true })
       .closest<HTMLElement>('[data-tree-row]')!
     expect(card.classList.contains('wb-shell-tree-row-picked')).toBe(true)
     expect(card.querySelector('.wb-shell-tree-row-actions')).not.toBeNull()
@@ -460,7 +461,7 @@ describe('막힌 자리에서는 서버로 아무것도 나가지 않는다', ()
     expect(view.calls).toEqual([])
     expect(alertText()).toBeNull()
     // 트리에 `Card`가 그대로 있다 — 사라졌다 돌아온 흔적도 없다.
-    expect(within(structureRegion()).getByRole('button', { name: structureRowName('Card') })).toBeTruthy()
+    expect(within(structureRegion()).getByRole('button', { name: structureRowName('Card'), hidden: true })).toBeTruthy()
   })
 })
 
@@ -485,11 +486,12 @@ describe('막다른 길이 아니다 — 구조 편집만 얼고 셸은 산다',
     // 잠금에 안 꺼진다(`src/panels/tree-fold.tsx`). 구역 줄의 머리(`data-tree-zone-row`)도 노드 줄이 아니다 — 구역을 고르는 것은 잠금을
     // 안 잡는 읽기이고, 그 구역에 넣는 편집은 넣는 쪽이 편집으로 묻는다(`src/palette/palette-add.ts`).
     const rows = within(structureRegion())
-      .getAllByRole<HTMLButtonElement>('button')
+      .getAllByRole<HTMLButtonElement>('button', { hidden: true })
       .filter(
         (button) =>
-          button.getAttribute('aria-haspopup') !== 'menu' &&
-          !button.classList.contains('wb-shell-tree-fold') &&
+          !isMenuToggle(button) &&
+          button.closest('.wb-shell-region-head') === null &&
+          !button.hasAttribute('data-tree-toggle') &&
           !button.hasAttribute('data-tree-zone-row'),
       )
     expect(rows.filter((button) => !button.disabled)).toEqual([])
@@ -500,8 +502,8 @@ describe('막다른 길이 아니다 — 구조 편집만 얼고 셸은 산다',
 
     view.lock([foreign('n-a'), foreign('n-box'), foreign('n-c')])
 
-    const modes = within(screen.getByRole('group', { name: '모드' })).getAllByRole<HTMLButtonElement>('button')
-    expect(modes.map((button) => button.disabled)).toEqual([false, false])
+    const modes = [modeTool('편집 모드'), modeTool('뷰 모드')]
+    expect(modes.map(isOff)).toEqual([false, false])
     // 좌측 메뉴 트리의 다른 페이지로 갈 수 있다 — 잠금은 이 페이지의 것이다.
     expect(screen.getByRole('link', { name: OTHER_PAGE_TITLE })).toBeTruthy()
   })

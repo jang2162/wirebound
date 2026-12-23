@@ -11,7 +11,7 @@ export function ThemeAlert(): ReactElement | null {
   const theme = useProjectTheme()
   if (theme.status !== 'bundle-failed' && theme.status !== 'failed') return null
   return (
-    <p className="wb-shell-theme-alert" role="status">
+    <p className="wb-shell-theme-alert" data-wb-notice="theme" role="status">
       테마를 불러오지 못해 기본 모양으로 그립니다 — {theme.failure}{' '}
       <button type="button" className="wb-shell-remote-reload" onClick={theme.retry}>
         다시 불러오기

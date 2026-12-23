@@ -22,6 +22,7 @@ import {
 import { cascadeDoneNotice } from '../../src/tree/use-tree-commands'
 import { currentPath, fakeApi, renderWithProviders } from '../helpers'
 import { rowNamed, treeTool } from './tree-row'
+import { escapeFrom, noticeSelector } from '../shell-ui'
 
 const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 const PROJECT_NAME = '설계서'
@@ -99,7 +100,7 @@ async function open(overrides: Partial<ApiClient> = {}, route = '/projects/p-1')
 function infoTexts(): string[] {
   return screen
     .queryAllByRole('status')
-    .filter((element) => element.classList.contains('wb-shell-info-notice'))
+    .filter((element) => element.matches(noticeSelector('info')))
     .map((element) => element.textContent ?? '')
 }
 
@@ -109,7 +110,7 @@ function region(): HTMLElement {
 }
 
 function pickMenu(title: string): void {
-  fireEvent.click(within(region()).getByRole('button', { name: title }))
+  fireEvent.click(within(region()).getByRole('button', { name: title, hidden: true }))
 }
 
 function askDelete(title: string): void {
@@ -147,7 +148,7 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     // 지울 페이지가 있으면 밖에서 오는 링크가 끊긴다는 한 줄(L-113 a).
     expect(within(box).getByText(CASCADE_LINK_NOTE)).toBeDefined()
     // 줄 아래의 두 번 누르기 확인은 서지 않는다.
-    expect(within(region()).queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
+    expect(within(region()).queryByRole('button', { name: '정말 삭제합니까?', hidden: true })).toBeNull()
   })
 
   it('지울 페이지가 없으면(빈 하위 메뉴만) 링크 한 줄이 서지 않는다 — 끊길 페이지 링크가 없다', async () => {
@@ -209,10 +210,9 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     const api = await open()
     askDelete('회원관리')
     fireEvent.click(within(dialog()).getByRole('button', { name: '취소' }))
-    expect(screen.queryByRole('dialog', { name: MENU_DELETE_TITLE })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: MENU_DELETE_TITLE })).toBeNull())
     askDelete('회원관리')
-    fireEvent.keyDown(dialog(), { key: 'Escape' })
-    expect(screen.queryByRole('dialog', { name: MENU_DELETE_TITLE })).toBeNull()
+    await escapeFrom(dialog())
     expect(api.deleteMenuCascade).not.toHaveBeenCalled()
   })
 
@@ -362,7 +362,7 @@ describe('하위가 없는 메뉴의 삭제 — 지금 그대로', () => {
     const api = await open()
     askDelete('주문관리')
     expect(screen.queryByRole('dialog', { name: MENU_DELETE_TITLE })).toBeNull()
-    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?' }))
+    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?', hidden: true }))
     await waitFor(() => expect(api.deleteMenu).toHaveBeenCalledWith('p-1', 'm-order'))
     expect(api.deleteMenuCascade).not.toHaveBeenCalled()
   })

@@ -132,7 +132,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
           await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
           const reloaded = await settled(page)
           // 접힌 쪽만 편다 — 접힘을 잃은 판(새로 고친 뒤 펼침)에서도 판이 서서 위 `reloaded` 의 값으로 죽는다.
-          const foldedToggles = page.locator('.wb-shell-fold-toggle[aria-expanded="false"]')
+          const foldedToggles = page.locator('button[aria-expanded="false"][aria-label$=" 패널 펴기"]')
           for (let left = await foldedToggles.count(); left > 0; left -= 1) await foldedToggles.first().click()
           const back = await settled(page)
           await page.getByRole('button', { name: '우측 패널 접기', exact: true }).click()
@@ -599,7 +599,7 @@ async function widths(page: Page) {
     const width = (selector: string) => Math.round(document.querySelector(selector)!.getBoundingClientRect().width)
     const shell = document.querySelector('.wb-shell') as HTMLElement
     const folded = (name: string) =>
-      document.querySelector(`.wb-shell-fold-toggle[aria-label^="${name}"]`)?.getAttribute('aria-expanded') === 'false'
+      document.querySelector(`button[aria-expanded][aria-label^="${name}"]`)?.getAttribute('aria-expanded') === 'false'
     return {
       window: window.innerWidth,
       side: width('.wb-shell-side'),

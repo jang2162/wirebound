@@ -11,6 +11,7 @@ import type { PageDocument } from '@wirebound/schema'
 import type { Comment } from '../../src/api/types'
 import type { EditorStore } from '../../src/store/editor-store'
 import { canvasDocument, deselect, HEAD_SEQ, openPage, PAGE_ID, pageDoc, requireNode } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 /** 셸이 만든 스토어를 쥔다 — 링이 선택이 아님을 스토어 값으로 잰다(`./canvas.test.tsx` 의 같은 장치). */
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
@@ -73,7 +74,7 @@ async function open(): Promise<void> {
 }
 
 async function openCommentTab(): Promise<void> {
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   await waitFor(() => expect(document.querySelector('[data-comment-node="n_grid"]')).not.toBeNull())
 }
 
@@ -157,7 +158,7 @@ describe('코멘트 링 — 진짜 선택이 아니다', () => {
 
   it('뷰 모드에서도 선다 — 고른 외곽선은 없다', async () => {
     await open()
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await openCommentTab()
 
     focusGroup('n_grid')
@@ -231,7 +232,7 @@ describe('코멘트 링 — 걷히는 때', () => {
     fireEvent.click(requireNode('n_form'))
 
     expect(shellStore().getState().selectedNodeIds).toEqual([])
-    expect(screen.getByRole('tab', { name: '코멘트' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: /^코멘트/ }).getAttribute('aria-selected')).toBe('true')
     expect(rings()).toEqual([])
   })
 
@@ -249,7 +250,7 @@ describe('코멘트 링 — 걷히는 때', () => {
 
   it('뷰 모드에서도 캔버스를 누르면 걷힌다', async () => {
     await open()
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await openCommentTab()
     focusGroup('n_grid')
     expect(rings()).toEqual(['n_grid'])
@@ -311,7 +312,7 @@ describe('코멘트 펼침 — 걷히는 때', () => {
     await openPage(tabsDoc(), {
       apiOverrides: { listComments: async () => [comment('c1', 'n_in2'), comment('c2', 'n_top')] },
     })
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     await waitFor(() => expect(document.querySelector('[data-comment-node="n_in2"]')).not.toBeNull())
   }
 
@@ -329,7 +330,7 @@ describe('코멘트 펼침 — 걷히는 때', () => {
     expect(rings()).toEqual(['n_in2'])
 
     // 묶음 밖(우측 탭 단추)으로 — 되돌리지 않는다.
-    act(() => screen.getByRole('tab', { name: '코멘트' }).focus())
+    act(() => screen.getByRole('tab', { name: /^코멘트/ }).focus())
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
     expect(drawn('n_in2')).toBe(true)
 
@@ -342,7 +343,7 @@ describe('코멘트 펼침 — 걷히는 때', () => {
 
   it('캔버스를 누르면 걷힌다 — 뷰 모드(누름이 선택을 안 바꾼다)', async () => {
     await openTabs()
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await waitFor(() => expect(document.querySelector('[data-comment-node="n_in2"]')).not.toBeNull())
     pick('n_in2')
     await waitFor(() => expect(drawn('n_in2')).toBe(true))

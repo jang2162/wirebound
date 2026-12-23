@@ -19,7 +19,7 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, modeTool } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -139,7 +139,7 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
 
   /** «컴포넌트» 탭의 «코멘트» 묶음 머리의 펼침 단추 — 묶음은 기본으로 접혀 있다(`src/panels/component-panel.tsx`). */
   function commentsToggle(page: Page) {
-    return page.locator('[role="tabpanel"] .wb-shell-component-part-toggle')
+    return page.locator('[role="tabpanel"] button[aria-controls="wb-component-comments-body"]')
   }
 
   /** 접혀 있으면 «코멘트» 묶음을 편다 — 편 상태는 셸 동안 남는다. */
@@ -303,13 +303,13 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
       seen['코멘트 탭'] = await draftBox(page).inputValue()
       await tab(page, '컴포넌트')
       seen['탭 왕복'] = await draftBox(page).inputValue()
-      await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+      await modeTool(page, '뷰 모드').click()
       await poll(
         '뷰 모드',
         () => selectedTab(page),
         (v) => v !== '컴포넌트',
       )
-      await page.getByRole('button', { name: '편집 모드', exact: true }).click()
+      await modeTool(page, '편집 모드').click()
       await poll(
         '편집 모드로 돌아와 컴포넌트 탭',
         () => selectedTab(page),
@@ -380,18 +380,18 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
     const { page, close } = await open(P)
     try {
       await clickCanvasNode(page, 'n_a')
-      const count = page.locator('[role="tabpanel"] .wb-shell-component-part-count')
+      const count = page.locator('[role="tabpanel"] .wb-shell-component-part-head').getByText(/^\d+개$/)
       await poll(
         '머리 줄의 수',
         () => count.textContent(),
         (v) => v === '1개',
       )
-      const badge = page.locator('#wb-tab-comments .wb-shell-tab-badge')
+      const badge = page.getByRole('tab', { name: /^코멘트/ }).locator('[aria-hidden="true"]')
       const folded = {
         expanded: await commentsToggle(page).getAttribute('aria-expanded'),
         boxVisible: await draftBox(page).isVisible(),
         badge: await badge.textContent(),
-        tabName: await page.getByRole('tab', { name: '코멘트', exact: true }).count(),
+        tabName: await page.getByRole('tab', { name: /^코멘트/ }).count(),
       }
       await expandComments(page)
       const boxAfterExpand = await draftBox(page).isVisible()

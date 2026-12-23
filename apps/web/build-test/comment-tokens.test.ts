@@ -66,7 +66,7 @@ describe.skipIf(!전제.ok)('코멘트 토큰 이동 — 실브라우저', () =>
     try {
       await tab.goto(`/projects/${project.id}/pages/${list}`)
       await canvasFrame(tab).locator('[data-wb-id="n_a"]').waitFor()
-      await tab.getByRole('tab', { name: '코멘트', exact: true }).click()
+      await tab.getByRole('tab', { name: /^코멘트/ }).click()
       const link = tab.locator('.wb-shell-comments .wb-shell-comment-body a')
       await link.waitFor()
       expect(await link.textContent()).toBe('상세 #2')

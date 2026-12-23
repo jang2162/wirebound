@@ -143,11 +143,13 @@ describe('설정 절 목차 — 키보드', () => {
 describe('설정 절 목차 — 탭을 옮겨도 남는다', () => {
   it('«일반» 에 친 이름이 «멤버» 로 갔다 와도 남는다', async () => {
     await renderSettings()
-    const name = within(screen.getByRole('region', { name: '일반' })).getByLabelText('이름') as HTMLInputElement
+    const name = within(screen.getByRole('region', { name: '일반', hidden: true })).getByLabelText('이름') as HTMLInputElement
     fireEvent.change(name, { target: { value: '바꾼 이름' } })
     fireEvent.click(screen.getByRole('tab', { name: '멤버' }))
     fireEvent.click(screen.getByRole('tab', { name: '일반' }))
-    expect((within(screen.getByRole('region', { name: '일반' })).getByLabelText('이름') as HTMLInputElement).value).toBe('바꾼 이름')
+    expect((within(screen.getByRole('region', { name: '일반', hidden: true })).getByLabelText('이름') as HTMLInputElement).value).toBe(
+      '바꾼 이름',
+    )
   })
 })
 
@@ -159,7 +161,7 @@ describe('설정 절 목차 — 역할', () => {
 
   it('viewer 가 «테마» 를 주소로 열면 토큰 칸이 읽기 전용이고 고르개 · 저장이 없다', async () => {
     await renderSettings({ role: 'viewer', query: '?section=theme' })
-    const theme = screen.getByRole('region', { name: '테마' })
+    const theme = screen.getByRole('region', { name: '테마', hidden: true })
     const tokens = await within(theme).findByRole('group', { name: '토큰' })
     const fields = within(tokens).getAllByRole('textbox') as HTMLInputElement[]
     expect(fields.length).toBeGreaterThan(0)

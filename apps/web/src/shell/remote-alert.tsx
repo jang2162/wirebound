@@ -83,7 +83,7 @@ export function RemoteAlert(props: {
   if (stale === null) return null
 
   return (
-    <p className="wb-shell-remote-alert" role="status">
+    <p className="wb-shell-remote-alert" data-wb-notice="remote" role="status">
       {stale.own === undefined ? NOTICE[stale.reason] : OWN_RESTORE_NOTICE[stale.own]}
       {(stale.reason === 'restored' || stale.reason === 'late') && (
         <>

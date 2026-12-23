@@ -10,7 +10,16 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, canvasFrame, canvasText } from './editor-stack'
+import {
+  editorStackPrerequisite,
+  poll,
+  startEditorStack,
+  type EditorStack,
+  type Session,
+  canvasFrame,
+  canvasText,
+  modeTool,
+} from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -220,7 +229,7 @@ describe.skipIf(!전제.ok)('떠나며 버린 편집의 수', () => {
     try {
       await page.goto(fx.P1)
       await leaveSaved(page, stack, alice, fx)
-      await page.getByRole('button', { name: '뷰 모드' }).click()
+      await modeTool(page, '뷰 모드').click()
       expect({ 통지: (await stable(page)).notices, 단추: await page.getByRole('button', { name: '통지 닫기' }).count() }).toEqual({
         통지: [LEFT_UNSENT],
         단추: 1,

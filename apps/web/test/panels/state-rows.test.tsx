@@ -171,7 +171,10 @@ function stateRows(pageTitle: string): { name: string; indent: string; current: 
 }
 
 function stateLink(name: string): HTMLElement {
-  return within(document.body.querySelector<HTMLElement>('.wb-shell-region[aria-label="메뉴·페이지 트리"]')!).getByRole('link', { name })
+  return within(document.body.querySelector<HTMLElement>('.wb-shell-region[aria-label="메뉴·페이지 트리"]')!).getByRole('link', {
+    name,
+    hidden: true,
+  })
 }
 
 function switcherName(): string {

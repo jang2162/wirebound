@@ -37,6 +37,7 @@ import {
   startEditorStack,
   type EditorStack,
   type Session,
+  modeTool,
 } from './editor-stack'
 import { controlsTheme, makeAdmin, PRIMARY_MARK_COLOR, primaryMarkTheme, putTheme, uploadRaw } from './theme-fixtures'
 
@@ -807,7 +808,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
         await openPalette(page)
         await only(page, 'Button')
         const footer = page.getByRole('contentinfo', { name: '하단 바' })
-        await page.getByRole('button', { name: '뷰 모드' }).click()
+        await modeTool(page, '뷰 모드').click()
         await page.waitForTimeout(300)
         const inView = {
           palette: await page.getByRole('region', { name: '컴포넌트 목록' }).count(),
@@ -815,7 +816,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
           modules: await page.getByRole('region', { name: '모듈 목록' }).count(),
           moduleToggle: await footer.getByRole('button', { name: '모듈', exact: true }).getAttribute('aria-expanded'),
         }
-        await page.getByRole('button', { name: '편집 모드' }).click()
+        await modeTool(page, '편집 모드').click()
         await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
         const back = await page.getByRole('region', { name: '컴포넌트 목록' }).count()
         await page.getByRole('link', { name: '쪽2' }).click()
@@ -903,7 +904,8 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
           const box = document.querySelector('.wb-shell-footer-notices')!
           for (let i = 0; i < 5; i += 1) {
             const p = document.createElement('p')
-            p.className = 'wb-shell-remote-alert'
+            p.className = 'wb-test-notice'
+            p.style.cssText = 'flex-basis: 100%; margin: 0; font-size: 13px'
             p.setAttribute('role', 'status')
             p.textContent = `통지 ${i + 1} — 남이 이 페이지를 바꿔 화면이 낡았습니다. 다시 불러오면 서버의 판으로 돌아갑니다.`
             box.appendChild(p)
@@ -925,7 +927,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
           }
         })
         await page.evaluate(() => {
-          for (const p of document.querySelectorAll('.wb-shell-footer-notices > .wb-shell-remote-alert')) p.remove()
+          for (const p of document.querySelectorAll('.wb-shell-footer-notices > .wb-test-notice')) p.remove()
         })
         await page.waitForTimeout(300)
         const cleared = await page.evaluate(() => Math.round(document.querySelector('.wb-shell-palette')!.getBoundingClientRect().height))
@@ -965,7 +967,8 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
               for (const p of box.querySelectorAll('.wb-test-notice')) p.remove()
               for (let i = 0; add && i < 5; i += 1) {
                 const p = document.createElement('p')
-                p.className = 'wb-shell-remote-alert wb-test-notice'
+                p.className = 'wb-test-notice'
+                p.style.cssText = 'flex-basis: 100%; margin: 0; font-size: 13px'
                 p.setAttribute('role', 'status')
                 p.textContent = `통지 ${i + 1} — 남이 이 페이지를 바꿔 화면이 낡았습니다. 다시 불러오면 서버의 판으로 돌아갑니다.`
                 box.appendChild(p)

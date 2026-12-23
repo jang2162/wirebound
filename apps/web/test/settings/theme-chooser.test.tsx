@@ -103,7 +103,7 @@ function renderTheme(role: ProjectRole = 'owner', overrides: Partial<ApiClient> 
 }
 
 function section(): HTMLElement {
-  return screen.getByRole('region', { name: '테마' })
+  return screen.getByRole('region', { name: '테마', hidden: true })
 }
 
 async function ready(): Promise<void> {

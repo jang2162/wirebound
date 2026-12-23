@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProjectRole, ProjectView } from '../../src/api/types'
 import { EditorStore } from '../../src/store/editor-store'
 import { PAGE_ID, PROJECT_ID, PROJECT_NAME, openPage, pageDoc, requireNode } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 const createdStores: EditorStore[] = []
 
@@ -74,9 +75,9 @@ describe('손잡이가 서는 조건', () => {
   it('뷰 모드면 없다 · 편집 모드로 돌아오면 다시 선다', async () => {
     await open()
     fireEvent.click(requireNode('n-text'))
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     expect(handle('Text')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+    fireEvent.click(modeTool('편집 모드'))
     expect(handle('Text')).not.toBeNull()
   })
 

@@ -156,7 +156,7 @@ describe('설명 — 남이 먼저 저장했으면 409 로 안다', () => {
     server.overwrite('밥의 글')
 
     // 탭을 다녀온다 — 이 탭이 다시 마운트되며 서버를 다시 읽는다(밥의 값). 상자는 초안을 보인다.
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     fireEvent.click(await screen.findByRole('tab', { name: '페이지 정보' }))
     await waitFor(() => expect(box().value).toBe('앨리스의'))
     type('앨리스의 글')
@@ -183,7 +183,7 @@ describe('설명 — 남이 먼저 저장했으면 409 로 안다', () => {
     // **초안을 비웠다** — 뒤에 서버 값이 바뀌면 그것이 보인다(초안이 남았으면 가린다).
     server.overwrite('그 뒤 남이 고친 글')
     // 탭을 다녀와 본문을 다시 세운다 — 마운트의 조회가 다시 나간다.
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     toInfo()
     await waitFor(() => expect(box().value).toBe('그 뒤 남이 고친 글'))
   })

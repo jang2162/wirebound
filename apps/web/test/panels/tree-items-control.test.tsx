@@ -21,6 +21,7 @@ import type { PatchResult } from '../../src/api/types'
 import { canvasQuery, openPage, pageDoc } from '../editor-harness'
 import '../../src/catalog-setup'
 import { structureRowName } from './tree-row'
+import { descriptionOf, isOff } from '../shell-ui'
 
 const ITEMS = [
   { label: '회원', open: true, children: [{ label: '목록' }, { label: '휴면', children: [{ label: '해제' }] }] },
@@ -30,15 +31,17 @@ const ITEMS = [
 const doc = (items: unknown) => pageDoc({ id: 'n-root', type: 'Page', children: [{ id: 'n-tree', type: 'Tree', props: { items } }] })
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '우측 패널', hidden: true })
 }
 
 function selectTree(): void {
-  fireEvent.click(within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Tree') })[0]!)
+  fireEvent.click(
+    within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', { name: structureRowName('Tree') })[0]!,
+  )
 }
 
 function widget(): HTMLElement {
-  return within(panel()).getByRole('group', { name: '항목' })
+  return within(panel()).getByRole('group', { name: '항목', hidden: true })
 }
 
 /** 줄마다 «자리 이름=글» — 자리는 접근 이름의 «항목 1-2». */
@@ -54,7 +57,7 @@ function nameCell(at: string): HTMLInputElement {
 
 /** 줄 `…` 를 열어 항목 하나를 고른다 — 꺼졌으면 고르지 않고 그 항목을 낸다. */
 function menuItem(at: string, label: string): HTMLElement {
-  fireEvent.click(within(widget()).getByRole('button', { name: `항목 ${at} 더 보기` }))
+  fireEvent.click(within(widget()).getByRole('button', { name: `항목 ${at} 더 보기`, hidden: true }))
   return screen.getByRole('menuitem', { name: label })
 }
 
@@ -169,8 +172,9 @@ describe('트리 항목 칸 — 계층 · 차례', () => {
     selectTree()
     const reasons = ['위로', '들여쓰기', '내어쓰기'].map((label) => {
       const item = menuItem('1', label)
+      const read = [item.getAttribute('aria-disabled'), descriptionOf(item)]
       fireEvent.keyDown(item, { key: 'Escape' })
-      return [item.getAttribute('aria-disabled'), item.getAttribute('title')]
+      return read
     })
     expect(reasons).toEqual([
       ['true', '앞에 형제가 있어야 합니다'],
@@ -225,7 +229,7 @@ describe('트리 항목 칸 — 지우기 · 펼침', () => {
     const { calls, api } = editable()
     await openPage(doc(ITEMS), { apiOverrides: api })
     selectTree()
-    const row = (at: string) => nameCell(at).parentElement!
+    const row = (at: string) => nameCell(at).closest('li')!
     fireEvent.click(row('1').querySelector<HTMLButtonElement>('[data-tree-toggle]')!)
     expect(((await committed(calls)) as { open?: boolean }[])[0]!.open).toBeUndefined()
     pick('1-2', '펼치기')
@@ -263,7 +267,7 @@ describe('트리 항목 칸 — 한도', () => {
     const add = within(widget()).getByRole<HTMLButtonElement>('button', { name: '항목 추가' })
     const after = menuItem('1', '아래에 항목 추가')
     const child = screen.getByRole('menuitem', { name: '하위 항목 추가' })
-    expect([add.disabled, add.title, after.getAttribute('aria-disabled'), child.getAttribute('title')]).toEqual([
+    expect([isOff(add), add.title, after.getAttribute('aria-disabled'), descriptionOf(child)]).toEqual([
       true,
       '트리 항목은 100개까지입니다',
       'true',
@@ -277,12 +281,10 @@ describe('트리 항목 칸 — 한도', () => {
     await openPage(doc([{ label: '앞' }, chain(5, '뿌리')]))
     selectTree()
     const deepest = menuItem('2-1-1-1-1', '하위 항목 추가')
+    const deepestWhy = descriptionOf(deepest)
     fireEvent.keyDown(deepest, { key: 'Escape' })
     const indent = menuItem('2', '들여쓰기')
-    expect([deepest.getAttribute('title'), indent.getAttribute('title')]).toEqual([
-      '트리 깊이는 5단까지입니다',
-      '트리 깊이는 5단까지입니다',
-    ])
+    expect([deepestWhy, descriptionOf(indent)]).toEqual(['트리 깊이는 5단까지입니다', '트리 깊이는 5단까지입니다'])
   })
 })
 

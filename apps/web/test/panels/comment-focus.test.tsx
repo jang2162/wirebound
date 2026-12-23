@@ -11,6 +11,7 @@ import type { PageDocument } from '@wirebound/schema'
 import type { Comment } from '../../src/api/types'
 import type { EditorStore } from '../../src/store/editor-store'
 import { HEAD_SEQ, openPage, PAGE_ID, PAGE_ROUTE, pageDoc, PROJECT_NAME, renderEditor, requireNode } from '../editor-harness'
+import { modeTool, pressKey } from '../shell-ui'
 
 /** 셸이 만든 스토어를 쥔다 — 포커스 · 고름이 선택을 안 바꾸는지 스토어 값으로 잰다(`../canvas/canvas.test.tsx` 의 같은 장치). */
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
@@ -77,7 +78,7 @@ async function open(): Promise<void> {
 }
 
 async function openCommentTab(): Promise<void> {
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   await waitFor(() => expect(document.querySelector('[data-comment-node="n_b"]')).not.toBeNull())
 }
 
@@ -250,7 +251,7 @@ describe('묶음 안의 단추 · 글 상자 — 포커스가 들면 고르고, 
     await waitFor(() => expect(switcherName()).toBe('화면 상태: 기본'))
 
     // jsdom 의 `fireEvent` 는 포커스를 안 옮긴다 — 포커스가 «수정» 에 선 채 그 단추를 누른 판이다.
-    fireEvent.keyDown(edit, { key: 'Enter' })
+    pressKey(edit, 'Enter')
     fireEvent.click(edit)
     const box = await within(group('n_b')).findByRole('textbox', { name: '코멘트 수정' })
     fireEvent.keyDown(box, { key: 'Enter' })
@@ -304,10 +305,11 @@ describe('가리킬 자리가 없는 묶음 — 사라진 노드 · 문서를 �
     await openCommentTab()
     // 양성 대조 — 있는 노드의 묶음은 셋 다 있다.
     expect(group('n_a').getAttribute('tabindex')).toBe('0')
-    expect(group('n_a').querySelector('.wb-shell-comment-group-pick')).not.toBeNull()
+    expect(group('n_a').querySelector('h3 button')).not.toBeNull()
 
     expect(group('n_z').hasAttribute('tabindex')).toBe(false)
-    expect(group('n_z').querySelector('.wb-shell-comment-group-pick')).toBeNull()
+    expect(group('n_z').querySelector('h3')).not.toBeNull()
+    expect(group('n_z').querySelector('h3 button')).toBeNull()
     fireEvent.click(group('n_z'))
     expect(rings()).toEqual([])
     expect(switcherName()).toBe('화면 상태: 기본')
@@ -316,12 +318,12 @@ describe('가리킬 자리가 없는 묶음 — 사라진 노드 · 문서를 �
   it('문서를 못 읽은 묶음 — Tab 정지점 · 머리 단추가 없다', async () => {
     renderEditor({ apiOverrides: { listComments: async () => COMMENTS }, route: PAGE_ROUTE })
     await screen.findByRole('heading', { name: PROJECT_NAME })
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     await waitFor(() => expect(document.querySelectorAll('.wb-shell-comment-group')).toHaveLength(3))
 
     for (const element of document.querySelectorAll('.wb-shell-comment-group')) {
       expect(element.hasAttribute('tabindex')).toBe(false)
-      expect(element.querySelector('.wb-shell-comment-group-pick')).toBeNull()
+      expect(element.querySelector('h3 button')).toBeNull()
     }
   })
 })
@@ -358,10 +360,10 @@ describe('머리 단추 — 편집 모드에서 고르고 «컴포넌트» 탭�
 describe('뷰 모드', () => {
   it('머리 단추가 없고 묶음 누름이 링 · 상태 전환을 한다', async () => {
     await open()
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await openCommentTab()
 
-    expect(document.querySelectorAll('.wb-shell-comment-group-pick')).toHaveLength(0)
+    expect(document.querySelectorAll('h3 button')).toHaveLength(0)
     fireEvent.click(group('n_b'))
 
     await waitFor(() => expect(switcherName()).toBe('화면 상태: 관리자'))
@@ -377,6 +379,6 @@ describe('«컴포넌트» 탭의 «코멘트» 묶음에는 걸지 않는다', 
     expect(tabSelected('컴포넌트')).toBe('true')
 
     expect(group('n_a').hasAttribute('tabindex')).toBe(false)
-    expect(group('n_a').querySelector('.wb-shell-comment-group-pick')).toBeNull()
+    expect(group('n_a').querySelector('h3 button')).toBeNull()
   })
 })

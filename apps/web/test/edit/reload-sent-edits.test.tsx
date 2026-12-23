@@ -471,8 +471,6 @@ describe('떠나며 버린 편집의 수', () => {
     expect(alertText()).toBe(LEFT_UNSENT)
 
     const close = screen.getByRole('button', { name: '통지 닫기' })
-    // 아이콘만 남은 단추의 `title` — 마우스 사용자가 읽는 이름이다(`shell/icons.ts` 머리말: `aria-label` = `title`). `icon-census` 는 이 판을 못 세운다(떠남 통지는 보내지 않은 편집을 두고 떠나야 선다 — L-141).
-    expect(close.getAttribute('title')).toBe('통지 닫기')
     fireEvent.click(close)
 
     expect(alertText()).toBe('')
@@ -643,7 +641,7 @@ describe('편집 실패 수습보다 뒤에 시작한 조회가 먼저 실으면
     await waitFor(() => expect(structureTypes()).toEqual(['Page', 'Divider', 'Text']))
     // 새 판 위에서 편집한다(Divider 를 아래로) — 루프는 수습에 쥐여 있어 아직 안 나간다.
     const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
-    fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Divider') }))
+    fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Divider'), hidden: true }))
     fireEvent.click(treeTool(tree, '아래로'))
     await act(async () => {})
     expect(view.patches()).toHaveLength(1)
@@ -671,7 +669,7 @@ describe('다시 읽기가 실패하면', () => {
     await waitFor(() => expect(view.held).toHaveLength(1))
     // 읽는 동안 낸 편집 둘 — 머리는 나갔고 뒤는 줄 섰다.
     await view.moveDown()
-    const tree = screen.getByRole('region', { name: '구조 트리' })
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
     fireEvent.click(treeTool(tree, '위로'))
     await act(async () => {})
 

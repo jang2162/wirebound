@@ -62,7 +62,8 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 실브라우저', () => {
       await canvasFrame(page).locator('button[data-wb-id]').waitFor()
       const shellButton = async () =>
         page
-          .locator('.wb-shell-mode')
+          .getByText('편집 모드', { exact: true })
+          .locator('xpath=ancestor-or-self::button')
           .first()
           .evaluate((el) => {
             const style = getComputedStyle(el)

@@ -15,6 +15,7 @@ import { App } from '../../src/app'
 import { fakeApi, renderWithProviders } from '../helpers'
 import { stripComments } from '../store-access-guard'
 import { isOff, queryRowAction, treeTool } from './tree-row'
+import { modeTool } from '../shell-ui'
 
 /**
  * `menu-tree.tsx`의 원문. **`SHORTCUTS`를 값으로 import하지 않고 글자로 읽는 이유**는
@@ -113,7 +114,7 @@ async function open(overrides: Partial<ApiClient> = {}, route = '/projects/p-1')
 }
 
 function treeRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 function toolbar(): HTMLElement {
   // 옛 «메뉴 편집» 툴바 자리 — 줄 행동 · 줄 아래 입력이 트리 영역 안에 선다(`./tree-row.ts`).
@@ -123,7 +124,7 @@ function tool(name: string): HTMLElement {
   return treeTool(treeRegion(), name)
 }
 function menuButton(title: string): HTMLElement {
-  return within(treeRegion()).getByRole('button', { name: title })
+  return within(treeRegion()).getByRole('button', { name: title, hidden: true })
 }
 
 /** 단축키가 붙은 상자. 트리와 툴바를 함께 감싼다. */
@@ -364,9 +365,9 @@ describe('통합', () => {
     expect(isOff(tool('아래로'))).toBe(true)
 
     // **그동안 구조 편집 쪽은 살아 있다** — 같은 화면의 다른 region이다.
-    const structure = screen.getByRole('region', { name: '구조 트리' })
+    const structure = screen.getByRole('region', { name: '구조 트리', hidden: true })
     // 뿌리 줄의 행동은 `…` 하나다(`+` 는 걷었다 — 넣기는 하단 판이 한다).
-    expect(within(structure).getByRole('button', { name: 'Page 더 보기' })).toBeDefined()
+    expect(within(structure).getByRole('button', { name: 'Page 더 보기', hidden: true })).toBeDefined()
 
     gate.release?.()
     await waitFor(() => expect(isOff(tool('아래로'))).toBe(false))
@@ -415,10 +416,10 @@ describe('뷰 모드에서는 단축키가 듣지 않는다', () => {
   ] as const
 
   function toView(): void {
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
   }
   function toEdit(): void {
-    fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+    fireEvent.click(modeTool('편집 모드'))
   }
   /** 삭제 확인이 걸려 있는가. **고른 줄 아래에서만 보이므로** 편집 모드에서만 물을 수 있다. */
   function confirmArmed(): boolean {
@@ -490,14 +491,14 @@ describe('줄 옮기기 · 접고 펴기 — 읽는 키', () => {
     return [...treeRegion().querySelectorAll('.wb-shell-tree-row-picked')].map((row) => row.firstElementChild?.textContent ?? '')
   }
   function link(title: string): HTMLElement {
-    return within(treeRegion()).getByRole('link', { name: title })
+    return within(treeRegion()).getByRole('link', { name: title, hidden: true })
   }
 
   for (const mode of ['편집', '뷰'] as const) {
     it(`${mode} 모드 — ↓ ↑ 가 보이는 줄을 고르며 포커스를 옮기고 페이지를 열지 않는다 · 끝에서 멈춘다`, async () => {
       const getPage = vi.fn(async (_projectId: string, pageId: string) => pageDetail(pageId, `페이지 ${pageId}`))
       const api = await open({ getPage })
-      if (mode === '뷰') fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+      if (mode === '뷰') fireEvent.click(modeTool('뷰 모드'))
       const opened = getPage.mock.calls.length
       menuButton('회원관리').focus()
       const seen: string[] = []
@@ -516,7 +517,7 @@ describe('줄 옮기기 · 접고 펴기 — 읽는 키', () => {
 
     it(`${mode} 모드 — 메뉴 줄의 ← → 가 접고 편다 · 접힌 메뉴 안은 ↓ 가 건너뛴다`, async () => {
       await open()
-      if (mode === '뷰') fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+      if (mode === '뷰') fireEvent.click(modeTool('뷰 모드'))
       menuButton('회원관리').focus()
       fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
       const folded = menuButton('회원관리').getAttribute('aria-expanded')
@@ -535,7 +536,7 @@ describe('줄 옮기기 · 접고 펴기 — 읽는 키', () => {
   it('닫힌 `…` 토글의 Alt+↓ 는 메뉴만 연다 — 고른 메뉴를 옮기지 않는다(토글이 받은 키는 트리의 단축키가 거른다)', async () => {
     const api = await open()
     fireEvent.click(menuButton('권한'))
-    const toggle = within(treeRegion()).getByRole('button', { name: '권한 더 보기' })
+    const toggle = within(treeRegion()).getByRole('button', { name: '권한 더 보기', hidden: true })
     toggle.focus()
     fireEvent.keyDown(toggle, { key: 'ArrowDown', altKey: true })
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -545,7 +546,7 @@ describe('줄 옮기기 · 접고 펴기 — 읽는 키', () => {
   it('`+` · `…` 토글의 ↓ 는 줄을 옮기지 않는다 — 메뉴를 연다', async () => {
     await open()
     fireEvent.click(menuButton('권한'))
-    const toggle = within(treeRegion()).getByRole('button', { name: '권한 더 보기' })
+    const toggle = within(treeRegion()).getByRole('button', { name: '권한 더 보기', hidden: true })
     toggle.focus()
     fireEvent.keyDown(toggle, { key: 'ArrowDown' })
     expect({ picked: picked(), menus: screen.queryAllByRole('menu').length }).toEqual({ picked: ['권한'], menus: 1 })

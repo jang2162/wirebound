@@ -23,6 +23,7 @@ import { App } from '../../src/app'
 import { ApiError } from '../../src/api/client'
 import { fakeApi, renderWithProviders } from '../helpers'
 import { chooseRowAction, rowAction, rowNamed } from './tree-row'
+import { modeTool } from '../shell-ui'
 
 const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 const PROJECT: ProjectView = { id: 'p-1', name: '설계서', slug: 'proj', description: null, role: 'owner', themeRev: 0 }
@@ -124,7 +125,7 @@ async function open(overrides: Partial<ApiClient> = {}, route = '/projects/p-1')
   const harness = stubs(overrides)
   const rendered = renderWithProviders(<App />, { client: harness.client, route })
   await screen.findByRole('heading', { name: '설계서' })
-  await within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).findByText('회원관리')
+  await within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).findByText('회원관리')
   return { ...harness, rendered }
 }
 
@@ -267,7 +268,7 @@ describe('상자의 키가 트리 단축키로 새지 않는다', () => {
   it('상자 밖 트리 상자의 Backspace 는 단축키가 그대로 걸린다 — 음성 대조', async () => {
     // 위 둘의 대상(«주문관리» — 고른 빈 메뉴)이 실제로 지울 수 있는 판인지를 같은 판에서 본다.
     await open()
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '주문관리' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '주문관리', hidden: true }))
 
     fireEvent.keyDown(keyBox(), { key: 'Backspace' })
 
@@ -847,7 +848,7 @@ describe('가져온 결과는 하단 바에 남는다', () => {
 
     fireEvent.click(screen.getByRole('link', { name: '회원 목록' }))
     await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe('/projects/p-1/pages/pg-list'))
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     expect(footer().textContent).toContain('가져왔습니다')
 
     fireEvent.click(within(footer()).getByRole('button', { name: '가져오기 결과 닫기' }))

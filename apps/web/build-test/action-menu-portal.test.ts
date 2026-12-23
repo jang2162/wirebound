@@ -13,7 +13,7 @@
  */
 import type { Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, menuBox } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -250,7 +250,7 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
         throw new Error('스크롤 칸이 없다')
       })
       const gap = async (): Promise<number> => {
-        const menu = (await page.locator('.wb-shell-action-menu-body').boundingBox())!
+        const menu = await menuBox(page)
         const button = (await toggle.boundingBox())!
         return Math.round(menu.y - (button.y + button.height))
       }
@@ -275,7 +275,7 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       await page.getByRole('menu').waitFor()
       await page.setViewportSize({ width: 900, height: 700 })
       await page.waitForTimeout(150)
-      const box = (await page.locator('.wb-shell-action-menu-body').boundingBox())!
+      const box = await menuBox(page)
 
       expect({
         gapSame: gapAfter === gapBefore,
@@ -298,7 +298,11 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       // 구조 트리 맨 아래 줄 `…` «삭제» — 확인 없이 바로(정본 «트리의 줄 행동»).
       const last = nodeId(NODES - 1)
       await openRow(structureRow(page, last), /더 보기$/, 'end')
-      results.blockLast = await page.locator('.wb-shell-action-menu-body').getAttribute('data-block')
+      results.blockLast = await page.evaluate((id) => {
+        const toggle = document.querySelector(`[data-tree-id="${id}"] button[aria-expanded="true"][aria-label$=" 더 보기"]`)!
+        const menu = document.querySelector('[role="menu"]')!
+        return menu.getBoundingClientRect().top < toggle.getBoundingClientRect().top ? 'above' : 'below'
+      }, last)
       await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
       results.structureDelete = !(
         await poll(

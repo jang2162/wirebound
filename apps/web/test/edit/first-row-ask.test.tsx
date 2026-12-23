@@ -139,7 +139,7 @@ async function board(start: PageDocument = doc()): Promise<Board> {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function row(id: string): HTMLElement {

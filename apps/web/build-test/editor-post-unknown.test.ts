@@ -71,7 +71,7 @@ describe.skipIf(!전제.ok)('번호를 모르는 게시의 503 «모름»', () =
       // 게시 트랜잭션의 마지막 쓰기가 코멘트 행이다 — 그 연결의 COMMIT 답을 끊는다.
       stack.dbHalfCut!.arm('insert into "comments"')
       await selectFirstText(aliceTab.page, '원문')
-      await aliceTab.page.getByRole('tab', { name: '코멘트' }).click()
+      await aliceTab.page.getByRole('tab', { name: /^코멘트/ }).click()
       await aliceTab.page.locator('#wb-comment-draft').fill('답을 잃을 코멘트')
       await aliceTab.page.getByRole('button', { name: '코멘트 달기' }).click()
       await poll(
@@ -101,8 +101,8 @@ describe.skipIf(!전제.ok)('번호를 모르는 게시의 503 «모름»', () =
       const landed = await server(stack, alice, fx)
       // 밥: 번호는 프레임으로 얹혀 화면이 서버와 같다 — 그런데 경보가 서 있다(필요 없는 경보 하나).
       const bobBefore = { 마커: await markers(bobTab.page), 경보: await alertShown(bobTab.page), 페이지조회: bobPageReads.count() }
-      await bobTab.page.locator('.wb-shell-remote-alert').getByRole('button', { name: '다시 불러오기' }).click()
-      await bobTab.page.locator('.wb-shell-remote-alert').waitFor({ state: 'detached', timeout: 10_000 })
+      await bobTab.page.locator('[data-wb-notice="remote"]').getByRole('button', { name: '다시 불러오기' }).click()
+      await bobTab.page.locator('[data-wb-notice="remote"]').waitFor({ state: 'detached', timeout: 10_000 })
       const bobAfter = { 마커: await markers(bobTab.page), 경보: await alertShown(bobTab.page), 페이지조회: bobPageReads.count() }
       // 앨리스: 낸 탭도 받는다 — 재생이 답했고 코멘트가 목록에 섰다.
       const aliceBefore = {
@@ -111,8 +111,8 @@ describe.skipIf(!전제.ok)('번호를 모르는 게시의 503 «모름»', () =
         코멘트: await commentCount(aliceTab.page),
       }
       if (aliceBefore.경보) {
-        await aliceTab.page.locator('.wb-shell-remote-alert').getByRole('button', { name: '다시 불러오기' }).click()
-        await aliceTab.page.locator('.wb-shell-remote-alert').waitFor({ state: 'detached', timeout: 10_000 })
+        await aliceTab.page.locator('[data-wb-notice="remote"]').getByRole('button', { name: '다시 불러오기' }).click()
+        await aliceTab.page.locator('[data-wb-notice="remote"]').waitFor({ state: 'detached', timeout: 10_000 })
       }
       const aliceAfter = { 마커: await markers(aliceTab.page), 경보: await alertShown(aliceTab.page) }
       // eslint-disable-next-line no-console

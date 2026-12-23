@@ -180,7 +180,7 @@ async function openPptx(overrides: Partial<ApiClient>): Promise<HTMLElement> {
   const panel = await open(overrides)
   await within(panel).findByText(/페이지 \d+장을 내보냅니다/)
   fireEvent.click(formatOf(panel, 'PPTX'))
-  await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지' })
+  await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
   return panel
 }
 
@@ -263,7 +263,7 @@ describe('내보내기 화면', () => {
 
   it('페이지마다 상호작용에 적을 경로를 보인다', async () => {
     const panel = await open(api(깨끗한))
-    const 경로 = await within(panel).findByRole('region', { name: '페이지 경로' })
+    const 경로 = await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
     expect(within(경로).getByText('page:관리자/회원/목록')).toBeTruthy()
     expect(within(경로).getByText('page:관리자/회원/상세')).toBeTruthy()
   })
@@ -284,17 +284,17 @@ describe('내보내기 화면', () => {
     const panel = await open(api(깨끗한))
     await within(panel).findByText('페이지 2장을 내보냅니다')
 
-    expect(within(panel).queryByRole('region', { name: '그리지 못한 노드' })).toBeNull()
-    expect(within(panel).queryByRole('region', { name: '겹친 페이지 경로' })).toBeNull()
-    expect(within(panel).queryByRole('region', { name: '이어지지 않는 링크' })).toBeNull()
-    expect(within(panel).queryByRole('region', { name: '테마 경고' })).toBeNull()
+    expect(within(panel).queryByRole('region', { name: '그리지 못한 노드', hidden: true })).toBeNull()
+    expect(within(panel).queryByRole('region', { name: '겹친 페이지 경로', hidden: true })).toBeNull()
+    expect(within(panel).queryByRole('region', { name: '이어지지 않는 링크', hidden: true })).toBeNull()
+    expect(within(panel).queryByRole('region', { name: '테마 경고', hidden: true })).toBeNull()
   })
 
   /** 서버가 프로젝트 테마의 패키지를 못 읽으면 기본 뷰로 내보낸다 — 그 한 줄을 내려받기 전에 말한다. */
   it('테마를 못 싣는 까닭을 한 줄로 말한다', async () => {
     const 까닭 = '테마 패키지를 읽지 못해 기본 뷰로 내보냅니다(acme@1.0.0): zip 을 읽지 못했습니다'
     const panel = await open(api({ ...깨끗한, themeId: null, themeWarning: 까닭 }))
-    const 구역 = await within(panel).findByRole('region', { name: '테마 경고' })
+    const 구역 = await within(panel).findByRole('region', { name: '테마 경고', hidden: true })
     expect(within(구역).getByText(까닭)).toBeTruthy()
     경고가링크보다앞(panel, ['테마 경고'])
   })
@@ -302,7 +302,7 @@ describe('내보내기 화면', () => {
   describe('어긋난 것을 미리 말한다', () => {
     it('그리지 못한 노드를 **페이지 이름으로** 말한다', async () => {
       const panel = await open(api(어긋난))
-      const 구역 = await within(panel).findByRole('region', { name: '그리지 못한 노드' })
+      const 구역 = await within(panel).findByRole('region', { name: '그리지 못한 노드', hidden: true })
 
       expect(within(구역).getByText(/관리자 회원 목록/)).toBeTruthy()
       expect(within(구역).getByText(/알 수 없는 타입: Blorb/)).toBeTruthy()
@@ -313,13 +313,13 @@ describe('내보내기 화면', () => {
 
     it('겹친 경로를 말한다', async () => {
       const panel = await open(api(어긋난))
-      const 구역 = await within(panel).findByRole('region', { name: '겹친 페이지 경로' })
+      const 구역 = await within(panel).findByRole('region', { name: '겹친 페이지 경로', hidden: true })
       expect(within(구역).getByText('page:관리자/회원/상세')).toBeTruthy()
     })
 
     it('이어지지 않는 링크를 갈래마다 다르게 말한다', async () => {
       const panel = await open(api(어긋난))
-      const 구역 = await within(panel).findByRole('region', { name: '이어지지 않는 링크' })
+      const 구역 = await within(panel).findByRole('region', { name: '이어지지 않는 링크', hidden: true })
 
       expect(within(구역).getByText(/그 경로의 페이지가 없습니다/)).toBeTruthy()
       expect(within(구역).getByText(/그 경로의 페이지가 둘 이상입니다/)).toBeTruthy()
@@ -336,7 +336,7 @@ describe('내보내기 화면', () => {
      */
     it('경고 셋이 내려받기 링크보다 앞에 있다', async () => {
       const panel = await open(api(어긋난))
-      await within(panel).findByRole('region', { name: '그리지 못한 노드' })
+      await within(panel).findByRole('region', { name: '그리지 못한 노드', hidden: true })
 
       경고가링크보다앞(panel, ['그리지 못한 노드', '겹친 페이지 경로', '이어지지 않는 링크'])
     })
@@ -396,7 +396,7 @@ describe('내보내기 화면', () => {
           return format === 'pptx' ? pptx깨끗한 : 깨끗한
         },
       })
-      await within(panel).findByRole('region', { name: '페이지 경로' })
+      await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
 
       fireEvent.click(formatOf(panel, 'PPTX'))
 
@@ -412,7 +412,7 @@ describe('내보내기 화면', () => {
           return 깨끗한
         },
       })
-      await within(panel).findByRole('region', { name: '페이지 경로' })
+      await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
 
       fireEvent.click(formatOf(panel, 'HTML 번들'))
 
@@ -444,7 +444,7 @@ describe('내보내기 화면', () => {
       chooseFromShellMenu('프로젝트 내보내기')
 
       const 다시 = await screen.findByRole('group', { name: '내보내기' })
-      await within(다시).findByRole('region', { name: '페이지 경로' })
+      await within(다시).findByRole('region', { name: '페이지 경로', hidden: true })
       expect(부른것[부른것.length - 1]).toBe('html')
       expect(chosen(다시, 'HTML 번들')).toBe(true)
     })
@@ -454,10 +454,10 @@ describe('내보내기 화면', () => {
     it('셋을 각각 다른 자리에서 말한다', async () => {
       const panel = await openPptx(api(형식별(깨끗한, pptx어긋난)))
 
-      const 글꼴 = within(panel).getByRole('region', { name: '글꼴 경고' })
+      const 글꼴 = within(panel).getByRole('region', { name: '글꼴 경고', hidden: true })
       expect(within(글꼴).getByText('이 서버에 한글 글꼴이 없어 화면 이미지를 그리지 않았습니다')).toBeTruthy()
-      expect(within(panel).getByRole('region', { name: '화면 이미지가 없는 페이지' })).toBeTruthy()
-      expect(within(panel).getByRole('region', { name: '화면 이미지를 그리다 실패한 페이지' })).toBeTruthy()
+      expect(within(panel).getByRole('region', { name: '화면 이미지가 없는 페이지', hidden: true })).toBeTruthy()
+      expect(within(panel).getByRole('region', { name: '화면 이미지를 그리다 실패한 페이지', hidden: true })).toBeTruthy()
     })
 
     /**
@@ -467,11 +467,11 @@ describe('내보내기 화면', () => {
     it('안 그린 것과 그리다 죽은 것을 접지 않는다', async () => {
       const panel = await openPptx(api(형식별(깨끗한, pptx어긋난)))
 
-      const 없음 = within(panel).getByRole('region', { name: '화면 이미지가 없는 페이지' })
+      const 없음 = within(panel).getByRole('region', { name: '화면 이미지가 없는 페이지', hidden: true })
       expect(within(없음).getByText('관리자 회원 목록')).toBeTruthy()
       expect(없음.textContent).not.toContain('관리자 회원 상세')
 
-      const 실패 = within(panel).getByRole('region', { name: '화면 이미지를 그리다 실패한 페이지' })
+      const 실패 = within(panel).getByRole('region', { name: '화면 이미지를 그리다 실패한 페이지', hidden: true })
       // 이유가 붙는 쪽이다 — 뭉뚱그리면 왜 실패했는지 아는 길이 다시 사라진다.
       expect(within(실패).getByText(/관리자 회원 상세 — 페이지를 여는 데 실패했습니다: timeout/)).toBeTruthy()
       expect(실패.textContent).not.toContain('관리자 회원 목록')
@@ -480,9 +480,9 @@ describe('내보내기 화면', () => {
     it('깨끗하면 셋을 하나도 안 그린다', async () => {
       const panel = await openPptx(api(형식별(깨끗한, pptx깨끗한)))
 
-      expect(within(panel).queryByRole('region', { name: '글꼴 경고' })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '화면 이미지가 없는 페이지' })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '화면 이미지를 그리다 실패한 페이지' })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '글꼴 경고', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '화면 이미지가 없는 페이지', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '화면 이미지를 그리다 실패한 페이지', hidden: true })).toBeNull()
     })
 
     /** 경고가 내려받기 링크보다 **먼저** 온다 — 아래 두면 사람이 누르고 나서 본다. */
@@ -500,8 +500,8 @@ describe('내보내기 화면', () => {
     it('페이지 경로 대신 실릴 페이지 제목을 보인다', async () => {
       const panel = await openPptx(api(형식별(깨끗한, pptx깨끗한)))
 
-      expect(within(panel).queryByRole('region', { name: '페이지 경로' })).toBeNull()
-      const 목록 = within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지' })
+      expect(within(panel).queryByRole('region', { name: '페이지 경로', hidden: true })).toBeNull()
+      const 목록 = within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
       expect(within(목록).getByText('관리자 회원 목록')).toBeTruthy()
       expect(panel.textContent).not.toContain('page:관리자/회원/목록')
     })
@@ -528,27 +528,27 @@ describe('내보내기 화면', () => {
     it('바꾸면 앞 형식의 구역이 사라진다', async () => {
       const panel = await openPptx(api(형식별(어긋난, pptx어긋난)))
 
-      expect(within(panel).queryByRole('region', { name: '페이지 경로' })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '그리지 못한 노드' })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '겹친 페이지 경로' })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '이어지지 않는 링크' })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '페이지 경로', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '그리지 못한 노드', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '겹친 페이지 경로', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '이어지지 않는 링크', hidden: true })).toBeNull()
       expect(within(panel).getByRole('button', { name: /\.pptx 내려받기$/ })).toBeTruthy()
     })
 
     it('부르는 동안엔 앞 형식의 결과가 이미 없다', async () => {
       const 늦은 = 붙잡는('pptx', () => pptx어긋난, 어긋난)
       const panel = await open(api(늦은.가짜))
-      await within(panel).findByRole('region', { name: '페이지 경로' })
+      await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
 
       fireEvent.click(formatOf(panel, 'PPTX'))
 
       // 아직 아무 답도 안 왔는데 앞 형식의 것이 남아 있으면 안 된다.
-      expect(within(panel).queryByRole('region', { name: '페이지 경로' })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '페이지 경로', hidden: true })).toBeNull()
       expect(within(panel).queryByRole('button', { name: /내려받기$/ })).toBeNull()
       expect(within(panel).getByRole('status')).toBeTruthy()
 
       늦은.놓아주기()
-      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지' })
+      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
     })
 
     /**
@@ -558,18 +558,18 @@ describe('내보내기 화면', () => {
     it('늦게 온 앞 형식의 답이 뒤 형식의 화면을 덮지 않는다', async () => {
       const 늦은 = 붙잡는('pptx', () => pptx깨끗한, 깨끗한)
       const panel = await open(api(늦은.가짜))
-      await within(panel).findByRole('region', { name: '페이지 경로' })
+      await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
 
       fireEvent.click(formatOf(panel, 'PPTX'))
       fireEvent.click(formatOf(panel, 'HTML 번들'))
-      await within(panel).findByRole('region', { name: '페이지 경로' })
+      await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
 
       // 이제야 pptx가 답한다.
       늦은.놓아주기()
       await waitFor(() => expect(늦은.도착함()).toBe(1))
 
-      expect(within(panel).queryByRole('region', { name: '슬라이드에 실릴 페이지' })).toBeNull()
-      expect(within(panel).getByRole('region', { name: '페이지 경로' })).toBeTruthy()
+      expect(within(panel).queryByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })).toBeNull()
+      expect(within(panel).getByRole('region', { name: '페이지 경로', hidden: true })).toBeTruthy()
       expect(chosen(panel, 'HTML 번들')).toBe(true)
     })
 
@@ -589,14 +589,14 @@ describe('내보내기 화면', () => {
       await within(panel).findByRole('status')
 
       fireEvent.click(formatOf(panel, 'PPTX'))
-      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지' })
+      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
 
       // 이제야 html이 답한다.
       늦은.놓아주기()
       await waitFor(() => expect(늦은.도착함()).toBe(1))
 
-      expect(within(panel).queryByRole('region', { name: '페이지 경로' })).toBeNull()
-      expect(within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지' })).toBeTruthy()
+      expect(within(panel).queryByRole('region', { name: '페이지 경로', hidden: true })).toBeNull()
+      expect(within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })).toBeTruthy()
       expect(within(panel).getByRole('button', { name: /\.pptx 내려받기$/ })).toBeTruthy()
       expect(chosen(panel, 'PPTX')).toBe(true)
     })
@@ -618,11 +618,11 @@ describe('내보내기 화면', () => {
         깨끗한,
       )
       const panel = await open(api(늦은.가짜))
-      await within(panel).findByRole('region', { name: '페이지 경로' })
+      await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
 
       fireEvent.click(formatOf(panel, 'PPTX'))
       fireEvent.click(formatOf(panel, 'HTML 번들'))
-      await within(panel).findByRole('region', { name: '페이지 경로' })
+      await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
 
       // 이제야 pptx가 죽었다고 답한다.
       늦은.놓아주기()
@@ -630,7 +630,7 @@ describe('내보내기 화면', () => {
 
       expect(within(panel).queryByRole('alert')).toBeNull()
       expect(panel.textContent).not.toContain(늦은실패)
-      expect(within(panel).getByRole('region', { name: '페이지 경로' })).toBeTruthy()
+      expect(within(panel).getByRole('region', { name: '페이지 경로', hidden: true })).toBeTruthy()
       expect(within(panel).getByRole('button', { name: /\.zip 내려받기$/ })).toBeTruthy()
     })
 
@@ -654,7 +654,7 @@ describe('내보내기 화면', () => {
       await within(panel).findByRole('status')
 
       fireEvent.click(formatOf(panel, 'PPTX'))
-      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지' })
+      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
 
       // 이제야 html이 죽었다고 답한다.
       늦은.놓아주기()
@@ -662,7 +662,7 @@ describe('내보내기 화면', () => {
 
       expect(within(panel).queryByRole('alert')).toBeNull()
       expect(panel.textContent).not.toContain(늦은실패)
-      expect(within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지' })).toBeTruthy()
+      expect(within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })).toBeTruthy()
       expect(within(panel).getByRole('button', { name: /\.pptx 내려받기$/ })).toBeTruthy()
     })
   })
@@ -880,7 +880,7 @@ describe('내보내기 화면', () => {
 
     it('안쪽을 눌러도 안 닫힌다', async () => {
       const panel = await open(api(깨끗한))
-      const 경로 = await within(panel).findByRole('region', { name: '페이지 경로' })
+      const 경로 = await within(panel).findByRole('region', { name: '페이지 경로', hidden: true })
 
       fireEvent.mouseDown(경로)
 

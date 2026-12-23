@@ -151,7 +151,7 @@ describe.skipIf(!전제.ok)('페이지를 여는 조회의 창', () => {
     try {
       await page.goto(fx.P1)
       await selectFirstText(page, '1쪽 원문')
-      await page.getByRole('tab', { name: '코멘트' }).click()
+      await page.getByRole('tab', { name: /^코멘트/ }).click()
       await page.locator('#wb-comment-draft').fill('번호가 붙을 코멘트')
 
       const hold = await stack.holdRow('pages', fx.first)

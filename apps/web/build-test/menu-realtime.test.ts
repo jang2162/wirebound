@@ -792,7 +792,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       try {
         const reads = bob.treeReads.length
         const sent = Date.now()
-        await bob.page.locator(`${TREE} .wb-shell-region-actions [aria-haspopup="menu"]`).click()
+        await bob.page.locator(`${TREE} .wb-shell-region-actions [aria-haspopup]`).click()
         await bob.page.getByRole('menuitem', { name: '최상위 메뉴 추가', exact: true }).click()
         const input = bob.page.getByLabel('이름', { exact: true })
         await input.fill('bob 의 메뉴')
@@ -853,7 +853,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
         )
         await ok(call('DELETE', `${fx.P}/menu/${fx.ids['다']}`))
         if (own) {
-          await bob.page.locator(`${TREE} .wb-shell-region-actions [aria-haspopup="menu"]`).click()
+          await bob.page.locator(`${TREE} .wb-shell-region-actions [aria-haspopup]`).click()
           await bob.page.getByRole('menuitem', { name: '최상위 메뉴 추가', exact: true }).click()
           const input = bob.page.getByLabel('이름', { exact: true })
           await input.fill('새 메뉴')

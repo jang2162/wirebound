@@ -130,7 +130,7 @@ function tool(name: string): HTMLElement {
 }
 
 function menuButton(title: string): HTMLElement {
-  return within(treeRegion()).getByRole('button', { name: title })
+  return within(treeRegion()).getByRole('button', { name: title, hidden: true })
 }
 
 /** 인라인 입력. 용도가 셋이지만 라벨은 하나다. */
@@ -556,9 +556,9 @@ describe('삭제', () => {
     const api = await open({}, '/projects/p-1/pages/pg-list')
 
     // 여러 번 옮겨 다녀도 마지막에 연 것이 지워진다.
-    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 상세' }))
+    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 상세', hidden: true }))
     await waitFor(() => expect(currentPath()).toBe('/projects/p-1/pages/pg-detail'))
-    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 목록' }))
+    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 목록', hidden: true }))
     await waitFor(() => expect(currentPath()).toBe('/projects/p-1/pages/pg-list'))
 
     fireEvent.click(tool('삭제'))
@@ -1253,7 +1253,7 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
 
     server.failReads(false)
     server.commit()
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '다시 확인' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '다시 확인', hidden: true }))
 
     await waitFor(() => expect(isOff(tool('하위 메뉴'))).toBe(false))
     expect(alertText()).toBeNull()
@@ -1278,7 +1278,7 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
     await screen.findByText('회원관리')
 
     await waitFor(() => expect(alertText()).toBe(`이 화면을 떠나 있는 동안 이름을 바꾸지 못했습니다 — ${SERVER_ERROR}`))
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '확인' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '확인', hidden: true }))
     expect(alertText()).toBeNull()
   })
 
@@ -1314,7 +1314,7 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
     const server = treeServer()
     await renameMenuHeld(server, '회원', false, '/projects/p-1/pages/pg-list')
 
-    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 상세' }))
+    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 상세', hidden: true }))
     await waitFor(() => expect(currentPath()).toBe('/projects/p-1/pages/pg-detail'))
     await server.fail(0, new ApiError(500, 'internal', SERVER_ERROR, [], true))
 
@@ -1420,7 +1420,9 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     fireEvent.click(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }))
     fireEvent.click(await until(() => screen.queryByRole('link', { name: `${PROJECT_NAME} 열기` })))
     await until(() =>
-      screen.queryByRole('region', { name: '메뉴·페이지 트리' }) === null ? null : within(treeRegion()).queryByText(/회원관리|밥의 메뉴/),
+      screen.queryByRole('region', { name: '메뉴·페이지 트리', hidden: true }) === null
+        ? null
+        : within(treeRegion()).queryByText(/회원관리|밥의 메뉴/),
     )
     // 셸째 새로 섰다 — 앞의 트리 영역은 문서에 없다.
     expect(before.isConnected).toBe(false)
@@ -1471,7 +1473,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     const lead = await within(treeRegion()).findByText('다른 사람이 이 제목을 바꿨습니다')
     expect(within(lead.closest<HTMLElement>('[role="alert"]')!).getByText('밥의 메뉴')).toBeTruthy()
 
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '내 글로 덮기' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '내 글로 덮기', hidden: true }))
     await waitFor(() => expect(server.updateMenu).toHaveBeenCalledTimes(2))
     expect(server.updateMenu.mock.calls[1]![2]).toEqual({ title: '앨리스의 메뉴', base: { title: '밥의 메뉴' } })
   })
@@ -1496,7 +1498,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     expect(menuButton('회원관리')).toBeTruthy()
 
     server.commit()
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '다시 확인' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '다시 확인', hidden: true }))
     await waitFor(() => expect(menuButton('회원')).toBeTruthy())
     expect(alertText()).toBeNull()
   })
@@ -1597,7 +1599,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     await renameHeld(server, '회원', true)
     fireEvent.click(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }))
     for (let i = 0; i < 50 && screen.queryByRole('link', { name: `${PROJECT_NAME} 열기` }) === null; i += 1) await advance(0)
-    expect(screen.queryByRole('region', { name: '메뉴·페이지 트리' })).toBeNull()
+    expect(screen.queryByRole('region', { name: '메뉴·페이지 트리', hidden: true })).toBeNull()
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
@@ -1629,7 +1631,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     )
     fireEvent.click(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }))
     fireEvent.click(await screen.findByRole('link', { name: `${PROJECT_NAME} 열기` }))
-    await waitFor(() => expect(screen.queryByRole('region', { name: '메뉴·페이지 트리' })).not.toBeNull())
+    await waitFor(() => expect(screen.queryByRole('region', { name: '메뉴·페이지 트리', hidden: true })).not.toBeNull())
 
     server.commit()
     await server.respond()
@@ -1637,7 +1639,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
 
     await act(async () => releaseMount())
     await act(async () => {})
-    expect(within(treeRegion()).queryByRole('button', { name: '회원관리' })).toBeNull()
+    expect(within(treeRegion()).queryByRole('button', { name: '회원관리', hidden: true })).toBeNull()
     expect(menuButton('회원')).toBeTruthy()
   })
 
@@ -1657,7 +1659,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     expect(alertText()).toBe('응답이 없고, 이름이 바뀌었는지 확인하지도 못했습니다')
 
     server.failReads(new ApiError(401, 'unauthenticated', '로그인이 필요합니다'))
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '다시 확인' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '다시 확인', hidden: true }))
     await waitFor(() => expect(screen.queryByLabelText('이메일')).not.toBeNull())
   })
 })

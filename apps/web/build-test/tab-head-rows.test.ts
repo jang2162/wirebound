@@ -78,7 +78,10 @@ describe.skipIf(!전제.ok)('우측 탭 머리 줄 — 실브라우저', () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     await page.goto(P)
     await canvasFrame(page).locator('[data-wb-id]').first().waitFor({ state: 'attached' })
-    if (fontSize !== null) await page.addStyleTag({ content: `.wb-shell-tabs { font-size: ${fontSize}px; }` })
+    if (fontSize !== null)
+      await page.addStyleTag({
+        content: `[role="tablist"][aria-label="우측 패널 탭"] [role="tab"] { font-size: ${fontSize}px !important; }`,
+      })
     return { page, close: () => context.close() }
   }
 

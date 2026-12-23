@@ -84,10 +84,10 @@ describe.each(modes)('$name', ({ modal }) => {
     stub?.restore()
   })
 
-  it('열면 제목이 이름인 대화 상자가 서고 포커스가 그 안에 간다', () => {
+  it('열면 제목이 이름인 대화 상자가 서고 포커스가 그 안에 간다', async () => {
     openHost()
     const box = dialog()
-    expect(box.contains(document.activeElement)).toBe(true)
+    await waitFor(() => expect(box.contains(document.activeElement)).toBe(true))
     if (box.tagName === 'DIALOG') expect(stub?.showModal.mock.calls.length ?? 0).toBe(modal ? 1 : 0)
   })
 

@@ -46,7 +46,7 @@ function server(overrides: Partial<ApiClient> = {}) {
 }
 
 function passwordSection(): HTMLElement {
-  return screen.getByRole('region', { name: '비밀번호 바꾸기' })
+  return screen.getByRole('region', { name: '비밀번호 바꾸기', hidden: true })
 }
 
 function fill(current: string, next: string, again: string): void {
@@ -70,11 +70,11 @@ describe('계정 설정 화면', () => {
     const { client } = server()
     await openAccount(client)
 
-    const profile = screen.getByRole('region', { name: '내 정보' })
+    const profile = screen.getByRole('region', { name: '내 정보', hidden: true })
     within(profile).getByText('테스터')
     within(profile).getByText('me@example.com')
     passwordSection()
-    screen.getByRole('region', { name: 'API 토큰' })
+    screen.getByRole('region', { name: 'API 토큰', hidden: true })
     await screen.findByText('만든 API 토큰이 없습니다')
   })
 

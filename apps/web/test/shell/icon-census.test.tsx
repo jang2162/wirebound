@@ -29,6 +29,7 @@ import { ICONS } from '../../src/shell/icons'
 import { canvasQuery, OTHER_PAGE_ID, openPage, pageDoc, PAGE_ID, PROJECT_ID, PROJECT_NAME, SHELL_MENU } from '../editor-harness'
 import { fakeApi, renderWithProviders, listItem } from '../helpers'
 import { adminThemeView } from '../theme-loader'
+import { descriptionOf, escapeFrom, isOff, labelOf, MENU_TOGGLE } from '../shell-ui'
 import '../../src/catalog-setup'
 
 const DOC: PageDocument = pageDoc({
@@ -168,7 +169,7 @@ function iconOnlyButtons(root: ParentNode = document.body): IconOnly[] {
     .map((button) => ({
       name: button.getAttribute('aria-label'),
       title: button.getAttribute('title'),
-      reason: button.disabled ? button.getAttribute('aria-description') : null,
+      reason: isOff(button) ? descriptionOf(button) : null,
     }))
 }
 
@@ -178,7 +179,8 @@ function unnamed(found: readonly IconOnly[]): IconOnly[] {
     (button) =>
       button.name === null ||
       button.name.trim() === '' ||
-      (button.title !== button.name && (button.reason === null || button.title !== button.reason)),
+      // `title` 이 없으면 부품의 말풍선이 이름을 보인다.
+      (button.title !== null && button.title !== button.name && button.title !== button.reason),
   )
 }
 
@@ -198,8 +200,8 @@ async function openEveryMenu(): Promise<MenuEntry[]> {
   const done = new Set<string>()
   for (let guard = 0; guard < 100; guard += 1) {
     // 꺼진 단추는 열리지 않는다(머리 «보기» — 끌 영역이 없는 판). 그 항목의 아이콘은 `./view-menu.test.tsx` 가 센다.
-    const next = [...document.body.querySelectorAll<HTMLButtonElement>('[aria-haspopup="menu"]')].find(
-      (toggle) => !toggle.disabled && !done.has(toggle.getAttribute('aria-label') ?? ''),
+    const next = [...document.body.querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)].find(
+      (toggle) => !isOff(toggle) && !done.has(toggle.getAttribute('aria-label') ?? ''),
     )
     if (next === undefined) return entries
     const menu = next.getAttribute('aria-label') ?? ''
@@ -214,10 +216,9 @@ async function openEveryMenu(): Promise<MenuEntry[]> {
       ...within(list).queryAllByRole('menuitemradio'),
       ...within(list).queryAllByRole('menuitemcheckbox'),
     ]) {
-      entries.push({ menu, item: item.textContent ?? '', icon: item.querySelector('svg') !== null })
+      entries.push({ menu, item: labelOf(item), icon: item.querySelector('svg') !== null })
     }
-    fireEvent.keyDown(list, { key: 'Escape' })
-    await act(async () => {})
+    await escapeFrom(list)
   }
   throw new Error('행동 메뉴가 끝나지 않는다')
 }
@@ -250,7 +251,7 @@ async function editorButtons(): Promise<{ found: IconOnly[]; menus: MenuEntry[] 
   await screen.findByRole('button', { name: '규칙 1 삭제' })
   found.push(...iconOnlyButtons())
 
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   await screen.findByText('버튼 위치')
   found.push(...iconOnlyButtons())
 

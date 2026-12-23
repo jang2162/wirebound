@@ -14,6 +14,7 @@ import { MIXED_TYPES_NOTICE } from '../../src/panels/property-panel'
 import type { EditorStore } from '../../src/store/editor-store'
 import { HEAD_SEQ, PAGE_ID, openPage, pageDetail, pageDoc } from '../editor-harness'
 import { reasonOf } from '../panels/tree-row'
+import { descriptionOf, isOff, noticeSelector } from '../shell-ui'
 import '../../src/catalog-setup'
 
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
@@ -97,7 +98,7 @@ function children(document: ReturnType<typeof doc>): string[] {
 
 function treeRow(nodeId: string): HTMLElement {
   const button = screen
-    .getByRole('region', { name: '구조 트리' })
+    .getByRole('region', { name: '구조 트리', hidden: true })
     .querySelector<HTMLElement>(`[data-tree-id="${nodeId}"] .wb-shell-structure-node`)
   if (button === null) throw new Error(`${nodeId} 줄이 없다`)
   return button
@@ -158,12 +159,11 @@ describe('일괄 삭제 · 복제 · 복사 · 잘라내기 — 편집 하나 ·
     const srv = server()
     await openPage(doc(), { apiOverrides: srv.api })
     pick('n-a', 'n-c')
-    const more = within(screen.getByRole('region', { name: '구조 트리' }).querySelector<HTMLElement>('[data-tree-id="n-c"]')!).getByRole(
-      'button',
-      {
-        name: 'Text 다 더 보기',
-      },
-    )
+    const more = within(
+      screen.getByRole('region', { name: '구조 트리', hidden: true }).querySelector<HTMLElement>('[data-tree-id="n-c"]')!,
+    ).getByRole('button', {
+      name: 'Text 다 더 보기',
+    })
     fireEvent.click(more)
     fireEvent.click(screen.getByRole('menuitem', { name: '삭제' }))
 
@@ -238,15 +238,18 @@ describe('일괄 삭제 · 복제 · 복사 · 잘라내기 — 편집 하나 ·
     key({ key: 'd', code: 'KeyD', ctrlKey: true })
     await new Promise((resolve) => setTimeout(resolve, 30))
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' }).querySelector<HTMLElement>('[data-tree-id="n-c"]')!).getByRole('button', {
-        name: 'Text 다 더 보기',
-      }),
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true }).querySelector<HTMLElement>('[data-tree-id="n-c"]')!).getByRole(
+        'button',
+        {
+          name: 'Text 다 더 보기',
+        },
+      ),
     )
     const remove = screen.getByRole('menuitem', { name: '삭제' })
 
     expect({
       calls: srv.calls.length,
-      alert: screen.queryAllByRole('alert').map((element) => element.textContent),
+      alert: screen.queryAllByRole('alert', { hidden: true }).map((element) => element.textContent),
       removeOff: remove.getAttribute('aria-disabled') === 'true' || (remove as HTMLButtonElement).disabled,
       reason: reasonOf(remove),
     }).toEqual({
@@ -264,13 +267,16 @@ describe('하나일 때만 되는 것', () => {
     await openPage(doc(), { apiOverrides: server().api })
     pick('n-a', 'n-c')
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' }).querySelector<HTMLElement>('[data-tree-id="n-c"]')!).getByRole('button', {
-        name: 'Text 다 더 보기',
-      }),
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true }).querySelector<HTMLElement>('[data-tree-id="n-c"]')!).getByRole(
+        'button',
+        {
+          name: 'Text 다 더 보기',
+        },
+      ),
     )
     const items = ['위로', '아래로', '들여쓰기', '내어쓰기', '삭제'].map((name) => {
       const item = screen.getByRole('menuitem', { name })
-      return [name, item.getAttribute('aria-disabled') === 'true' || (item as HTMLButtonElement).disabled, item.getAttribute('title')]
+      return [name, isOff(item), descriptionOf(item)]
     })
     expect(items).toEqual([
       ['위로', true, MULTI_WHY_DISABLED],
@@ -294,10 +300,10 @@ describe('하나일 때만 되는 것', () => {
     expect({
       calls: srv.calls.length,
       picked: shellStore().getState().selectedNodeIds,
-      alert: screen.queryAllByRole('alert').map((element) => element.textContent),
+      alert: screen.queryAllByRole('alert', { hidden: true }).map((element) => element.textContent),
       info: screen
         .queryAllByRole('status')
-        .filter((element) => element.classList.contains('wb-shell-info-notice'))
+        .filter((element) => element.matches(noticeSelector('info')))
         .map((element) => element.textContent),
     }).toEqual({ calls: 0, picked: ['n-b', 'n-c'], alert: [], info: [MULTI_KEY_NOTICE] })
   })
@@ -373,7 +379,7 @@ describe('상호작용 · 코멘트 탭은 하나일 때만', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: '상호작용' }))
     expect(screen.getByText('상호작용은 노드 하나를 골랐을 때 겁니다')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     const box = (await screen.findByLabelText('새 코멘트')) as HTMLTextAreaElement
     expect({
       disabled: box.disabled,

@@ -151,7 +151,7 @@ async function board(start: PageDocument = doc()): Promise<Board> {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function row(id: string): HTMLElement {
@@ -307,7 +307,7 @@ describe('속성 패널 — 그리드 편집 칸의 안내 한 줄', () => {
   function hintOf(label: string): string | null {
     const panel = screen.getByRole('tabpanel', { name: '컴포넌트' })
     const line = within(panel).getByText(label, { selector: 'label' }).closest('.wb-shell-prop')
-    return line?.querySelector('.wb-shell-prop-note')?.textContent ?? null
+    return line?.querySelector('[data-wb-note]')?.textContent ?? null
   }
 
   it('«되풀이» · «가로 칸 수» · «세로 칸 수» · «고정 열 수» · «열 폭» 칸 밑에 안내 · 안내가 없는 칸은 없다', async () => {

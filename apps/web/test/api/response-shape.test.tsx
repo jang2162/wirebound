@@ -318,7 +318,7 @@ describe('성공 응답이 계약을 어기면 — 화면 층', () => {
     // 실패는 캔버스 안에서 끝난다 — 트리와 도구는 그대로 있어야 다른 페이지로 옮겨 갈 수 있다.
     await screen.findByRole('heading', { name: PROJECT.name })
     await screen.findByRole('alert')
-    screen.getByRole('region', { name: '메뉴·페이지 트리' })
+    screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
   })
 
   it('문서 노드가 깨진 것은 렌더러가 흡수한다', async () => {

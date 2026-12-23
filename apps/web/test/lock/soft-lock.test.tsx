@@ -186,7 +186,7 @@ function foreign(nodeId: string, over: Partial<NodeLockView> = {}): NodeLockView
  * 살고, 캔버스에도 같은 이름의 요소가 있을 수 있다.
  */
 function structureList(): HTMLElement {
-  const list = screen.getByRole('region', { name: '구조 트리' }).querySelector<HTMLElement>('.wb-shell-structure')
+  const list = screen.getByRole('region', { name: '구조 트리', hidden: true }).querySelector<HTMLElement>('.wb-shell-structure')
   if (list === null) throw new Error('구조 트리 목록이 없습니다')
   return list
 }
@@ -469,7 +469,7 @@ describe('하트비트 — 편집 중 갱신 (설계서 「소프트 잠금」)'
     // 구조 편집 하나 — 화면의 버튼으로 낸다. 어느 편집이든 전송 루프를 지나가면 하트비트가
     // 함께 나간다.
     // 메뉴 트리에도 같은 이름의 항목이 있으므로 구조 트리 영역으로 좁힌다.
-    fireEvent.click(treeTool(screen.getByRole('region', { name: '구조 트리' }), '위로'))
+    fireEvent.click(treeTool(screen.getByRole('region', { name: '구조 트리', hidden: true }), '위로'))
     await act(async () => {})
 
     expect(view.lockFrames().length).toBeGreaterThan(before)
@@ -541,7 +541,7 @@ describe('놓는다', () => {
  * 지금 꺼진 까닭인가»를 가른다(잠금이 오면 잠금, 없으면 «루트가 아닌 노드를 고르세요»).
  */
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 describe('꺼진 항목의 이유 — 잠긴 조상의 이유는 배지가 아니라 여기 있다', () => {

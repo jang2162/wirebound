@@ -67,9 +67,11 @@ describe('상호작용 탭', () => {
     pick('n_save')
     await openTab('상호작용')
 
-    const sentences = [...document.body.querySelectorAll('.wb-shell-interaction-sentence')].map((element) => element.textContent?.trim())
+    const sentences = [...(document.body.querySelector('[role="tabpanel"]')?.querySelectorAll('*') ?? [])]
+      .filter((element) => element.childElementCount === 0 && (element.textContent ?? '').trim().endsWith('니다'))
+      .map((element) => element.textContent!.trim())
     expect(sentences).toContain('① 머리 저장 클릭 시 ② 회원 목록이 숨겨집니다')
-    expect(document.body.querySelector('.wb-shell-panel-subtitle')?.textContent).toBe('① 머리 저장')
+    expect(document.body.querySelector('[role="tabpanel"] section h3')?.textContent).toBe('① 머리 저장')
     const select = screen.getByLabelText('대상') as HTMLSelectElement
     expect([...select.options].map((option) => option.textContent)).toEqual([
       '— 대상을 고르세요 —',

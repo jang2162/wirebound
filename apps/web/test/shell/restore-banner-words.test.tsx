@@ -23,6 +23,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RemoteAlert } from '../../src/shell/remote-alert'
 import { EditorStore, RESTORE_SIGNAL_WAIT_MS } from '../../src/store/editor-store'
 import { EditorStoreProvider } from '../../src/store/use-editor-store'
+import { notice } from '../shell-ui'
 
 function doc(): PageDocument {
   return { version: CURRENT_DOCUMENT_VERSION, root: { id: 'n_root', type: 'Container', children: [] } }
@@ -43,9 +44,9 @@ function opened(): EditorStore {
 
 /** 배너 글(단추 글 «다시 불러오기»는 뺀다). 배너가 없으면 `null`. */
 function bannerText(): string | null {
-  const status = screen.queryByRole('status')
-  if (status === null) return null
-  return (status.firstChild?.textContent ?? '').trim()
+  const box = notice('remote')
+  if (box === null) return null
+  return (box.textContent ?? '').replace('다시 불러오기', '').trim()
 }
 
 /** **누가 했는지를 말하는 문안** — 남(«다른 사람이») · 나(«답을 받지 못한 … 복원이 반영»). */

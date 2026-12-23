@@ -127,12 +127,12 @@ function targetChoices(): [string, boolean][] {
 }
 
 function region(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function rowOf(type: string): HTMLElement {
   return within(region())
-    .getByRole('button', { name: structureRowName(type) })
+    .getByRole('button', { name: structureRowName(type), hidden: true })
     .closest<HTMLElement>('[data-tree-row]')!
 }
 
@@ -316,7 +316,7 @@ describe('저장 뒤', () => {
     const fake = server()
     await openPage(doc(), { apiOverrides: fake.api })
     fireEvent.click(within(screen.getByRole('contentinfo', { name: '하단 바' })).getByRole('button', { name: '컴포넌트' }))
-    const palette = screen.getByRole('region', { name: '컴포넌트 목록' })
+    const palette = screen.getByRole('region', { name: '컴포넌트 목록', hidden: true })
     fireEvent.click(within(within(palette).getByRole('tablist', { name: '목록 종류' })).getByRole('tab', { name: '모듈' }))
     await act(async () => {})
     const before = fake.lists()
@@ -325,13 +325,13 @@ describe('저장 뒤', () => {
     await saveAs('카드 묶음')
     expect(screen.queryByRole('dialog', { name: '모듈로 저장…' })).toBeNull()
     await waitFor(() => expect(fake.lists()).toEqual({ project: before.project, personal: before.personal + 1 }))
-    expect(within(within(palette).getByRole('region', { name: '개인 모듈' })).getByText('카드 묶음')).not.toBeNull()
+    expect(within(within(palette).getByRole('region', { name: '개인 모듈', hidden: true })).getByText('카드 묶음')).not.toBeNull()
 
     openSave('Card')
     fireEvent.click(within(dialog()).getByRole('radio', { name: '프로젝트 모듈' }))
     await saveAs('함께 쓸 묶음')
     await waitFor(() => expect(fake.lists()).toEqual({ project: before.project + 1, personal: before.personal + 1 }))
-    expect(within(within(palette).getByRole('region', { name: '프로젝트 모듈' })).getByText('함께 쓸 묶음')).not.toBeNull()
+    expect(within(within(palette).getByRole('region', { name: '프로젝트 모듈', hidden: true })).getByText('함께 쓸 묶음')).not.toBeNull()
   })
 
   it('서버가 거절하면 상자 안에 그 문장을 세우고 상자는 남는다', async () => {

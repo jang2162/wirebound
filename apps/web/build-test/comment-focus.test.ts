@@ -17,7 +17,16 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, zoomToFull, type EditorStack, type Session } from './editor-stack'
+import {
+  canvasFrame,
+  editorStackPrerequisite,
+  poll,
+  startEditorStack,
+  zoomToFull,
+  type EditorStack,
+  type Session,
+  modeTool,
+} from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -83,7 +92,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
   }
 
   async function openCommentTab(page: Page): Promise<void> {
-    await page.getByRole('tab', { name: '코멘트', exact: true }).click()
+    await page.getByRole('tab', { name: /^코멘트/ }).click()
     await group(page, 'n_b').waitFor()
   }
 
@@ -186,7 +195,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
 
       // 사람이 기본으로 되돌린다 — 포커스가 전환기로 나간다. 묶음의 맨 글(작성자 줄)을 누르면 다시 든 포커스가 고른다.
       await chooseState(page, '기본')
-      await group(page, 'n_b').locator('.wb-shell-comment-author').first().click()
+      await group(page, 'n_b').locator('.wb-shell-comment p').first().click()
       await stateIs(page, '관리자')
     } finally {
       await close()
@@ -278,7 +287,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       }
       const { page, close } = await openTab(P)
       try {
-        if (mode === '뷰 모드') await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+        if (mode === '뷰 모드') await modeTool(page, '뷰 모드').click()
         await openCommentTab(page)
         await canvasFrame(page).locator('[data-wb-id="n_x"]').waitFor()
         const link = group(page, 'n_b').locator('.wb-shell-comment-body a[href*="node=n_x"]')
@@ -334,7 +343,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       )
       await openCommentTab(page)
 
-      await group(page, 'n_b').locator('.wb-shell-comment-author').first().click()
+      await group(page, 'n_b').locator('.wb-shell-comment p').first().click()
       await stateIs(page, '관리자')
       await frames(page)
 
@@ -354,7 +363,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
     const { page, close } = await openTab(P)
     try {
       await openCommentTab(page)
-      const pick = group(page, 'n_b').locator('.wb-shell-comment-group-pick')
+      const pick = group(page, 'n_b').locator('h3 button')
       expect(await pick.count()).toBe(1)
 
       await pick.click()
@@ -373,11 +382,11 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
     const P = await fixture()
     const { page, close } = await openTab(P)
     try {
-      await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+      await modeTool(page, '뷰 모드').click()
       await openCommentTab(page)
-      expect(await page.locator('.wb-shell-comment-group-pick').count()).toBe(0)
+      expect(await page.locator('.wb-shell-comment-group h3 button').count()).toBe(0)
 
-      await group(page, 'n_b').locator('.wb-shell-comment-author').first().click()
+      await group(page, 'n_b').locator('.wb-shell-comment p').first().click()
       await stateIs(page, '관리자')
       await frames(page)
 
@@ -392,9 +401,9 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
     const P = await fixture()
     const { page, close } = await openTab(P)
     try {
-      await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+      await modeTool(page, '뷰 모드').click()
       await openCommentTab(page)
-      await group(page, 'n_a').locator('.wb-shell-comment-author').first().click()
+      await group(page, 'n_a').locator('.wb-shell-comment p').first().click()
       await poll(
         '링이 선다',
         () => rings(page),
@@ -405,7 +414,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       await frames(page)
       expect(await rings(page)).toEqual([])
 
-      await group(page, 'n_a').locator('.wb-shell-comment-author').first().click()
+      await group(page, 'n_a').locator('.wb-shell-comment p').first().click()
       await poll(
         '링이 다시 선다',
         () => rings(page),
@@ -461,7 +470,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       const P = await fixture([{ nodeId: 'n_b', body: LOREM }])
       const { page, close } = await openTab(P)
       try {
-        if (mode === '뷰 모드') await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+        if (mode === '뷰 모드') await modeTool(page, '뷰 모드').click()
         await openCommentTab(page)
         const bodies = page.locator(BODY_B)
         await poll(
@@ -574,8 +583,8 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       try {
         await page.goto(P)
         await canvasFrame(page).locator('[data-wb-id="n_top"]').waitFor()
-        if (mode === '뷰 모드') await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
-        await page.getByRole('tab', { name: '코멘트', exact: true }).click()
+        if (mode === '뷰 모드') await modeTool(page, '뷰 모드').click()
+        await page.getByRole('tab', { name: /^코멘트/ }).click()
         await group(page, 'n_in2').waitFor()
         // 연 판 — 지금 탭이 아닌 패널 · 접힌 검색폼 안은 그리지 않는다(카나리아).
         expect(await drawn(page, 'n_in2')).toBe(0)
@@ -593,7 +602,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
         for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(ring![key] - node![key])).toBeLessThanOrEqual(1)
 
         // 묶음 밖(우측 «코멘트» 탭 단추)으로 떠나도 되돌리지 않는다.
-        await page.getByRole('tab', { name: '코멘트', exact: true }).focus()
+        await page.getByRole('tab', { name: /^코멘트/ }).focus()
         await page.waitForTimeout(200)
         expect(await drawn(page, 'n_in2')).toBe(1)
 
@@ -605,7 +614,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
         expect(await drawn(page, 'n_in1')).toBe(1)
 
         // 접힌 검색폼 — 묶음을 누른다.
-        await group(page, 'n_sf_in').locator('.wb-shell-comment-author').first().click()
+        await group(page, 'n_sf_in').locator('.wb-shell-comment p').first().click()
         await frames(page)
         expect(await drawn(page, 'n_sf_in')).toBe(1)
         expect(await rings(page)).toEqual(['n_sf_in'])
@@ -796,7 +805,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       expect(await rings(page)).toEqual([])
 
       // 양성 대조 — 안 고른 노드를 가리키면 링이 따로 선다.
-      await group(page, 'n_b').locator('.wb-shell-comment-author').first().click()
+      await group(page, 'n_b').locator('.wb-shell-comment p').first().click()
       await stateIs(page, '관리자')
       await frames(page)
       expect(await rings(page)).toEqual(['n_b'])
@@ -895,8 +904,8 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
         await canvasFrame(page).locator('[data-wb-id="n_t69"]').waitFor()
         // 배율 100% 판 — 폭 맞춤(창 1440 · 1280 문서 → 63%)이면 문서가 짧아져 «칸 밖(위)» 노드가 이미 칸 안이다.
         await zoomToFull(page)
-        if (mode === '뷰 모드') await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
-        await page.getByRole('tab', { name: '코멘트', exact: true }).click()
+        if (mode === '뷰 모드') await modeTool(page, '뷰 모드').click()
+        await page.getByRole('tab', { name: /^코멘트/ }).click()
         await group(page, 'n_t69').waitFor()
         // 판 카나리아 — 칸이 페이지보다 짧아 굴릴 자리가 있다.
         const room = await page.evaluate(() => {
@@ -947,7 +956,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
         expect((await scrollLog(page)).writes).toBe(2)
 
         // 고름(포커스가 선 묶음의 작성자 줄 누름) — 이미 보여 더 안 굴린다.
-        await group(page, 'n_t35').locator('.wb-shell-comment-author').first().click()
+        await group(page, 'n_t35').locator('.wb-shell-comment p').first().click()
         await frames(page)
         expect((await scrollLog(page)).writes).toBe(2)
 
@@ -968,7 +977,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
         expect((await scrollLog(page)).writes).toBe(2)
 
         // 같은 묶음을 다시 고르면(링은 그대로) 다시 들인다 — 고름은 사람의 몸짓이다. 포커스는 «축소» 단추에 있어 누름이 다시 든 포커스다.
-        await group(page, 'n_t35').locator('.wb-shell-comment-author').first().click()
+        await group(page, 'n_t35').locator('.wb-shell-comment p').first().click()
         await frames(page)
         expect((await inPane(page, '[data-wb-comment-pointed="n_t35"]'))?.inside).toBe(true)
         expect((await scrollLog(page)).writes).toBe(3)
@@ -982,14 +991,14 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
           (place) => place !== null && !place.inside,
         )
         expect(await focusedGroup(page)).toBe('n_t35')
-        await group(page, 'n_t35').locator('.wb-shell-comment-author').first().click()
+        await group(page, 'n_t35').locator('.wb-shell-comment p').first().click()
         await frames(page)
         expect((await inPane(page, '[data-wb-comment-pointed="n_t35"]'))?.inside).toBe(true)
         expect((await scrollLog(page)).writes).toBe(4)
 
         if (mode === '편집 모드') {
           // 머리 단추로 고른 진짜 선택 — 칸 밖이면 굴려 들인다.
-          await group(page, 'n_t69').locator('.wb-shell-comment-group-pick').click()
+          await group(page, 'n_t69').locator('h3 button').click()
           await frames(page)
           expect(await selectedOutline(page)).toEqual(['n_t69'])
           expect((await inPane(page, '[data-wb-selected-id="n_t69"]'))?.inside).toBe(true)
@@ -1086,15 +1095,15 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
     const { page } = opened
     await page.goto(first)
     await canvasFrame(page).locator('[data-wb-id="n_top"]').waitFor()
-    if (mode === '뷰 모드') await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
-    await page.getByRole('tab', { name: '코멘트', exact: true }).click()
+    if (mode === '뷰 모드') await modeTool(page, '뷰 모드').click()
+    await page.getByRole('tab', { name: /^코멘트/ }).click()
     await group(page, 'n_in2').waitFor()
     return opened
   }
 
   /** 묶음의 작성자 줄을 누르고 곧 `then` 을 한다 — 누른 때부터 `then` 이 끝날 때까지의 틈(ms)을 돌려준다. */
   async function pickThen(page: Page, nodeId: string, then: () => Promise<void>): Promise<number> {
-    await group(page, nodeId).locator('.wb-shell-comment-author').first().click()
+    await group(page, nodeId).locator('.wb-shell-comment p').first().click()
     const pressed = Date.now()
     await then()
     return Date.now() - pressed
@@ -1174,7 +1183,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       await canvasFrame(page).locator('[data-wb-id="n_t69"]').waitFor()
       // 배율 100% 판 — 폭 맞춤이면 문서가 짧아져 휠 한 번이 링을 칸 밖으로 못 민다.
       await zoomToFull(page)
-      await page.getByRole('tab', { name: '코멘트', exact: true }).click()
+      await page.getByRole('tab', { name: /^코멘트/ }).click()
       await group(page, 'n_t35').waitFor()
       const pane = await page.locator('.wb-shell-canvas').boundingBox()
       const gap = await pickThen(page, 'n_t35', async () => {
@@ -1206,8 +1215,8 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
           if (nodeId === 'n_in2') {
             await page.goto(first)
             await canvasFrame(page).locator('[data-wb-id="n_top"]').waitFor()
-            if (mode === '뷰 모드') await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
-            await page.getByRole('tab', { name: '코멘트', exact: true }).click()
+            if (mode === '뷰 모드') await modeTool(page, '뷰 모드').click()
+            await page.getByRole('tab', { name: /^코멘트/ }).click()
             await group(page, nodeId).waitFor()
           }
           const gap = await pickThen(page, nodeId, () => page.getByRole('link', { name: '둘째', exact: true }).click())
@@ -1242,7 +1251,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       await stateIs(page, '관리자')
       await chooseState(page, '기본')
       await page.getByRole('tab', { name: '페이지 정보', exact: true }).click()
-      await page.getByRole('tab', { name: '코멘트', exact: true }).click()
+      await page.getByRole('tab', { name: /^코멘트/ }).click()
       await group(page, 'n_b').waitFor()
       await later(page)
       expect(await focusedGroup(page)).toBe(null)

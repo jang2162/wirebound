@@ -14,6 +14,7 @@ import { App } from '../../src/app'
 import { currentPath, fakeApi, renderWithProviders } from '../helpers'
 import { installPointerEvents } from '../pointer-events'
 import { isOff, pickedRow, rowAction, rowNamed, rowToggle } from './tree-row'
+import { labelOf, modeTool } from '../shell-ui'
 
 beforeAll(installPointerEvents)
 
@@ -89,7 +90,7 @@ async function open(route = '/projects/p-1', overrides: Partial<ApiClient> = {})
 }
 
 function treeRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 /** 줄의 `+` · `…`를 열어 그 목록의 항목 이름을 차례대로. */
@@ -99,9 +100,7 @@ function itemsOf(row: HTMLElement, which: '+' | '…'): string[] {
   if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
   const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
   if (list === null) throw new Error('목록이 없다')
-  return within(list)
-    .getAllByRole('menuitem')
-    .map((item) => item.textContent ?? '')
+  return within(list).getAllByRole('menuitem').map(labelOf)
 }
 
 afterEach(() => {
@@ -138,13 +137,13 @@ describe('줄 행동을 열면 그 줄이 먼저 골라진다', () => {
   it('다른 줄을 고른 채 열어도 항목은 여는 줄의 판정이다', async () => {
     // 회원관리는 하위가 있어 삭제가 꺼지고, 주문관리는 페이지가 있어 역시 꺼진다 — 권한(비었다)은 켜진다.
     await open()
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '회원관리' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '회원관리', hidden: true }))
 
     const auth = rowNamed(treeRegion(), '권한')
     rowAction(treeRegion(), '삭제', auth)
 
     expect(pickedRow(treeRegion())).toBe(auth)
-    expect(within(treeRegion()).getByRole('button', { name: '권한' }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(treeRegion()).getByRole('button', { name: '권한', hidden: true }).getAttribute('aria-pressed')).toBe('true')
     expect(isOff(rowAction(treeRegion(), '삭제', auth))).toBe(false)
   })
 
@@ -170,7 +169,7 @@ describe('줄 행동을 열면 그 줄이 먼저 골라진다', () => {
     const detail = rowNamed(treeRegion(), '회원 상세')
 
     fireEvent.click(rowAction(treeRegion(), '삭제', detail))
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '정말 삭제합니까?' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '정말 삭제합니까?', hidden: true }))
 
     await waitFor(() => expect(api.deletePage).toHaveBeenCalledTimes(1))
     expect(api.deletePage).toHaveBeenCalledWith('p-1', 'pg-detail')
@@ -182,20 +181,20 @@ describe('줄 행동을 열면 그 줄이 먼저 골라진다', () => {
     await open()
     const auth = rowNamed(treeRegion(), '권한')
     fireEvent.click(rowAction(treeRegion(), '삭제', auth))
-    const confirm = within(treeRegion()).getByRole('button', { name: '정말 삭제합니까?' })
+    const confirm = within(treeRegion()).getByRole('button', { name: '정말 삭제합니까?', hidden: true })
     // 확인 단추가 포커스를 받는다 — Enter 가 두 번째 누름이고 Escape 가 그 자리의 취소다.
     expect(document.activeElement).toBe(confirm)
 
     fireEvent.click(rowToggle(auth, '…') as HTMLElement)
 
-    expect(within(treeRegion()).queryByRole('button', { name: '정말 삭제합니까?' })).not.toBeNull()
+    expect(within(treeRegion()).queryByRole('button', { name: '정말 삭제합니까?', hidden: true })).not.toBeNull()
   })
 })
 
 describe('뿌리 `+` — 트리 제목 줄', () => {
   it('«최상위 메뉴 추가» → 트리 아래 입력 → parentId null 로 나간다', async () => {
     const api = await open()
-    const root = within(treeRegion()).getByRole('button', { name: '메뉴 트리에 추가' })
+    const root = within(treeRegion()).getByRole('button', { name: '메뉴 트리에 추가', hidden: true })
     // 제목 줄에 선다 — 제목(`<h2>`)과 한 상자.
     expect(root.closest('.wb-shell-region-head')).not.toBeNull()
 
@@ -214,7 +213,7 @@ describe('뿌리 `+` — 트리 제목 줄', () => {
 
   it('고른 줄이 있어도 최상위 메뉴 입력은 트리 아래 하나다', async () => {
     await open('/projects/p-1/pages/pg-list')
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '메뉴 트리에 추가' }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '메뉴 트리에 추가', hidden: true }))
     fireEvent.click(screen.getByRole('menuitem', { name: '최상위 메뉴 추가' }))
 
     const inputs = within(treeRegion()).getAllByRole('textbox', { name: '이름' })
@@ -332,7 +331,7 @@ describe('끌어 놓기 — 보내는 요청(jsdom · 가짜 자리)', () => {
 
     dragRow(titles, '주문 목록', { title: '회원 목록', zone: 'top' })
     // 브라우저가 뗀 뒤 누른 요소에 내는 click.
-    fireEvent.click(within(treeRegion()).getByRole('link', { name: '주문 목록' }))
+    fireEvent.click(within(treeRegion()).getByRole('link', { name: '주문 목록', hidden: true }))
 
     await waitFor(() => expect(api.updatePage).toHaveBeenCalledTimes(1))
     expect(currentPath()).toBe('/projects/p-1/pages/pg-list')
@@ -341,7 +340,7 @@ describe('끌어 놓기 — 보내는 요청(jsdom · 가짜 자리)', () => {
   it('뷰 모드에서는 끌리지 않는다', async () => {
     const api = await open()
     const titles = layRows()
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
 
     dragRow(titles, '회원 상세', { title: '주문 목록', zone: 'bottom' })
 

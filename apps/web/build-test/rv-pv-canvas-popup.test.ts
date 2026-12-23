@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type BrowserContext, type Frame, type Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, modeTool } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -119,7 +119,7 @@ async function zoomTo(page: Page, target: number): Promise<void> {
 async function enterView(page: Page, path: string, ready: string): Promise<Frame> {
   await page.goto(path)
   await canvasFrame(page).locator(`[data-wb-id="${ready}"]`).waitFor()
-  await page.getByRole('button', { name: '뷰 모드' }).click()
+  await modeTool(page, '뷰 모드').click()
   const handle = await page.$('iframe[title="캔버스 문서"]')
   const frame = await handle?.contentFrame()
   if (frame === null || frame === undefined) throw new Error('캔버스 iframe 이 없다')

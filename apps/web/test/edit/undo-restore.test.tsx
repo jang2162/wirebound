@@ -166,7 +166,7 @@ describe('새로고침 뒤 undo 스택 복원', () => {
     await waitFor(() => expect(undoButton().disabled).toBe(false))
 
     fireEvent.click(
-      within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', {
+      within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', {
         name: '회원 상세',
       }),
     )

@@ -198,7 +198,7 @@ describe('FX-AD M1 — 화면마다 U+202E 가 글 노드에 안 남는다', () 
       listMembers: async () => [member('u-1', '테스터', 'me@example.com', 'owner'), member('u-2', spoof('밥'), spoof('bob@x'), 'editor')],
     })
     renderWithProviders(<App />, { client, route: '/projects/p-1/settings?section=members' })
-    const section = await screen.findByRole('region', { name: '멤버' })
+    const section = await screen.findByRole('region', { name: '멤버', hidden: true })
     await waitFor(() => expect(shown('bob@x')).toBe(true))
     const seen: Record<string, string[]> = { 줄: leaks() }
     // 밥의 줄 — 단추는 이름이 아니라 끝 글로 찾는다(이름이 안 감싸져도 판이 서 값으로 죽게).

@@ -571,7 +571,7 @@ export function PropertyPanel(props: {
               }
             />
             {/* 한도는 칸 밖 안내다 — 빈 칸의 자리표(`placeholder`)로 두면 값처럼 읽혔다. */}
-            <p className="wb-shell-prop-note" id={`${controlId(ALIAS_FIELD.prop)}-note`}>
+            <p className="wb-shell-prop-note" data-wb-note="" id={`${controlId(ALIAS_FIELD.prop)}-note`}>
               {aliasNote()}
             </p>
           </div>
@@ -700,7 +700,11 @@ export function aliasNote(): string {
 
 /** 칸 밑의 안내 한 줄(카탈로그 `EditorField.hint`) — 몫 칸의 «쌍 수» 안내와 같은 꼴이다. 없으면 안 그린다. */
 function FieldHint(props: { field: EditorField }): ReactElement | null {
-  return props.field.hint === undefined ? null : <p className="wb-shell-prop-note">{props.field.hint}</p>
+  return props.field.hint === undefined ? null : (
+    <p className="wb-shell-prop-note" data-wb-note="">
+      {props.field.hint}
+    </p>
+  )
 }
 
 /** «몫» 칸 한 줄. 범위 밖을 친 채 떠나면 안 보내고 칸 아래에 까닭을 말한다 — 바른 값을 보내거나 노드가 바뀌면(`key`) 걷힌다. */
@@ -738,8 +742,16 @@ function WeightField(props: {
             if (weight !== undefined) props.onLeave(weight)
           }}
         />
-        {props.pairs && <p className="wb-shell-prop-note">{WEIGHT_PAIRS_NOTE}</p>}
-        {invalid && <p className="wb-shell-prop-why">{WEIGHT_RANGE_NOTICE}</p>}
+        {props.pairs && (
+          <p className="wb-shell-prop-note" data-wb-note="">
+            {WEIGHT_PAIRS_NOTE}
+          </p>
+        )}
+        {invalid && (
+          <p className="wb-shell-prop-why" data-wb-why="">
+            {WEIGHT_RANGE_NOTICE}
+          </p>
+        )}
       </dd>
     </div>
   )

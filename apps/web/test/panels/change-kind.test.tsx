@@ -22,6 +22,7 @@ import { installPointerEvents } from '../pointer-events'
 import '../../src/catalog-setup'
 import { CODE_UNBOUND_NOTICE } from '../../src/panels/structure-toolbar'
 import { isOff, queryRowAction, rowAction, rowReason, structureRowName } from './tree-row'
+import { modeTool, notice } from '../shell-ui'
 
 beforeAll(installPointerEvents)
 
@@ -161,11 +162,11 @@ async function board(options: { role?: 'viewer'; piece?: WbNode; codes?: CodeGro
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function row(type: string): HTMLElement {
-  const button = within(structureRegion()).getByRole('button', { name: structureRowName(type) })
+  const button = within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true })
   return button.closest<HTMLElement>('[data-tree-row]')!
 }
 
@@ -217,7 +218,9 @@ describe('줄 `…` 의 «종류 바꾸기…»', () => {
     fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
     await waitFor(() => expect(srv.calls).toHaveLength(2))
     expect(srv.held()).toEqual(doc())
-    await waitFor(() => expect(within(structureRegion()).queryByRole('button', { name: structureRowName('Input') })).not.toBeNull())
+    await waitFor(() =>
+      expect(within(structureRegion()).queryByRole('button', { name: structureRowName('Input'), hidden: true })).not.toBeNull(),
+    )
   })
 
   it('취소는 편집을 안 낸다', async () => {
@@ -232,7 +235,7 @@ describe('줄 `…` 의 «종류 바꾸기…»', () => {
 describe('잠금 · 권한', () => {
   it('고른 조각을 남이 잡으면 항목이 꺼지고 잡은 사람의 이름을 말한다', async () => {
     const srv = await board()
-    fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName('Input') }))
+    fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName('Input'), hidden: true }))
     srv.lock([{ pageId: PAGE_ID, nodeId: 'n-in', userId: 'u-bora', userName: '보라' }])
     expect(rowReason(structureRegion(), CHANGE, row('Input'))).toContain('보라')
     expect(isOff(rowAction(structureRegion(), CHANGE, row('Input')))).toBe(true)
@@ -251,9 +254,9 @@ describe('잠금 · 권한', () => {
 
   it('뷰 모드 — 구조 트리째 없고 «컴포넌트» 탭(선택지 위젯)도 없다 · 편집 0', async () => {
     const srv = await board()
-    fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName('Input') }))
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
-    await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리' })).toBeNull())
+    fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName('Input'), hidden: true }))
+    fireEvent.click(modeTool('뷰 모드'))
+    await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리', hidden: true })).toBeNull())
     expect(screen.queryByRole('tab', { name: '컴포넌트' })).toBeNull()
     expect(screen.queryByRole('group', { name: '선택지' })).toBeNull()
     expect(srv.calls).toEqual([])
@@ -275,7 +278,7 @@ describe('공통코드에 묶인 조각의 종류 바꾸기', () => {
     props: { options: [{ label: '옛 가', selected: true }] },
     code: { group: 'G', selected: ['A'] },
   }
-  const info = (): string | null => document.body.querySelector('.wb-shell-info-notice')?.textContent ?? null
+  const info = (): string | null => notice('info')?.textContent ?? null
 
   /** 표가 실렸다 — 트리 줄의 요약이 표의 이름이다. 안 기다리면 표 없이 풀어 대체 글이 남는다. */
   async function boundBoard(): Promise<Board> {

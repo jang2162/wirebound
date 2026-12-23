@@ -21,7 +21,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CDPSession, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import {
+  canvasFrame,
+  editorStackPrerequisite,
+  poll,
+  startEditorStack,
+  type EditorStack,
+  type Session,
+  modeTool,
+  RIGHT_TABS,
+} from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -177,7 +186,10 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
       const id = row?.getAttribute('data-tree-id') ?? ''
       const node = active.closest('[data-tree-kind="node"]')
       if (node !== null && active.classList.contains('wb-shell-structure-node')) return `node:${node.getAttribute('data-tree-id')}`
-      const name = active.getAttribute('aria-label') ?? active.getAttribute('role') ?? (active.textContent?.trim() || active.localName)
+      const name =
+        active.getAttribute('aria-label') ??
+        (active.closest('[role="menu"]') === null ? active.getAttribute('role') : 'menuitem') ??
+        (active.textContent?.trim() || active.localName)
       if (row !== null && row.closest('.wb-shell-region[aria-label="메뉴·페이지 트리"]') !== null) {
         const title = titles[id] ?? id
         return active.classList.contains('wb-shell-tree-menu') || active.classList.contains('wb-shell-tree-page')
@@ -212,7 +224,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
   const nodeRow = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] > button.wb-shell-structure-node`)
   /** 구조 줄의 `+`(0) · `…`(1). */
   /** 구조 트리 줄의 `…`(줄 행동은 `…` 하나다 — `+` 는 걷었다). */
-  const nodeMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup="menu"][aria-label$=" 더 보기"]`)
+  const nodeMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup][aria-label$=" 더 보기"]`)
   const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
   const menus = (page: Page) => page.locator('[role="menu"]').count()
 
@@ -323,7 +335,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
       const fx = await fixture('view')
       const { page, close } = await open(fx.url)
       try {
-        await page.getByRole('button', { name: '뷰 모드' }).click()
+        await modeTool(page, '뷰 모드').click()
         await menuRow(page, fx.ids['가1']!).focus()
         await page.keyboard.press('ArrowDown')
         const down = await state(page, fx)
@@ -525,7 +537,13 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
       try {
         await page.locator('header.wb-shell-header').getByRole('button', { name: '더 보기', exact: true }).click()
         await page.locator('[role="menu"]').waitFor()
-        await page.locator('.wb-shell-action-menu-heading').click()
+        await page
+          .getByRole('menu')
+          .evaluate((menu) => {
+            const { x, y, width } = menu.parentElement!.getBoundingClientRect()
+            return { x: x + width / 2, y: y + 14 }
+          })
+          .then(({ x, y }) => page.mouse.click(x, y))
         await sleep(150)
         const result = { focus: await focusOf(page), menus: await menus(page) }
         // eslint-disable-next-line no-console
@@ -771,7 +789,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         await page.keyboard.press('ArrowRight')
         steps['→'] = await read()
         // 포커스가 캔버스 · 패널에 있으면 건드리지 않는다.
-        await page.locator('.wb-shell-tab').first().focus()
+        await page.locator(RIGHT_TABS).first().focus()
         await page.keyboard.press('ArrowDown')
         steps['탭에서 ↓'] = await read()
         // eslint-disable-next-line no-console
@@ -895,7 +913,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
           await menuRow(page, fx.ids['나1']!).click()
           await page.locator(`${TREE} [data-tree-id="${fx.ids['나1']}"] > a[aria-current="page"]`).waitFor({ state: 'attached' })
           await sleep(300)
-          if (where === '탭') await page.locator('.wb-shell-tab').first().focus()
+          if (where === '탭') await page.locator(RIGHT_TABS).first().focus()
           const before = await state(page, fx)
           await ok(stack.request(bob, 'DELETE', `${fx.P}/pages/${fx.ids['나1']}`))
           await poll(
@@ -922,13 +940,13 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
       const fx = await fixture('n4-tabs')
       const { page, close } = await open(fx.url)
       try {
-        const tabs = page.locator('.wb-shell-tab')
-        const selectedTab = () => page.locator('.wb-shell-tab[aria-selected="true"]').textContent()
+        const tabs = page.locator(RIGHT_TABS)
+        const selectedTab = () => page.locator(`${RIGHT_TABS}[aria-selected="true"]`).textContent()
         const read = async () => ({ tab: await selectedTab(), focus: await page.evaluate(() => document.activeElement?.textContent ?? '') })
         const steps: Record<string, unknown> = {}
         steps['탭 정지점'] = await tabs.evaluateAll((all) => all.map((one) => one.getAttribute('tabindex')))
         // 처음 고른 탭(«컴포넌트»)은 첫 탭(«페이지 정보») 다음이다 — Tab 으로 닿는 그 탭에서 시작한다.
-        await page.locator('.wb-shell-tab[aria-selected="true"]').focus()
+        await page.locator(`${RIGHT_TABS}[aria-selected="true"]`).focus()
         steps['처음'] = await read()
         await page.keyboard.press('ArrowRight')
         steps['→'] = await read()
@@ -1109,7 +1127,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         await sleep(600)
         // 글 노드를 고른다(첫 고르개가 «역할» 이다) — 카드의 가운데는 테마의 여백에 따라 글 사이의 틈일 수 있어 카드가 골라진다.
         await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
-        const select = page.locator('select.wb-shell-control').first()
+        const select = page.locator('.wb-shell-panel select').first()
         await select.waitFor()
         await select.selectOption('h1')
         await poll(

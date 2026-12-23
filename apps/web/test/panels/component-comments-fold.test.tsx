@@ -7,6 +7,7 @@ import type { WbNode } from '@wirebound/schema'
 import { describe, expect, it } from 'vitest'
 import type { Comment } from '../../src/api/types'
 import { canvasQuery, openPage, pageDoc } from '../editor-harness'
+import { descriptionOf } from '../shell-ui'
 import '../../src/catalog-setup'
 
 const ROOT: WbNode = {
@@ -34,29 +35,29 @@ function pick(nodeId: string): void {
   fireEvent.click(canvasQuery(`[data-wb-id="${nodeId}"]`) as HTMLElement)
 }
 
-const toggle = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>('.wb-shell-component-part-toggle')!
+const toggle = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>('button[aria-controls="wb-component-comments-body"]')!
 const body = (): HTMLElement => document.getElementById('wb-component-comments-body')!
-const count = (): string | null => document.querySelector('.wb-shell-component-part-count')?.textContent ?? null
+const count = (): string | null => /\d+개/.exec(document.querySelector('.wb-shell-component-part-head')?.textContent ?? '')?.[0] ?? null
 
 describe('«컴포넌트» 탭 — «코멘트» 묶음 접힘', () => {
   it('기본으로 접혀 수만 말하고, «코멘트» 탭 이름 곁에 그 노드의 수가 서되 탭의 이름은 «코멘트» 그대로다', async () => {
     await openPage(pageDoc(ROOT), { apiOverrides: { listComments: async () => COMMENTS } })
     pick('n_a')
     await waitFor(() => expect(count()).toBe('2개'))
-    const tab = screen.getByRole('tab', { name: '코멘트' })
+    const tab = screen.getByRole('tab', { name: /^코멘트/ })
     expect({
       expanded: toggle().getAttribute('aria-expanded'),
       label: toggle().textContent,
       hidden: body().hidden,
-      badge: tab.querySelector('.wb-shell-tab-badge')?.textContent ?? null,
-      badgeHidden: tab.querySelector('.wb-shell-tab-badge')?.getAttribute('aria-hidden') ?? null,
-      note: document.getElementById(tab.getAttribute('aria-describedby') ?? '')?.textContent ?? null,
-    }).toEqual({ expanded: 'false', label: '펼치기', hidden: true, badge: '2', badgeHidden: 'true', note: '고른 노드의 코멘트 2개' })
+      // 수는 눈에만 보이고, 읽는 사람에게는 글로 준다 — 이름에 이어지든 설명으로 붙든.
+      badge: tab.querySelector('[aria-hidden="true"]')?.textContent ?? null,
+      spoken: `${tab.textContent} ${descriptionOf(tab) ?? ''}`.includes('고른 노드의 코멘트 2개'),
+    }).toEqual({ expanded: 'false', label: '펼치기', hidden: true, badge: '2', spoken: true })
 
     // 코멘트가 없는 노드 — 수는 0개 · 탭 이름의 수는 안 선다.
     pick('n_b')
     await waitFor(() => expect(count()).toBe('0개'))
-    expect(screen.getByRole('tab', { name: '코멘트' }).querySelector('.wb-shell-tab-badge')).toBeNull()
+    expect(screen.getByRole('tab', { name: /^코멘트/ }).querySelector('[aria-hidden="true"]')).toBeNull()
   })
 
   it('펼치면 본문이 보이고, 다른 노드를 골라도 · 탭을 다녀와도 편 채다', async () => {
@@ -84,7 +85,7 @@ describe('«컴포넌트» 탭 — «코멘트» 묶음 접힘', () => {
     pick('n_a')
     await waitFor(() => expect(count()).toBe('2개'))
     // «코멘트» 탭에서 n_a 에 쓴다 — 같은 칸의 초안이다.
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     fireEvent.change(await screen.findByLabelText('새 코멘트'), { target: { value: '쓰던 말' } })
     fireEvent.click(screen.getByRole('tab', { name: '컴포넌트' }))
     await waitFor(() => expect(toggle()).not.toBeNull())

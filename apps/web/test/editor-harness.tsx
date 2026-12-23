@@ -33,6 +33,7 @@ import type { ThemeBundleLoader } from '../src/theme/bundle-loader'
 import { fakeApi, renderWithProviders } from './helpers'
 import { adminThemeView } from './theme-loader'
 import { structureRowType } from './panels/tree-row'
+import { headingIn } from './shell-ui'
 
 const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 
@@ -334,7 +335,7 @@ export function structureTypes(): string[] {
 
 /** 속성 패널의 머리(선택 노드의 타입). 고른 것이 없으면 `null`이다. */
 export function panelTitle(): string | null {
-  return document.body.querySelector('.wb-shell-panel-title')?.textContent ?? null
+  return headingIn(document.body.querySelector('[role="tabpanel"] .wb-shell-node-head'))
 }
 
 /** 커밋 하나에서 본 것. `path`는 그 커밋의 주소이고 나머지 셋은 그때 DOM에 있던 내용이다. */

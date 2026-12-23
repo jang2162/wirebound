@@ -94,7 +94,7 @@ describe('테마 관리 — 목록', () => {
     expect(within(rows[0]!).getByRole('button', { name: 'acme@1.1.0 되살림' })).toBeDefined()
     expect(within(rows[1]!).getByRole('button', { name: 'acme@1.0.0 숨김' })).toBeDefined()
     // 상세는 고른 테마 하나다 — 목록에서 고른다.
-    expect(screen.queryByRole('region', { name: 'system-admin' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'system-admin', hidden: true })).toBeNull()
     fireEvent.click(within(screen.getByRole('list', { name: '테마 목록' })).getByRole('button', { name: /^기본테마/ }))
     expect(within(theme('system-admin')).getByRole('listitem').textContent).toContain('시스템')
   })
@@ -273,13 +273,13 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
     await waitFor(() => expect(api.getThemeManifest).toHaveBeenCalledWith({ themeId: 'acme', version: '1.1.0' }, expect.anything()))
     // 미리보기는 설정 미리보기와 같은 부품 — 같은 번들 로더로 그 판을 싣는다.
     await waitFor(() => expect(loader.calls).toContain('acme@1.1.0'))
-    within(theme('acme')).getByRole('region', { name: '미리보기' })
+    within(theme('acme')).getByRole('region', { name: '미리보기', hidden: true })
   })
 
   it('미리보기는 토큰 칸 없이 설정과 같은 두 보기다', async () => {
     renderAdmin()
     await waitFor(() => theme('acme'))
-    const region = await waitFor(() => within(theme('acme')).getByRole('region', { name: '미리보기' }))
+    const region = await waitFor(() => within(theme('acme')).getByRole('region', { name: '미리보기', hidden: true }))
     const views = within(theme('acme')).getByRole('radiogroup', { name: '미리보기 보기' })
     expect(within(views).getAllByRole('radio').map(labelOf)).toEqual(['컴포넌트', '예제 페이지'])
     expect(within(theme('acme')).queryByRole('group', { name: '토큰' })).toBeNull()
@@ -303,7 +303,7 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
     fireEvent.click(within(list()).getByRole('button', { name: /^기본테마/ }))
     expect(Object.fromEntries(new URLSearchParams(currentSearch()))).toEqual({ theme: 'system-admin', version: '0.1.0' })
     expect(current()).toEqual(['기본테마system-admin · 1판'])
-    expect(screen.queryByRole('region', { name: 'acme' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'acme', hidden: true })).toBeNull()
     await waitFor(() => expect(api.getThemeManifest).toHaveBeenCalledWith({ themeId: 'system-admin', version: '0.1.0' }, expect.anything()))
 
     fireEvent.click(within(list()).getByRole('button', { name: /^Acme/ }))

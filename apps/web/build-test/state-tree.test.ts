@@ -16,7 +16,7 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, modeTool } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -170,7 +170,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
         rows.map((row) => [
           row.querySelector('.wb-shell-page-state-name')?.textContent ?? '',
           (row as HTMLElement).style.paddingLeft,
-          row.querySelector('.wb-shell-page-state-description')?.textContent ?? null,
+          row.querySelector('[data-state-description]')?.textContent ?? null,
         ]),
       )
   }
@@ -481,11 +481,11 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       expect(await boxText(tab.page, 's_guest')).toBe('손님 초안')
 
       // 모드 왕복 — 뷰 모드의 탭은 읽기만이라 상자가 없고, 편집 모드로 돌아오면 초안이 선다.
-      await tab.page.getByRole('button', { name: '뷰 모드' }).click()
+      await modeTool(tab.page, '뷰 모드').click()
       await tab.page.getByRole('tab', { name: '페이지 정보', exact: true }).click()
       await tab.page.getByRole('tabpanel').locator('ul[aria-label="화면 상태"]').waitFor()
       expect(await tab.page.getByRole('tabpanel').getByRole('textbox', { name: '상태 설명', exact: true }).count()).toBe(0)
-      await tab.page.getByRole('button', { name: '편집 모드' }).click()
+      await modeTool(tab.page, '편집 모드').click()
       await infoTab(tab.page)
       expect(await boxText(tab.page, 's_guest')).toBe('손님 초안')
 
@@ -888,7 +888,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
 
     const tab = await openTab(P)
     try {
-      await tab.page.getByRole('button', { name: '뷰 모드' }).click()
+      await modeTool(tab.page, '뷰 모드').click()
       await stateLink(tab.page, 's_login').click()
       await poll(
         '주소',

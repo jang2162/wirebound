@@ -35,7 +35,7 @@ function renderSettings(overrides: Partial<ApiClient> = {}): void {
 }
 
 function field(name: string): HTMLInputElement {
-  return within(screen.getByRole('region', { name: '일반' })).getByLabelText(name)
+  return within(screen.getByRole('region', { name: '일반', hidden: true })).getByLabelText(name)
 }
 
 /** 오류 글이 붙은 칸 — 그 글에서 올라가며 처음 만나는 입력. */
@@ -86,7 +86,7 @@ describe('설정 페이지 — 뼈대', () => {
     })
     await screen.findByText('프로젝트를 찾을 수 없습니다')
     expect(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }).getAttribute('href')).toBe('/')
-    expect(screen.queryByRole('region', { name: '일반' })).toBeNull()
+    expect(screen.queryByRole('region', { name: '일반', hidden: true })).toBeNull()
   })
 })
 
@@ -171,7 +171,7 @@ describe('설정 페이지 — «일반»', () => {
     renderSettings({ getProject: async () => project(role) })
     await screen.findByRole('heading', { name: '관리자 콘솔 설정' })
     for (const name of ['이름', '슬러그', '설명']) expect(field(name).readOnly, name).toBe(true)
-    expect(within(screen.getByRole('region', { name: '일반' })).queryByRole('button', { name: '저장' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: '일반', hidden: true })).queryByRole('button', { name: '저장' })).toBeNull()
   })
 })
 

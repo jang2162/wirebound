@@ -21,6 +21,7 @@ import { createConnectionIdHolder, type RealtimeSetup } from '../../src/realtime
 import { createEditChannel } from '../../src/realtime/edit-channel'
 import { HEAD_SEQ, OTHER_PAGE_ID, PAGE_ID, PROJECT_ID, openPage, pageDetail, pageDoc, structureTypes } from '../editor-harness'
 import { structureRowName, treeTool } from '../panels/tree-row'
+import { noticeSelector } from '../shell-ui'
 
 class FakeSocket implements RealtimeSocket {
   onopen: (() => void) | null = null
@@ -81,7 +82,7 @@ const SENT_LOST = '보낸 편집 1개는 답을 받기 전이라 서버에 반�
 const alertText = (): string =>
   screen
     .queryAllByRole('alert')
-    .filter((node) => node.classList.contains('wb-shell-edit-alert'))
+    .filter((node) => node.matches(noticeSelector('edit')))
     .map((node) => node.textContent)
     .join(' | ')
 
@@ -130,8 +131,8 @@ async function mount() {
     patches: (): string[] => sockets.flatMap((socket) => socket.sent.filter((raw) => raw.includes('"patch"'))),
     /** 구조 트리에서 «Text» 를 아래로 — 편집 하나가 나가고 답(ack)이 안 온다. */
     async editWithoutAck(): Promise<void> {
-      const tree = screen.getByRole('region', { name: '구조 트리' })
-      fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
+      const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
+      fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text'), hidden: true }))
       fireEvent.click(treeTool(tree, '아래로'))
       await act(async () => {})
     },

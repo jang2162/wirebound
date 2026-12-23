@@ -13,7 +13,7 @@ export function InfoNotice(): ReactElement | null {
   const message = useEditorStore(store, (s) => s.infoNotice)
   if (message === null) return null
   return (
-    <p className="wb-shell-info-notice" role="status">
+    <p className="wb-shell-info-notice" data-wb-notice="info" role="status">
       {message}
     </p>
   )

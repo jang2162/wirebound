@@ -213,8 +213,8 @@ describe('머리에서 로그아웃한다', () => {
         },
       },
     })
-    const tree = screen.getByRole('region', { name: '구조 트리' })
-    fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
+    fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text'), hidden: true }))
     fireEvent.click(treeTool(tree, '아래로'))
     await act(async () => {})
 

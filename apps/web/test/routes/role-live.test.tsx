@@ -21,6 +21,7 @@ import { OTHER_PAGE_ID, PAGE_ID, PROJECT_ID, PROJECT_NAME, openPage, pageDoc, wa
 import { fakeRealtime, type FakeRealtime } from '../fake-realtime'
 import '../../src/catalog-setup'
 import { structureRowName } from '../panels/tree-row'
+import { headingIn } from '../shell-ui'
 
 const ME = 'u-1'
 
@@ -107,13 +108,15 @@ const editOn = (): boolean | null => {
   const panel = screen.queryByRole('tabpanel')
   if (panel === null) return null
   if (within(panel).queryByRole('textbox', { name: '페이지 설명' }) !== null) return true
-  return panel.querySelector('.wb-shell-panel-title') === null ? null : false
+  return headingIn(panel) === null ? null : false
 }
 const said = (lead: string): boolean => notice().some((text) => text.startsWith(lead))
 const titleBox = (): HTMLInputElement => within(screen.getByRole('tabpanel')).getByRole('textbox', { name: '제목' }) as HTMLInputElement
 const notice = (): string[] => screen.queryAllByRole('status').map((el) => el.textContent ?? '')
 const treeRow = (label: string): HTMLButtonElement =>
-  within(screen.getByRole('region', { name: '구조 트리' })).getByRole('button', { name: structureRowName(label) }) as HTMLButtonElement
+  within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getByRole('button', {
+    name: structureRowName(label),
+  }) as HTMLButtonElement
 
 describe('역할이 실행 중에 바뀐다 — 새로고침 없이', () => {
   /**

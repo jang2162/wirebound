@@ -228,8 +228,8 @@ describe.skipIf(!전제.ok)('구역 에디터 리뷰 — 실브라우저', () =>
     return last
   }
 
-  const infoNotices = (page: Page) => page.locator('.wb-shell-info-notice').allTextContents()
-  const alerts = (page: Page) => page.locator('.wb-shell-edit-alert').allTextContents()
+  const infoNotices = (page: Page) => page.locator('[data-wb-notice="info"]').allTextContents()
+  const alerts = (page: Page) => page.locator('[data-wb-notice="edit"]').allTextContents()
 
   it('H1 — 받는 타입 · 설 자리를 넘는 내어쓰기 · 들여쓰기는 편집 없이 다른 입구와 같은 까닭을 말한다 · WS 를 늦춘 판에서 그 뒤에 곧바로 넣은 편집이 산다', async () => {
     const P = await fixture('indent')

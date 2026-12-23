@@ -171,7 +171,8 @@ describe('API 토큰 절', () => {
     press(screen.getByRole('button', { name: 'CI 폐기 확정' }), 2)
     expect(calls.revoke).toEqual([])
 
-    // 확인은 열린 채다 — 따로 누른 한 번(`detail` 1)은 지난다.
+    // 확인은 열린 채다 — 창이 선 직후를 지나 따로 누른 한 번(`detail` 1)은 지난다.
+    await new Promise((resolve) => setTimeout(resolve, 400))
     press(screen.getByRole('button', { name: 'CI 폐기 확정' }), 1)
     await waitFor(() => expect(calls.revoke).toEqual(['t-1']))
     await screen.findByText('토큰을 폐기했습니다')

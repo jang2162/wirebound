@@ -11,6 +11,7 @@ import { App } from '../src/app'
 import { ApiError } from '../src/api/client'
 import type { AdminProject, AdminUser, SessionUser } from '../src/api/types'
 import { COPIED } from '../src/admin/link-reveal'
+import { findAsk } from './dialogs'
 import { renderWithProviders } from './helpers'
 import { adminProject, adminServer, adminUser, ME, type AdminServer } from './admin/admin-server'
 import { isolate } from '../src/shell/isolate'
@@ -110,11 +111,13 @@ describe('RV-AD — 잘못된 사람에게 쓰기(지금 참인 성질)', () => 
     // 데이브를 다시 활성화(답이 늦다) → 그동안 밥의 비활성화 상자를 연다.
     choose(table, '데이브', '다시 활성화')
     choose(table, '밥', '비활성화')
-    const dialog = await screen.findByRole('dialog', { name: '비활성화' })
+    const dialog = await findAsk('비활성화')
     // 다른 관리자가 그새 사람을 더했고 차례가 바뀌었다 — 답이 오면 목록을 다시 받는다.
     server.users = [adminUser('u-zed', '밥밥'), CAROL, BOB, adminUser(ME.id, ME.name, { isInstanceAdmin: true }), DAVE]
     await act(async () => pending.resolve({ user: DAVE }))
-    await waitFor(() => expect(within(screen.getByLabelText('사용자', { selector: 'table' })).getAllByRole('row')).toHaveLength(6))
+    await waitFor(() =>
+      expect(within(screen.getByLabelText('사용자', { selector: 'table' })).getAllByRole('row', { hidden: true })).toHaveLength(6),
+    )
     expect(within(dialog).getByText(/계정을 비활성화합니다/).textContent).toContain(`${isolate('밥')}(${isolate('u-bob@example.com')})`)
     await waitFor(() => expect((within(dialog).getByRole('button', { name: '비활성화' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(within(dialog).getByRole('button', { name: '비활성화' }))

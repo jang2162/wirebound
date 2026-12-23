@@ -23,7 +23,9 @@ function panel(): HTMLElement {
 }
 
 function selectFileAttach(): void {
-  fireEvent.click(within(screen.getByRole('region', { name: '구조 트리' })).getByRole('button', { name: structureRowName('FileAttach') }))
+  fireEvent.click(
+    within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getByRole('button', { name: structureRowName('FileAttach') }),
+  )
 }
 
 function list(): HTMLElement {

@@ -230,7 +230,7 @@ async function openEditor(overrides: Partial<ApiClient> = {}, route = '/projects
 }
 
 function treeRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 function canvas(): HTMLElement {
@@ -574,7 +574,7 @@ describe('메뉴·페이지 트리', () => {
 
     fireEvent.click(screen.getByRole('link', { name: '회원 상세' }))
 
-    // 표시는 `aria-current="page"`다. 색은 `shell.css`의
+    // 표시는 `aria-current="page"`다. 색은 `editor.css`의
     // `.wb-shell-tree-page[aria-current='page']`가 이 속성에 건다 — jsdom은 스타일시트를
     // 싣지 않으므로 **이 테스트가 보는 것은 속성뿐이고 색이 아니다.**
     expect(screen.getByRole('link', { name: '회원 상세' }).getAttribute('aria-current')).toBe('page')
@@ -667,7 +667,7 @@ describe('메뉴·페이지 트리', () => {
     // (실측: 트리의 `<section aria-label>`을 `<div>`로 바꾸면 이 케이스는 `treeRegion()`
     // 자신에서 죽는다). "트리 자리"라고만 적으면 "트리의 내용을 지운다"로도 읽히는데,
     // 그 구현에서는 `openEditor()`가 먼저 죽어 이 줄이 발화하지 않는다.
-    within(treeRegion()).getByRole('link', { name: '회원 목록' })
+    within(treeRegion()).getByRole('link', { name: '회원 목록', hidden: true })
     // 한 줄이 아니라 트리 전체가 남았다. 순서까지 보지 않는 것은 그것이
     // `sortOrder 순서대로 그린다`의 몫이기 때문이다 — 여기서 함께 보면 정렬을 깨뜨렸을 때
     // 이 케이스도 같이 죽어 어느 변이가 무엇을 잡았는지 흐려진다(정렬 제거 변이가 두 케이스를
@@ -721,7 +721,7 @@ describe('메뉴 트리 선택', () => {
 
   /** 트리 안의 메뉴 버튼. 페이지는 링크이므로 role이 갈라 준다. */
   function menuButton(title: string): HTMLElement {
-    return within(treeRegion()).getByRole('button', { name: title })
+    return within(treeRegion()).getByRole('button', { name: title, hidden: true })
   }
 
   it('메뉴 제목을 누르면 선택된다', async () => {
@@ -781,7 +781,7 @@ describe('메뉴 트리 선택', () => {
     fireEvent.click(menuButton('회원관리'))
     expect(pressedMenus()).toEqual(['회원관리'])
 
-    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 목록' }))
+    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 목록', hidden: true }))
 
     await waitFor(() => expect(pressedMenus()).toEqual([]))
     // 선택이 열린 페이지로 넘어갔다 — 페이지에는 하위를 못 만든다(`+`가 없다).
@@ -806,7 +806,7 @@ describe('메뉴 트리 선택', () => {
     expect(isOff(tool('하위 메뉴'))).toBe(false)
 
     // 페이지 링크를 누르면 주소가 바뀐다. `waitFor` 없이 바로 읽는다.
-    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 목록' }))
+    fireEvent.click(within(treeRegion()).getByRole('link', { name: '회원 목록', hidden: true }))
 
     expect(queryRowAction(treeRegion(), '하위 메뉴')).toBeNull()
   })

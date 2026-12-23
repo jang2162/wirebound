@@ -15,7 +15,7 @@
  */
 import type { Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, modeTool, SHELL_MORE } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -45,7 +45,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
   })
 
   // 머리의 떠 있는 목록은 `…` 메뉴 하나다 — 스냅샷 · 내보내기는 대화 상자라 바깥 누름으로 닫지 않는다(`src/shell/shell-dialog.tsx`).
-  for (const [name, toggle, body] of [['`…` 메뉴', '.wb-shell-action-menu-toggle', '.wb-shell-action-menu-body']] as const) {
+  for (const [name, toggle, body] of [['`…` 메뉴', SHELL_MORE, '[role="menu"]']] as const) {
     it(`${name}를 연 채 캔버스의 노드를 누르면 닫힌다`, async () => {
       const P = await fixture(stack, alice, `pop-click-${toggle.length}`)
       await withTab(stack, async (page) => {
@@ -94,8 +94,8 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
       await page.goto(P1)
       await page.getByRole('link', { name: secondTitle }).click()
       await (await docNode(page, 'n_second00001')).waitFor()
-      await page.click('.wb-shell-action-menu-toggle')
-      const opened = await page.locator('.wb-shell-action-menu-body').count()
+      await page.click(SHELL_MORE)
+      const opened = await page.locator('[role="menu"]').count()
       await page.locator(IFRAME).evaluate((el) => el.setAttribute('data-probe-old', ''))
       await page.goBack()
       await (await docNode(page, 'n_text0000002')).waitFor()
@@ -103,10 +103,10 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
         async () => ({ iframes: await page.locator(IFRAME).count(), old: await page.locator(`${IFRAME}[data-probe-old]`).count() }),
         (value) => value.iframes === 1 && value.old === 0,
       )
-      const stillOpen = await page.locator('.wb-shell-action-menu-body').count()
+      const stillOpen = await page.locator('[role="menu"]').count()
       await clickClearOfPopover(await docNode(page, 'n_text0000002'))
       const closed = await settle(
-        () => page.locator('.wb-shell-action-menu-body').count(),
+        () => page.locator('[role="menu"]').count(),
         (count) => count === 0,
       )
       expect({ opened, swapped, stillOpen, afterCanvasClick: closed }).toEqual({
@@ -173,12 +173,12 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
 
       await text.click()
       await settle(outlineId, (id) => id !== null)
-      await page.getByRole('button', { name: '뷰 모드' }).click()
+      await modeTool(page, '뷰 모드').click()
       await (await docNode(page, 'n_button00001')).click()
       const noticeShown = await settle(notices, (count) => count > 0)
       await page.mouse.click(empty.x, empty.y)
       const noticeAfterEmpty = await settle(notices, (count) => count === 0)
-      await page.getByRole('button', { name: '편집 모드' }).click()
+      await modeTool(page, '편집 모드').click()
       const selectedAfterView = await settle(outlineId, (id) => id !== null)
 
       expect({ selected, afterEmpty, noticeShown, noticeAfterEmpty, selectedAfterView }).toEqual({

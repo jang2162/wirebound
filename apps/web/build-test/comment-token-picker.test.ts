@@ -53,7 +53,7 @@ describe.skipIf(!전제.ok)('# 자동완성 — 한글 조합 · 실브라우저
     try {
       await page.goto(`/projects/${project.id}/pages/${list}`)
       await canvasFrame(page).locator('[data-wb-id="n_a"]').waitFor()
-      await page.getByRole('tab', { name: '코멘트', exact: true }).click()
+      await page.getByRole('tab', { name: /^코멘트/ }).click()
       const box = page.getByLabel('새 코멘트', { exact: true })
       await poll('상자가 열린다', () => box.isEnabled(), Boolean)
       await box.click()

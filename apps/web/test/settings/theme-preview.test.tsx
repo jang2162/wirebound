@@ -44,7 +44,7 @@ function renderSettings(): void {
 }
 
 function previewRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '미리보기' })
+  return screen.getByRole('region', { name: '미리보기', hidden: true })
 }
 
 function frameDoc(): Document {

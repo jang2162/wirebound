@@ -98,7 +98,9 @@ async function openWithPalette(doc: PageDocument = DOC): Promise<PatchOp[][]> {
 }
 
 function card(type: string): HTMLElement {
-  const found = screen.getByRole('region', { name: '컴포넌트 목록' }).querySelector<HTMLElement>(`[data-wb-palette-card="${type}"]`)
+  const found = screen
+    .getByRole('region', { name: '컴포넌트 목록', hidden: true })
+    .querySelector<HTMLElement>(`[data-wb-palette-card="${type}"]`)
   if (found === null) throw new Error(`${type} 카드가 없다`)
   return found
 }

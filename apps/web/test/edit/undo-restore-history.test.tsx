@@ -29,6 +29,7 @@ import {
 } from '../editor-harness'
 import '../../src/catalog-setup'
 import { structureRowName } from '../panels/tree-row'
+import { noticeSelector } from '../shell-ui'
 
 class FakeSocket implements RealtimeSocket {
   onopen: (() => void) | null = null
@@ -423,7 +424,9 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
     fireEvent.click(undoButton())
     await waitFor(() => expect(before).toHaveBeenCalledTimes(1))
 
-    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: OTHER_PAGE_TITLE }))
+    fireEvent.click(
+      within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: OTHER_PAGE_TITLE }),
+    )
     await waitForNode('n-other')
     await act(async () => {
       answer.resolve([bobInsert(HEAD_SEQ)])
@@ -448,7 +451,9 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
     await waitFor(() => expect(undoButton().disabled).toBe(true))
 
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Text') })[1]!,
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
+        name: structureRowName('Text'),
+      })[1]!,
     )
     const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '가 고침' } })
@@ -480,7 +485,9 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
     })
     await waitFor(() => expect(undoButton().disabled).toBe(false))
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Text') })[1]!,
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
+        name: structureRowName('Text'),
+      })[1]!,
     )
     const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '가 고침' } })
@@ -529,7 +536,9 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
     const patches = () =>
       (sockets[0]?.sent ?? []).filter((frame) => (frame as { type?: string }).type === 'patch') as { ops: PatchOp[]; clientOpId: string }[]
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Text') })[1]!,
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
+        name: structureRowName('Text'),
+      })[1]!,
     )
     const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '가 고침' } })
@@ -755,7 +764,7 @@ describe('되짚기 이력을 받는 동안 선 잃음 통지', () => {
   const alertText = (): string =>
     screen
       .queryAllByRole('alert')
-      .filter((node) => node.classList.contains('wb-shell-edit-alert'))
+      .filter((node) => node.matches(noticeSelector('edit')))
       .map((node) => node.textContent)
       .join(' | ')
 
@@ -777,7 +786,9 @@ describe('되짚기 이력을 받는 동안 선 잃음 통지', () => {
       [0, '밥 고침'],
     ] as const) {
       fireEvent.click(
-        within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Text') })[index]!,
+        within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', { name: structureRowName('Text') })[
+          index
+        ]!,
       )
       const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
       fireEvent.change(box, { target: { value } })
@@ -843,7 +854,9 @@ describe('되짚기 이력을 받는 동안 선 잃음 통지', () => {
     })
     await waitFor(() => expect(undoButton().disabled).toBe(false))
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Text') })[0]!,
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
+        name: structureRowName('Text'),
+      })[0]!,
     )
     const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '밥 고침' } })
@@ -1020,7 +1033,9 @@ describe('목록을 받는 동안 판이 다시 실리거나 떠나면 그 답�
       },
     })
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Text') })[0]!,
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
+        name: structureRowName('Text'),
+      })[0]!,
     )
     const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '가 고침' } })
@@ -1080,7 +1095,7 @@ describe('목록을 받는 동안 판이 다시 실리거나 떠나면 그 답�
       apiOverrides: { listMyRevisions, patchOps: patch.patchOps },
       docs: { 'pg-2': doc(text('n-other', '다른 페이지')) },
     })
-    const tree = () => within(screen.getByRole('region', { name: '메뉴·페이지 트리' }))
+    const tree = () => within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true }))
     fireEvent.click(tree().getByRole('link', { name: OTHER_PAGE_TITLE }))
     await waitForNode('n-other')
     fireEvent.click(tree().getByRole('link', { name: '회원 목록' }))

@@ -26,6 +26,7 @@ import { clearedOnlyNotice, droppedStatesNotice } from '../../src/edit/paste-ops
 import { HEAD_SEQ, openPage, pageDetail, pageDoc } from '../editor-harness'
 import '../../src/catalog-setup'
 import { structureRowName } from '../panels/tree-row'
+import { noticeSelector } from '../shell-ui'
 
 afterEach(cleanup)
 
@@ -91,7 +92,7 @@ function alertTexts(): string[] {
 function infoTexts(): string[] {
   return screen
     .queryAllByRole('status')
-    .filter((element) => element.classList.contains('wb-shell-info-notice'))
+    .filter((element) => element.matches(noticeSelector('info')))
     .map((element) => element.textContent ?? '')
 }
 
@@ -265,8 +266,8 @@ describe('복사가 출처의 상태 목록을 싣는다', () => {
     const shown = button('b-d', '보기', { mode: 'only', states: ['s_admin'] })
     const doc = { ...pageDoc({ id: 'n-root', type: 'Page', children: [shown] }), viewStates: [ADMIN] }
     await openPage(doc, { apiOverrides: server(doc).api })
-    const region = screen.getByRole('region', { name: '구조 트리' })
-    fireEvent.click(within(region).getAllByRole('button', { name: structureRowName('Button') })[0]!)
+    const region = screen.getByRole('region', { name: '구조 트리', hidden: true })
+    fireEvent.click(within(region).getAllByRole('button', { name: structureRowName('Button'), hidden: true })[0]!)
     const copied = clip('copy')
     expect(copied.prevented).toBe(true)
     expect(readNodesEnvelope(copied.written!)).toEqual({ nodes: [shown], viewStates: [ADMIN] })

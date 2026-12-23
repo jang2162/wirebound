@@ -27,6 +27,7 @@ import { COPY_MARKS_KEY, copiedHere, markCopiedEnvelope } from '../../src/edit/c
 import { HEAD_SEQ, PROJECT_ID, openPage, pageDetail, pageDoc } from '../editor-harness'
 import '../../src/catalog-setup'
 import { structureRowName } from '../panels/tree-row'
+import { noticeSelector } from '../shell-ui'
 
 afterEach(cleanup)
 afterEach(() => {
@@ -101,7 +102,7 @@ function clip(text: string): boolean {
 function infoTexts(): string[] {
   return screen
     .queryAllByRole('status')
-    .filter((element) => element.classList.contains('wb-shell-info-notice'))
+    .filter((element) => element.matches(noticeSelector('info')))
     .map((element) => element.textContent ?? '')
 }
 
@@ -186,7 +187,9 @@ describe('다른 프로젝트에서 꺼낸 그림', () => {
     const { inspectNodesEnvelope } = await import('@wirebound/schema')
     const doc = pageDoc({ id: 'n-root', type: 'Page', children: nodes })
     await openPage(doc, { apiOverrides: server(doc, async () => ({ claimed: [], failed: [] })).api })
-    const rows = within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Placeholder') })
+    const rows = within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
+      name: structureRowName('Placeholder'),
+    })
     fireEvent.click(rows[0]!)
     const data = new Map<string, string>()
     const event = new Event('copy', { bubbles: true, cancelable: true })

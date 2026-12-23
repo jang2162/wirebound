@@ -89,7 +89,7 @@ describe.skipIf(!전제.ok)('FX-AD H2 — 에디터 줄 «…» 의 키 반복',
   }
 
   const row = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] > button.wb-shell-structure-node`)
-  const rowMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup="menu"][aria-label$=" 더 보기"]`)
+  const rowMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup][aria-label$=" 더 보기"]`)
 
   /** 열린 메뉴에서 그 이름의 항목까지 ↓ 로 간다 — 판 카나리아로 그 항목에 섰는지 돌려준다. */
   async function focusItem(page: Page, name: string): Promise<boolean> {

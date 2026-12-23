@@ -639,7 +639,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         }
         await poll(
           '버린 편집의 알림',
-          () => page.locator('.wb-shell-info-notice, .wb-shell-edit-alert').count(),
+          () => page.locator('[data-wb-notice="info"], [data-wb-notice="edit"]').count(),
           (n) => n > 0,
           3000,
         ).catch(() => 0)
@@ -648,7 +648,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
           rows: rowsOf(landed, 'f_g').map(([id, ...rest]) => [String(id).startsWith('f_') ? id : '새', ...rest]),
           cells: (find(landed, 'f_r2')?.children ?? []).map((cell) => cell.children?.[0]?.props?.content),
           template: find(landed, 'f_tb')?.props?.content,
-          notices: await page.locator('.wb-shell-info-notice, .wb-shell-edit-alert').allTextContents(),
+          notices: await page.locator('[data-wb-notice="info"], [data-wb-notice="edit"]').allTextContents(),
         }
       }
       // 끝에 화면 = 서버 — 캔버스의 행 수(원본 + 사본)와 칸 글이 서버 문서의 것. 칸 없는 행은 열마다 셀 틀 글을 그린다.
@@ -930,10 +930,10 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         }
         const told = await poll(
           '버린 편집의 알림',
-          () => page.locator('.wb-shell-info-notice, .wb-shell-edit-alert').allTextContents(),
+          () => page.locator('[data-wb-notice="info"], [data-wb-notice="edit"]').allTextContents(),
           (all) => all.some((text) => text.includes('버렸습니다')),
           3000,
-        ).catch(() => page.locator('.wb-shell-info-notice, .wb-shell-edit-alert').allTextContents())
+        ).catch(() => page.locator('[data-wb-notice="info"], [data-wb-notice="edit"]').allTextContents())
         const outcome = { stale, kept: c.read(landed), told: told.some((text) => text.includes('버렸습니다')) }
         // eslint-disable-next-line no-console
         console.log(`[닿기 전 — ${c.name}]`, JSON.stringify({ ...outcome, notices: told }))

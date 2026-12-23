@@ -20,6 +20,7 @@ import { HEAD_SEQ, PAGE_ID, PROJECT_ID, canvasDocument, openPage, pageDetail, pa
 import { DROPPED_DRAFT_NOTICE } from '../../src/panels/property-panel'
 import { ALIAS_MANY_NOTICE } from '../../src/shell/editor-keys'
 import { isOff, rowAction } from './tree-row'
+import { headingIn, noticeSelector } from '../shell-ui'
 import '../../src/catalog-setup'
 
 const ME = 'u-1'
@@ -139,7 +140,7 @@ async function board(): Promise<Board> {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function panel(): HTMLElement {
@@ -162,7 +163,7 @@ function aliasField(): HTMLInputElement {
 function infoTexts(): string[] {
   return screen
     .queryAllByRole('status')
-    .filter((element) => element.classList.contains('wb-shell-info-notice'))
+    .filter((element) => element.matches(noticeSelector('info')))
     .map((element) => element.textContent ?? '')
 }
 
@@ -198,12 +199,12 @@ describe('속성 패널 «별칭» 칸', () => {
     const b = await board()
     fireEvent.click(rowButton('n-save'))
     expect(aliasField().value).toBe('')
-    expect(panel().querySelector('.wb-shell-panel-title')?.textContent).toBe('Button')
+    expect(headingIn(panel().querySelector('.wb-shell-node-head'))).toBe('Button')
 
     fireEvent.change(aliasField(), { target: { value: '머리 저장' } })
     fireEvent.keyDown(aliasField(), { key: 'Enter' })
     await waitFor(() => expect(b.calls).toEqual([[{ op: 'add', path: SAVE, value: '머리 저장' }]]))
-    expect(panel().querySelector('.wb-shell-panel-title')?.textContent).toBe('Button (머리 저장)')
+    expect(headingIn(panel().querySelector('.wb-shell-node-head'))).toBe('Button (머리 저장)')
   })
 
   it('비우면 `remove`', async () => {
@@ -543,10 +544,9 @@ describe('머리 카드', () => {
     const head = panel().querySelector('.wb-shell-node-head')!
     expect({
       제목: head.querySelector('h2')?.textContent,
-      배지: head.querySelector('.wb-shell-node-head-type')?.textContent,
       요약: head.querySelector('.wb-shell-node-head-summary')?.textContent,
       위치: crumbs().map((button) => button.getAttribute('aria-label')),
-    }).toEqual({ 제목: 'Button', 배지: 'Button', 요약: '저장', 위치: ['«Page» 고르기', '«Card (회원 카드) 회원» 고르기'] })
+    }).toEqual({ 제목: 'Button', 요약: '저장', 위치: ['«Page» 고르기', '«Card (회원 카드) 회원» 고르기'] })
 
     fireEvent.click(crumbs()[1]!)
     await waitFor(() => expect(current()).toBe('n-card'))

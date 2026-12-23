@@ -22,7 +22,7 @@
  */
 import type { Frame, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import { canvasFrame, editorStackPrerequisite, startEditorStack, type EditorStack, type Session, modeOn, modeTool } from './editor-stack'
 import { exportBundle, openBundlePage, type UnpackedBundle } from './layout-bundle'
 
 const 전제 = await editorStackPrerequisite()
@@ -182,8 +182,8 @@ describe.skipIf(!전제.ok)('링크를 눌러 화면 상태 바꾸기 — 실브
         try {
           await page.goto(P)
           await canvasFrame(page).locator('[data-wb-id="n_self"]').waitFor()
-          await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
-          await page.locator('.wb-shell-mode[aria-pressed="true"]', { hasText: '뷰 모드' }).waitFor()
+          await modeTool(page, '뷰 모드').click()
+          await modeOn(page, '뷰 모드').waitFor()
           const frame = await canvasDocument(page)
           await canvasFrame(page).locator(`[data-wb-id="${nodeId}"]`).click()
           await settle(() => present(frame, '[data-wb-id="n_detail"]'))
@@ -203,8 +203,8 @@ describe.skipIf(!전제.ok)('링크를 눌러 화면 상태 바꾸기 — 실브
       try {
         await page.goto(P)
         await canvasFrame(page).locator('[data-wb-id="n_self"]').waitFor()
-        await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
-        await page.locator('.wb-shell-mode[aria-pressed="true"]', { hasText: '뷰 모드' }).waitFor()
+        await modeTool(page, '뷰 모드').click()
+        await modeOn(page, '뷰 모드').waitFor()
         await page.getByRole('button', { name: /^화면 상태:/ }).click()
         await page.getByRole('menuitemradio', { name: '상세 열림', exact: true }).click()
         const frame = await canvasDocument(page)

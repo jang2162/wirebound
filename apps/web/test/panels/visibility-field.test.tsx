@@ -23,6 +23,7 @@ import {
 } from '../../src/panels/visibility-field'
 import { HEAD_SEQ, openPage, pageDetail, pageDoc } from '../editor-harness'
 import { structureRowName } from './tree-row'
+import { descriptionOf, isOff, labelOf, moveChoice } from '../shell-ui'
 import '../../src/catalog-setup'
 
 afterEach(cleanup)
@@ -86,7 +87,7 @@ function modes(): { name: string; checked: boolean }[] {
   const group = within(field()!).getByRole('radiogroup', { name: VISIBILITY_LABEL })
   return within(group)
     .getAllByRole('radio')
-    .map((radio) => ({ name: radio.textContent ?? '', checked: radio.getAttribute('aria-checked') === 'true' }))
+    .map((radio) => ({ name: labelOf(radio), checked: radio.getAttribute('aria-checked') === 'true' }))
 }
 
 function chooseMode(name: string): void {
@@ -99,12 +100,9 @@ function checkedMode(): string | undefined {
 
 /** 상태 단추 — 이름(접근 이름) · 깊이 표지 · 켰나 · 끈 까닭. */
 function stateBoxes(): { name: string; mark: string; on: boolean; why: string | null }[] {
-  return [...field()!.querySelectorAll<HTMLButtonElement>('.wb-shell-visibility-state')].map((button) => ({
-    name: [...button.childNodes]
-      .filter((node) => node.nodeType === Node.TEXT_NODE)
-      .map((node) => node.textContent)
-      .join(''),
-    mark: button.querySelector('[aria-hidden="true"]')?.textContent ?? '',
+  return [...field()!.querySelectorAll<HTMLButtonElement>('[role="group"] button[aria-pressed]')].map((button) => ({
+    name: (button.textContent ?? '').replaceAll(STATE_DEPTH_MARK, ''),
+    mark: (button.textContent ?? '').replace(/[^›]/g, ''),
     on: button.getAttribute('aria-pressed') === 'true',
     why: button.getAttribute('aria-disabled') === 'true' ? button.getAttribute('aria-description') : null,
   }))
@@ -165,7 +163,7 @@ describe('«상태 보임» — 세 갈래', () => {
     await chooseState('손님')
     select('Button')
     const none = within(field()!).getByRole('radio', { name: '비활성' })
-    fireEvent.keyDown(none, { key: 'ArrowRight' })
+    moveChoice(none, 'ArrowRight')
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     expect(buttonVisibility(srv.held())).toEqual({ mode: 'except', states: ['s_guest'] })
     expect(document.activeElement?.textContent).toBe('숨김')

@@ -180,7 +180,7 @@ describe.skipIf(!전제.ok)('배너 «다시 불러오기»와 blur 커밋의 �
       await page.getByRole('link', { name: '둘째' }).click()
       await canvasFrame(page).locator('body', { hasText: '둘째 원문' }).waitFor()
       await page.waitForTimeout(2_500)
-      const banners = await page.locator('.wb-shell-remote-alert').allTextContents()
+      const banners = await page.locator('[data-wb-notice="remote"]').allTextContents()
       // eslint-disable-next-line no-console
       console.log(`[다시 읽기 도중 옮김] ${events.join(' · ')} · 배너 ${JSON.stringify(banners)}`)
 

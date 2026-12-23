@@ -107,6 +107,7 @@ import {
 } from '../editor-harness'
 import '../../src/catalog-setup'
 import { treeTool, structureRowName } from '../panels/tree-row'
+import { isOff, modeTool, notice } from '../shell-ui'
 
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
 
@@ -285,12 +286,12 @@ function foreign(nodeId: string, over: Partial<NodeLockView> = {}): NodeLockView
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 /** 트리에서 노드 하나를 고른다. 줄 이름이 타입이다. */
 function select(type: string): void {
-  fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName(type) }))
+  fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true }))
 }
 
 function history(): HTMLElement {
@@ -321,7 +322,7 @@ function toolButton(name: string): HTMLElement {
 }
 
 function alertText(): string | null {
-  return document.body.querySelector('.wb-shell-edit-alert')?.textContent ?? null
+  return notice('edit')?.textContent ?? null
 }
 
 function canvasTextOf(nodeId: string): string {
@@ -516,8 +517,8 @@ describe('막힌 항목은 스택에 남는다 — 설계서 「에러 처리」
     // 아무 변조에서도 안 죽지만 이것은 죽고, 무엇보다 이 케이스는 그 단언 없이도 자기 힘으로
     // 죽는다(아래 두 번째 누름이 본론이다). 여기 있는 값은 *"**막힌 동안에도** 그렇다"*를 이
     // 판에서 함께 보는 것뿐이다.
-    const modes = within(screen.getByRole('group', { name: '모드' })).getAllByRole<HTMLButtonElement>('button')
-    expect(modes.map((button) => button.disabled)).toEqual([false, false])
+    const modes = [modeTool('편집 모드'), modeTool('뷰 모드')]
+    expect(modes.map(isOff)).toEqual([false, false])
     expect(screen.getByRole('link', { name: OTHER_PAGE_TITLE })).toBeTruthy()
 
     view.lock([])

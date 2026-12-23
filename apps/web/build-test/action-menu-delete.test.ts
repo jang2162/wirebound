@@ -115,7 +115,7 @@ describe.skipIf(!전제.ok)('열린 행동 메뉴의 Delete · Backspace — 실
   const row = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] > button.wb-shell-structure-node`)
   /** 그 줄의 `+`(0) · `…`(1). */
   /** 구조 트리 줄의 `…`(줄 행동은 `…` 하나다 — `+` 는 걷었다). */
-  const rowMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup="menu"][aria-label$=" 더 보기"]`)
+  const rowMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup][aria-label$=" 더 보기"]`)
 
   /** 포커스 받은 요소의 역할 · 이름 — 판 카나리아(키가 그 자리에서 났다). */
   const focusOf = (page: Page) =>
@@ -123,7 +123,10 @@ describe.skipIf(!전제.ok)('열린 행동 메뉴의 Delete · Backspace — 실
       const active = document.activeElement
       if (active === null) return null
       if (active.localName === 'iframe') return 'iframe'
-      return active.getAttribute('role') ?? active.getAttribute('aria-haspopup') ?? active.localName
+      const role = active.getAttribute('role')
+      // 마우스로 열면 부품은 목록 상자에, 키로 열면 첫 항목에 포커스를 준다 — 둘 다 «메뉴 안» 이다.
+      if (role === 'menu') return 'menuitem'
+      return role ?? (active.hasAttribute('aria-haspopup') ? 'menu' : active.localName)
     })
 
   /** CDP 로 1s 누른다 — 첫 `rawKeyDown` 뒤 400ms 부터 33ms 간격 `autoRepeat`. 돌려주는 값은 낸 keydown 수. */

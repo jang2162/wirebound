@@ -90,7 +90,7 @@ function toInfo(): void {
 }
 
 async function toCommentTab(): Promise<void> {
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   await screen.findByRole('textbox', { name: '새 코멘트' })
 }
 
@@ -101,7 +101,7 @@ async function toCommentTab(): Promise<void> {
 async function leaveEditorAndReturn(): Promise<void> {
   fireEvent.click(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }))
   fireEvent.click(await screen.findByRole('link', { name: `${PROJECT_NAME} 열기` }))
-  const tree = await screen.findByRole('region', { name: '메뉴·페이지 트리' })
+  const tree = await screen.findByRole('region', { name: '메뉴·페이지 트리', hidden: true })
   fireEvent.click(await within(tree).findByRole('link', { name: PAGE_TITLE }))
   await waitForNode(ROOT_ID)
 }
@@ -115,7 +115,7 @@ async function leaveEditor(): Promise<void> {
 /** 목록에서 에디터로 돌아온다. */
 async function returnFromList(): Promise<void> {
   fireEvent.click(screen.getByRole('link', { name: `${PROJECT_NAME} 열기` }))
-  const tree = await screen.findByRole('region', { name: '메뉴·페이지 트리' })
+  const tree = await screen.findByRole('region', { name: '메뉴·페이지 트리', hidden: true })
   fireEvent.click(await within(tree).findByRole('link', { name: PAGE_TITLE }))
   await waitForNode(ROOT_ID)
 }
@@ -726,7 +726,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
     // 서버 값이 바뀔 때다: 초안이 남아 있으면 `draft ?? server`에서 초안이 이겨 남이 고친 값을 가린다.
     server.overwrite('남이 고친 글')
     // 탭을 다녀와 본문을 다시 세운다 — 마운트의 조회가 다시 나간다.
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     toInfo()
     await waitFor(() => expect(box().value).toBe('남이 고친 글'))
   })
@@ -1248,10 +1248,10 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
     fireEvent.click(submitButton())
     await waitFor(() => expect(screen.getByRole('button', { name: '다시 확인' })).toBeTruthy())
 
-    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리' })
-    fireEvent.click(within(tree).getByRole('link', { name: OTHER_PAGE_TITLE }))
+    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
+    fireEvent.click(within(tree).getByRole('link', { name: OTHER_PAGE_TITLE, hidden: true }))
     await waitFor(() => expect(commentBox().disabled).toBe(false))
-    fireEvent.click(within(tree).getByRole('link', { name: PAGE_TITLE }))
+    fireEvent.click(within(tree).getByRole('link', { name: PAGE_TITLE, hidden: true }))
     await waitFor(() => expect(screen.getByRole('button', { name: '다시 확인' })).toBeTruthy())
     // 초안은 떠날 때 버려진다(«페이지가 바뀌면 버린다») — 잠금과 «다시 확인»은 남는다.
     expect(commentBox().disabled).toBe(true)
@@ -1293,7 +1293,7 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
  */
 describe('멱등 키 — 같은 초안은 같은 키를 싣고, 성공·고침·떠남에 버린다', () => {
   function toPage(title: string): void {
-    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: title }))
+    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: title }))
   }
 
   /**
@@ -1860,11 +1860,11 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
     await post('매달린 말')
     await waitFor(() => expect(commentBox().disabled).toBe(true))
 
-    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리' })
-    fireEvent.click(within(tree).getByRole('link', { name: OTHER_PAGE_TITLE }))
+    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
+    fireEvent.click(within(tree).getByRole('link', { name: OTHER_PAGE_TITLE, hidden: true }))
     await waitFor(() => expect(commentBox().disabled).toBe(false))
     server.holdLists(true)
-    fireEvent.click(within(tree).getByRole('link', { name: PAGE_TITLE }))
+    fireEvent.click(within(tree).getByRole('link', { name: PAGE_TITLE, hidden: true }))
     await waitFor(() => expect(server.heldLists()).toBe(1))
     server.holdLists(false)
 
@@ -1891,11 +1891,11 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
 
-    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리' })
-    fireEvent.click(within(tree).getByRole('link', { name: OTHER_PAGE_TITLE }))
+    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
+    fireEvent.click(within(tree).getByRole('link', { name: OTHER_PAGE_TITLE, hidden: true }))
     await waitFor(() => expect(box().value).toBe(''))
     server.holdReads(true)
-    fireEvent.click(within(tree).getByRole('link', { name: PAGE_TITLE }))
+    fireEvent.click(within(tree).getByRole('link', { name: PAGE_TITLE, hidden: true }))
     await waitFor(() => expect(server.heldReads()).toBeGreaterThan(0))
     server.holdReads(false)
 
@@ -1933,7 +1933,7 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
  */
 describe('설명 칸의 순서 — 409 · 판정용 다시 읽기', () => {
   function toPage(title: string): void {
-    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: title }))
+    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: title }))
   }
 
   it('409 가 돌아와 건 조회가 도는 중에 오면, 늦게 온 조회(409 전에 읽은 값)가 409 의 값을 덮지 않는다 — «이미 같습니다» 옆에 낡은 글이 서지 않는다', async () => {
@@ -2006,7 +2006,7 @@ describe('설명 칸의 순서 — 409 · 판정용 다시 읽기', () => {
     await waitFor(() => expect(box().value).toBe('서버 값'))
     server.holdReads(true)
     // 탭을 다녀와 본문을 다시 세운다 — 마운트의 조회가 다시 나간다.
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     toInfo()
     await waitFor(() => expect(server.heldReads()).toBe(1))
     const lookup = server.readCancels.at(-1)
@@ -2072,7 +2072,7 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
   const MISSED = '이 페이지를 떠나 있는 동안 저장하지 못했습니다'
 
   function toPage(title: string): void {
-    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: title }))
+    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: title }))
   }
 
   /** 설명을 저장해 둔 채(붙잡힘) 옆 페이지로 간다. */
@@ -2180,7 +2180,7 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
     })
     await toCommentTab()
     await screen.findByText('지울 말')
-    fireEvent.click(document.querySelector<HTMLButtonElement>('.wb-shell-comment-delete') as HTMLButtonElement)
+    fireEvent.click(within(screen.getByRole('tabpanel')).getAllByRole('button', { name: '삭제' })[0]!)
     await waitFor(() => expect(commentBox().disabled).toBe(true))
     toPage(OTHER_PAGE_TITLE)
     await waitFor(() => expect(commentBox().disabled).toBe(false))
@@ -2236,7 +2236,7 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
   })
 
   function toPage(title: string): void {
-    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: title }))
+    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: title }))
   }
 
   function keyDeleted(): ApiError {
@@ -2471,7 +2471,7 @@ describe('그리는 갈래가 없는 동안 끝난 결말 — 강등된 viewer �
     const { server, setRole } = await descriptionDemoted()
     await server.fail(0, new ApiError(500, 'internal', SERVER_ERROR))
     // viewer 인 채 탭을 한 번 오간다 — 돌아온 본문의 마운트가 칸의 지난 통지를 지운다.
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     fireEvent.click(screen.getByRole('tab', { name: '페이지 정보' }))
 
     setRole('editor')
@@ -2489,7 +2489,7 @@ describe('그리는 갈래가 없는 동안 끝난 결말 — 강등된 viewer �
     await fail()
     // viewer 인 채 탭을 한 번 오간다(편집 모드 — 옆 탭은 «상호작용»).
     fireEvent.click(screen.getByRole('tab', { name: '상호작용' }))
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
 
     setRole('editor')
     await waitFor(() => expect(commentBox().disabled).toBe(false))

@@ -36,6 +36,7 @@ import { createEditChannel } from '../../src/realtime/edit-channel'
 import { HEAD_SEQ, OTHER_PAGE_TITLE, PAGE_ID, PROJECT_ID, canvasQueryAll, openPage, pageDoc, waitForNode } from '../editor-harness'
 import '../../src/catalog-setup'
 import { structureRowName } from '../panels/tree-row'
+import { modeTool, noticeSelector } from '../shell-ui'
 
 class FakeSocket implements RealtimeSocket {
   onopen: (() => void) | null = null
@@ -110,7 +111,9 @@ async function stage(): Promise<{
     act(() => sockets[0]?.onmessage?.({ data: JSON.stringify({ projectId: PROJECT_ID, pageId: PAGE_ID, warnings: [], ...data }) }))
   const edit = async (index: number, value: string): Promise<void> => {
     fireEvent.click(
-      within(screen.getByRole('region', { name: '구조 트리' })).getAllByRole('button', { name: structureRowName('Text') })[index]!,
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', { name: structureRowName('Text') })[
+        index
+      ]!,
     )
     const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value } })
@@ -148,7 +151,7 @@ async function stage(): Promise<{
 const alerts = (): string =>
   screen
     .queryAllByRole('alert')
-    .filter((node) => node.classList.contains('wb-shell-edit-alert'))
+    .filter((node) => node.matches(noticeSelector('edit')))
     .map((node) => node.textContent)
     .join(' | ')
 
@@ -233,7 +236,9 @@ describe('ack 전의 되돌리기', () => {
   it('미루는 동안 페이지를 옮기면 버린다 — 새 판에 아무것도 안 나간다', async () => {
     const s = await stage()
     fireEvent.click(undoButton())
-    fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: OTHER_PAGE_TITLE }))
+    fireEvent.click(
+      within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: OTHER_PAGE_TITLE }),
+    )
     await waitForNode('n-other')
     s.ackFirst()
     await act(async () => {})
@@ -324,7 +329,7 @@ describe('ack 전의 되돌리기', () => {
     const s = await stage()
     pressKey()
     await act(async () => {})
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     s.ackFirst()
     await act(async () => {})
     await act(async () => {})
@@ -335,7 +340,7 @@ describe('ack 전의 되돌리기', () => {
     const s = await stage()
     fireEvent.click(undoButton())
     await act(async () => {})
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     s.ackFirst()
     await act(async () => {})
     await act(async () => {})

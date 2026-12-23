@@ -22,7 +22,7 @@ if (!전제.ok) {
 /** 단추 꼴로 그린 링크 — 머리 오른쪽의 «에디터 열기» · 카드 바닥의 보조 링크. */
 const DRAWN_AS_BUTTON = ['main > header a:not(nav a)', '[data-wb-foot] a']
 /** 단추 요소지만 단추 꼴이 아니다 — 목록의 고르개 줄 · «프로젝트 추가» 카드 · 표의 줄 «…». */
-const NOT_BUTTONS = 'ul[aria-label] > li > button[aria-current], [data-list-row], li[data-open] > button, [aria-haspopup="menu"]'
+const NOT_BUTTONS = 'ul[aria-label] > li > button[aria-current], [data-list-row], li[data-open] > button, [aria-haspopup], [role="radio"]'
 
 interface Seen {
   tokens: { sm: number; md: number }
@@ -122,10 +122,10 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
   })
 
   /**
-   * 테마 판 줄(`/admin/themes`)의 «미리보기» · «숨김» — 같은 위 · 같은 높이이고, 줄 첫 줄(판 이름)과 같은 가운데에 선다. 판 이름의 상자는 줄의
+   * 테마 판 줄(`/admin/themes`)의 «미리보기» · «숨김» — 같은 위 · 같은 높이이고, 줄 첫 줄(판 이름)이나 줄 전체와 같은 가운데에 선다. 판 이름의 상자는 줄의
    * 첫 줄 높이 그대로라(가운데 맞춤 아래에서) 그 가운데가 첫 줄의 가운데다.
    */
-  it('테마 판 줄 — 두 단추가 같은 위 · 같은 높이 · 판 이름과 같은 가운데(창 1280 · 900)', async () => {
+  it('테마 판 줄 — 두 단추가 같은 위 · 같은 높이 · 줄과 같은 가운데(창 1280 · 900)', async () => {
     const log: Record<string, unknown>[] = []
     for (const width of [1280, 900]) {
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 900 } })
@@ -139,7 +139,7 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
               return rect === undefined ? null : { top: rect.top, height: rect.height, mid: rect.top + rect.height / 2 }
             }
             const [preview, hide] = [...row.querySelectorAll('button')].map(box)
-            return { name: box(row.querySelector('[data-wb-name]')), preview, hide }
+            return { row: box(row), name: box(row.querySelector('[data-wb-name]')), preview, hide }
           }),
         )
         // 판 카나리아 — 판 줄이 있고 줄마다 단추 둘 · 판 이름이 섰다.
@@ -147,13 +147,16 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
         for (const row of rows) {
           expect(row.name !== null && row.preview !== undefined && row.hide !== undefined).toBe(true)
           const gaps = {
+            below: row.preview!.top >= row.name!.top + row.name!.height,
             top: Math.abs(row.preview!.top - row.hide!.top),
             height: Math.abs(row.preview!.height - row.hide!.height),
-            mid: Math.abs(row.name!.mid - row.preview!.mid),
+            mid: Math.min(Math.abs(row.name!.mid - row.preview!.mid), Math.abs(row.row!.mid - row.preview!.mid)),
           }
           log.push({ width, ...gaps })
+          expect(width === 1280 && gaps.below).toBe(false)
           expect({ width, top: gaps.top, height: gaps.height }).toEqual({ width, top: 0, height: 0 })
-          expect(gaps.mid, `${width}`).toBeLessThanOrEqual(1)
+          // 폭이 모자라면 단추 둘이 함께 글 밑으로 내려간다 — 그때는 글과 안 겹치면 된다.
+          if (!gaps.below) expect(gaps.mid, `${width}`).toBeLessThanOrEqual(1)
         }
       } finally {
         await context.close()
@@ -180,7 +183,12 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
         const root = document.querySelector('[data-wb-scroller]')!
         const md = parseFloat(getComputedStyle(root).getPropertyValue('--ui-h'))
         const controls = [...document.querySelectorAll('main input[type="search"], main select')].map(
-          (el) => el.getBoundingClientRect().height,
+          // 찾기 칸은 테두리를 두른 상자가 칸이다 — 안의 `input` 은 테두리만큼 작다.
+          (el) => {
+            let box: Element = el
+            while (getComputedStyle(box).borderTopWidth === '0px' && box.parentElement !== null) box = box.parentElement
+            return box.getBoundingClientRect().height
+          },
         )
         const cards = [...document.querySelectorAll('ul[aria-label="프로젝트"] > li:not([data-open])')].map((card) => ({
           top: card.getBoundingClientRect().top,

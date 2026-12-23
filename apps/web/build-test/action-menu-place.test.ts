@@ -64,7 +64,7 @@ async function sight(page: Page): Promise<Sight> {
   return page.evaluate(() => {
     const menus = [...document.querySelectorAll('[role="menu"]')]
     if (menus.length !== 1) throw new Error(`열린 메뉴가 ${menus.length} 개다`)
-    const body = menus[0]!.closest('.wb-shell-action-menu-body') ?? menus[0]!
+    const body = menus[0]!.parentElement!
     const rect = body.getBoundingClientRect()
     let top = 0
     let left = 0

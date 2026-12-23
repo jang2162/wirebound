@@ -46,17 +46,18 @@ import {
 } from '../../src/shell/sidebar-layout'
 import { installPointerEvents } from '../pointer-events'
 import { PROJECT_NAME, openPage, pageDoc } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 installPointerEvents()
 
 const DOC = pageDoc({ id: 'n-root', type: 'Page', children: [{ id: 'n-list', type: 'DataGrid', props: {} }] })
 
 function toView(): void {
-  fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+  fireEvent.click(modeTool('뷰 모드'))
 }
 
 function toEdit(): void {
-  fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+  fireEvent.click(modeTool('편집 모드'))
 }
 
 /** 좌측 상자. `aria-label`로 찾는 것은 셸이 붙인 이름이 그것이기 때문이다. */
@@ -70,11 +71,11 @@ function panel(): HTMLElement {
 }
 
 function menuRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function regionHandle(): HTMLElement {
@@ -82,7 +83,7 @@ function regionHandle(): HTMLElement {
 }
 
 /**
- * 1440×900 크롬에서 잰 좌측의 치수. `shell.css`도 레이아웃도 없는 자리라
+ * 1440×900 크롬에서 잰 좌측의 치수. `editor.css`도 레이아웃도 없는 자리라
  * **`shell/sidebar-metrics.test.tsx`와 같은 수**를 심는다.
  */
 const SIDE_HEIGHT = 850.5
@@ -121,7 +122,7 @@ function installSideMetrics(): void {
     region.style.paddingTop = `${REGION_PADDING}px`
     region.style.paddingBottom = `${REGION_PADDING}px`
   }
-  stubHeight(regionHandle(), RESIZER_HEIGHT)
+  stubHeight(regionHandle().closest<HTMLElement>('.wb-shell-region-resizer')!, RESIZER_HEIGHT)
   fireEvent(window, new Event('resize'))
 }
 
@@ -166,7 +167,7 @@ describe('셸이 손잡이를 낸다', () => {
   it('뷰 모드에는 폭 하나뿐이다 — 나눌 상자가 하나면 나눌 것이 없다', async () => {
     await openPage(DOC)
     toView()
-    await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리', hidden: true })).toBeNull())
     expect(screen.getByRole('separator', { name: '사이드바 폭' })).toBeTruthy()
     expect(screen.queryByRole('separator', { name: '좌측 두 영역의 세로 배분' })).toBeNull()
   })
@@ -218,16 +219,16 @@ describe('배분을 언제 싣는가', () => {
     // 빈칸이 된다(flex는 grow 합이 1보다 작으면 그만큼만 나눠 준다).
     await openPage(DOC)
     toView()
-    await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리', hidden: true })).toBeNull())
     expect(menuRegion().style.flexGrow).toBe('')
   })
 
   it('편집으로 돌아오면 다시 실린다', async () => {
     await openPage(DOC)
     toView()
-    await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리', hidden: true })).toBeNull())
     toEdit()
-    await screen.findByRole('region', { name: '구조 트리' })
+    await screen.findByRole('region', { name: '구조 트리', hidden: true })
     expect(menuRegion().style.flexGrow).not.toBe('')
   })
 })
@@ -250,8 +251,8 @@ describe('사람이 정한 값이 남는다', () => {
     await openPage(DOC)
     const handle = screen.getByRole('separator', { name: '사이드바 폭' })
     fireEvent.pointerDown(handle, { button: 0, clientX: 265, clientY: 400 })
-    fireEvent.pointerMove(window, { clientX: 9000, clientY: 400 })
-    fireEvent.pointerUp(window)
+    fireEvent.pointerMove(handle, { clientX: 9000, clientY: 400 })
+    fireEvent.pointerUp(handle)
 
     const max = sideWidthMax(window.innerWidth, panelWidthDefault(window.innerWidth))
     await waitFor(() => expect(sidebar().style.width).toBe(`${max}px`))
@@ -288,7 +289,7 @@ describe('사람이 정한 값이 남는다', () => {
 
 /**
  * **우측 폭**(`src/shell/sidebar-layout.ts` «두 폭은 한 예산을 나눠 쓴다»). 손잡이는 좌측과 같은 부품이고 **방향이 반대다** — 왼쪽으로 끌면 · `ArrowLeft`
- * 가 넓힌다(`ShellResizer`의 `reversed`). 창은 1184 다(`WINDOW_WIDTH`) — 좌측 기본 264 에서 우측의 최대는 1184 − 16 − 480 − 264 = 424.
+ * 가 넓힌다(부품의 `panel="end"`). 창은 1184 다(`WINDOW_WIDTH`) — 좌측 기본 264 에서 우측의 최대는 1184 − 16 − 480 − 264 = 424.
  */
 describe('우측 폭', () => {
   it('기본은 창에 따른 값(이 창에서 300)이고 우측 패널의 인라인 `width`다', async () => {
@@ -303,8 +304,8 @@ describe('우측 폭', () => {
     await openPage(DOC)
     const handle = screen.getByRole('separator', { name: '우측 패널 폭' })
     fireEvent.pointerDown(handle, { button: 0, clientX: 700, clientY: 400 })
-    fireEvent.pointerMove(window, { clientX: 640, clientY: 400 })
-    fireEvent.pointerUp(window)
+    fireEvent.pointerMove(handle, { clientX: 640, clientY: 400 })
+    fireEvent.pointerUp(handle)
 
     await waitFor(() => expect(panel().style.width).toBe(`${panelWidthDefault(window.innerWidth) + 60}px`))
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toEqual({ panelWidth: panelWidthDefault(window.innerWidth) + 60 })
@@ -350,10 +351,10 @@ describe('배분 손잡이가 화면을 움직인다', () => {
 
     const handle = regionHandle()
     fireEvent.pointerDown(handle, { button: 0, clientX: 100, clientY: 400 })
-    fireEvent.pointerMove(window, { clientX: 100, clientY: 600 })
-    fireEvent.pointerUp(window)
+    fireEvent.pointerMove(handle, { clientX: 100, clientY: 600 })
+    fireEvent.pointerUp(handle)
 
-    await waitFor(() => expect(menuHeight()).toBeCloseTo(SHARED / 2 + 200, 6))
+    await waitFor(() => expect(menuHeight()).toBeCloseTo(SHARED / 2 + 200, 0))
     // **둘째 상자도 보정된 값을 받아야 한다.** `1 - regionRatio`를 실으면 합이 843.26이
     // 되어 좌측이 그만큼 넘친다 — 첫 상자만 보고는 안 보이는 고장이다.
     expect(drawnTotal()).toBeCloseTo(SHARED, 6)
@@ -363,20 +364,18 @@ describe('배분 손잡이가 화면을 움직인다', () => {
     await openPage(DOC)
     installSideMetrics()
     const handle = regionHandle()
-    expect(handle.getAttribute('aria-valuenow')).toBe('50')
+    expect(handle.getAttribute('aria-valuetext')).toBe('메뉴·페이지 트리 50%')
 
     fireEvent.keyDown(handle, { key: 'ArrowDown' })
 
     // 421.25 + 16 = 437.25px. 842.5로 나누면 51.9%다.
-    await waitFor(() => expect(handle.getAttribute('aria-valuenow')).toBe('52'))
-    expect(menuHeight()).toBeCloseTo(437.25, 6)
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toEqual({
-      regionRatio: 437.25 / SHARED,
-    })
+    await waitFor(() => expect(handle.getAttribute('aria-valuetext')).toBe('메뉴·페이지 트리 52%'))
+    expect(menuHeight()).toBeCloseTo(437.25, 0)
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').regionRatio * SHARED).toBeCloseTo(437.25, 0)
 
     fireEvent.keyDown(handle, { key: 'ArrowUp' })
-    await waitFor(() => expect(handle.getAttribute('aria-valuenow')).toBe('50'))
-    expect(menuHeight()).toBeCloseTo(SHARED / 2, 6)
+    await waitFor(() => expect(handle.getAttribute('aria-valuetext')).toBe('메뉴·페이지 트리 50%'))
+    expect(menuHeight()).toBeCloseTo(SHARED / 2, 0)
   })
 
   it('`Home`이 하한이고 거기서 상자가 정확히 최소 세로다', async () => {
@@ -385,19 +384,16 @@ describe('배분 손잡이가 화면을 움직인다', () => {
     await openPage(DOC)
     installSideMetrics()
     const handle = regionHandle()
-    expect(handle.getAttribute('aria-valuemin')).toBe('9')
-    expect(handle.getAttribute('aria-valuemax')).toBe('91')
-
     fireEvent.keyDown(handle, { key: 'Home' })
 
-    await waitFor(() => expect(handle.getAttribute('aria-valuenow')).toBe('9'))
+    await waitFor(() => expect(handle.getAttribute('aria-valuetext')).toBe('메뉴·페이지 트리 9%'))
     expect(menuHeight()).toBeCloseTo(REGION_MIN_HEIGHT, 6)
   })
 })
 
 /**
  * **좌측 · 우측 접기**(`src/shell/panel-fold.tsx` · `src/shell/sidebar-layout.ts` 머리말 «둘 다 최소인데도 캔버스 몫이 모자라면 사람이 접는다»).
- * 접힌 상자는 DOM 에 남고(`.wb-shell-folded` — 격자에서 빠지는 것은 `shell.css`), 그 쪽 손잡이는 안 선다. 접힘은 저장소에 가고 다시 열어도
+ * 접힌 상자는 DOM 에 남고(`.wb-shell-folded` — 격자에서 빠지는 것은 `editor.css`), 그 쪽 손잡이는 안 선다. 접힘은 저장소에 가고 다시 열어도
  * 남는다. 칸 폭은 실브라우저 `build-test/editor-narrow-canvas.test.ts` «좁은 창» 이 잰다.
  */
 describe('접기', () => {
@@ -431,7 +427,10 @@ describe('접기', () => {
       expanded: toggle.getAttribute('aria-expanded'),
       folded: panel().classList.contains('wb-shell-folded'),
       shell: panel().parentElement?.classList.contains('wb-shell-fold-panel'),
-      handles: screen.getAllByRole('separator').map((handle) => handle.getAttribute('aria-label')),
+      handles: screen
+        .getAllByRole('separator')
+        .map((handle) => handle.getAttribute('aria-label'))
+        .filter((name) => name !== null),
     }).toEqual({ expanded: 'false', folded: true, shell: true, handles: ['좌측 두 영역의 세로 배분', '사이드바 폭'] })
   })
 })

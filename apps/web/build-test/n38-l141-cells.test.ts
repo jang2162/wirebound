@@ -21,6 +21,7 @@ import {
   startEditorStack,
   type EditorStack,
   type Session,
+  modeTool,
 } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
@@ -245,8 +246,8 @@ describe.skipIf(!전제.ok)('L-141 — 이 기계에서 잰 칸', () => {
           else if (gesture === '캔버스 빈 자리') {
             const canvas = (await page.locator('.wb-shell-canvas').boundingBox())!
             await page.mouse.click(canvas.x + 4, canvas.y + canvas.height - 6)
-          } else if (gesture === '뷰 모드') await page.getByRole('button', { name: '뷰 모드' }).click()
-          else await page.getByRole('tab', { name: '코멘트' }).click()
+          } else if (gesture === '뷰 모드') await modeTool(page, '뷰 모드').click()
+          else await page.getByRole('tab', { name: /^코멘트/ }).click()
           await poll(
             '떠난 뒤 커밋이 서버에 닿는다',
             async () => {

@@ -49,14 +49,14 @@ async function divergeThenReload(reloaded: PageDetail): Promise<void> {
       },
     },
   })
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   fireEvent.click(canvasQuery('[data-wb-id="n_a"]') as HTMLElement)
   fireEvent.change(await screen.findByLabelText('새 코멘트'), { target: { value: '새 말' } })
   fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
   await waitFor(() => expect(screen.getByText(DIVERGED)).toBeTruthy())
 
-  const tree = screen.getByRole('region', { name: '구조 트리' })
-  fireEvent.click(within(tree).getAllByRole('button', { name: structureRowName('Text') })[1]!)
+  const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
+  fireEvent.click(within(tree).getAllByRole('button', { name: structureRowName('Text'), hidden: true })[1]!)
   fireEvent.click(treeTool(tree, '아래로'))
   await waitFor(() => expect(getPage).toHaveBeenCalledTimes(2))
   await act(async () => {})

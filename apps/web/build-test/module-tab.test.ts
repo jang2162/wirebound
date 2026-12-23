@@ -14,7 +14,16 @@
  */
 import type { Locator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, shownDrops, startEditorStack, type EditorStack, type Session } from './editor-stack'
+import {
+  canvasFrame,
+  editorStackPrerequisite,
+  poll,
+  shownDrops,
+  startEditorStack,
+  type EditorStack,
+  type Session,
+  modeTool,
+} from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -363,12 +372,12 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
     const viewer = await readOnly('bob', bobs, async () => {})
     await viewer.opened.close()
     const viewMode = await readOnly('alice', alices, async (page) => {
-      await page.getByRole('button', { name: '뷰 모드' }).click()
+      await modeTool(page, '뷰 모드').click()
     })
     // 카나리아 — 같은 끌기가 편집 모드에서는 문서를 바꾼다(판이 끌기를 받는 판이다).
     const { page, patches } = viewMode.opened
     try {
-      await page.getByRole('button', { name: '편집 모드' }).click()
+      await modeTool(page, '편집 모드').click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
       await viewTab(page, '모듈').click()
       await page.locator(`[data-wb-module-card="personal:${alices}"]`).waitFor()
@@ -432,13 +441,13 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
     await demoted.opened.close()
     // 끄는 중 키보드로 «뷰 모드» 를 누른다(포인터는 쥔 채).
     const viewMode = await midDrag('alice', alices, async (page) => {
-      await page.getByRole('button', { name: '뷰 모드' }).focus()
+      await modeTool(page, '뷰 모드').focus()
       await page.keyboard.press(' ')
     })
     const { page, patches } = viewMode.opened
     try {
       // 카나리아 — 같은 탭에서 편집 모드로 돌아와 같은 끌기는 문서를 바꾼다.
-      await page.getByRole('button', { name: '편집 모드' }).click()
+      await modeTool(page, '편집 모드').click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
       await viewTab(page, '모듈').click()
       await page.locator(`[data-wb-module-card="personal:${alices}"]`).waitFor()
@@ -522,7 +531,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
         (v) => v.length > 0,
       )
       // 기다리지 않고 읽는다 — 뺀 것이 없으면 통지 칸이 안 서서, 기다리면 값이 아니라 시간 초과로 죽는다.
-      const notice = (await page.locator('.wb-shell-info-notice').allTextContents()).join('')
+      const notice = (await page.locator('[data-wb-notice="info"]').allTextContents()).join('')
       const actions = ((placed[0]?.children ?? []) as { interactions?: { actions: unknown[] }[] }[]).map((child) =>
         (child.interactions ?? []).flatMap((interaction) => interaction.actions),
       )

@@ -58,7 +58,9 @@ function editable(): { calls: unknown[]; api: Partial<ApiClient> } {
 }
 
 function select(type: string): void {
-  fireEvent.click(within(screen.getByRole('region', { name: '구조 트리' })).getByRole('button', { name: structureRowName(type) }))
+  fireEvent.click(
+    within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getByRole('button', { name: structureRowName(type) }),
+  )
 }
 
 function list(label: string): HTMLElement {

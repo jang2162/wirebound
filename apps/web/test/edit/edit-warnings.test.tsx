@@ -21,6 +21,7 @@ import type { ValidationIssue } from '@wirebound/schema'
 import { describe, expect, it } from 'vitest'
 import type { PatchResult } from '../../src/api/types'
 import { HEAD_SEQ, openPage, pageDoc, requireNode } from '../editor-harness'
+import { notice } from '../shell-ui'
 
 const DOC = pageDoc({
   id: 'n-root',
@@ -62,7 +63,7 @@ async function editSomething(value: string): Promise<void> {
 
 /** 화면에 뜬 경고 줄들. */
 function warnings(): string[] {
-  return [...document.body.querySelectorAll('.wb-shell-edit-warnings-item')].map((item) => item.textContent ?? '')
+  return [...(notice('warnings')?.querySelectorAll('li') ?? [])].map((item) => item.textContent ?? '')
 }
 
 describe('편집 응답의 warnings', () => {
@@ -88,10 +89,10 @@ describe('편집 응답의 warnings', () => {
     await editSomething('조회')
 
     await waitFor(() => expect(warnings()).toHaveLength(1))
-    const box = document.body.querySelector('.wb-shell-edit-warnings')
+    const box = notice('warnings')
     expect(box?.getAttribute('role')).toBe('status')
     // 편집 실패 통지 자리는 비어 있다 — 저장은 성공했다.
-    expect(document.body.querySelector('.wb-shell-edit-alert')).toBeNull()
+    expect(notice('edit')).toBeNull()
   })
 
   it('경고가 없으면 아무것도 그리지 않는다', async () => {
@@ -99,7 +100,7 @@ describe('편집 응답의 warnings', () => {
 
     await editSomething('조회')
 
-    await waitFor(() => expect(document.body.querySelector('.wb-shell-edit-warnings')).toBeNull())
+    await waitFor(() => expect(notice('warnings')).toBeNull())
   })
 
   it('다음 편집이 경고를 갈아 끼운다 — 쌓지 않는다', async () => {
@@ -138,7 +139,7 @@ describe('편집 응답의 warnings', () => {
 
     await editSomething('찾기')
 
-    await waitFor(() => expect(document.body.querySelector('.wb-shell-edit-warnings')).toBeNull())
+    await waitFor(() => expect(notice('warnings')).toBeNull())
   })
 
   /**

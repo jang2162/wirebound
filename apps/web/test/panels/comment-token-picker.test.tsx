@@ -57,7 +57,7 @@ async function stage(overrides: Partial<ApiClient> = {}) {
   })
   await screen.findByRole('heading', { name: PROJECT_NAME })
   await waitForNode('n_root')
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   const box = (await screen.findByLabelText('새 코멘트')) as HTMLTextAreaElement
   await waitFor(() => expect(box.disabled).toBe(false))
   return { box, createComment }

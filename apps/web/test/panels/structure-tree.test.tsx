@@ -21,6 +21,7 @@ import {
 } from '../editor-harness'
 import { HIDDEN_IN_STATE_LABEL } from '../../src/panels/structure-tree'
 import { structureRowName, structureRowType } from './tree-row'
+import { isMenuToggle, noticeSelector } from '../shell-ui'
 
 /**
  * 셸이 만든 `EditorStore`. 화면만 보는 단언으로는 "선택이 스토어에 들어간다"를 지킬 수
@@ -73,7 +74,7 @@ const DOC = pageDoc({
 
 /** 구조 트리 자리. 편집 모드에서만 DOM에 있다. */
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 /**
@@ -92,7 +93,7 @@ function structureList(): HTMLElement | null {
 function infoTexts(): string[] {
   return screen
     .queryAllByRole('status')
-    .filter((element) => element.classList.contains('wb-shell-info-notice'))
+    .filter((element) => element.matches(noticeSelector('info')))
     .map((element) => element.textContent ?? '')
 }
 
@@ -103,7 +104,7 @@ function nodeRows(): HTMLElement[] {
     ? []
     : within(list)
         .queryAllByRole('button')
-        .filter((button) => button.getAttribute('aria-haspopup') !== 'menu' && !button.hasAttribute('data-tree-zone-row'))
+        .filter((button) => !isMenuToggle(button) && !button.hasAttribute('data-tree-zone-row'))
 }
 
 /** 지금 구분 표시가 붙은 줄. `aria-current`가 표시의 단일 진실이다. */
@@ -149,7 +150,7 @@ describe('구조 트리', () => {
       }),
     )
 
-    expect(screen.getByRole('region', { name: '구조 트리' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: '구조 트리', hidden: true })).toBeTruthy()
     // 노드가 아닌 원소는 줄로 그리지 않는다 — 그릴 이름도 고를 id도 없다.
     expect(nodeRows().map((node) => structureRowType(node))).toEqual(['Page', 'Text'])
   })

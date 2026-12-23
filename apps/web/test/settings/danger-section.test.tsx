@@ -43,7 +43,7 @@ function renderSettings(
 }
 
 async function openDanger(): Promise<HTMLElement> {
-  const section = await screen.findByRole('region', { name: '위험 구역' })
+  const section = await screen.findByRole('region', { name: '위험 구역', hidden: true })
   fireEvent.click(within(section).getByRole('button', { name: '프로젝트 삭제' }))
   return section
 }
@@ -56,7 +56,7 @@ const type = (value: string): void => {
 describe('위험 구역 — 누구에게', () => {
   it('owner 에게만 선다 — 절 목차의 마지막 탭이고 주소(`?section=danger`)로 열린다', async () => {
     renderSettings()
-    const section = await screen.findByRole('region', { name: '위험 구역' })
+    const section = await screen.findByRole('region', { name: '위험 구역', hidden: true })
     const tabs = screen.getAllByRole('tab')
     const last = tabs[tabs.length - 1]!
     expect(last.textContent).toBe('위험 구역')
@@ -68,7 +68,7 @@ describe('위험 구역 — 누구에게', () => {
     it(`${role} 에게는 절째 없다`, async () => {
       // 주소가 `?section=danger` 여도 그 절이 없으니 «일반» 으로 선다.
       renderSettings({ role })
-      await screen.findByRole('region', { name: '일반' })
+      await screen.findByRole('region', { name: '일반', hidden: true })
       expect(screen.queryByRole('tab', { name: '위험 구역' })).toBeNull()
       // 숨은 판까지 — 탭만 빼고 절을 남겨 두지 않는다.
       expect(screen.queryByRole('region', { name: '위험 구역', hidden: true })).toBeNull()

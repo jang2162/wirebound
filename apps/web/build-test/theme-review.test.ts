@@ -135,7 +135,7 @@ describe.skipIf(!전제.ok)('A4 리뷰', () => {
     const project = await themeProject(stack, alice)
     await putTheme(project.call, project.id, { themeId: 'late', version: '1.0.0', tokens: {} })
     const { context, page } = await stack.openTab(stack.users.alice)
-    const alert = page.locator('.wb-shell-theme-alert')
+    const alert = page.locator('[data-wb-notice="theme"]')
     try {
       await page.goto(`/projects/${project.id}/pages/${project.first}`)
       await canvasFrame(page).locator('body', { hasText: '원문' }).waitFor()

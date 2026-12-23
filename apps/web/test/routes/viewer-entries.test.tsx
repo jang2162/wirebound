@@ -22,6 +22,7 @@ import { openPage, pageDoc, PROJECT_ID, PROJECT_NAME, type EditorOptions, canvas
 import { fakeRealtime, type FakeRealtime } from '../fake-realtime'
 import '../../src/catalog-setup'
 import { rowReasons, structureRowName } from '../panels/tree-row'
+import { isOn, modeTool } from '../shell-ui'
 
 const VIEWER: ProjectView = { id: PROJECT_ID, name: PROJECT_NAME, slug: 'admin-console', description: null, role: 'viewer', themeRev: 0 }
 const EDITOR: ProjectView = { ...VIEWER, role: 'editor' }
@@ -129,7 +130,7 @@ function pick(nodeId: string): void {
 }
 
 function tab(name: string): void {
-  fireEvent.click(screen.getByRole('tab', { name }))
+  fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${name}`) }))
 }
 
 describe.each(HOWS)('viewer 의 에디터 — 입구가 자리마다 닫힌다 · %s', (how) => {
@@ -139,17 +140,17 @@ describe.each(HOWS)('viewer 의 에디터 — 입구가 자리마다 닫힌다 �
    */
   it('메뉴 트리 — 편집 모드에서도 줄 행동(`+` · `…` · 뿌리 `+` — 페이지 JSON 의 가져오기 · 내보내기가 그 안이다)이 없다(숨김). 트리 · 페이지 링크 · 메뉴 고르기는 그대로다', async () => {
     await openAsViewer(how)
-    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리' })
+    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 
-    expect(screen.getByRole('button', { name: '편집 모드' }).getAttribute('aria-pressed')).toBe('true')
+    expect(isOn(modeTool('편집 모드'))).toBe(true)
     expect(tree.querySelectorAll('.wb-shell-tree-row-actions')).toHaveLength(0)
-    expect(within(tree).queryByRole('button', { name: '메뉴 트리에 추가' })).toBeNull()
+    expect(within(tree).queryByRole('button', { name: '메뉴 트리에 추가', hidden: true })).toBeNull()
     // 읽기는 남는다 — 메뉴를 가리키고 페이지로 옮겨 간다.
-    expect(within(tree).getByRole('button', { name: '회원관리' })).toBeTruthy()
-    expect(within(tree).getByRole('link', { name: '회원 목록' })).toBeTruthy()
+    expect(within(tree).getByRole('button', { name: '회원관리', hidden: true })).toBeTruthy()
+    expect(within(tree).getByRole('link', { name: '회원 목록', hidden: true })).toBeTruthy()
     // 메뉴를 **눌러 고를 수 있다** — 고르기는 읽기다(선택 표시).
-    fireEvent.click(within(tree).getByRole('button', { name: '회원관리' }))
-    expect(within(tree).getByRole('button', { name: '회원관리' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(within(tree).getByRole('button', { name: '회원관리', hidden: true }))
+    expect(within(tree).getByRole('button', { name: '회원관리', hidden: true }).getAttribute('aria-pressed')).toBe('true')
   })
 
   /**
@@ -158,22 +159,22 @@ describe.each(HOWS)('viewer 의 에디터 — 입구가 자리마다 닫힌다 �
    */
   it('구조 트리 — 노드는 고를 수 있고 줄 행동은 «모듈로 저장…» 하나뿐이다(`+` · 뿌리 `+` 없음 · 뿌리 줄에는 아무것도 없다)', async () => {
     await openAsViewer(how)
-    const structure = screen.getByRole('region', { name: '구조 트리' })
+    const structure = screen.getByRole('region', { name: '구조 트리', hidden: true })
 
-    const card = within(structure).getByRole('button', { name: structureRowName('Card') })
+    const card = within(structure).getByRole('button', { name: structureRowName('Card'), hidden: true })
     expect((card as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(card)
     expect(card.getAttribute('aria-current')).toBe('true')
     const cardRow = card.closest<HTMLElement>('[data-tree-row]')!
     const rootRow = within(structure)
-      .getByRole('button', { name: structureRowName('Page') })
+      .getByRole('button', { name: structureRowName('Page'), hidden: true })
       .closest<HTMLElement>('[data-tree-row]')!
     expect({
       card: rowReasons(structure, cardRow),
       root: rootRow.querySelectorAll('.wb-shell-tree-row-actions').length,
       add: within(structure).queryAllByRole('button', { name: / 추가$/ }).length,
     }).toEqual({ card: { '모듈로 저장…': null }, root: 0, add: 0 })
-    expect(within(structure).queryByRole('button', { name: '구조 트리에 추가' })).toBeNull()
+    expect(within(structure).queryByRole('button', { name: '구조 트리에 추가', hidden: true })).toBeNull()
   })
 
   /** 혼자 죽는 변조: 속성 패널의 `blocked`가 역할을 안 본다(잠금만 본다). */
@@ -210,7 +211,7 @@ describe.each(HOWS)('viewer 의 에디터 — 입구가 자리마다 닫힌다 �
     pick('n-card')
 
     for (const mode of ['편집 모드', '뷰 모드'] as const) {
-      fireEvent.click(screen.getByRole('button', { name: mode }))
+      fireEvent.click(modeTool(mode))
       tab('코멘트')
       const panel = screen.getByRole('tabpanel')
       expect(await within(panel).findByText('카드 문구 확인')).toBeTruthy()
@@ -229,7 +230,7 @@ describe.each(HOWS)('viewer 의 에디터 — 입구가 자리마다 닫힌다 �
    */
   it('되돌리기 — 편집 모드에서도 «편집 이력» 묶음이 없다(숨김)', async () => {
     await openAsViewer(how)
-    expect(screen.getByRole('button', { name: '편집 모드' }).getAttribute('aria-pressed')).toBe('true')
+    expect(isOn(modeTool('편집 모드'))).toBe(true)
     expect(screen.queryByRole('group', { name: '편집 이력' })).toBeNull()
     expect(screen.queryByRole('button', { name: '되돌리기' })).toBeNull()
   })

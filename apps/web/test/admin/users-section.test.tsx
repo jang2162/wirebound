@@ -13,6 +13,7 @@ import { adminProject, adminServer, adminUser, conflict, ME, type AdminServer } 
 import { isolate } from '../../src/shell/isolate'
 import { press } from '../look'
 import { findAsk, queryAsk } from '../dialogs'
+import { labelOf } from '../shell-ui'
 
 const BOB = adminUser('u-bob', '밥', { projectCount: 2, invite: { id: 'i-1', name: '디자인팀' }, lastSeenAt: '2026-10-31T23:59:00.000Z' })
 const CAROL = adminUser('u-carol', '캐럴', { isInstanceAdmin: true })
@@ -40,21 +41,21 @@ async function open(server: AdminServer): Promise<HTMLElement> {
 
 function row(table: HTMLElement, name: string): HTMLElement {
   const found = within(table)
-    .getAllByRole('row')
+    .getAllByRole('row', { hidden: true })
     .find((tr) => tr.querySelector('td')?.textContent?.startsWith(isolate(name)) === true)
   if (found === undefined) throw new Error(`${name} 줄이 없다`)
   return found
 }
 
 function menuItems(table: HTMLElement, name: string): string[] {
-  fireEvent.click(within(row(table, name)).getByRole('button', { name: `${name} 더 보기` }))
-  const items = screen.getAllByRole('menuitem').map((item) => item.textContent ?? '')
+  fireEvent.click(within(row(table, name)).getByRole('button', { name: `${name} 더 보기`, hidden: true }))
+  const items = screen.getAllByRole('menuitem').map(labelOf)
   fireEvent.keyDown(screen.getAllByRole('menuitem')[0]!, { key: 'Escape' })
   return items
 }
 
 function choose(table: HTMLElement, name: string, item: string): void {
-  fireEvent.click(within(row(table, name)).getByRole('button', { name: `${name} 더 보기` }))
+  fireEvent.click(within(row(table, name)).getByRole('button', { name: `${name} 더 보기`, hidden: true }))
   fireEvent.click(screen.getByRole('menuitem', { name: item }))
 }
 
@@ -91,7 +92,7 @@ describe('관리자 › 사용자 — 표', () => {
     const table = await open(people())
     const names = (): string[] =>
       within(screen.getByLabelText('사용자', { selector: 'table' }))
-        .getAllByRole('row')
+        .getAllByRole('row', { hidden: true })
         .slice(1)
         .map((tr) => tr.querySelector('td')?.firstChild?.textContent ?? '')
     expect(names()).toEqual([ME.name, '밥', '캐럴', '데이브'].map(isolate))

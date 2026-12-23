@@ -515,7 +515,7 @@ describe('스스로 버린 소켓으로 답을 기다리던 편집', () => {
       ],
     })
 
-  const tool = (name: string): HTMLElement => treeTool(screen.getByRole('region', { name: '구조 트리' }), name)
+  const tool = (name: string): HTMLElement => treeTool(screen.getByRole('region', { name: '구조 트리', hidden: true }), name)
 
   /**
    * 페이지를 열고 WS 로 편집 하나를 낸다 — 답(ack)은 안 온다(서버가 행 잠금에 쥔 판). `reload`가 재조회의 답이다.
@@ -535,7 +535,9 @@ describe('스스로 버린 소켓으로 답을 기다리던 편집', () => {
     await openPage(pair(), { realtime: wired.setup, apiOverrides: { getPage }, tabChannel: hub.channel })
     wired.open(0)
 
-    fireEvent.click(within(screen.getByRole('region', { name: '구조 트리' })).getByRole('button', { name: structureRowName('Text') }))
+    fireEvent.click(
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getByRole('button', { name: structureRowName('Text') }),
+    )
     fireEvent.click(tool('아래로'))
     await act(async () => {})
     // WS 로 나갔다 — 답을 기다린다.

@@ -63,7 +63,7 @@ describe.skipIf(!전제.ok)('번호 어긋남 통지 — 실제 이력', () => {
     try {
       await page.goto(fx.P1)
       await selectFirstText(page, '원문')
-      await page.getByRole('tab', { name: '코멘트' }).click()
+      await page.getByRole('tab', { name: /^코멘트/ }).click()
       await page.locator('#wb-comment-draft').fill('번호를 붙일 코멘트')
       await page.getByRole('button', { name: '코멘트 달기' }).click()
       await poll(
@@ -74,12 +74,12 @@ describe.skipIf(!전제.ok)('번호 어긋남 통지 — 실제 이력', () => {
       // 새로고침 — 되돌리기 스택이 서버 이력에서 선다(번호 추가의 inverse).
       await page.reload()
       await selectFirstText(page, '원문')
-      await page.getByRole('tab', { name: '코멘트' }).click()
+      await page.getByRole('tab', { name: /^코멘트/ }).click()
       await watchDiverged(page)
       const undo = page.getByRole('button', { name: '되돌리기', exact: true })
       const hold = await stack.holdRow('pages', fx.first)
       try {
-        await page.locator('.wb-shell-comment-delete').first().click()
+        await page.getByRole('tabpanel').getByRole('button', { name: '삭제', exact: true }).first().click()
         await hold.waitForWaiters(1)
         await undo.click()
         await hold.waitForWaiters(2)

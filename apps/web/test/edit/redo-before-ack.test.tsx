@@ -14,6 +14,7 @@ import { ALIAS_MANY_NOTICE, REDO_BEFORE_ACK_NOTICE } from '../../src/shell/edito
 import { HEAD_SEQ, openPage, pageDetail, pageDoc } from '../editor-harness'
 import '../../src/catalog-setup'
 import { structureRowName } from '../panels/tree-row'
+import { noticeSelector } from '../shell-ui'
 
 function doc(): ReturnType<typeof pageDoc> {
   return pageDoc({
@@ -60,16 +61,18 @@ const redoKey = (): boolean => fireEvent.keyDown(document.body, { key: 'Z', code
 const infoTexts = (): string[] =>
   screen
     .queryAllByRole('status')
-    .filter((element) => element.classList.contains('wb-shell-info-notice'))
+    .filter((element) => element.matches(noticeSelector('info')))
     .map((element) => element.textContent ?? '')
 const rowOf = (type: string) =>
-  within(screen.getByRole('region', { name: '구조 트리' })).getByRole('button', { name: structureRowName(type) })
+  within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getByRole('button', { name: structureRowName(type) })
 
 describe('다시 실행 키 — 되돌림의 ack 전', () => {
   it('되돌림이 큐에 있는 동안 누르면 이유를 말하고 아무것도 보내지 않는다 — 답이 닿으면 같은 키가 다시 실행한다', async () => {
     const srv = server()
     await openPage(doc(), { apiOverrides: srv.api })
-    fireEvent.click(within(screen.getByRole('region', { name: '구조 트리' })).getByRole('button', { name: structureRowName('Card') }))
+    fireEvent.click(
+      within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getByRole('button', { name: structureRowName('Card') }),
+    )
     fireEvent.keyDown(document.body, { key: 'ArrowUp', altKey: true })
     await waitFor(() => expect(history('되돌리기').disabled).toBe(false))
     fireEvent.click(history('되돌리기'))

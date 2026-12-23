@@ -34,6 +34,7 @@ import type { MenuNode, ProjectView, SessionUser, TreeMenuNode } from '../../src
 import { App } from '../../src/app'
 import { fakeApi, renderWithProviders } from '../helpers'
 import { isOff, queryRowAction, treeTool } from './tree-row'
+import { modeTool } from '../shell-ui'
 
 const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 const PROJECT_NAME = '설계서'
@@ -84,7 +85,7 @@ const EMPTY_TEXT = '메뉴가 없습니다.'
 const ROOT_BUTTON = '최상위 메뉴'
 
 function treeRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 function toolbar(): HTMLElement {
@@ -98,7 +99,7 @@ function tool(name: string): HTMLElement {
 
 /** 빈 상태 버튼. **툴바 밖이다** — 트리 자리에 선다. */
 function rootButton(): HTMLButtonElement {
-  return within(treeRegion()).getByRole('button', { name: ROOT_BUTTON }) as HTMLButtonElement
+  return within(treeRegion()).getByRole('button', { name: ROOT_BUTTON, hidden: true }) as HTMLButtonElement
 }
 
 /** 꺼졌나 — 이유를 싣는 단추는 포커스를 받으려 `aria-disabled` 로 끈다(`src/shell/action-menu.tsx` 머리말 «끈 항목은 …»). */
@@ -108,7 +109,7 @@ function rootOff(): boolean {
 }
 
 function queryRootButton(): HTMLElement | null {
-  return within(treeRegion()).queryByRole('button', { name: ROOT_BUTTON })
+  return within(treeRegion()).queryByRole('button', { name: ROOT_BUTTON, hidden: true })
 }
 
 /** 인라인 입력. 용도가 넷이지만 입력은 하나다. */
@@ -198,7 +199,7 @@ describe('빈 메뉴 트리 — 최상위 메뉴를 만드는 자리', () => {
   it('뷰 모드에는 버튼이 없고 빈 상태 문장만 남는다', async () => {
     await open()
 
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
 
     expect(queryRootButton()).toBeNull()
     expect(within(treeRegion()).getByText(EMPTY_TEXT)).toBeDefined()

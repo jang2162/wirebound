@@ -140,7 +140,7 @@ function panel(): HTMLElement {
 
 function select(nodeId: string): void {
   const button = screen
-    .getByRole('region', { name: '구조 트리' })
+    .getByRole('region', { name: '구조 트리', hidden: true })
     .querySelector<HTMLButtonElement>(`[data-tree-id="${nodeId}"] > .wb-shell-structure-node`)
   if (button === null) throw new Error(`${nodeId} 줄이 없다`)
   fireEvent.click(button)
@@ -151,7 +151,7 @@ function weightField(): HTMLInputElement | null {
 }
 
 function why(): string | null {
-  return panel().querySelector('[data-wb-node-weight] .wb-shell-prop-why')?.textContent ?? null
+  return panel().querySelector('[data-wb-node-weight] [data-wb-why]')?.textContent ?? null
 }
 
 const A = '/root/children/0/children/0/weight'
@@ -182,7 +182,7 @@ describe('속성 패널 «몫» 칸 — 서는 자리', () => {
     await board()
     select(nodeId)
     expect(weightField()).not.toBeNull()
-    expect(panel().querySelector('[data-wb-node-weight] .wb-shell-prop-note')?.textContent ?? null).toBe(note)
+    expect(panel().querySelector('[data-wb-node-weight] [data-wb-note]')?.textContent ?? null).toBe(note)
   })
 
   it('몫 · 상태 보임 칸은 키가 갈린다 — 몫이 서는 다른 노드로 옮겨 골라도 몫 칸이 서고 같은 키 경고가 없다', async () => {

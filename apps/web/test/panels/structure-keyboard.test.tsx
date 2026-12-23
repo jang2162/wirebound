@@ -79,12 +79,12 @@ function server(initial: ReturnType<typeof pageDoc> = doc()): Server {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 /** 트리의 노드 줄. 키 이벤트를 여기서 일으킨다 — 사용자가 고른 줄이 포커스를 갖는다. */
 function row(type: string): HTMLElement {
-  return within(structureRegion()).getByRole('button', { name: structureRowName(type) })
+  return within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true })
 }
 
 function select(type: string): void {
@@ -309,9 +309,9 @@ describe('구조 트리의 키보드 단축키', () => {
     await waitFor(() =>
       expect(
         within(structureRegion())
-          .getByRole('button', { name: structureRowName('Card') })
+          .getByRole('button', { name: structureRowName('Card'), hidden: true })
           .closest('li')
-          ?.contains(within(structureRegion()).getByRole('button', { name: structureRowName('Divider') })),
+          ?.contains(within(structureRegion()).getByRole('button', { name: structureRowName('Divider'), hidden: true })),
       ).toBe(true),
     )
 
@@ -320,9 +320,9 @@ describe('구조 트리의 키보드 단축키', () => {
     await waitFor(() =>
       expect(
         within(structureRegion())
-          .getByRole('button', { name: structureRowName('Card') })
+          .getByRole('button', { name: structureRowName('Card'), hidden: true })
           .closest('li')
-          ?.contains(within(structureRegion()).getByRole('button', { name: structureRowName('Divider') })),
+          ?.contains(within(structureRegion()).getByRole('button', { name: structureRowName('Divider'), hidden: true })),
       ).toBe(false),
     )
   })
@@ -368,9 +368,9 @@ describe('구조 트리의 키보드 단축키', () => {
 
     const inCard = (): boolean => {
       const card = within(structureRegion())
-        .getByRole('button', { name: structureRowName('Card') })
+        .getByRole('button', { name: structureRowName('Card'), hidden: true })
         .closest('li')
-      const text = within(structureRegion()).getByRole('button', { name: structureRowName('Text') })
+      const text = within(structureRegion()).getByRole('button', { name: structureRowName('Text'), hidden: true })
       return card?.contains(text) ?? false
     }
     expect(inCard()).toBe(true)
@@ -387,7 +387,7 @@ describe('구조 트리의 키보드 단축키', () => {
     // **하지만 제자리가 아니다.** 원래는 `Link` **앞**이었는데 이제 뒤다 — 전위 순회로는
     // 세 상태가 전부 같아 보이므로(`Page, Card, Link, Text, Divider`) 형제 순서를 직접 본다.
     const cardRow = within(structureRegion())
-      .getByRole('button', { name: structureRowName('Card') })
+      .getByRole('button', { name: structureRowName('Card'), hidden: true })
       .closest('li')
     const siblings = [...(cardRow?.querySelectorAll('.wb-shell-structure-node') ?? [])].map((row) => structureRowType(row))
     expect(siblings).toEqual(['Card', 'Link', 'Text'])
@@ -424,7 +424,7 @@ describe('구조 트리의 키보드 단축키', () => {
     fireEvent.keyDown(row('Card'), { key: 'ArrowDown', altKey: true })
     await waitFor(() => expect(viaKey.calls).toHaveLength(1))
 
-    screen.getByRole('region', { name: '구조 트리' }) // 앞 렌더가 살아 있는지 확인
+    screen.getByRole('region', { name: '구조 트리', hidden: true }) // 앞 렌더가 살아 있는지 확인
     const keyOps = viaKey.calls[0]?.ops
 
     // 화면을 새로 띄워 같은 조작을 버튼으로 낸다.

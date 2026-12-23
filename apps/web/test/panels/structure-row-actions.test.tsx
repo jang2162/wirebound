@@ -15,6 +15,7 @@ import { HEAD_SEQ, openPage, pageDoc, structureTypes } from '../editor-harness'
 import { installPointerEvents } from '../pointer-events'
 import '../../src/catalog-setup'
 import { isOff, pickedRow, rowAction, rowToggle, structureRowName, structureRowType } from './tree-row'
+import { labelOf, MENU_TOGGLE } from '../shell-ui'
 
 beforeAll(installPointerEvents)
 afterEach(() => {
@@ -74,12 +75,12 @@ function server(): { calls: PatchOp[][]; api: Partial<ApiClient> } {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 /** 구조 트리에서 타입 이름의 줄 상자. */
 function row(type: string): HTMLElement {
-  const button = within(structureRegion()).getByRole('button', { name: structureRowName(type) })
+  const button = within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true })
   const box = button.closest<HTMLElement>('[data-tree-row]')
   if (box === null) throw new Error(`${type} 줄 상자가 없다`)
   return box
@@ -91,9 +92,7 @@ function itemsOf(box: HTMLElement, which: '+' | '…'): string[] {
   if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
   const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
   if (list === null) throw new Error('목록이 없다')
-  return within(list)
-    .getAllByRole('menuitem')
-    .map((item) => item.textContent ?? '')
+  return within(list).getAllByRole('menuitem').map(labelOf)
 }
 
 /** 걷은 넣기 입구의 이름 — 하단 판(컴포넌트 · 모듈 탭)이 넣기를 한다(설계 spec 「B1」). */
@@ -102,15 +101,11 @@ const REMOVED_ENTRANCES = ['안에 추가', '아래 추가', '페이지에 추�
 /** 구조 트리 영역의 행동 메뉴 단추를 전부 열어 항목 이름을 모은다(닫고 나온다). */
 function allTreeItems(): string[] {
   const names: string[] = []
-  for (const toggle of structureRegion().querySelectorAll<HTMLButtonElement>('[aria-haspopup="menu"]')) {
+  for (const toggle of structureRegion().querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)) {
     if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
     const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
     if (list === null) throw new Error('목록이 없다')
-    names.push(
-      ...within(list)
-        .getAllByRole('menuitem')
-        .map((item) => item.textContent ?? ''),
-    )
+    names.push(...within(list).getAllByRole('menuitem').map(labelOf))
     fireEvent.click(toggle)
   }
   return names
@@ -129,7 +124,7 @@ describe('줄 행동의 항목 — spec 「트리」 표', () => {
 
     expect(rowToggle(row('Page'), '+')).toBeNull()
     expect(itemsOf(row('Page'), '…')).toEqual(['별칭 바꾸기', '위로', '아래로', '들여쓰기', '내어쓰기', '삭제'])
-    expect(structureRegion().querySelector('.wb-shell-region-head [aria-haspopup="menu"]')).toBeNull()
+    expect(structureRegion().querySelector(`.wb-shell-region-head ${MENU_TOGGLE}`)).toBeNull()
   })
 
   it('트리 어디에도 걷은 넣기 입구가 없다 — 줄마다 메뉴를 열어 접근 이름으로 센다', async () => {

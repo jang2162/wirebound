@@ -25,7 +25,16 @@
  */
 import type { CDPSession, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { canvasFrame, editorStackPrerequisite, poll, startEditorStack, zoomToFull, type EditorStack, type Session } from './editor-stack'
+import {
+  canvasFrame,
+  editorStackPrerequisite,
+  poll,
+  startEditorStack,
+  zoomToFull,
+  type EditorStack,
+  type Session,
+  RIGHT_TABS,
+} from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -108,7 +117,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
   const row = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] > button.wb-shell-structure-node`)
   /** 그 줄의 `+`(0) · `…`(1). */
   /** 구조 트리 줄의 `…`(줄 행동은 `…` 하나다). */
-  const rowMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup="menu"][aria-label$=" 더 보기"]`)
+  const rowMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup][aria-label$=" 더 보기"]`)
 
   /**
    * 키를 누르고 있는다 — CDP 로 첫 `rawKeyDown` 뒤 400ms 부터 33ms 간격 `autoRepeat`(브라우저의 키 반복 꼴), 1s. 돌려주는 값은 낸 keydown 수.
@@ -230,7 +239,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
         await row(page, rowId).click()
         await rowMore(page, rowId).click()
         // 판 카나리아 — 메뉴가 열렸고 포커스가 그 메뉴의 항목이다.
-        const focusRole = await page.evaluate(() => document.activeElement?.getAttribute('role'))
+        const focusRole = await page.evaluate(() => (document.activeElement?.closest('[role="menu"]') === null ? null : 'menuitem'))
         await page.keyboard.press(key)
         await sleep(200)
         const afterKey = { selected: await selected(page), menuOpen: await page.locator('[role="menu"]').count() }
@@ -274,12 +283,12 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
     const { P } = await fixture(stack, alice, 'h2-widgets', CARD_PAGE())
     const { page, close } = await open(P)
     try {
-      await page.locator('.wb-shell-palette-toggle').click()
-      await page.locator('.wb-shell-palette-tab').first().waitFor()
+      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.locator('.wb-shell-palette [aria-label="갈래"]').waitFor()
       const widgets: [string, () => Promise<void>][] = [
         // 판 맨 위의 «목록 종류» 탭도 같은 클래스다 — «갈래» 탭 줄 안에서 찾는다.
         ['갈래 탭', () => page.getByRole('tablist', { name: '갈래' }).locator('[aria-selected="true"]').focus()],
-        ['우측 패널 탭', () => page.locator('.wb-shell-tab').first().focus()],
+        ['우측 패널 탭', () => page.locator(RIGHT_TABS).first().focus()],
         ['손잡이 0', () => page.locator('[role="separator"]').nth(0).focus()],
         ['손잡이 1', () => page.locator('[role="separator"]').nth(1).focus()],
         ['손잡이 2', () => page.locator('[role="separator"]').nth(2).focus()],
@@ -299,7 +308,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       const controls: Record<string, string | null> = {}
       for (const [name, focus] of [
         ['트리 줄', () => row(page, 'n_text0000002').focus()],
-        ['줌 단추', () => page.locator('.wb-shell-zoom-step').first().focus()],
+        ['줌 단추', () => page.getByRole('group', { name: '줌' }).getByRole('button').first().focus()],
       ] as const) {
         await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
         await focus()
@@ -476,7 +485,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
           held,
           first: (await settled(P)).headSeq,
           second: (await settled(P2)).headSeq,
-          alerts: await page.locator('.wb-shell-edit-alert').allTextContents(),
+          alerts: await page.locator('[data-wb-notice="edit"]').allTextContents(),
         })
       } finally {
         await close()

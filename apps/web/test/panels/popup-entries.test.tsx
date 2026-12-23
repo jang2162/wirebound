@@ -177,16 +177,16 @@ describe('페이지 정보 «레이아웃»', () => {
 describe('메뉴 트리 — 팝업 표지', () => {
   it('팝업 페이지 줄은 이름 뒤에 « — 팝업» 을 읽는다 · 화면 페이지 줄은 그대로다', async () => {
     await openPage(DOC, { apiOverrides: { getTree: async () => TREE } })
-    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리' })
-    await waitFor(() => expect(within(tree).getByRole('link', { name: '회원 상세 — 팝업' })).toBeDefined())
-    expect(within(tree).getByRole('link', { name: '사용자 검색 — 팝업' })).toBeDefined()
-    expect(within(tree).getByRole('link', { name: '회원 목록' })).toBeDefined()
+    const tree = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
+    await waitFor(() => expect(within(tree).getByRole('link', { name: '회원 상세 — 팝업', hidden: true })).toBeDefined())
+    expect(within(tree).getByRole('link', { name: '사용자 검색 — 팝업', hidden: true })).toBeDefined()
+    expect(within(tree).getByRole('link', { name: '회원 목록', hidden: true })).toBeDefined()
   })
 
   it('열린 페이지는 열린 문서의 뿌리로 읽는다 — 트리 응답이 화면이라 해도', async () => {
     const tree: TreeMenuNode[] = [{ ...TREE[0]!, pages: [{ id: PAGE_ID, title: '회원 목록', sortOrder: 1, kind: 'page' }] }]
     await openPage(pageDoc({ id: 'n-root', type: 'Popup', props: { title: '회원 목록' } }), { apiOverrides: { getTree: async () => tree } })
-    const region = screen.getByRole('region', { name: '메뉴·페이지 트리' })
-    await waitFor(() => expect(within(region).getByRole('link', { name: '회원 목록 — 팝업' })).toBeDefined())
+    const region = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
+    await waitFor(() => expect(within(region).getByRole('link', { name: '회원 목록 — 팝업', hidden: true })).toBeDefined())
   })
 })

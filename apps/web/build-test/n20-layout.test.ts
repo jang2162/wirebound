@@ -155,7 +155,8 @@ describe.skipIf(!전제.ok)('N20 레이아웃 값 — 실브라우저', () => {
           const box = document.querySelector('.wb-shell-footer-notices')!
           for (let i = 0; i < (n as number); i += 1) {
             const p = document.createElement('p')
-            p.className = 'wb-shell-remote-alert wb-test-notice'
+            p.className = 'wb-test-notice'
+            p.style.cssText = 'flex-basis: 100%; margin: 0; font-size: 13px'
             p.setAttribute('role', 'status')
             p.textContent = (make as string[])[i]!
             box.appendChild(p)

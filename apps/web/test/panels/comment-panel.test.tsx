@@ -31,6 +31,7 @@ import {
   waitForNode,
   canvasQuery,
 } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 /** 하네스가 세션으로 내는 사용자. 내 코멘트와 남의 코멘트를 가른다. */
 const MY_ID = 'u-1'
@@ -59,8 +60,8 @@ function three(markerOf: Partial<Record<'a' | 'b' | 'c', number>>): WbNode {
 
 /** 코멘트 탭으로 옮긴다. 기본 탭은 «컴포넌트»다. */
 async function openCommentTab(): Promise<void> {
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
-  await waitFor(() => expect(screen.getByRole('tab', { name: '코멘트' }).getAttribute('aria-selected')).toBe('true'))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
+  await waitFor(() => expect(screen.getByRole('tab', { name: /^코멘트/ }).getAttribute('aria-selected')).toBe('true'))
 }
 
 /**
@@ -543,7 +544,7 @@ function toOtherTab(): void {
 
 /** 메뉴 트리에서 페이지를 **누른다** — 사용자가 하듯. */
 function toPage(title: string): void {
-  fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리' })).getByRole('link', { name: title }))
+  fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: title }))
 }
 
 /**
@@ -978,7 +979,7 @@ describe('달 곳 — 폼이 어느 노드에 다는지 말한다', () => {
   it('뷰 모드 — 아웃라인이 없어도 폼이 달 곳을 말한다', async () => {
     await openPage(pageDoc(three({})), { apiOverrides: { listComments: async () => [] } })
     await openCommentTab()
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     await findNewBox()
 
     // 페이지를 열면 루트가 골라져 있다 — 뷰 모드에서는 캔버스가 선택을 안 바꾼다(`canvas.tsx`의 «뷰 모드에서는 선택을 바꾸지 않는다»).

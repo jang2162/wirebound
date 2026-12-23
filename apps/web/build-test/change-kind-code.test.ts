@@ -50,7 +50,7 @@ describe.skipIf(!전제.ok)('묶인 조각의 종류 바꾸기 — 실브라우�
       .locator('[data-tree-row]')
       .filter({ has: tab.locator('.wb-shell-structure-node', { hasText: new RegExp(`^${type}`) }) })
     await row.locator('.wb-shell-structure-node').click()
-    await row.locator('[aria-haspopup="menu"][aria-label$=" 더 보기"]').click()
+    await row.locator('[aria-haspopup][aria-label$=" 더 보기"]').click()
     await tab.getByRole('menuitem', { name: '종류 바꾸기…', exact: true }).click()
     await tab.getByRole('dialog', { name: '종류 바꾸기…' }).getByRole('button', { name: kind, exact: true }).click()
   }
@@ -132,7 +132,7 @@ describe.skipIf(!전제.ok)('묶인 조각의 종류 바꾸기 — 실브라우�
         (type) => type === 'TextArea' || type === 'rejected',
       )
       expect(await piece('n_kindselect1')).toEqual({ id: 'n_kindselect1', type: 'TextArea' })
-      expect(await tab.locator('.wb-shell-info-notice').textContent()).toBe('공통코드 묶음을 풀었습니다')
+      expect(await tab.locator('[data-wb-notice="info"]').textContent()).toBe('공통코드 묶음을 풀었습니다')
 
       // 같은 자리의 행동 메뉴 항목을 다시 누른다 — 앞 누름에서 더블클릭 창(500ms)을 넘긴다.
       await tab.waitForTimeout(600)

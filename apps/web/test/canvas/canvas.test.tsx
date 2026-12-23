@@ -41,6 +41,7 @@ import {
   canvasQuery,
 } from '../editor-harness'
 import { treeTool } from '../panels/tree-row'
+import { modeTool } from '../shell-ui'
 
 /**
  * 셸이 만든 `EditorStore`를 손에 쥐는 장치. **화면만 보는 단언으로는 "선택이 스토어에
@@ -223,14 +224,14 @@ describe('캔버스', () => {
     // 않는 구현도 아래를 통과한다.
     expect(selectionOutline()).not.toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
 
     expect(selectionOutline()).toBeNull()
     // 사라진 이유가 **모드**여야 한다. 뷰 모드에서 선택을 지워 버리는 구현도 위 단언을
     // 통과하므로, 선택이 그대로 남아 있는지 스토어에서 확인한다.
     expect(shellStore().getState().selectedNodeId).toBe('n-list')
 
-    fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+    fireEvent.click(modeTool('편집 모드'))
 
     // 돌아오면 다시 보인다. 한 방향만 보면 "뷰 모드를 지나면 영영 안 그린다"도 통과한다.
     expect(selectionOutline()?.getAttribute('data-wb-selected-id')).toBe('n-list')
@@ -377,7 +378,7 @@ describe('캔버스', () => {
       // 문서 순서: root 0 · t0 1 · t1 2 — 한 칸이 20px 이다.
       await waitFor(() => expect(selectionOutline()?.style.top).toBe('40px'))
 
-      fireEvent.click(treeTool(screen.getByRole('region', { name: '구조 트리' }), '위로'))
+      fireEvent.click(treeTool(screen.getByRole('region', { name: '구조 트리', hidden: true }), '위로'))
 
       await waitFor(() => expect(selectionOutline()?.style.top).toBe('20px'))
       expect(selectionOutline()?.getAttribute('data-wb-selected-id')).toBe('t1')

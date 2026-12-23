@@ -39,7 +39,7 @@ async function editWaiting(options: { answer: Promise<never> | 'now' }) {
   await openPage(pair(), {
     apiOverrides: { patchOps, logout: async () => {}, login, listProjects: async () => Promise.reject(unauthenticatedError()) },
   })
-  const tree = screen.getByRole('region', { name: '구조 트리' })
+  const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
   fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
   fireEvent.click(treeTool(tree, '아래로'))
   await act(async () => {})
@@ -111,14 +111,14 @@ async function editRefusedLater(options: { recoverHangs: boolean; posting?: bool
     },
   })
   if (options.posting === true) {
-    fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+    fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     fireEvent.click(canvasQuery('[data-wb-id="n-b"]') as HTMLElement)
     fireEvent.change(await screen.findByLabelText('새 코멘트'), { target: { value: '새 말' } })
     fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
     await act(async () => {})
     fireEvent.click(screen.getByRole('tab', { name: '컴포넌트' }))
   }
-  const tree = screen.getByRole('region', { name: '구조 트리' })
+  const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
   fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
   fireEvent.click(treeTool(tree, '아래로'))
   await act(async () => {})
@@ -252,7 +252,7 @@ describe('로그아웃을 기다리는 동안 다른 탭에서 사람이 바뀌�
       tabChannel: hub.channel,
       apiOverrides: { patchOps: () => new Promise<never>(() => {}), logout, listProjects: async () => [] },
     })
-    const tree = screen.getByRole('region', { name: '구조 트리' })
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
     fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
     fireEvent.click(treeTool(tree, '아래로'))
     await act(async () => {})

@@ -18,6 +18,7 @@ import { PROJECT_ID, PROJECT_NAME, openPage, pageDoc } from '../editor-harness'
 import { fakeRealtime } from '../fake-realtime'
 import { adminThemeView, staticBundleLoader } from '../theme-loader'
 import { treeTool, structureRowName } from '../panels/tree-row'
+import { MENU_TOGGLE, modeTool } from '../shell-ui'
 
 const PAIR: PageDocument = pageDoc({
   id: 'n-root',
@@ -49,7 +50,7 @@ function notices(box: HTMLElement): string[] {
 
 /** 구조 트리에서 첫 줄을 골라 «아래로»를 낸다 — REST 로 나간다. */
 async function moveDown(): Promise<void> {
-  const tree = screen.getByRole('region', { name: '구조 트리' })
+  const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
   fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
   fireEvent.click(treeTool(tree, '아래로'))
   await act(async () => {})
@@ -70,8 +71,8 @@ describe('캔버스 도구는 머리에 있다', () => {
         .map((button) => button.getAttribute('aria-label') ?? button.textContent),
     ).toEqual(['축소', '확대', '화면 맞춤'])
     expect(within(zoom).getByText('100%')).toBeTruthy()
-    const order = [...header().querySelectorAll<HTMLElement>('[aria-label="모드"], select, [aria-label="줌"], [aria-haspopup="menu"]')].map(
-      (element) => element.getAttribute('aria-label') ?? element.tagName.toLowerCase(),
+    const order = [...header().querySelectorAll<HTMLElement>(`[aria-label="모드"], select, [aria-label="줌"], ${MENU_TOGGLE}`)].map(
+      (element) => (element.tagName === 'SELECT' ? 'select' : element.getAttribute('aria-label')),
     )
     // 상태 전환기(`shell/view-state-switcher.tsx`)는 머리 도구의 맨 앞이다 — 이 판은 상태 목록이 없어 «기본».
     // «보기»(`shell/view-menu.tsx`)는 «배치 선» 곁 · 모드 앞이다 — 하네스 테마가 영역을 선언하지 않아 꺼진 채 선다.
@@ -88,7 +89,7 @@ describe('캔버스 도구는 머리에 있다', () => {
 
   it('뷰 모드에서도 뷰포트 폭 · 줌은 머리에 그대로다', async () => {
     await openPage(PAIR)
-    fireEvent.click(within(header()).getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드', header()))
     expect([
       within(header()).queryAllByRole('combobox', { name: '뷰포트 폭' }).length,
       within(header()).queryAllByRole('group', { name: '줌' }).length,

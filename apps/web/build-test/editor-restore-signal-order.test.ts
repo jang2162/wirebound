@@ -198,7 +198,7 @@ describe.skipIf(!전제.ok)('내 복원의 신호와 답의 차례', () => {
         (count) => count === 0,
         5_000,
       )
-      await page.locator('.wb-shell-remote-alert').getByRole('button', { name: '다시 불러오기' }).click()
+      await page.locator('[data-wb-notice="remote"]').getByRole('button', { name: '다시 불러오기' }).click()
       await poll(
         '배너가 걷힌다',
         async () => banner(page),
@@ -227,7 +227,7 @@ describe.skipIf(!전제.ok)('내 복원의 신호와 답의 차례', () => {
       expect(statuses.some((text) => text.includes('스냅샷이 복원됐습니다'))).toBe(true)
       expect(statuses.filter((text) => /다른 사람|알 수 없/.test(text))).toEqual([])
 
-      await page.locator('.wb-shell-remote-alert').getByRole('button', { name: '다시 불러오기' }).click()
+      await page.locator('[data-wb-notice="remote"]').getByRole('button', { name: '다시 불러오기' }).click()
       await canvasFrame(page).locator('body', { hasText: '원문' }).waitFor({ timeout: 10_000 })
       await page.waitForTimeout(500)
       expect({ 캔버스: await canvas(page), 배너: await banner(page) }).toEqual({
@@ -726,7 +726,7 @@ async function countBanners(page: Page): Promise<void> {
     box.__restoreBanners = 0
     let present = false
     new MutationObserver(() => {
-      const now = document.querySelector('.wb-shell-remote-alert .wb-shell-remote-reload') !== null
+      const now = document.querySelector('[data-wb-notice="remote"] button') !== null
       if (now && !present) box.__restoreBanners += 1
       present = now
     }).observe(document.body, { childList: true, subtree: true, characterData: true })
@@ -747,7 +747,7 @@ async function canvas(page: Page): Promise<string> {
 }
 
 async function banner(page: Page): Promise<boolean> {
-  return (await page.locator('.wb-shell-remote-alert', { hasText: '다시 불러오기' }).count()) > 0
+  return (await page.locator('[data-wb-notice="remote"]', { hasText: '다시 불러오기' }).count()) > 0
 }
 
 function created(response: { status: number; body: any }): { id: string } {

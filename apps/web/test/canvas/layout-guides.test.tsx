@@ -7,6 +7,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GUIDES_KEY } from '../../src/canvas/layout-guides'
 import { openPage, pageDoc } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 const DOC = pageDoc({
   id: 'n-root',
@@ -80,11 +81,11 @@ describe('배치 선', () => {
   it('뷰 모드에는 단추도 선도 없다 — 편집 모드로 돌아오면 켠 채다', async () => {
     window.localStorage.setItem(GUIDES_KEY, 'on')
     await openPage(DOC)
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     expect(toggle()).toBeNull()
     expect(guides()).toEqual([])
 
-    fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+    fireEvent.click(modeTool('편집 모드'))
     expect(guides()).toEqual(['n-row', 'n-grid'])
   })
 })

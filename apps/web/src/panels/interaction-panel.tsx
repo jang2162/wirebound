@@ -252,7 +252,7 @@ export function InteractionPanel(props: {
                       상태면 보이는 상태로 바꾸고, 고른 뒤 펼침(`reveal`)이 캔버스 칸 안으로 굴린다. 탭은 안 옮긴다 — 위에 그 노드의 규칙이 선다. */}
                   <button type="button" className="wb-shell-interaction-row" onClick={() => go(item.nodeId)}>
                     {owner !== undefined && (
-                      <span className="wb-shell-interaction-who">
+                      <span className="wb-shell-interaction-who" data-wb-who="">
                         <span className="wb-shell-node-head-type">{String(owner.type)}</span>
                         <bdi className="wb-shell-interaction-who-name">
                           {nodeRowLabel(owner, codes).slice(String(owner.type).length).trim()}

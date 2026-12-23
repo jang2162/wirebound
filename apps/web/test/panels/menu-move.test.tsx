@@ -109,7 +109,7 @@ async function open(
 }
 
 function treeRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 function toolbar(): HTMLElement {
   // 옛 «메뉴 편집» 툴바 자리 — 줄 행동 · 줄 아래 입력이 트리 영역 안에 선다(`./tree-row.ts`).
@@ -119,7 +119,7 @@ function tool(name: string): HTMLElement {
   return treeTool(treeRegion(), name)
 }
 function menuButton(title: string): HTMLElement {
-  return within(treeRegion()).getByRole('button', { name: title })
+  return within(treeRegion()).getByRole('button', { name: title, hidden: true })
 }
 
 describe('위/아래 순서 이동', () => {

@@ -33,6 +33,7 @@ import {
   zoomToFull,
   type EditorStack,
   type Session,
+  modeTool,
 } from './editor-stack'
 import { GNB_HEIGHT, LAYOUT_THEME, layoutTheme, LNB_WIDTH } from './layout-theme'
 import { makeAdmin, putTheme, uploadRaw } from './theme-fixtures'
@@ -296,7 +297,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
     const f = await fixture('lc-view-nav')
     const { page, close } = await open(f.path(f.first))
     try {
-      await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+      await modeTool(page, '뷰 모드').click()
       const link = await pointOn(page, '[data-wb-layout-region="lnb"] a:nth-of-type(2)')
       expect(link, '«둘째» 링크의 점').not.toBeNull()
       expect(await canvasFrame(page).locator('[data-wb-layout-region="lnb"] a:nth-of-type(2)').textContent()).toBe('둘째')
@@ -315,7 +316,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
         url: new URL(page.url()).pathname,
         title: await canvasFrame(page).locator('[data-wb-layout-region="title"]').textContent(),
         current: await canvasFrame(page).locator('[data-wb-layout-region="lnb"] a[aria-current="page"]').textContent(),
-        mode: await page.getByRole('button', { name: '편집 모드', exact: true }).count(),
+        mode: await modeTool(page, '편집 모드').count(),
       }).toEqual({ url: f.path(f.second), title: '둘째', current: '둘째', mode: 1 })
     } finally {
       await close()
@@ -334,14 +335,14 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
         (n) => n === 0,
       ).catch(() => undefined)
       const edit = { gnb: await regionCount(page, 'gnb'), lnb: await regionCount(page, 'lnb') }
-      await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+      await modeTool(page, '뷰 모드').click()
       await poll(
         '뷰 모드의 GNB',
         () => regionCount(page, 'gnb'),
         (n) => n === 1,
       ).catch(() => undefined)
       const view = { gnb: await regionCount(page, 'gnb'), lnb: await regionCount(page, 'lnb') }
-      await page.getByRole('button', { name: '편집 모드', exact: true }).click()
+      await modeTool(page, '편집 모드').click()
       await poll(
         '편집 모드로 돌아오면 다시 끔',
         () => regionCount(page, 'gnb'),
@@ -455,7 +456,7 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
         (id) => id === null,
       )
       const heightBefore = await page.locator('iframe[title="캔버스 문서"]').evaluate((el) => (el as HTMLIFrameElement).clientHeight)
-      await page.getByRole('button', { name: '뷰 모드', exact: true }).click()
+      await modeTool(page, '뷰 모드').click()
       await poll(
         '뷰 모드의 LNB',
         () => regionCount(page, 'lnb'),

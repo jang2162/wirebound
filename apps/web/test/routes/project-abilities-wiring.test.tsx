@@ -66,7 +66,7 @@ const has = (name: string): boolean => screen.queryByRole('button', { name }) !=
 
 /** 설정 «일반» 절이 열렸는가 — 칸이 읽기 전용이 아니고 저장 단추가 있다. */
 function generalOpen(): boolean {
-  const general = screen.getByRole('region', { name: '일반' })
+  const general = screen.getByRole('region', { name: '일반', hidden: true })
   const editable = !(within(general).getByLabelText('이름') as HTMLInputElement).readOnly
   const save = within(general).queryByRole('button', { name: '저장' }) !== null
   expect(editable).toBe(save)
@@ -85,7 +85,7 @@ function dangerOpen(): boolean {
     return false
   }
   fireEvent.click(tab)
-  const section = screen.queryByRole('region', { name: '위험 구역' })
+  const section = screen.queryByRole('region', { name: '위험 구역', hidden: true })
   expect(section !== null).toBe(has('프로젝트 삭제'))
   return section !== null
 }

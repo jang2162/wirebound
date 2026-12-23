@@ -161,6 +161,8 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
         .click()
       await page.getByRole('button', { name: '되돌린다' }).click()
       await hold.waitForWaiters(1)
+      // 확인 창이 사라지는 움직임 동안의 Escape 는 그 창이 받는다.
+      await page.locator('[role="alertdialog"]').waitFor({ state: 'detached' })
       await page.keyboard.press('Escape')
       const closed = await poll(
         '상자가 닫힌다',
@@ -179,7 +181,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       await page.waitForTimeout(1_000)
 
       expect({ closed, status }).toEqual({ closed: 0, status: 200 })
-      expect({ 캔버스: (await canvasText(page)).trim(), 배너: await page.locator('.wb-shell-remote-alert').count() }).toEqual({
+      expect({ 캔버스: (await canvasText(page)).trim(), 배너: await page.locator('[data-wb-notice="remote"]').count() }).toEqual({
         캔버스: '원문',
         배너: 0,
       })
@@ -192,7 +194,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
   /**
    * 창 1024 · 사이드바 기본에서 통지 셋(테마 못 실음 · 남의 복원 · 권한 바뀜 — 모두 실제로 세운다)이 선다. 캔버스 칸의 폭은 444 다 — 하단 바의
    * 오른쪽 도구가 제 폭을 지키면 통지 칸이 남은 폭만 받아 한 줄이 한두 낱말이 되고 바가 자라 캔버스를 먹는다. 바가 접히면 통지가 칸 폭을 다
-   * 쓴다(`src/shell.css`의 `.wb-shell-footer`). 권한이 viewer 로 내려가 하단 바의 도구는 판 토글 «모듈» 하나다(«컴포넌트»는 editor 이상 — 넣을
+   * 쓴다(`src/editor.css`의 `.wb-shell-footer`). 권한이 viewer 로 내려가 하단 바의 도구는 판 토글 «모듈» 하나다(«컴포넌트»는 editor 이상 — 넣을
    * 수 없는 판은 «모듈» 하나다) — 캔버스 도구(뷰포트 · 줌)는 머리에 있다. 성질로 단언한다: 통지 한 줄의 폭 · 캔버스 몫(`CANVAS_MIN_WIDTH`와 같은
    * 320) · 바가 창 안 · 머리의 캔버스 도구가 눌림 · 하단 바의 도구가 토글 하나.
    */
@@ -217,7 +219,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       const footer = page.getByRole('contentinfo', { name: '하단 바' })
       await footer.getByText('스냅샷이 복원됐습니다', { exact: false }).waitFor()
       await footer.getByText('편집 권한이 없어져', { exact: false }).waitFor()
-      await footer.locator('.wb-shell-theme-alert').waitFor()
+      await footer.locator('[data-wb-notice="theme"]').waitFor()
 
       const seen = await page.evaluate(() => {
         const hitOk = (element: Element) => {
@@ -233,7 +235,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
           narrowest: Math.min(...notices.map((notice) => Math.round(notice.getBoundingClientRect().width))),
           canvas: Math.round(document.querySelector('.wb-shell-canvas')!.getBoundingClientRect().height),
           barInWindow: bar.bottom <= innerHeight,
-          tools: [...document.querySelectorAll('.wb-shell-header select, .wb-shell-header .wb-shell-zoom button')].map(hitOk),
+          tools: [...document.querySelectorAll('.wb-shell-header select, .wb-shell-header [aria-label="줌"] button')].map(hitOk),
           footerTools: document.querySelectorAll('.wb-shell-footer-tools select, .wb-shell-footer-tools button').length,
         }
       })

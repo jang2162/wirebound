@@ -15,6 +15,7 @@ import { VIEW_PREFS_FAILED } from '../../src/store/use-view-prefs'
 import { ADMIN_FIXTURE } from '../admin-theme'
 import { openPage, pageDoc } from '../editor-harness'
 import { adminThemeView } from '../theme-loader'
+import { descriptionOf, isOff, modeTool } from '../shell-ui'
 import '../../src/catalog-setup'
 
 /** 방향 제어 글자를 든 영역 이름 — 메뉴 이름이 `isolateBidi` 를 지났는지 가른다. */
@@ -61,13 +62,13 @@ function viewButton(): HTMLButtonElement {
 }
 
 function item(name: string): HTMLElement {
-  return within(screen.getByRole('menu', { name: VIEW_MENU_LABEL })).getByRole('menuitemcheckbox', { name })
+  return within(screen.getByRole('menu')).getByRole('menuitemcheckbox', { name })
 }
 
 async function openMenu(): Promise<void> {
-  await waitFor(() => expect(viewButton().disabled).toBe(false))
+  await waitFor(() => expect(isOff(viewButton())).toBe(false))
   fireEvent.click(viewButton())
-  await screen.findByRole('menu', { name: VIEW_MENU_LABEL })
+  await screen.findByRole('menu')
 }
 
 describe('머리의 «보기»', () => {
@@ -75,29 +76,29 @@ describe('머리의 «보기»', () => {
     const { api } = server()
     await openPage(SUBPAGE, { apiOverrides: api })
     await openMenu()
-    const items = within(screen.getByRole('menu', { name: VIEW_MENU_LABEL })).getAllByRole('menuitemcheckbox')
+    const items = within(screen.getByRole('menu')).getAllByRole('menuitemcheckbox')
     expect(items.map((entry) => [entry.textContent, entry.getAttribute('aria-checked')])).toEqual([
       ['GNB', 'true'],
       [isolateBidi(TRICKY), 'true'],
     ])
     // 항목도 아이콘(켬 · 끔의 표지)을 받는다 — 아이콘 인구조사(`./icon-census.test.tsx`)는 꺼진 «보기» 를 못 연다.
-    expect(items.map((entry) => entry.querySelector('svg.wb-shell-action-menu-icon') !== null)).toEqual([true, true])
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    expect(items.map((entry) => entry.querySelector('svg') !== null)).toEqual([true, true])
+    fireEvent.click(modeTool('뷰 모드'))
     await waitFor(() => expect(screen.queryByRole('button', { name: VIEW_MENU_LABEL })).toBeNull())
   })
 
   it('끌 영역이 없는 레이아웃이면 꺼지고 까닭을 말한다', async () => {
     const { api } = server()
     await openPage(BLANK, { apiOverrides: api })
-    await waitFor(() => expect(viewButton().getAttribute('aria-description')).toBe(VIEW_MENU_NO_REGIONS))
-    expect([viewButton().disabled, viewButton().title]).toEqual([true, VIEW_MENU_NO_REGIONS])
+    await waitFor(() => expect(descriptionOf(viewButton())).toBe(VIEW_MENU_NO_REGIONS))
+    expect(isOff(viewButton())).toBe(true)
   })
 
   it('영역을 선언하지 않은 테마면 꺼지고 까닭을 말한다', async () => {
     const { api } = server(null)
     await openPage(SUBPAGE, { apiOverrides: api })
-    await waitFor(() => expect(viewButton().getAttribute('aria-description')).toBe(VIEW_MENU_NO_THEME))
-    expect(viewButton().disabled).toBe(true)
+    await waitFor(() => expect(descriptionOf(viewButton())).toBe(VIEW_MENU_NO_THEME))
+    expect(isOff(viewButton())).toBe(true)
   })
 
   it('누르면 메뉴가 열린 채 곧바로 바뀌고 PUT 하나 — 연달아 셋을 누르면 앞 답 뒤에 마지막 값 하나', async () => {

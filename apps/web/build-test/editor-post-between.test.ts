@@ -81,7 +81,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
         const hold = await stack.holdRow('pages', fx.first)
         try {
           // 탭을 누르는 실클릭이 blur 로 A 를 낸다 — 행에 줄 선다.
-          await page.getByRole('tab', { name: '코멘트' }).click()
+          await page.getByRole('tab', { name: /^코멘트/ }).click()
           await hold.waitForWaiters(1)
           await page.locator('#wb-comment-draft').fill('사이에 낀 게시')
           await page.getByRole('button', { name: '코멘트 달기' }).click()
@@ -144,7 +144,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
       await box.fill('편집 A')
       const hold = await stack.holdRow('pages', fx.first)
       try {
-        await page.getByRole('tab', { name: '코멘트' }).click()
+        await page.getByRole('tab', { name: /^코멘트/ }).click()
         await hold.waitForWaiters(1)
         await page.locator('#wb-comment-draft').fill('사이에 낀 게시')
         await page.getByRole('button', { name: '코멘트 달기' }).click()
@@ -236,7 +236,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
       await box.fill('편집 A')
       const hold = await stack.holdRow('pages', fx.first)
       try {
-        await page.getByRole('tab', { name: '코멘트' }).click()
+        await page.getByRole('tab', { name: /^코멘트/ }).click()
         await hold.waitForWaiters(1)
         await page.locator('#wb-comment-draft').fill('사이에 낀 게시')
         await page.getByRole('button', { name: '코멘트 달기' }).click()
@@ -258,7 +258,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
       await page.waitForURL('**/login**', { timeout: 10_000 })
       await page.getByRole('heading', { name: 'wirebound' }).waitFor()
       await page.waitForTimeout(300)
-      const said = (await page.locator('.wb-shell-login [role="status"]').allTextContents()).join(' | ')
+      const said = (await page.locator('main [role="status"]').allTextContents()).join(' | ')
       const final = await server(stack, alice, fx.P1)
       // eslint-disable-next-line no-console
       console.log(`[사이 게시 · 로그아웃] ${lines.join(' · ')} · 서버 ${JSON.stringify(final)} · 한 줄 ${JSON.stringify(said)}`)

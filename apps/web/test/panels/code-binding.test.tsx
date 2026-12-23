@@ -62,7 +62,9 @@ const panel = () => within(screen.getByRole('complementary', { name: '우측 패
 const codeField = () => screen.getByRole('complementary', { name: '우측 패널' }).querySelector<HTMLElement>('[data-wb-code-field]')!
 
 function pick(type: string): void {
-  fireEvent.click(within(screen.getByRole('region', { name: '구조 트리' })).getByRole('button', { name: structureRowName(type) }))
+  fireEvent.click(
+    within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getByRole('button', { name: structureRowName(type) }),
+  )
 }
 
 describe('속성 패널 — 공통코드 칸', () => {

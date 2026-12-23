@@ -110,8 +110,10 @@ describe('페이지 정보 «레이아웃» — 남이 뿌리를 쥐면', () => 
     lockRoot()
     await waitFor(() => expect(radio(group, '팝업').disabled).toBe(true))
     expect([radio(group, '빈').disabled, radio(group, '서브페이지').disabled]).toEqual([false, false])
-    expect(radio(group, '팝업').title).toContain(HOLDER)
-    expect(group.getAttribute('aria-description')).toContain(HOLDER)
+    // 까닭은 마우스에는 말풍선으로, 읽는 사람에게는 글로 준다.
+    const box = group.parentElement!
+    expect(radio(group, '팝업').title || box.title).toContain(HOLDER)
+    expect(`${group.getAttribute('aria-description') ?? ''} ${box.textContent}`).toContain(HOLDER)
 
     fireEvent.click(radio(group, '팝업'))
     fireEvent.click(radio(group, '서브페이지'))

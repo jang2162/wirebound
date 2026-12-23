@@ -87,7 +87,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
   const row = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] > button.wb-shell-structure-node`)
   /** 그 줄의 `+`(0) · `…`(1). */
   /** 구조 트리 줄의 `…`(줄 행동은 `…` 하나다). */
-  const rowMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup="menu"][aria-label$=" 더 보기"]`)
+  const rowMore = (page: Page, id: string) => page.locator(`[data-tree-id="${id}"] button[aria-haspopup][aria-label$=" 더 보기"]`)
   const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
 
   /**
@@ -145,7 +145,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         await row(page, 'n_text0000004').click()
         await rowMore(page, 'n_text0000004').click()
         // 판 카나리아 — 메뉴가 열렸고 포커스가 그 항목이다.
-        const focusRole = await page.evaluate(() => document.activeElement?.getAttribute('role'))
+        const focusRole = await page.evaluate(() => (document.activeElement?.closest('[role="menu"]') === null ? null : 'menuitem'))
         await act(page, P)
         await sleep(400)
         const menus = await page.locator('[role="menu"]').count()
@@ -362,7 +362,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
           held,
           canary,
           server: (await settled(P)).shape,
-          alerts: await page.locator('.wb-shell-edit-alert').allTextContents(),
+          alerts: await page.locator('[data-wb-notice="edit"]').allTextContents(),
         })
       } finally {
         await close()

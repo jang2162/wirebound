@@ -9,6 +9,7 @@ import type { TreeMenuNode } from '../../src/api/types'
 import type { EditorStore } from '../../src/store/editor-store'
 import { collapse, menuKey } from '../../src/tree/collapse'
 import { HEAD_SEQ, OTHER_PAGE_ID, PAGE_ID, openPage, pageDoc, requireNode, structureTypes } from '../editor-harness'
+import { modeTool } from '../shell-ui'
 
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
 
@@ -66,11 +67,11 @@ const DOC = pageDoc({
 const ALL = ['Page', 'Text', 'Card', 'Button', 'Flex', 'Text', 'Divider']
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function menuRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 /** 구조 트리에서 그 노드의 줄 상자. */
@@ -117,19 +118,19 @@ describe('구조 트리 — 줄마다 접기', () => {
 
   it('«모두 접기»는 뿌리 아래 맨 위 갈래만 남기고 «모두 펴기»는 다 편다', async () => {
     await openPage(DOC)
-    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 접기' }))
+    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 접기', hidden: true }))
     expect(structureTypes()).toEqual(['Page', 'Text', 'Card', 'Divider'])
     // 안의 Flex 도 접혔다 — Card 만 펴면 Flex 줄은 서고 그 안은 숨는다.
     fireEvent.click(toggleOf(structureRow('n-box')))
     expect(structureTypes()).toEqual(['Page', 'Text', 'Card', 'Button', 'Flex', 'Divider'])
 
-    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 펴기' }))
+    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 펴기', hidden: true }))
     expect(structureTypes()).toEqual(ALL)
   })
 
   it('캔버스에서 접힌 줄 안의 노드를 고르면 그 조상이 펴진다', async () => {
     await openPage(DOC)
-    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 접기' }))
+    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 접기', hidden: true }))
     expect(structureTypes()).toEqual(['Page', 'Text', 'Card', 'Divider'])
 
     fireEvent.click(requireNode('n-deep'))
@@ -139,7 +140,7 @@ describe('구조 트리 — 줄마다 접기', () => {
 
   it('여럿 고르기(사각형 · 붙이기 · 복제가 지나는 선택 목록)도 고른 노드마다 조상을 편다 — 다른 접힘은 그대로', async () => {
     await openPage(DOC)
-    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 접기' }))
+    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 접기', hidden: true }))
 
     act(() => {
       shellStore().selectMany(['n-b1', 'n-c'], 'replace')
@@ -201,16 +202,16 @@ describe('구조 트리 — 줄마다 접기', () => {
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC } })
     fireEvent.click(toggleOf(structureRow('n-box')))
 
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
-    expect(screen.queryByRole('region', { name: '구조 트리' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '편집 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
+    expect(screen.queryByRole('region', { name: '구조 트리', hidden: true })).toBeNull()
+    fireEvent.click(modeTool('편집 모드'))
     expect(structureTypes()).toEqual(['Page', 'Text', 'Card', 'Divider'])
 
     // 다른 페이지는 제 접힘이다(빈 집합) — 같은 id 의 노드라도.
-    fireEvent.click(within(menuRegion()).getByRole('link', { name: '회원 상세' }))
+    fireEvent.click(within(menuRegion()).getByRole('link', { name: '회원 상세', hidden: true }))
     await waitFor(() => expect(shellStore().getState().openPageId).toBe(OTHER_PAGE_ID))
     await waitFor(() => expect(structureTypes()).toEqual(ALL))
-    fireEvent.click(within(menuRegion()).getByRole('link', { name: '회원 목록' }))
+    fireEvent.click(within(menuRegion()).getByRole('link', { name: '회원 목록', hidden: true }))
     await waitFor(() => expect(structureTypes()).toEqual(['Page', 'Text', 'Card', 'Divider']))
   })
 })
@@ -263,11 +264,11 @@ describe('메뉴 트리 — 메뉴마다 접기', () => {
   it('«모두 접기» · «모두 펴기»는 메뉴 트리 머리에도 서고 뷰 모드에서도 선다', async () => {
     await openPage(DOC, { apiOverrides: { getTree: async () => NESTED } })
     await waitFor(() => expect(menuTitles()).toHaveLength(5))
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
 
-    fireEvent.click(within(menuRegion()).getByRole('button', { name: '모두 접기' }))
+    fireEvent.click(within(menuRegion()).getByRole('button', { name: '모두 접기', hidden: true }))
     expect(menuTitles()).toEqual(['회원관리', '주문관리'])
-    fireEvent.click(within(menuRegion()).getByRole('button', { name: '모두 펴기' }))
+    fireEvent.click(within(menuRegion()).getByRole('button', { name: '모두 펴기', hidden: true }))
     expect(menuTitles()).toEqual(['회원관리', '회원 상세', '상세 관리', '회원 목록', '주문관리'])
   })
 

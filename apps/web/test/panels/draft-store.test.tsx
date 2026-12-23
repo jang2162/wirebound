@@ -150,17 +150,17 @@ function toInfo(): void {
 }
 
 async function toCommentTab(): Promise<void> {
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   await screen.findByRole('textbox', { name: '새 코멘트' })
 }
 
 function tree(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 /** 앱 안에서 다른 페이지로 — 메뉴 트리의 링크. */
 async function toPage(title: string, rootId: string): Promise<void> {
-  fireEvent.click(within(tree()).getByRole('link', { name: title }))
+  fireEvent.click(within(tree()).getByRole('link', { name: title, hidden: true }))
   await waitForNode(rootId)
 }
 
@@ -173,7 +173,7 @@ async function toList(): Promise<void> {
 /** 목록에서 그 프로젝트(페이지 없는 에디터) → 그 페이지. 사용자가 하는 길이다. */
 async function fromList(title: string = PAGE_TITLE, rootId: string = ROOT_ID): Promise<void> {
   fireEvent.click(screen.getByRole('link', { name: `${PROJECT_NAME} 열기` }))
-  const region = await screen.findByRole('region', { name: '메뉴·페이지 트리' })
+  const region = await screen.findByRole('region', { name: '메뉴·페이지 트리', hidden: true })
   fireEvent.click(await within(region).findByRole('link', { name: title }))
   await waitForNode(rootId)
 }

@@ -227,7 +227,9 @@ describe.skipIf(!전제.ok)('캔버스에서 그리드 행 고르기 — 실브�
     const { page } = opened
     try {
       await canvasFrame(page).locator('tr[data-wb-copy-of="p_r2"]').first().waitFor({ state: 'attached' })
-      await rightTabs(page).getByRole('tab', { name: '코멘트', exact: true }).click()
+      await rightTabs(page)
+        .getByRole('tab', { name: /^코멘트/ })
+        .click()
       const picked = await pickAt(page, { selector: '[data-wb-copy-of="p_tb"]', nth: 1, mode: 'in' }, 'p_tail')
       // 카나리아 — 누른 사본이 둘째 행의 둘째 줄이다(사본 차례: 첫 행 0 줄은 원본 · 둘째 행 0 줄 사본 · 1 줄 사본).
       const where = await canvasFrame(page)

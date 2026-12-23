@@ -422,7 +422,11 @@ export function PageStates(props: { projectId: string; pageId: string; canEdit: 
                 {props.canEdit && <ActionMenu label={`상태 ${state.name} 더 보기`} items={items(state)} compact />}
               </div>
               {describing(state) ??
-                (state.description !== undefined && <p className="wb-shell-page-state-description">{state.description}</p>)}
+                (state.description !== undefined && (
+                  <p className="wb-shell-page-state-description" data-state-description="">
+                    {state.description}
+                  </p>
+                ))}
               {input?.kind === 'rename' && input.stateId === state.id && nameInput(`rename-${state.id}`, state.name)}
               {input?.kind === 'add' && input.parent === state.id && nameInput(`add-${state.id}`, '')}
             </li>

@@ -46,7 +46,7 @@ import { hostname, tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
 import pg from 'pg'
-import { chromium, type Browser, type BrowserContext, type FrameLocator, type Page } from 'playwright-core'
+import { chromium, type Browser, type BrowserContext, type FrameLocator, type Locator, type Page } from 'playwright-core'
 
 const API_DIR = fileURLToPath(new URL('../../api/', import.meta.url))
 const WEB_DIR = fileURLToPath(new URL('../', import.meta.url))
@@ -1106,6 +1106,30 @@ export async function zoomToFull(page: Page): Promise<void> {
     await group.getByRole('button', { name: now < 1 ? '확대' : '축소', exact: true }).click()
   }
   throw new Error('줌 100% 에 못 닿았다')
+}
+
+/** 머리의 모드 단추 — 누름 단추여도 라디오여도 이름으로 찾는다. */
+export function modeTool(page: Page, name: '편집 모드' | '뷰 모드'): Locator {
+  return page.getByRole('button', { name, exact: true }).or(page.getByRole('radio', { name, exact: true }))
+}
+
+/** 우측 패널의 탭들. */
+export const RIGHT_TABS = '[role="tablist"][aria-label="우측 패널 탭"] [role="tab"]'
+
+/** 행동 메뉴를 여는 단추 — 셸 머리의 `…`. */
+export const SHELL_MORE = '.wb-shell-header button[aria-label="더 보기"]'
+
+/** 메뉴가 뜬 상자 — 목록(`role="menu"`)을 품은 떠 있는 상자다. */
+export async function menuBox(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
+  return page.getByRole('menu').evaluate((menu) => {
+    const { x, y, width, height } = menu.parentElement!.getBoundingClientRect()
+    return { x, y, width, height }
+  })
+}
+
+/** 켜진 모드 단추. */
+export function modeOn(page: Page, name: '편집 모드' | '뷰 모드'): Locator {
+  return page.getByRole('button', { name, exact: true, pressed: true }).or(page.getByRole('radio', { name, exact: true, checked: true }))
 }
 
 /**

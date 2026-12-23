@@ -11,6 +11,7 @@ import type { ApiClient } from '../../src/api/client'
 import type { PageDetail, PatchResult } from '../../src/api/types'
 import { HEAD_SEQ, openPage, pageDetail, pageDoc } from '../editor-harness'
 import { isOff, reasonOf } from '../panels/tree-row'
+import { escapeFrom, noticeSelector } from '../shell-ui'
 import '../../src/catalog-setup'
 
 /**
@@ -64,7 +65,7 @@ function server(initial = doc()) {
   return { calls, api: { patchOps, getPage, listComments } satisfies Partial<ApiClient> }
 }
 
-const region = (): HTMLElement => screen.getByRole('region', { name: '구조 트리' })
+const region = (): HTMLElement => screen.getByRole('region', { name: '구조 트리', hidden: true })
 
 function select(nodeId: string): void {
   const button = region().querySelector<HTMLElement>(`[data-tree-id="${nodeId}"] .wb-shell-structure-node`)
@@ -79,11 +80,11 @@ function key(init: KeyboardEventInit): void {
 const infos = (): (string | null)[] =>
   screen
     .queryAllByRole('status')
-    .filter((element) => element.classList.contains('wb-shell-info-notice'))
+    .filter((element) => element.matches(noticeSelector('info')))
     .map((element) => element.textContent)
 
 /** 고른 줄 `…` 의 «들여쓰기» · «내어쓰기» — 꺼졌나 · 이유. */
-function rowItems(nodeId: string): Record<string, [boolean, string | null]> {
+async function rowItems(nodeId: string): Promise<Record<string, [boolean, string | null]>> {
   const row = region().querySelector<HTMLElement>(`[data-tree-id="${nodeId}"]`)!
   const more = Array.from(row.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
     button.getAttribute('aria-label')?.endsWith('더 보기'),
@@ -94,7 +95,7 @@ function rowItems(nodeId: string): Record<string, [boolean, string | null]> {
     const item = screen.getByRole('menuitem', { name })
     out[name] = [isOff(item), reasonOf(item)]
   }
-  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', bubbles: true })
+  await escapeFrom(screen.getByRole('menu'))
   return out
 }
 
@@ -105,7 +106,7 @@ describe('들여쓰기 · 내어쓰기 — 받는 타입 · 설 자리(리뷰 RV
     const srv = server()
     await openPage(doc(), { apiOverrides: srv.api })
     select('n-t1')
-    const items = rowItems('n-t1')
+    const items = await rowItems('n-t1')
     key({ key: 'ArrowLeft', altKey: true, shiftKey: true })
     await settle()
     expect({ calls: srv.calls.length, items: items['내어쓰기'], info: infos() }).toEqual({
@@ -119,7 +120,7 @@ describe('들여쓰기 · 내어쓰기 — 받는 타입 · 설 자리(리뷰 RV
     const srv = server()
     await openPage(doc(), { apiOverrides: srv.api })
     select('n-tp2')
-    const items = rowItems('n-tp2')
+    const items = await rowItems('n-tp2')
     key({ key: 'ArrowRight', altKey: true, shiftKey: true })
     await settle()
     expect({ calls: srv.calls.length, items: items['들여쓰기'], info: infos() }).toEqual({
@@ -133,7 +134,7 @@ describe('들여쓰기 · 내어쓰기 — 받는 타입 · 설 자리(리뷰 RV
     const srv = server()
     await openPage(doc(), { apiOverrides: srv.api })
     select('n-k')
-    const items = rowItems('n-k')
+    const items = await rowItems('n-k')
     key({ key: 'ArrowLeft', altKey: true, shiftKey: true })
     await settle()
     expect({ calls: srv.calls, items: items['내어쓰기'], info: infos() }).toEqual({

@@ -74,6 +74,7 @@ import { clickAsBrowser } from '../click-as-browser'
 import { renderWithProviders } from '../helpers'
 import { adminThemeView } from '../theme-loader'
 import { canvasQuery } from '../editor-harness'
+import { isMenuToggle, labelOf, modeTool } from '../shell-ui'
 
 const ME: SessionUser = { id: 'u-1', email: 'carol@example.com', name: '캐럴' }
 const PROJECT_ID = 'p-1'
@@ -417,7 +418,7 @@ function keyOf(el: Element): string {
   for (let node: Element | null = el; node !== null && node !== document.body; node = node.parentElement) {
     chain.push(`${node.tagName}.${node.getAttribute('class') ?? ''}[${node.getAttribute('aria-label') ?? ''}]`)
   }
-  const name = el.getAttribute('aria-label') ?? el.getAttribute('name') ?? el.id ?? ''
+  const name = el.getAttribute('aria-label') ?? el.getAttribute('name') ?? el.id.replace(/^react-aria-.*/, '')
   const text = el.tagName === 'FORM' || el.getAttribute('role') === 'tabpanel' ? '' : (el.textContent ?? '').slice(0, 40)
   // 라디오 · 체크박스는 값으로 가른다 — 한 무리의 라디오는 이름이 같고 글이 없어(이름은 감싼 `<label>` 이 준다) 값을 안 보면 첫 하나만 눌린다
   // («모듈로 저장…» 의 «저장할 곳»).
@@ -488,14 +489,12 @@ function tier(el: Element): number {
  * **대화 상자의 «취소»도 누르지 않는다** — «닫기»와 같은 까닭이다(가져오기 상자의 «취소»는 «가져오기»보다 문서 순서가 앞이다).
  */
 function closesDialog(el: Element): boolean {
-  return (
-    el.closest('dialog') !== null && (el.classList.contains('wb-shell-dialog-close') || el.classList.contains('wb-shell-pagejson-cancel'))
-  )
+  return el.closest('[role="dialog"], dialog') !== null && el.tagName === 'BUTTON' && ['닫기', '취소'].includes(labelOf(el).trim())
 }
 
 /** 모드는 바깥 고리(`sweepEditor`)가 정한다 — 훑기가 모드를 바꾸면 그 판의 나머지가 다른 모드를 훑는다. */
 function switchesMode(el: Element): boolean {
-  return el.closest('[role="group"][aria-label="모드"]') !== null
+  return el.closest('[aria-label="모드"]') !== null
 }
 
 /**
@@ -533,8 +532,7 @@ async function sweepControls(serial: number): Promise<number> {
       // 메뉴 줄 `+`는 다시 연다 — 그 항목이 연 입구(이름 칸 · 가져오기 상자)는 그 줄을 대상으로 서므로 선택을 옮겨도 잃는 것이 없고,
       // 셋째 항목(가져오기)이 다른 길로는 안 닿는다(`REACH`의 «페이지 가져오기»).
       const rowMore = el.closest('.wb-shell-tree-row-actions') !== null && (el.getAttribute('aria-label') ?? '').endsWith(' 더 보기')
-      const reopen =
-        el.getAttribute('aria-haspopup') === 'menu' && el.getAttribute('aria-expanded') !== 'true' && !rowMore && !exhausted(key)
+      const reopen = isMenuToggle(el) && el.getAttribute('aria-expanded') !== 'true' && !rowMore && !exhausted(key)
       if (isOff(el) || (seen.has(key) && !reopen)) continue
       const at = appeared.get(key) ?? step
       const better = pick === undefined || tier(el) < tier(pick.el) || (tier(el) === tier(pick.el) && at > pick.at)
@@ -544,7 +542,7 @@ async function sweepControls(serial: number): Promise<number> {
     seen.add(pick.key)
     pressed += 1
     await activate(pick.el)
-    if (pick.el.getAttribute('aria-haspopup') === 'menu') {
+    if (isMenuToggle(pick.el)) {
       const list = document.getElementById(pick.el.getAttribute('aria-controls') ?? '')
       // 누를 수 있는 항목만 센다 — 끈 항목 · 에디터 밖으로 나가는 항목은 훑기가 안 누르므로 세면 단추가 끝없이 다시 열린다.
       if (list !== null) {
@@ -641,7 +639,7 @@ function clickNode(nodeId: string): void {
 }
 
 async function toMode(mode: '편집 모드' | '뷰 모드'): Promise<void> {
-  const button = screen.getByRole('button', { name: mode })
+  const button = modeTool(mode)
   clickAsBrowser(button)
   await settle()
 }
@@ -805,7 +803,7 @@ export async function fillDraftsAsEditor(store: DraftStore): Promise<void> {
   await toMode('편집 모드')
   clickNode('n-card')
   await settle()
-  fireEvent.click(screen.getByRole('tab', { name: '코멘트' }))
+  fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   const panel = screen.getByRole('tabpanel')
   const draft = (await within(panel).findByRole('textbox', { name: '새 코멘트' })) as HTMLTextAreaElement
   fireEvent.change(draft, { target: { value: '강등 전 새 코멘트 초안' } })

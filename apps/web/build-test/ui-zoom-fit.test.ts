@@ -72,8 +72,8 @@ describe.skipIf(!전제.ok)('폭 맞춤으로 열기 — 실브라우저', () =>
               done({
                 zoom: match === null ? NaN : Number(match[1]),
                 inside: frame.getBoundingClientRect().right <= usableRight + 0.5,
-                fitted: value?.classList.contains('wb-shell-zoom-value-fitted') ?? false,
-                described: document.querySelector('.wb-shell-zoom')?.getAttribute('aria-description') ?? null,
+                fitted: value?.getAttribute('title') !== null,
+                described: document.querySelector('[role="group"][aria-label="줌"]')?.getAttribute('aria-description') ?? null,
               })
             }),
           ),

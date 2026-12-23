@@ -80,7 +80,9 @@ function selectNode(type: string): void {
 
 /** 패널이 그린 문장들. 저작 자리의 문장과 목록의 문장이 모두 들어온다. */
 function sentences(): string[] {
-  return [...document.body.querySelectorAll('.wb-shell-interaction-sentence')].map((element) => element.textContent?.trim() ?? '')
+  return [...(document.body.querySelector('[role="tabpanel"]')?.querySelectorAll('*') ?? [])]
+    .filter((element) => element.childElementCount === 0 && (element.textContent ?? '').trim().endsWith('니다'))
+    .map((element) => element.textContent!.trim())
 }
 
 describe('상호작용 탭 — 자리', () => {

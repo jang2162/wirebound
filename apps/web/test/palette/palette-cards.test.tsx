@@ -18,6 +18,7 @@ import { lockedSelectionStatus } from '../../src/panels/toolbar-status'
 import { STRUCTURE_WHY_DISABLED } from '../../src/panels/tree-row-actions'
 import { EditorStore } from '../../src/store/editor-store'
 import { PAGE_ID, openPage, pageDoc } from '../editor-harness'
+import { choicesOf, isOn } from '../shell-ui'
 
 const createdStores: EditorStore[] = []
 
@@ -82,7 +83,7 @@ async function openWithPalette(doc: PageDocument = DOC): Promise<PatchOp[][]> {
 }
 
 function palette(): HTMLElement {
-  return screen.getByRole('region', { name: '컴포넌트 목록' })
+  return screen.getByRole('region', { name: '컴포넌트 목록', hidden: true })
 }
 
 function cards(): HTMLElement[] {
@@ -130,23 +131,34 @@ function addButtons(): HTMLElement[] {
 beforeEach(() => localStorage.clear())
 afterEach(() => localStorage.clear())
 
+/** 갈래 줄의 칸들. */
+function groups(): HTMLElement[] {
+  return choicesOf(palette(), '갈래') ?? []
+}
+
+function groupTab(name: string): HTMLElement {
+  const found = groups().find((entry) => entry.textContent === name)
+  if (found === undefined) throw new Error(`갈래 «${name}» 가 없다`)
+  return found
+}
+
 describe('갈래 탭', () => {
   it('탭 차례가 카탈로그 갈래 차례이고, 첫 탭이 골라져 그 갈래의 카드만 선다', async () => {
     await openWithPalette()
-    const tabs = within(within(palette()).getByRole('tablist', { name: '갈래' })).getAllByRole('tab')
+    const tabs = groups()
     const expected = COMPONENT_GROUPS.map((group) => COMPONENT_GROUP_LABELS[group])
     expect(tabs.map((tab) => tab.textContent)).toEqual(expected)
-    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(isOn(tabs[0]!)).toBe(true)
     expect(cardTypes().length).toBeGreaterThan(0)
     expect(cardTypes().every((type) => getComponent(type)?.group === COMPONENT_GROUPS[0])).toBe(true)
   })
 
   it('다른 탭을 누르면 그 갈래의 카드로 바뀐다', async () => {
     await openWithPalette()
-    fireEvent.click(within(palette()).getByRole('tab', { name: COMPONENT_GROUP_LABELS.action }))
+    fireEvent.click(groupTab(COMPONENT_GROUP_LABELS.action))
     expect(cardTypes().length).toBeGreaterThan(0)
     expect(cardTypes().every((type) => getComponent(type)?.group === 'action')).toBe(true)
-    expect(within(palette()).getByRole('tab', { name: COMPONENT_GROUP_LABELS.action }).getAttribute('aria-selected')).toBe('true')
+    expect(isOn(groupTab(COMPONENT_GROUP_LABELS.action))).toBe(true)
   })
 })
 

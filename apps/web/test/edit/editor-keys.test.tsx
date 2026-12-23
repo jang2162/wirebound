@@ -16,6 +16,7 @@ import { PASTE_REJECTED_HEAD } from '../../src/shell/editor-keys'
 import { HEAD_SEQ, canvasDocument, openPage, pageDetail, pageDoc, structureTypes } from '../editor-harness'
 import '../../src/catalog-setup'
 import { structureRowName, structureRowType } from '../panels/tree-row'
+import { escapeFrom, modeTool, noticeSelector } from '../shell-ui'
 
 /**
  * ```
@@ -67,11 +68,11 @@ function server(initial: ReturnType<typeof pageDoc> = doc()) {
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function row(type: string): HTMLElement {
-  return within(structureRegion()).getByRole('button', { name: structureRowName(type) })
+  return within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true })
 }
 
 /** 지금 고른 줄의 타입. 없으면 `null`. */
@@ -206,10 +207,10 @@ describe('에디터 단축키 — 셸', () => {
   it('Escape 가 선택을 푼다 — 포커스가 열린 행동 메뉴 안이면 메뉴만 닫는다', async () => {
     await openPage(doc(), { apiOverrides: server().api })
     fireEvent.click(row('Card'))
-    fireEvent.click(within(structureRegion()).getByRole('button', { name: 'Card 더 보기' }))
+    fireEvent.click(within(structureRegion()).getByRole('button', { name: 'Card 더 보기', hidden: true }))
     const menu = screen.getByRole('menu')
 
-    fireEvent.keyDown(within(menu).getAllByRole('menuitem')[0]!, { key: 'Escape' })
+    await escapeFrom(menu)
     expect(screen.queryByRole('menu')).toBeNull()
     expect(selectedType()).toBe('Card')
 
@@ -224,7 +225,7 @@ describe('에디터 단축키 — 셸', () => {
     fireEvent.keyDown(row('Card'), { key: 'ArrowUp', altKey: true })
     await waitFor(() => expect(srv.calls).toHaveLength(1))
 
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
     fireEvent.keyDown(document.body, ctrl('z'))
     fireEvent.keyDown(document.body, { key: 'Delete' })
     fireEvent.keyDown(document.body, { key: 'ArrowDown', altKey: true })
@@ -254,7 +255,7 @@ describe('에디터 단축키 — 셸', () => {
     const srv = server()
     await openPage(doc(), { apiOverrides: srv.api })
     fireEvent.click(row('Card'))
-    const menuTree = screen.getByRole('region', { name: '메뉴·페이지 트리' })
+    const menuTree = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
     const link = within(menuTree).getByRole('link', { name: '회원 목록' })
 
     fireEvent.keyDown(link, { key: 'Delete' })
@@ -333,7 +334,7 @@ function alertTexts(): string[] {
 function infoTexts(): string[] {
   return screen
     .queryAllByRole('status')
-    .filter((element) => element.classList.contains('wb-shell-info-notice'))
+    .filter((element) => element.matches(noticeSelector('info')))
     .map((element) => element.textContent ?? '')
 }
 
@@ -378,7 +379,7 @@ describe('클립보드 · 복제 — 셸', () => {
     expect(structureRegion().querySelectorAll('[aria-current="true"]')).toHaveLength(1)
     expect(
       within(structureRegion())
-        .getAllByRole('button', { name: structureRowName('Card') })[0]!
+        .getAllByRole('button', { name: structureRowName('Card'), hidden: true })[0]!
         .getAttribute('aria-current'),
     ).toBe('true')
 
@@ -537,7 +538,7 @@ describe('클립보드 · 복제 — 셸', () => {
     expect(structureTypes()).toEqual(['Page', 'Text', 'Card', 'Button', 'Card', 'Button', 'Divider'])
     expect(
       within(structureRegion())
-        .getAllByRole('button', { name: structureRowName('Card') })[1]!
+        .getAllByRole('button', { name: structureRowName('Card'), hidden: true })[1]!
         .getAttribute('aria-current'),
     ).toBe('true')
 
@@ -558,7 +559,7 @@ describe('클립보드 · 복제 — 셸', () => {
     await openPage(doc(), { apiOverrides: srv.api })
     fireEvent.click(row('Card'))
     const envelope = clip('copy', document.body).written!
-    fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+    fireEvent.click(modeTool('뷰 모드'))
 
     expect(clip('paste', document.body, envelope).prevented).toBe(false)
     expect(clip('cut', document.body).prevented).toBe(false)
