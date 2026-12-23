@@ -5,7 +5,7 @@
  *
  * 절은 **«일반»**(이름 · 슬러그 · 설명 — `settings/general-section.tsx`) · **«테마»**(지금 테마 요약 · 고르기 · 토큰 편집 · 미리보기 —
  * `settings/theme-section.tsx`) · **«멤버»**(`settings/members-section.tsx`) · **«위험 구역»**(프로젝트 삭제 · owner 만 — `settings/danger-section.tsx`)이다.
- * 몸은 `.wb-shell-settings` 다(팔레트 · 글꼴 — 폭 제한 없이 내용 칸 전체를 쓴다. «테마» 절의 미리보기가 넓어진 폭을 받는다).
+ * 몸은 폭 제한 없이 내용 칸 전체를 쓴다( «테마» 절의 미리보기가 넓어진 폭을 받는다).
  *
  * # 절 목차 — 내용 위 가로 탭, 한 번에 한 절
  *
@@ -23,8 +23,9 @@
  *
  * 역할은 `getProject` 의 응답에서 읽는다. owner 가 아니면 칸이 읽기 전용이다 — 판정은 절마다 `projectAbilities` 로 한다.
  */
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { Button, Tab, TabList, TabPanel, Tabs } from '@develma/ui'
+import { useParams, useSearchParams } from 'react-router'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { ProjectView } from '../api/types'
@@ -32,8 +33,9 @@ import { GeneralSection } from '../settings/general-section'
 import { DangerSection, dangerShown } from '../settings/danger-section'
 import { MembersSection } from '../settings/members-section'
 import { ThemeSection } from '../settings/theme-section'
-import { shellIcon, type IconName } from '../shell/icons'
+import { uiIcon, type IconName } from '../shell/icons'
 import { WorkspaceLayout } from '../shell/workspace-layout'
+import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '프로젝트를 불러오지 못했습니다'
 
@@ -93,22 +95,16 @@ export function SettingsRoute(): ReactElement {
       ]}
       actions={
         state.status === 'ready' ? (
-          <Link className="wb-shell-settings-open" to={`/projects/${state.project.id}`}>
+          <Button color="neutral" href={`/projects/${state.project.id}`}>
             에디터 열기
-          </Link>
+          </Button>
         ) : undefined
       }
     >
-      <div className="wb-shell-settings">
-        {state.status === 'loading' && (
-          <p className="wb-shell-project-notice" role="status">
-            불러오는 중…
-          </p>
-        )}
+      <div className="wb-page-stack">
+        {state.status === 'loading' && <Loading />}
         {state.status === 'failed' && state.failure.kind === 'message' && (
-          <p className="wb-shell-project-alert" role="alert">
-            {state.failure.message}
-          </p>
+          <LoadFailed onRetry={() => setReread((n) => n + 1)}>{state.failure.message}</LoadFailed>
         )}
         {state.status === 'ready' && (
           // «위험 구역» 은 owner 에게만 선다 — 절이 없는 사람에게는 탭도 없다(`dangerShown`).
@@ -145,11 +141,8 @@ function SettingsTabs(props: { danger: boolean; children: Record<SectionKey, Rea
     params.get('section'),
     sections.map((section) => section.key),
   )
-  const base = useId()
-  const tabs = useRef<Partial<Record<SectionKey, HTMLButtonElement | null>>>({})
-
-  function choose(key: SectionKey, focus: boolean): void {
-    // 다른 질의는 그대로 두고 `section` 만 바꾼다 — 탭마다 뒤로 가기 기록을 쌓지 않는다.
+  function choose(key: SectionKey): void {
+    if (key === selected) return
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
@@ -158,68 +151,25 @@ function SettingsTabs(props: { danger: boolean; children: Record<SectionKey, Rea
       },
       { replace: true },
     )
-    if (!focus) return
-    const tab = tabs.current[key]
-    tab?.focus()
-    // **키로 고른 탭은 줄 안으로 굴린다** — 좁은 창(320)에서 탭 줄이 넘쳐 안에서 구를 때 `focus()` 는 반쯤 보이는 탭을 굴리지 않는다(Chrome ·
-    // `build-test/rv-ws-workspace.test.ts` «창 320 — 설정 탭 줄에서 End 로 …»). `nearest` 라 이미 보이면 아무 데도 안 구른다. 누름으로 고를 때는
-    // 부르지 않는다 — 사람은 보이는 쪽을 눌렀고, 굴리면 누르는 손 밑에서 줄이 움직인다. jsdom 에는 `scrollIntoView` 가 없다.
-    tab?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-    const at = sections.findIndex((section) => section.key === selected)
-    const last = sections.length - 1
-    const to =
-      event.key === 'ArrowDown' || event.key === 'ArrowRight'
-        ? (at + 1) % sections.length
-        : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-          ? (at + last) % sections.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? last
-              : null
-    if (to === null) return
-    event.preventDefault()
-    choose(sections[to]!.key, true)
-  }
-
   return (
-    <div className="wb-shell-settings-layout">
-      <div className="wb-shell-settings-tabs" role="tablist" aria-label="설정 절" aria-orientation="horizontal" onKeyDown={onKeyDown}>
+    <Tabs selectedKey={selected} onSelectionChange={(key) => choose(key as SectionKey)}>
+      <TabList aria-label="설정 절">
         {sections.map((section) => (
-          <button
-            key={section.key}
-            ref={(element) => {
-              tabs.current[section.key] = element
-            }}
-            className={section.key === 'danger' ? 'wb-shell-settings-tab wb-shell-settings-tab-danger' : 'wb-shell-settings-tab'}
-            type="button"
-            role="tab"
-            id={`${base}-tab-${section.key}`}
-            aria-selected={section.key === selected}
-            aria-controls={`${base}-panel-${section.key}`}
-            tabIndex={section.key === selected ? 0 : -1}
-            onClick={() => choose(section.key, false)}
-          >
-            {shellIcon(section.icon, 16, 'wb-shell-icon-lead')}
+          <Tab key={section.key} id={section.key}>
+            {uiIcon(section.icon)}
             {section.label}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </TabList>
       {sections.map((section) => (
-        <div
-          key={section.key}
-          className="wb-shell-settings-panel"
-          role="tabpanel"
-          id={`${base}-panel-${section.key}`}
-          aria-labelledby={`${base}-tab-${section.key}`}
-          hidden={section.key !== selected}
-        >
-          {props.children[section.key]}
-        </div>
+        // 안 고른 절도 남긴다 — 친 값을 잃지 않는다. 부품은 남긴 판을 숨기지 않아 여기서 숨긴다.
+        <TabPanel key={section.key} id={section.key} shouldForceMount className={section.key === selected ? undefined : 'wb-off'}>
+          <div className="wb-page-panel" hidden={section.key !== selected}>
+            {props.children[section.key]}
+          </div>
+        </TabPanel>
       ))}
-    </div>
+    </Tabs>
   )
 }

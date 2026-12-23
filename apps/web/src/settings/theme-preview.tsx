@@ -14,7 +14,8 @@
  * **초안을 고치면 토큰 시트와 `useToken` 값만 바뀐다** — 번들은 판마다 한 번 싣고(로더의 캐시), 요청이 나가지 않는다. 번들이 실패하면
  * 기본 뷰로 그리고 그렇다고 말한다(캔버스와 같은 판단).
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { Alert, Button, Segment, SegmentedControl } from '@develma/ui'
 import { EXAMPLE_PAGES, ThemeExamples, ThemeGallery, type ExamplePageId } from '@wirebound/theme-gallery'
 import type { ThemeDefinition, ThemeManifest } from '@wirebound/theme-sdk'
 import { tokenValues } from '@wirebound/themes'
@@ -24,6 +25,7 @@ import { CanvasIframe, type CanvasFrame } from '../canvas/canvas-iframe'
 import { scrollParent, usePopupArea } from '../canvas/canvas-popups'
 import { useThemeBundleLoader } from '../theme/bundle-context'
 import { refKey, withServerManifest } from '../theme/bundle-loader'
+import { Loading } from '../shell/page-parts'
 // 갤러리는 카탈로그를 순회한다 — 레지스트리가 비면 칸이 하나도 안 선다.
 import '../catalog-setup'
 
@@ -79,60 +81,43 @@ export function ThemePreview(props: {
   const popupArea = usePopupArea(frame, 1, view === 'examples')
   const box = useRef<HTMLDivElement>(null)
   const width = useBoxWidth(box)
-  const viewsName = useId()
   const frameBox = useRef<HTMLDivElement>(null)
   useTopOnPageChange(page, box, frameBox)
 
   return (
-    // 틀이 높이를 창에 묶고 안쪽 상자가 스크롤한다(`shell.css` 의 `.wb-shell-settings-preview-frame`).
-    <div ref={frameBox} className="wb-shell-settings-preview-frame" data-wb-preview-frame="">
-      <div className="wb-shell-settings-preview-head">
-        <div className="wb-shell-settings-preview-views" role="radiogroup" aria-label="미리보기 보기">
+    // 틀이 높이를 창에 묶고 안쪽 상자가 스크롤한다(`pages.css` 의 `.wb-preview-frame`).
+    <div ref={frameBox} className="wb-preview-frame" data-wb-preview-frame="">
+      <div className="wb-page-bar">
+        <SegmentedControl aria-label="미리보기 보기" size="sm" value={view} onChange={(next) => setView(next as PreviewView)}>
           {VIEWS.map((one) => (
-            <label
-              key={one.id}
-              className={
-                view === one.id ? 'wb-shell-settings-preview-view wb-shell-settings-preview-view-on' : 'wb-shell-settings-preview-view'
-              }
-            >
-              <input
-                className="wb-shell-settings-preview-radio"
-                type="radio"
-                name={viewsName}
-                value={one.id}
-                checked={view === one.id}
-                onChange={() => setView(one.id)}
-              />
+            <Segment key={one.id} value={one.id}>
               {one.label}
-            </label>
+            </Segment>
           ))}
-        </div>
+        </SegmentedControl>
         {view === 'examples' && (
-          <nav className="wb-shell-settings-preview-pages" aria-label="예제 페이지">
+          <nav className="wb-page-actions" aria-label="예제 페이지">
             {EXAMPLE_PAGES.map((one) => (
-              <button
+              <Button
                 key={one.id}
-                className="wb-shell-settings-preview-page"
-                type="button"
+                size="sm"
+                color="neutral"
+                buttonStyle={one.id === page ? 'outline' : 'plain'}
                 aria-current={one.id === page ? 'page' : undefined}
                 onClick={() => setPage(one.id)}
               >
                 {one.title}
-              </button>
+              </Button>
             ))}
           </nav>
         )}
       </div>
-      <div ref={box} className="wb-shell-settings-preview" role="region" aria-label="미리보기">
-        {!ready && (
-          <p className="wb-shell-project-notice" role="status">
-            미리보기를 불러오는 중…
-          </p>
-        )}
+      <div ref={box} className="wb-preview" role="region" aria-label="미리보기">
+        {!ready && <Loading>미리보기를 불러오는 중…</Loading>}
         {ready && bundle.failure !== null && (
-          <p className="wb-shell-project-notice" role="status">
+          <Alert color="warn" live="polite">
             {`테마를 불러오지 못해 기본 모양으로 보입니다 — ${bundle.failure}`}
-          </p>
+          </Alert>
         )}
         {ready && (
           <CanvasIframe styles={sheets} width={width} onFrame={setFrame}>

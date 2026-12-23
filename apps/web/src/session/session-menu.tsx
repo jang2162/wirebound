@@ -39,6 +39,7 @@
  * 판정 자체는 `api/failure.tsx`가 갖는다 — 여기서 `code`를 다시 읽지 않는다.
  */
 import { useState, type ReactElement } from 'react'
+import { Alert } from '@develma/ui'
 import { useApi } from '../api/context'
 import { toFailure } from '../api/failure'
 import { useSessionEpochNow, useSessionSwitched, useSessionUser, useSignOut } from './session-context'
@@ -139,6 +140,26 @@ export function SessionNotices(props: { failure: string | null; className: strin
         <p className={props.className} role="alert">
           {props.failure}
         </p>
+      )}
+    </>
+  )
+}
+
+/** 같은 두 소식을 상자로 — 에디터 밖 화면의 뼈대가 머리 밑에 낸다(`shell/workspace-layout.tsx`). */
+export function SessionAlerts(props: { failure: string | null }): ReactElement {
+  const switched = useSessionSwitched()
+  const user = useSessionUser()
+  return (
+    <>
+      {switched && (
+        <Alert color="info" live="polite" className="wb-page-notice">
+          {switchedNotice(user?.name ?? null)}
+        </Alert>
+      )}
+      {props.failure !== null && (
+        <Alert color="danger" live="assertive" className="wb-page-notice">
+          {props.failure}
+        </Alert>
       )}
     </>
   )

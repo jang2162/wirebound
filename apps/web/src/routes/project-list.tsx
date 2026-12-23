@@ -22,16 +22,18 @@
  * **조회·잠금·조작은 `projects/use-project-commands.tsx`가 갖는다.** 이 파일은 그 결과를
  * 그리기만 한다 — 판정이 컴포넌트 안에 흩어지면 케이스가 화면을 지나야만 재진다.
  */
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Badge, Button, Card, CardBody, EmptyState, Field, Link, NativeSelect, SearchInput, Text } from '@develma/ui'
 import { createPortal } from 'react-dom'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { SignedOut } from '../api/failure'
 import type { ProjectListItem, ProjectRole } from '../api/types'
 import { filterProjects, queryOf, relativeTime, roleBadge, searchOf, type ProjectQuery, type ProjectSort } from '../projects/project-filter'
 import { ProjectForm } from '../projects/project-form'
 import { useProjectCommands, type ProjectFormValues } from '../projects/use-project-commands'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
 import { WorkspaceLayout } from '../shell/workspace-layout'
+import { LoadFailed, Loading } from '../shell/page-parts'
 
 /** 조회가 성공했는데 결과가 비어 있을 때의 안내 — 빈 상태 상자의 제목. */
 const EMPTY_NOTICE = '참여 중인 프로젝트가 없습니다'
@@ -64,30 +66,16 @@ export function ProjectListRoute(): ReactElement {
   if (state.status === 'failed' && state.failure.kind === 'signed-out') return <SignedOut />
 
   return (
-    // **클래스 이름은 `.wb-shell-project-form`·`-field`·`-confirm`의 체계를 잇는다** —
-    // 그 셋이 이 화면 안에서 열리므로 접두어가 갈리면 한 화면이 두 어휘로 쪼개진다.
-    // 셸 밖의 라우트지만 스타일은 `src/shell.css` 한 파일에 있고 `wb-shell-` 접두어를
-    // `test/shell-css.test.ts`가 기계로 지킨다.
     // 뼈대(`shell/workspace-layout.tsx`)의 사이드바가 계정 설정 · (관리자) 관리자 칸 · 로그아웃을 든다 — 프로젝트를 열지 않고도 앱에서 나갈 수 있다.
-    <WorkspaceLayout title="프로젝트" titleNote={<span className="wb-shell-workspace-title-note" ref={setNoteSlot} />}>
-      <div className="wb-shell-project-list">
+    <WorkspaceLayout title="프로젝트" titleNote={<span ref={setNoteSlot} />}>
+      <div className="wb-page-stack">
         {/* **조작 실패는 조회 실패와 다른 자리에 낸다**. 둘이 한 자리에 나오면 목록을
             못 받은 사실이 조작 실패 문장에 덮인다. */}
-        {commands.failure !== null && commands.failure.kind === 'message' && (
-          <p className="wb-shell-project-alert" role="alert">
-            {commands.failure.message}
-          </p>
-        )}
+        {commands.failure !== null && commands.failure.kind === 'message' && <LoadFailed>{commands.failure.message}</LoadFailed>}
 
-        {state.status === 'loading' && (
-          <p className="wb-shell-project-notice" role="status">
-            불러오는 중…
-          </p>
-        )}
+        {state.status === 'loading' && <Loading />}
         {state.status === 'failed' && state.failure.kind === 'message' && (
-          <p className="wb-shell-project-alert" role="alert">
-            {state.failure.message}
-          </p>
+          <LoadFailed onRetry={commands.retry}>{state.failure.message}</LoadFailed>
         )}
         <ProjectCards
           noteSlot={noteSlot}
@@ -139,7 +127,6 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
   const all = props.projects ?? []
   const shown = filterProjects(all, query)
   const [now] = useState(() => Date.now())
-  const base = useId()
 
   function change(next: Partial<ProjectQuery>): void {
     setParams(searchOf({ ...query, ...next }), { replace: true })
@@ -153,12 +140,9 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
   return (
     <>
       {all.length > 0 && (
-        <div className="wb-shell-home-bar">
-          <label className="wb-shell-home-filter wb-shell-home-search">
-            <span className="wb-shell-home-filter-label">검색</span>
-            <input
-              className="wb-shell-project-input wb-shell-home-control"
-              type="search"
+        <div className="wb-page-bar">
+          <Field label="검색" className="wb-page-search">
+            <SearchInput
               placeholder="이름 · 슬러그 · 설명"
               value={text}
               onChange={(event) => type(event.target.value)}
@@ -170,37 +154,25 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
                 type(event.currentTarget.value)
               }}
             />
-          </label>
-          <label className="wb-shell-home-filter" htmlFor={`${base}-role`}>
-            <span className="wb-shell-home-filter-label">역할</span>
-            <select
-              id={`${base}-role`}
-              className="wb-shell-project-input wb-shell-home-control"
-              value={query.role}
-              onChange={(event) => change({ role: event.target.value as ProjectRole | 'all' })}
-            >
+          </Field>
+          <Field label="역할">
+            <NativeSelect value={query.role} onChange={(event) => change({ role: event.target.value as ProjectRole | 'all' })}>
               {ROLE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="wb-shell-home-filter" htmlFor={`${base}-sort`}>
-            <span className="wb-shell-home-filter-label">정렬</span>
-            <select
-              id={`${base}-sort`}
-              className="wb-shell-project-input wb-shell-home-control"
-              value={query.sort}
-              onChange={(event) => change({ sort: event.target.value as ProjectSort })}
-            >
+            </NativeSelect>
+          </Field>
+          <Field label="정렬">
+            <NativeSelect value={query.sort} onChange={(event) => change({ sort: event.target.value as ProjectSort })}>
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
-          </label>
+            </NativeSelect>
+          </Field>
         </div>
       )}
       {/* **수는 제목 곁이다**(`WorkspaceLayout` 의 `titleNote`) — 위 줄의 끝에 두면 넓은 창에서 눈이 닿지 않았다. 거른 수는 이 상자가 알아 그 자리로
@@ -208,13 +180,13 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
       {props.noteSlot !== null &&
         all.length > 0 &&
         createPortal(
-          <span className="wb-shell-home-count" data-wb-count="">
+          <Text size="sm" color="muted" data-wb-count="">
             {shown.length === all.length ? `${all.length}개` : `${all.length}개 중 ${shown.length}개`}
-          </span>,
+          </Text>,
           props.noteSlot,
         )}
 
-      <ul className="wb-shell-home-grid" aria-label="프로젝트">
+      <ul className="wb-cards" aria-label="프로젝트">
         {props.add}
         {shown.map((project) => (
           <ProjectRow key={project.id} project={project} now={now} />
@@ -222,18 +194,11 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
       </ul>
 
       {props.projects !== null && all.length === 0 && (
-        <div className="wb-shell-home-empty">
-          {shellIcon('noProjects', 32, 'wb-shell-home-empty-icon')}
-          <p className="wb-shell-project-notice">{EMPTY_NOTICE}</p>
-          <p className="wb-shell-home-empty-hint">{EMPTY_HINT}</p>
-        </div>
+        <EmptyState title={EMPTY_NOTICE} icon={uiIcon('noProjects')}>
+          {EMPTY_HINT}
+        </EmptyState>
       )}
-      {all.length > 0 && shown.length === 0 && (
-        <div className="wb-shell-home-empty">
-          <p className="wb-shell-project-notice">{NO_MATCH}</p>
-          <p className="wb-shell-home-empty-hint">{NO_MATCH_HINT}</p>
-        </div>
-      )}
+      {all.length > 0 && shown.length === 0 && <EmptyState title={NO_MATCH}>{NO_MATCH_HINT}</EmptyState>}
     </>
   )
 }
@@ -260,16 +225,26 @@ function AddCard(props: {
   }, [props.open])
 
   return (
-    <li className="wb-shell-home-card wb-shell-home-add" data-open={props.open}>
+    <li className="wb-cards-add" data-open={props.open}>
       {props.open ? (
-        <ProjectForm submitLabel="만들기" busy={props.busy} onSubmit={props.onSubmit} onCancel={props.onCancel} />
+        <Card>
+          <CardBody>
+            <ProjectForm submitLabel="만들기" busy={props.busy} onSubmit={props.onSubmit} onCancel={props.onCancel} />
+          </CardBody>
+        </Card>
       ) : (
         // **여는 단추도 잠근다** — 요청 중에는 폼이 이 자리를 대신하고 폼의 «취소» 도 잠겨 지금은 닿지 않는 판이지만, 폼을 요청 중에 닫을 길이
         // 생기면 이 단추가 눌리는 것처럼 보이면서 훅의 `inFlight` 에 막혀 조용히 아무 일도 안 한다.
-        <button ref={button} className="wb-shell-home-add-button" type="button" disabled={props.busy} onClick={props.onOpen}>
-          {shellIcon('add', 24)}
+        <Button
+          ref={button}
+          color="neutral"
+          className="wb-cards-add-button"
+          startIcon={uiIcon('add')}
+          disabled={props.busy}
+          onClick={props.onOpen}
+        >
           프로젝트 추가
-        </button>
+        </Button>
       )}
     </li>
   )
@@ -284,59 +259,74 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
   const badge = roleBadge(project)
 
   return (
-    <li className="wb-shell-home-card">
-      <div className="wb-shell-home-card-head">
-        {/* 버튼이 아니라 링크인 것은 주소가 있는 이동이기 때문이다 — 새 탭으로 열거나 주소를 공유할 수 있어야 한다. **카드 전체를 이 링크로
-            누른다** — 링크로 `<li>` 를 감싸지 않고 CSS 로 카드 상자만큼 늘인다(`.wb-shell-home-name::after`). 감싸면 안의 보조 단추(링크)가 링크
+    <li className="wb-cards-item">
+      <Card className="wb-card">
+        <div className="wb-card-head">
+          {/* 버튼이 아니라 링크인 것은 주소가 있는 이동이기 때문이다 — 새 탭으로 열거나 주소를 공유할 수 있어야 한다. **카드 전체를 이 링크로
+            누른다** — 링크로 `<li>` 를 감싸지 않고 CSS 로 카드 상자만큼 늘인다(`.wb-card-link::after`). 감싸면 안의 보조 단추(링크)가 링크
             안의 링크가 된다. 보이는 글은 이름이고 카드마다 갈리는 이름 «<이름> 열기» 는 `aria-label` 이 싣는다. */}
-        <Link className="wb-shell-home-name" to={`/projects/${project.id}`} aria-label={`${project.name} 열기`}>
-          {project.name}
-        </Link>
-        {badge !== '' && (
-          <span className="wb-shell-home-role" data-role={badge}>
-            {badge}
-          </span>
-        )}
-      </div>
-      {/* 설명이 없으면 자리째 없다 — 빈 상태 문구를 넣지 않는다(카드마다 같은 문장이 서면 훑을 때 덮는다). 카드 안의 `<p>` 는 이것 하나다
+          <Link
+            className="wb-card-link"
+            href={`/projects/${project.id}`}
+            color="neutral"
+            underline="none"
+            weight="semibold"
+            aria-label={`${project.name} 열기`}
+          >
+            {project.name}
+          </Link>
+          {badge !== '' && (
+            <Badge color={badge === 'owner' ? 'primary' : 'default'} data-role={badge}>
+              {badge}
+            </Badge>
+          )}
+        </div>
+        {/* 설명이 없으면 자리째 없다 — 빈 상태 문구를 넣지 않는다(카드마다 같은 문장이 서면 훑을 때 덮는다). 카드 안의 `<p>` 는 이것 하나다
           (`test/routes/project-list.test.tsx` «설명이 없는 프로젝트도»). 슬러그는 이름 밑이 아니라 카드 바닥의 작은 글이다(아래) — 사람이 프로젝트를
           고르는 단서가 아니다. */}
-      {project.description !== null && <p className="wb-shell-home-desc">{project.description}</p>}
+        {project.description !== null && (
+          <Text as="p" color="muted" truncate={2}>
+            {project.description}
+          </Text>
+        )}
 
-      <div className="wb-shell-home-foot">
-        <span className="wb-shell-home-meta">
+        <Text size="sm" color="muted" className="wb-card-meta">
           {`멤버 ${project.memberCount}명 · `}
-          <time className="wb-shell-home-time" dateTime={project.updatedAt} title={project.updatedAt}>
+          <time className="wb-nowrap" dateTime={project.updatedAt} title={project.updatedAt}>
             {relativeTime(project.updatedAt, props.now)}
           </time>
-        </span>
-      </div>
-      <div className="wb-shell-home-actions" data-wb-foot="">
-        <span className="wb-shell-home-slug" data-wb-slug="" title={project.slug}>
-          {project.slug}
-        </span>
-        {/* **보조 단추 둘 — 아이콘 + 글.** 아이콘만으로는 «공통코드» 를 못 읽고 `title` 은 터치 기기에서 안 보인다. 보이는 글은 «공통코드» · «설정»
+        </Text>
+        <div className="wb-card-foot" data-wb-foot="">
+          <Text size="sm" color="muted" className="wb-card-slug" data-wb-slug="" title={project.slug}>
+            {project.slug}
+          </Text>
+          {/* **보조 단추 둘 — 아이콘 + 글.** 아이콘만으로는 «공통코드» 를 못 읽고 `title` 은 터치 기기에서 안 보인다. 보이는 글은 «공통코드» · «설정»
             이고 카드마다 갈리는 이름(«<이름> 공통코드» · «<이름> 설정» — 보이는 글을 품는다)은 `aria-label` 과 `title` 이 든다. 둘 다 모든 멤버에게
             있다 — owner 가 아니면 그 화면이 읽기로만 보인다. */}
-        <Link
-          className="wb-shell-home-settings"
-          to={`/projects/${project.id}/codes`}
-          aria-label={`${project.name} 공통코드`}
-          title={`${project.name} 공통코드`}
-        >
-          {shellIcon('codes', 14, 'wb-shell-icon-lead')}
-          공통코드
-        </Link>
-        <Link
-          className="wb-shell-home-settings"
-          to={`/projects/${project.id}/settings`}
-          aria-label={`${project.name} 설정`}
-          title={`${project.name} 설정`}
-        >
-          {shellIcon('projectSettings', 14, 'wb-shell-icon-lead')}
-          설정
-        </Link>
-      </div>
+          <Button
+            size="sm"
+            color="neutral"
+            className="wb-card-action"
+            href={`/projects/${project.id}/codes`}
+            aria-label={`${project.name} 공통코드`}
+            title={`${project.name} 공통코드`}
+            startIcon={uiIcon('codes')}
+          >
+            공통코드
+          </Button>
+          <Button
+            size="sm"
+            color="neutral"
+            className="wb-card-action"
+            href={`/projects/${project.id}/settings`}
+            aria-label={`${project.name} 설정`}
+            title={`${project.name} 설정`}
+            startIcon={uiIcon('projectSettings')}
+          >
+            설정
+          </Button>
+        </div>
+      </Card>
     </li>
   )
 }

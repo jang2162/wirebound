@@ -85,7 +85,7 @@ async function open(board: Fake, route = `/projects/${PROJECT_ID}/codes`): Promi
   await screen.findByRole('list', { name: '공통코드 그룹' })
 }
 
-const table = () => screen.getByRole('table', { name: '공통코드 항목' })
+const table = () => screen.getByLabelText('공통코드 항목', { selector: 'table' })
 const rowOf = (name: string): HTMLElement => {
   const found = within(table())
     .getAllByRole('row')
@@ -102,17 +102,15 @@ describe('공통코드 화면', () => {
       `${isolate('주문 상태')}ORDER_STATUS · 항목 2 · 사용 1`,
       `${isolate('등급')}GRADE · 항목 0 · 사용 0`,
     ])
-    expect(picks[0]!.getAttribute('aria-current')).toBe('true')
+    expect(picks[0]!.hasAttribute('aria-current')).toBe(true)
     expect(
       within(table())
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
     ).toEqual(['차례', '코드값', '이름', '사용 여부', '사용 수', '행동'])
-    const cells = within(rowOf('결제 대기'))
-      .getAllByRole('cell')
-      .map((td) => td.textContent)
+    const cells = [...rowOf('결제 대기').querySelectorAll('td')].map((td) => td.textContent)
     expect(cells.slice(0, 5)).toEqual(['1', 'WAIT', isolate('결제 대기'), '사용', '1곳'])
-    expect(within(rowOf('완료')).getAllByRole('cell')[3]!.textContent).toBe('사용 안 함')
+    expect([...rowOf('완료').querySelectorAll('td')][3]!.textContent).toBe('사용 안 함')
     const usage = await screen.findByRole('list', { name: '사용처 목록' })
     // 페이지마다 묶음(이름 · 노드 수) — 줄은 타입 · 노드 이름(조상이 없으면 조상 글이 없다).
     expect(usage.querySelector('summary')?.textContent).toBe(`페이지 ${isolate('회원 목록')}1`)
@@ -191,7 +189,7 @@ describe('공통코드 화면', () => {
 
   it('코드값 칸은 글뿐이다 — 고칠 칸이 없고 «…» 에도 코드값 바꾸기가 없다', async () => {
     await open(fake())
-    const valueCell = within(rowOf('결제 대기')).getAllByRole('cell')[1]!
+    const valueCell = [...rowOf('결제 대기').querySelectorAll('td')][1]!
     expect(valueCell.querySelector('input')).toBeNull()
     fireEvent.click(within(rowOf('결제 대기')).getByRole('button', { name: '«결제 대기» 더 보기' }))
     const menu = await screen.findByRole('menu')
@@ -247,7 +245,7 @@ describe('공통코드 화면', () => {
     }
     await open(board)
     // 판 카나리아 — 화면이 아는 사용 수는 0 이다.
-    expect(within(rowOf('완료')).getAllByRole('cell')[4]!.textContent).toBe('0곳')
+    expect([...rowOf('완료').querySelectorAll('td')][4]!.textContent).toBe('0곳')
     const before = asked
     fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '«완료» 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))

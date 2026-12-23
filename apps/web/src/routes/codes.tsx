@@ -8,13 +8,15 @@
  * 사용처를 좁힐 항목을 든다. 역할은 `getProject` 의 응답에서 읽고 쓰기 입구는 `projectAbilities(…).editDesign`(editor 이상)으로 연다.
  */
 import { useEffect, useState, type ReactElement } from 'react'
-import { Link, useParams } from 'react-router'
+import { Alert, Button } from '@develma/ui'
+import { useParams } from 'react-router'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { ProjectView } from '../api/types'
 import { CodesScreen } from '../codes/codes-screen'
 import { projectAbilities } from '../projects/project-actions'
 import { WorkspaceLayout } from '../shell/workspace-layout'
+import { Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '프로젝트를 불러오지 못했습니다'
 
@@ -54,22 +56,18 @@ export function CodesRoute(): ReactElement {
       ]}
       actions={
         state.status === 'ready' ? (
-          <Link className="wb-shell-settings-open" to={`/projects/${state.project.id}`}>
+          <Button color="neutral" href={`/projects/${state.project.id}`}>
             에디터 열기
-          </Link>
+          </Button>
         ) : undefined
       }
     >
-      <div className="wb-shell-settings">
-        {state.status === 'loading' && (
-          <p className="wb-shell-project-notice" role="status">
-            불러오는 중…
-          </p>
-        )}
+      <div className="wb-page-stack">
+        {state.status === 'loading' && <Loading />}
         {state.status === 'failed' && state.failure.kind === 'message' && (
-          <p className="wb-shell-project-alert" role="alert">
+          <Alert color="danger" live="assertive">
             {state.failure.message}
-          </p>
+          </Alert>
         )}
         {state.status === 'ready' && (
           <CodesScreen key={state.project.id} projectId={state.project.id} canEdit={projectAbilities(state.project.role).editDesign} />

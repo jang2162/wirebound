@@ -9,10 +9,13 @@
  * - 429 · 400 은 서버 문장 그대로다(기다릴 시간 · 이유). 틀렸을 때는 친 새 비밀번호를 남긴다 — 지금 비밀번호만 다시 치면 된다.
  * - 성공하면 세 칸을 비운다 — 이 세션은 남고 다른 기기의 로그인은 끝났다(서버). API 토큰은 안 거둬진다 — 아래 토큰 절이 그 길이다.
  */
-import { useId, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
+import { Alert, Button } from '@develma/ui'
 import { ApiError, WRONG_PASSWORD } from '../api/client'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure } from '../api/failure'
+import { PageSection } from '../shell/page-parts'
+import { PasswordField } from './password-input'
 
 const CHANGED = '비밀번호를 바꿨습니다. 다른 기기의 로그인은 끊겼습니다.'
 const MISMATCH = '새 비밀번호 두 칸이 다릅니다'
@@ -38,8 +41,6 @@ export function PasswordSection(): ReactElement {
   const [again, setAgain] = useState('')
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
-  const heading = useId()
-  const ids = { current: useId(), next: useId(), again: useId() }
 
   async function change(): Promise<void> {
     if (busy) return
@@ -71,81 +72,47 @@ export function PasswordSection(): ReactElement {
   if (outcome.kind === 'signed-out') return <SignedOut />
 
   return (
-    <section className="wb-shell-settings-section" aria-labelledby={heading}>
-      <h2 className="wb-shell-settings-section-title" id={heading}>
-        비밀번호 바꾸기
-      </h2>
+    <PageSection title="비밀번호 바꾸기">
       <form
-        className="wb-shell-settings-form"
+        className="wb-page-stack wb-page-form"
         onSubmit={(event) => {
           event.preventDefault()
           void change()
         }}
       >
         <PasswordField
-          id={ids.current}
           label="지금 비밀번호"
           autoComplete="current-password"
           value={current}
-          busy={busy}
+          disabled={busy}
+          error={outcome.kind === 'wrong' ? WRONG : null}
           onChange={setCurrent}
-        >
-          {outcome.kind === 'wrong' && (
-            <p className="wb-shell-settings-field-alert" role="alert">
-              {WRONG}
-            </p>
-          )}
-        </PasswordField>
-        <PasswordField id={ids.next} label="새 비밀번호" autoComplete="new-password" value={next} busy={busy} onChange={setNext} />
-        <PasswordField id={ids.again} label="새 비밀번호 확인" autoComplete="new-password" value={again} busy={busy} onChange={setAgain}>
-          {outcome.kind === 'mismatch' && (
-            <p className="wb-shell-settings-field-alert" role="alert">
-              {MISMATCH}
-            </p>
-          )}
-        </PasswordField>
-        <button className="wb-shell-project-submit" type="submit" disabled={busy || current === '' || next === ''}>
-          비밀번호 바꾸기
-        </button>
+        />
+        <PasswordField label="새 비밀번호" autoComplete="new-password" value={next} disabled={busy} onChange={setNext} />
+        <PasswordField
+          label="새 비밀번호 확인"
+          autoComplete="new-password"
+          value={again}
+          disabled={busy}
+          error={outcome.kind === 'mismatch' ? MISMATCH : null}
+          onChange={setAgain}
+        />
+        <div className="wb-page-actions">
+          <Button type="submit" disabled={busy || current === '' || next === ''}>
+            비밀번호 바꾸기
+          </Button>
+        </div>
         {outcome.kind === 'failed' && (
-          <p className="wb-shell-project-alert" role="alert">
+          <Alert color="danger" live="assertive">
             {outcome.message}
-          </p>
+          </Alert>
         )}
         {outcome.kind === 'changed' && (
-          <p className="wb-shell-project-notice" role="status">
+          <Alert color="success" live="polite">
             {CHANGED}
-          </p>
+          </Alert>
         )}
       </form>
-    </section>
-  )
-}
-
-function PasswordField(props: {
-  id: string
-  label: string
-  autoComplete: 'current-password' | 'new-password'
-  value: string
-  busy: boolean
-  onChange: (value: string) => void
-  children?: ReactElement | false
-}): ReactElement {
-  return (
-    <div className="wb-shell-settings-field">
-      <label className="wb-shell-settings-label" htmlFor={props.id}>
-        {props.label}
-      </label>
-      <input
-        className="wb-shell-settings-input"
-        id={props.id}
-        type="password"
-        autoComplete={props.autoComplete}
-        value={props.value}
-        disabled={props.busy}
-        onChange={(event) => props.onChange(event.target.value)}
-      />
-      {props.children}
-    </div>
+    </PageSection>
   )
 }

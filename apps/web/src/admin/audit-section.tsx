@@ -9,13 +9,16 @@
  * - 줄의 «무엇» 은 행동마다 한 줄(`auditLine`) — 행동 뒤에 대상(사람 · 프로젝트 · 링크 이름)과 세부(`detail`)를 붙인다. 대상이 지워졌으면 서버가
  *   행동 때 적어 둔 이름을 싣는다.
  */
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Alert, Button, Cell, EmptyState, Field, NativeSelect, Row } from '@develma/ui'
+import { PageTable } from '../shell/page-table'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { AdminUser, AuditAction, AuditEntry, AuditQuery } from '../api/types'
 import { Outcome, When } from './admin-screen'
 import { isolate } from '../shell/isolate'
 import { KIND_TEXT } from './invites-section'
+import { Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '기록을 불러오지 못했습니다'
 export const NO_ENTRIES = '남은 기록이 없습니다'
@@ -73,7 +76,6 @@ export function AuditSection(): ReactElement {
   const [actors, setActors] = useState<AdminUser[]>([])
   /** 조회 차례 — 거름을 바꾸면 오른다(머리말 «거름을 바꾸면 첫 쪽부터»). */
   const turn = useRef(0)
-  const ids = { action: useId(), actor: useId() }
 
   const query: AuditQuery = { ...(action === '' ? {} : { action }), ...(actorId === '' ? {} : { actorId }) }
 
@@ -129,84 +131,53 @@ export function AuditSection(): ReactElement {
 
   return (
     <>
-      <div className="wb-shell-admin-bar">
-        <label className="wb-shell-settings-label" htmlFor={ids.action}>
-          행동
-        </label>
-        <select
-          className="wb-shell-admin-select"
-          id={ids.action}
-          value={action}
-          onChange={(event) => setAction(event.target.value as AuditAction | '')}
-        >
-          <option value="">전체</option>
-          {(Object.keys(AUDIT_ACTIONS) as AuditAction[]).map((key) => (
-            <option key={key} value={key}>
-              {AUDIT_ACTIONS[key].label}
-            </option>
-          ))}
-        </select>
-        <label className="wb-shell-settings-label" htmlFor={ids.actor}>
-          사람
-        </label>
-        <select className="wb-shell-admin-select" id={ids.actor} value={actorId} onChange={(event) => setActorId(event.target.value)}>
-          <option value="">전체</option>
-          {actors.map((user) => (
-            <option key={user.id} value={user.id}>
-              {`${isolate(user.name)} (${isolate(user.email)})`}
-            </option>
-          ))}
-        </select>
-      </div>
-      {rows.status === 'loading' && (
-        <p className="wb-shell-project-notice" role="status">
-          불러오는 중…
-        </p>
-      )}
-      {rows.status === 'failed' && rows.failure.kind === 'message' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {rows.failure.message}
-        </p>
-      )}
-      {rows.status === 'ready' && rows.entries.length === 0 && <p className="wb-shell-project-notice">{NO_ENTRIES}</p>}
-      {rows.status === 'ready' && rows.entries.length > 0 && (
-        <table className="wb-shell-admin-table" aria-label="기록">
-          <thead className="wb-shell-admin-head">
-            <tr className="wb-shell-admin-head-row">
-              {['언제', '누가', '무엇'].map((head) => (
-                <th className="wb-shell-admin-th" scope="col" key={head}>
-                  {head}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="wb-shell-admin-body">
-            {rows.entries.map((entry) => (
-              <tr className="wb-shell-admin-row" key={entry.id} data-active="true">
-                <td className="wb-shell-admin-cell" data-label="언제">
-                  <When iso={entry.at} />
-                </td>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-name" data-label="누가">
-                  {entry.actor.kind === 'cli' ? CLI_ACTOR : isolate(entry.actor.name)}
-                </td>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-email" data-label="무엇">
-                  {auditLine(entry)}
-                </td>
-              </tr>
+      <div className="wb-page-bar">
+        <Field label="행동">
+          <NativeSelect value={action} onChange={(event) => setAction(event.target.value as AuditAction | '')}>
+            <option value="">전체</option>
+            {(Object.keys(AUDIT_ACTIONS) as AuditAction[]).map((key) => (
+              <option key={key} value={key}>
+                {AUDIT_ACTIONS[key].label}
+              </option>
             ))}
-          </tbody>
-        </table>
+          </NativeSelect>
+        </Field>
+        <Field label="사람">
+          <NativeSelect value={actorId} onChange={(event) => setActorId(event.target.value)}>
+            <option value="">전체</option>
+            {actors.map((user) => (
+              <option key={user.id} value={user.id}>
+                {`${isolate(user.name)} (${isolate(user.email)})`}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      </div>
+      {rows.status === 'loading' && <Loading />}
+      {rows.status === 'failed' && rows.failure.kind === 'message' && (
+        <Alert color="danger" live="assertive">
+          {rows.failure.message}
+        </Alert>
+      )}
+      {rows.status === 'ready' && rows.entries.length === 0 && <EmptyState title={NO_ENTRIES} />}
+      {rows.status === 'ready' && rows.entries.length > 0 && (
+        <PageTable label="기록" columns={['언제', '누가', '무엇']}>
+          {rows.entries.map((entry) => (
+            <Row key={entry.id} id={entry.id}>
+              <Cell>
+                <When iso={entry.at} />
+              </Cell>
+              <Cell>{entry.actor.kind === 'cli' ? CLI_ACTOR : isolate(entry.actor.name)}</Cell>
+              <Cell wide>{auditLine(entry)}</Cell>
+            </Row>
+          ))}
+        </PageTable>
       )}
       {rows.status === 'ready' && rows.next !== null && (
-        <div className="wb-shell-admin-bar">
-          <button
-            className="wb-shell-project-action"
-            type="button"
-            disabled={loadingMore}
-            onClick={() => void loadMore(rows.next as string)}
-          >
+        <div className="wb-page-bar">
+          <Button color="neutral" disabled={loadingMore} onClick={() => void loadMore(rows.next as string)}>
             더 보기
-          </button>
+          </Button>
         </div>
       )}
       <Outcome done={null} failure={more?.kind === 'message' ? more.message : null} />

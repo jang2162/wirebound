@@ -18,8 +18,9 @@
  * `execCommand('copy')` 로 한 번 더 해 본다. 둘 다 안 되면 칸이 골라진 채 «직접 복사하세요» 라고 말한다.
  */
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { Alert, Button, Card, CardBody, Field, Heading, Text, TextInput } from '@develma/ui'
 import { flushSync } from 'react-dom'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
 import { When } from './admin-screen'
 
 export const LINK_ONCE = '이 링크는 지금만 보입니다 — 이 화면을 떠나면 다시 볼 수 없습니다. 잃었으면 새로 만드세요.'
@@ -30,7 +31,6 @@ export function LinkReveal(props: { url: string; expiresAt: string; onClose: () 
   const field = useRef<HTMLInputElement>(null)
   const [copied, setCopied] = useState<'done' | 'failed' | null>(null)
   const heading = useId()
-  const fieldId = useId()
   const onClose = useRef(props.onClose)
   onClose.current = props.onClose
 
@@ -52,46 +52,42 @@ export function LinkReveal(props: { url: string; expiresAt: string; onClose: () 
   }
 
   return (
-    <section className="wb-shell-admin-reveal" aria-labelledby={heading}>
-      <h2 className="wb-shell-admin-reveal-title" id={heading}>
-        {props.title ?? '새 링크'}
-      </h2>
-      <p className="wb-shell-admin-reveal-once">{LINK_ONCE}</p>
-      <div className="wb-shell-admin-reveal-row">
-        <label className="wb-shell-settings-label" htmlFor={fieldId}>
-          링크
-        </label>
-        <input
-          ref={field}
-          id={fieldId}
-          className="wb-shell-settings-input wb-shell-admin-reveal-url"
-          type="text"
-          readOnly
-          value={props.url}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <button className="wb-shell-project-submit" type="button" onClick={() => void copy()}>
-          {shellIcon('copyLink', 14, 'wb-shell-icon-lead')}
-          복사
-        </button>
-        <button className="wb-shell-project-action" type="button" onClick={props.onClose}>
-          닫기
-        </button>
-      </div>
-      <p className="wb-shell-admin-reveal-meta">
-        {'만료 '}
-        <When iso={props.expiresAt} />
-      </p>
-      {copied === 'done' && (
-        <p className="wb-shell-project-notice" role="status">
-          {COPIED}
-        </p>
-      )}
-      {copied === 'failed' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {COPY_FAILED}
-        </p>
-      )}
+    <section aria-labelledby={heading}>
+      <Card>
+        <CardBody className="wb-page-stack">
+          <Heading level={2} size="title" id={heading}>
+            {props.title ?? '새 링크'}
+          </Heading>
+          <Text as="p" color="warn">
+            {LINK_ONCE}
+          </Text>
+          <div className="wb-page-bar">
+            <Field label="링크" className="wb-grow">
+              <TextInput ref={field} type="text" readonly value={props.url} onFocus={(event) => event.currentTarget.select()} />
+            </Field>
+            <Button startIcon={uiIcon('copyLink')} onClick={() => void copy()}>
+              복사
+            </Button>
+            <Button color="neutral" onClick={props.onClose}>
+              닫기
+            </Button>
+          </div>
+          <Text as="p" size="sm" color="muted">
+            {'만료 '}
+            <When iso={props.expiresAt} />
+          </Text>
+          {copied === 'done' && (
+            <Alert color="success" live="polite">
+              {COPIED}
+            </Alert>
+          )}
+          {copied === 'failed' && (
+            <Alert color="danger" live="assertive">
+              {COPY_FAILED}
+            </Alert>
+          )}
+        </CardBody>
+      </Card>
     </section>
   )
 }

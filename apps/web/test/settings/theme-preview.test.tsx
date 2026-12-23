@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { App } from '../../src/app'
 import type { ProjectThemeView } from '../../src/api/types'
 import { fakeApi, renderWithProviders } from '../helpers'
+import { isPicked, labelOf } from '../look'
 
 const USER = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 
@@ -69,8 +70,8 @@ describe('미리보기 — 보기 둘', () => {
   it('처음은 «컴포넌트»(그룹 격자) · 장 이름 줄이 없다', async () => {
     renderSettings()
     await waitFor(() => expect(frameDoc().querySelectorAll('[data-wb-gallery-group]').length).toBe(5))
-    const radios = within(screen.getByRole('radiogroup', { name: '미리보기 보기' })).getAllByRole('radio') as HTMLInputElement[]
-    expect(radios.map((radio) => [radio.labels?.[0]?.textContent, radio.checked])).toEqual([
+    const radios = within(screen.getByRole('radiogroup', { name: '미리보기 보기' })).getAllByRole('radio')
+    expect(radios.map((radio) => [labelOf(radio), isPicked(radio)])).toEqual([
       ['컴포넌트', true],
       ['예제 페이지', false],
     ])
@@ -107,6 +108,6 @@ describe('미리보기 — 보기 둘', () => {
     await waitFor(() => expect(frameDoc().head.querySelector('style[data-wb-style="tokens"]')?.textContent).toContain('#123456'))
     expect(shownPage()).toBe('order-form')
     expect(currentPage()).toEqual(['주문 등록'])
-    expect((screen.getByRole('radio', { name: '예제 페이지' }) as HTMLInputElement).checked).toBe(true)
+    expect(isPicked(screen.getByRole('radio', { name: '예제 페이지' }))).toBe(true)
   })
 })

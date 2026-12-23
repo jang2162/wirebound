@@ -5,13 +5,14 @@
  * 24px 아래에서는 작은 크기 전용 마크다(`shell/brand-link.tsx`).
  */
 import type { ReactElement } from 'react'
+import { Heading } from '@develma/ui'
 import mark from '../brand/mark.svg'
 
 export function BrandTitle(): ReactElement {
   return (
-    <h1 className="wb-shell-login-title">
-      <img className="wb-shell-login-mark" src={mark} width={28} height={28} alt="" />
+    <Heading level={1} size="md" className="wb-gate-title">
+      <img src={mark} width={28} height={28} alt="" />
       wirebound
-    </h1>
+    </Heading>
   )
 }

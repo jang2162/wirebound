@@ -30,18 +30,18 @@ function server(): AdminServer {
 
 async function open(at: AdminServer): Promise<HTMLElement> {
   renderWithProviders(<App />, { client: at.client, route: '/admin/projects' })
-  return screen.findByRole('table', { name: '프로젝트' })
+  return screen.findByLabelText('프로젝트', { selector: 'table' })
 }
 
 function names(): string[] {
-  return within(screen.getByRole('table', { name: '프로젝트' }))
+  return within(screen.getByLabelText('프로젝트', { selector: 'table' }))
     .getAllByRole('row')
     .slice(1)
     .map((tr) => tr.querySelector('td')?.textContent ?? '')
 }
 
 function rowOf(name: string): HTMLElement {
-  const found = within(screen.getByRole('table', { name: '프로젝트' }))
+  const found = within(screen.getByLabelText('프로젝트', { selector: 'table' }))
     .getAllByRole('row')
     .find((tr) => tr.querySelector('td')?.textContent === isolate(name))
   if (found === undefined) throw new Error(`${name} 줄이 없다`)
@@ -55,11 +55,9 @@ describe('관리자 › 프로젝트', () => {
     expect(names()).toEqual(['내 프로젝트', '주인 없음', '남의 것', '빈 owner'].map(isolate))
     fireEvent.click(screen.getByLabelText('활성 owner 가 없는 것만'))
     expect(names()).toEqual(['주인 없음', '빈 owner'].map(isolate))
-    const cells = within(rowOf('주인 없음'))
-      .getAllByRole('cell')
-      .map((td) => td.textContent)
+    const cells = [...rowOf('주인 없음').querySelectorAll('td')].map((td) => td.textContent)
     expect(cells.slice(1, 4)).toEqual(['p-orphan', `${isolate('떠난사람')}비활성활성 owner 없음`, '3명'])
-    expect(within(rowOf('빈 owner')).getAllByRole('cell')[2]!.textContent).toBe('없음활성 owner 없음')
+    expect([...rowOf('빈 owner').querySelectorAll('td')][2]!.textContent).toBe('없음활성 owner 없음')
   })
 
   it('경고는 모두 활성 owner 가 있으면 안 선다', async () => {

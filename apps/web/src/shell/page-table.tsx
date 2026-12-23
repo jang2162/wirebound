@@ -1,0 +1,34 @@
+/**
+ * 편집기 밖 화면의 표 — `@develma/ui` 의 `Table` 에 «열 이름 배열 · 마지막 행동 열» 의 꼴을 준 것이다.
+ */
+import type { ReactElement, ReactNode } from 'react'
+import { Column, Table, TableBody, TableHeader } from '@develma/ui'
+
+export function PageTable(props: {
+  label: string
+  /** 열 이름. 첫 열이 줄의 이름이다(`rowHeader` 로 바꾼다). */
+  columns: readonly string[]
+  rowHeader?: string
+  /** 줄마다 «…» 가 서는 마지막 열이 있는가. 이름은 낭독기에만 들린다. */
+  actions?: boolean
+  /** `Row` 들. */
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Table aria-label={props.label}>
+      <TableHeader>
+        {props.columns.map((name, index) => (
+          <Column key={name} id={name} isRowHeader={props.rowHeader === undefined ? index === 0 : name === props.rowHeader}>
+            {name}
+          </Column>
+        ))}
+        {props.actions === true && (
+          <Column key="행동" id="행동" align="end">
+            <span className="wb-sr">행동</span>
+          </Column>
+        )}
+      </TableHeader>
+      <TableBody>{props.children}</TableBody>
+    </Table>
+  )
+}

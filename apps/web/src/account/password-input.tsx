@@ -1,5 +1,5 @@
 /**
- * 비밀번호 칸 + 칸 안 오른쪽의 «보기» 토글 — 로그인(`routes/login.tsx`)과 새 비밀번호 두 칸(`account/new-password-fields.tsx`)이 함께 쓴다.
+ * 비밀번호 칸(라벨 · 오류까지) + 칸 안 오른쪽의 «보기» 토글 — 로그인(`routes/login.tsx`)과 새 비밀번호 두 칸(`account/new-password-fields.tsx`)이 함께 쓴다.
  *
  * **토글의 이름은 «<칸 라벨> 보기» · «<칸 라벨> 숨기기» 로 바뀐다**(`aria-pressed` 를 함께 두지 않는다 — 이름과 누름 상태가 같은 사실을 두 번
  * 말한다). 칸 라벨을 이름에 넣는 것은 새 비밀번호 화면에 칸이 둘이라 «보기» 둘을 가를 수 없어서다. 그래서 Playwright `getByLabel('<칸 라벨>')`
@@ -14,15 +14,46 @@
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { flushSync } from 'react-dom'
+import { Button, Field, TextInput, useFieldControl } from '@develma/ui'
 
-export function PasswordInput(props: {
-  id: string
-  /** 칸의 라벨 글 — 토글의 이름이 이것으로 선다. */
+/**
+ * `ui` 의 `PasswordInput` 을 안 쓰는 까닭: 보임을 부품이 혼자 갖고 있어 제출할 때 다시 가릴 수 없고, 누르면 포커스가 단추로 간다.
+ * TODO(develma-ui): 보임을 밖에서 정할 수 있게 되면 그것으로 바꾼다. 0.8.0 에는 없다.
+ */
+export function PasswordField(props: {
+  /** 칸의 라벨 글. */
   label: string
+  /** 토글 이름에 쓸 짧은 이름 — 없으면 라벨이다. */
+  toggleLabel?: string
   autoComplete: 'current-password' | 'new-password'
   value: string
+  disabled?: boolean
+  /** 이 칸이 틀린 까닭 — 칸 바로 밑에 선다. */
+  error?: string | null
   onChange: (value: string) => void
 }): ReactElement {
+  const error = props.error ?? null
+  return (
+    <Field label={props.label} isInvalid={error !== null} errorMessage={error === null ? undefined : <span role="alert">{error}</span>}>
+      <PasswordBox
+        name={props.toggleLabel ?? props.label}
+        autoComplete={props.autoComplete}
+        value={props.value}
+        disabled={props.disabled}
+        onChange={props.onChange}
+      />
+    </Field>
+  )
+}
+
+function PasswordBox(props: {
+  name: string
+  autoComplete: 'current-password' | 'new-password'
+  value: string
+  disabled: boolean | undefined
+  onChange: (value: string) => void
+}): ReactElement {
+  const { id } = useFieldControl<{ id?: string }>({})
   const [shown, setShown] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -33,29 +64,31 @@ export function PasswordInput(props: {
     return () => form.removeEventListener('submit', hide)
   }, [])
   return (
-    <span className="wb-shell-password">
-      <input
-        ref={input}
-        className="wb-shell-login-input wb-shell-password-input"
-        id={props.id}
-        type={shown ? 'text' : 'password'}
-        autoComplete={props.autoComplete}
-        // 보이는 동안 맞춤법 검사 · 자동 고침이 비밀번호를 고치거나 사전으로 보내지 않게 한다.
-        spellCheck={false}
-        autoCapitalize="off"
-        value={props.value}
-        onChange={(event) => props.onChange(event.target.value)}
-      />
-      <button
-        type="button"
-        className="wb-shell-password-toggle"
-        aria-label={`${props.label} ${shown ? '숨기기' : '보기'}`}
-        aria-controls={props.id}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => setShown((value) => !value)}
-      >
-        {shown ? '숨기기' : '보기'}
-      </button>
-    </span>
+    <TextInput
+      ref={input}
+      type={shown ? 'text' : 'password'}
+      autoComplete={props.autoComplete}
+      spellCheck={false}
+      autoCapitalize="off"
+      value={props.value}
+      disabled={props.disabled}
+      onChange={(event) => props.onChange(event.target.value)}
+      suffix={
+        <Button
+          size="sm"
+          color="neutral"
+          buttonStyle="plain"
+          sizing="compact"
+          aria-label={`${props.name} ${shown ? '숨기기' : '보기'}`}
+          aria-controls={id}
+          disabled={props.disabled}
+          preventFocusOnPress
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setShown((value) => !value)}
+        >
+          {shown ? '숨기기' : '보기'}
+        </Button>
+      }
+    />
   )
 }

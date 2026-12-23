@@ -70,3 +70,12 @@ configure({
     return result
   },
 })
+
+/**
+ * jsdom 에 없는 `CSS.escape` — react-aria 가 목록 · 메뉴의 항목을 선택자로 찾을 때 부른다(없으면 그 부품을 그리는 순간 던진다).
+ * 시험이 쓰는 키에 특수 글자가 있어도 같은 요소를 찾도록 영숫자 · `-` · `_` 밖의 글자를 모두 벗긴다.
+ */
+if (typeof globalThis.CSS?.escape !== 'function') {
+  const escape = (value: string): string => String(value).replace(/[^\w\u0080-\uffff-]/g, (ch) => `\\${ch}`)
+  Object.defineProperty(globalThis, 'CSS', { configurable: true, value: { ...globalThis.CSS, escape } })
+}

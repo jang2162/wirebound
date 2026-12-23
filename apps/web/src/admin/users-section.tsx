@@ -14,17 +14,20 @@
  * 서버가 비활성화 뒤에 센 값(`ownerlessProjects`)이 정본이고, 상자의 수는 묻는 순간의 미리보기다.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { Badge, Button, Cell, EmptyState, Field, NativeSelect, Row, SearchInput, Text } from '@develma/ui'
+import { PageTable } from '../shell/page-table'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { AdminUser, CreatedResetLink } from '../api/types'
 import { useSessionUser } from '../session/session-context'
 import { ActionMenu, type ActionMenuItem } from '../shell/action-menu'
-import { ICONS, shellIcon } from '../shell/icons'
+import { ICONS, uiIcon } from '../shell/icons'
 import { isolate } from '../shell/isolate'
 import { ShellDialog } from '../shell/shell-dialog'
 import { confirmClick, matchesText, Outcome, useAdminList, When } from './admin-screen'
 import { InviteCreateDialog } from './invites-section'
 import { LinkReveal, linkUrl } from './link-reveal'
+import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '사용자 목록을 불러오지 못했습니다'
 const WRITE_FAILURE = '사용자를 바꾸지 못했습니다'
@@ -55,7 +58,6 @@ export function UsersSection(): ReactElement {
   const [asking, setAsking] = useState<Asking | null>(null)
   const [inviting, setInviting] = useState(false)
   const [reveal, setReveal] = useState<Reveal | null>(null)
-  const ids = { search: useId(), status: useId() }
 
   const {
     list: state,
@@ -163,97 +165,54 @@ export function UsersSection(): ReactElement {
 
   return (
     <>
-      <div className="wb-shell-admin-bar">
-        <label className="wb-shell-settings-label" htmlFor={ids.search}>
-          검색
-        </label>
-        <input
-          className="wb-shell-settings-input wb-shell-admin-search"
-          id={ids.search}
-          type="search"
-          placeholder="이름 · 이메일"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <label className="wb-shell-settings-label" htmlFor={ids.status}>
-          상태
-        </label>
-        <select
-          className="wb-shell-admin-select"
-          id={ids.status}
-          value={status}
-          onChange={(event) => setStatus(event.target.value as StatusFilter)}
-        >
-          {STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <button className="wb-shell-project-submit wb-shell-admin-bar-end" type="button" disabled={busy} onClick={() => setInviting(true)}>
-          {shellIcon('createInvite', 14, 'wb-shell-icon-lead')}
+      <div className="wb-page-bar">
+        <Field label="검색" className="wb-page-search">
+          <SearchInput placeholder="이름 · 이메일" value={text} onChange={(event) => setText(event.target.value)} />
+        </Field>
+        <Field label="상태">
+          <NativeSelect value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Button className="wb-end" disabled={busy} onClick={() => setInviting(true)} startIcon={uiIcon('createInvite')}>
           초대 링크 만들기
-        </button>
+        </Button>
       </div>
       {reveal !== null && (
         <LinkReveal key={reveal.url} title={reveal.title} url={reveal.url} expiresAt={reveal.expiresAt} onClose={() => setReveal(null)} />
       )}
       <Outcome done={done} failure={failure?.kind === 'message' ? failure.message : null} stale={stale} />
-      {state.status === 'loading' && (
-        <p className="wb-shell-project-notice" role="status">
-          불러오는 중…
-        </p>
-      )}
+      {state.status === 'loading' && <Loading />}
       {state.status === 'failed' && state.failure.kind === 'message' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {state.failure.message}
-        </p>
+        <LoadFailed onRetry={() => void reload()}>{state.failure.message}</LoadFailed>
       )}
-      {state.status === 'ready' && shown.length === 0 && <p className="wb-shell-project-notice">{NO_MATCH}</p>}
+      {state.status === 'ready' && shown.length === 0 && <EmptyState title={NO_MATCH} />}
       {state.status === 'ready' && shown.length > 0 && (
-        <table className="wb-shell-admin-table" aria-label="사용자">
-          <thead className="wb-shell-admin-head">
-            <tr className="wb-shell-admin-head-row">
-              {['이름', '이메일', '상태', '프로젝트', '가입', '마지막 접속'].map((head) => (
-                <th className="wb-shell-admin-th" scope="col" key={head}>
-                  {head}
-                </th>
-              ))}
-              <th className="wb-shell-admin-th" scope="col">
-                <span className="wb-shell-admin-sr">행동</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="wb-shell-admin-body">
-            {shown.map((user) => (
-              <tr className="wb-shell-admin-row" key={user.id} data-active={user.active ? 'true' : 'false'}>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-name" data-label="이름">
-                  {isolate(user.name)}
-                  {user.isInstanceAdmin && <span className="wb-shell-admin-badge">관리자</span>}
-                </td>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-email" data-label="이메일">
-                  {isolate(user.email)}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="상태">
-                  {user.active ? '활성' : '비활성'}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="프로젝트">
-                  {`${user.projectCount}개`}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="가입">
-                  <When iso={user.createdAt} />
-                  {user.invite !== null && <span className="wb-shell-admin-sub">{`초대 «${isolate(user.invite.name)}»`}</span>}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="마지막 접속">
-                  {user.lastSeenAt === null ? '없음' : <When iso={user.lastSeenAt} />}
-                </td>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-menu">
-                  <ActionMenu size="sm" label={`${user.name} 더 보기`} items={rowItems(user)} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <PageTable label="사용자" columns={['이름', '이메일', '상태', '프로젝트', '가입', '마지막 접속']} actions>
+          {shown.map((user) => (
+            <Row key={user.id} id={user.id}>
+              <Cell>
+                {isolate(user.name)}
+                {user.isInstanceAdmin && <Badge className="wb-badge">관리자</Badge>}
+              </Cell>
+              <Cell wide>{isolate(user.email)}</Cell>
+              <Cell>{user.active ? '활성' : '비활성'}</Cell>
+              <Cell>{`${user.projectCount}개`}</Cell>
+              <Cell>
+                <When iso={user.createdAt} />
+                {user.invite !== null && <Text as="div" size="sm" color="muted">{`초대 «${isolate(user.invite.name)}»`}</Text>}
+              </Cell>
+              <Cell>{user.lastSeenAt === null ? '없음' : <When iso={user.lastSeenAt} />}</Cell>
+              <Cell align="end" nowrap>
+                <ActionMenu size="sm" label={`${user.name} 더 보기`} items={rowItems(user)} />
+              </Cell>
+            </Row>
+          ))}
+        </PageTable>
       )}
 
       <InviteCreateDialog
@@ -304,24 +263,24 @@ function AskDialog(props: { asking: Asking; busy: boolean; onClose: () => void; 
   const sentence = useId()
   return (
     <ShellDialog open title={kind === 'deactivate' ? '비활성화' : '관리자 해제'} onClose={props.onClose} describedBy={sentence}>
-      <div className="wb-shell-admin-dialog-body">
-        <p className="wb-shell-admin-dialog-sentence" id={sentence}>
+      <div className="wb-page-stack">
+        <Text as="p" id={sentence}>
           {kind === 'deactivate'
             ? `${isolate(user.name)}(${isolate(user.email)}) 계정을 비활성화합니다. ${CUT_NOW}`
             : `${isolate(user.name)}(${isolate(user.email)})의 관리자 권한을 해제합니다.`}
-        </p>
-        <p className="wb-shell-admin-dialog-sentence">이 사람이 만든 아직 쓸 수 있는 초대 · 재설정 링크를 함께 거둡니다.</p>
+        </Text>
+        <Text as="p">이 사람이 만든 아직 쓸 수 있는 초대 · 재설정 링크를 함께 거둡니다.</Text>
         {kind === 'deactivate' && user.isInstanceAdmin && (
-          <p className="wb-shell-admin-dialog-sentence">관리자 권한도 지웁니다 — 다시 활성화하면 일반 사용자로 돌아옵니다.</p>
+          <Text as="p">관리자 권한도 지웁니다 — 다시 활성화하면 일반 사용자로 돌아옵니다.</Text>
         )}
         {kind === 'deactivate' && <LastOwnerCount userId={user.id} />}
-        <div className="wb-shell-admin-dialog-foot">
-          <button className="wb-shell-project-action" type="button" onClick={props.onClose}>
+        <div className="wb-page-actions wb-page-end">
+          <Button color="neutral" onClick={props.onClose}>
             취소
-          </button>
-          <button className="wb-shell-project-danger" type="button" disabled={props.busy} onClick={confirmClick(props.onConfirm)}>
+          </Button>
+          <Button color="danger" disabled={props.busy} onClick={confirmClick(props.onConfirm)}>
             {kind === 'deactivate' ? '비활성화' : '관리자 해제'}
-          </button>
+          </Button>
         </div>
       </div>
     </ShellDialog>
@@ -359,8 +318,8 @@ function LastOwnerCount(props: { userId: string }): ReactElement {
           ? '이 사람이 마지막 활성 owner 인 프로젝트는 없습니다.'
           : `이 사람이 마지막 활성 owner 인 프로젝트 ${count}개 — 관리자 › 프로젝트에서 owner 를 넘기세요.`
   return (
-    <p className="wb-shell-admin-dialog-sentence" role="status">
+    <Text as="p" role="status">
       {text}
-    </p>
+    </Text>
   )
 }

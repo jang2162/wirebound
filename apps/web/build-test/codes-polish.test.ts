@@ -72,7 +72,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 900 } })
       try {
         await openCodes(page)
-        await page.getByRole('table', { name: '공통코드 항목' }).locator('tbody tr').nth(3).waitFor()
+        await page.locator('table[aria-label="공통코드 항목"]').locator('tbody tr').nth(3).waitFor()
         const got = await page.evaluate(() => {
           const mid = (rect: DOMRect) => rect.top + rect.height / 2
           const add = [...document.querySelectorAll('main section button')]

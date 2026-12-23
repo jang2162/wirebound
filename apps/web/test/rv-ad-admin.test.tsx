@@ -56,7 +56,7 @@ describe('RV-AD H1 — 새 링크가 앞 링크의 «복사했습니다» 를 �
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
     const server = adminServer({ users: [adminUser(ME.id, ME.name, { isInstanceAdmin: true }), BOB] })
     open(server, '/admin/users')
-    const table = await screen.findByRole('table', { name: '사용자' })
+    const table = await screen.findByLabelText('사용자', { selector: 'table' })
     choose(table, '밥', '재설정 링크 만들기')
     const resetBox = await screen.findByRole('region', { name: `${isolate('밥')}의 비밀번호 재설정 링크` })
     fireEvent.click(within(resetBox).getByRole('button', { name: '복사' }))
@@ -106,7 +106,7 @@ describe('RV-AD — 잘못된 사람에게 쓰기(지금 참인 성질)', () => 
       return pending.promise.then(() => activate(id))
     }
     open(server, '/admin/users')
-    const table = await screen.findByRole('table', { name: '사용자' })
+    const table = await screen.findByLabelText('사용자', { selector: 'table' })
     // 데이브를 다시 활성화(답이 늦다) → 그동안 밥의 비활성화 상자를 연다.
     choose(table, '데이브', '다시 활성화')
     choose(table, '밥', '비활성화')
@@ -114,7 +114,7 @@ describe('RV-AD — 잘못된 사람에게 쓰기(지금 참인 성질)', () => 
     // 다른 관리자가 그새 사람을 더했고 차례가 바뀌었다 — 답이 오면 목록을 다시 받는다.
     server.users = [adminUser('u-zed', '밥밥'), CAROL, BOB, adminUser(ME.id, ME.name, { isInstanceAdmin: true }), DAVE]
     await act(async () => pending.resolve({ user: DAVE }))
-    await waitFor(() => expect(within(screen.getByRole('table', { name: '사용자' })).getAllByRole('row')).toHaveLength(6))
+    await waitFor(() => expect(within(screen.getByLabelText('사용자', { selector: 'table' })).getAllByRole('row')).toHaveLength(6))
     expect(within(dialog).getByText(/계정을 비활성화합니다/).textContent).toContain(`${isolate('밥')}(${isolate('u-bob@example.com')})`)
     await waitFor(() => expect((within(dialog).getByRole('button', { name: '비활성화' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(within(dialog).getByRole('button', { name: '비활성화' }))
@@ -150,7 +150,7 @@ describe('RV-AD — 잘못된 사람에게 쓰기(지금 참인 성질)', () => 
     fireEvent.keyDown(more, { key: 'Enter', repeat: true })
     fireEvent.click(more)
     await act(async () => second.resolve())
-    await waitFor(() => expect(within(screen.getByRole('table', { name: '기록' })).getAllByRole('row')).toHaveLength(3))
+    await waitFor(() => expect(within(screen.getByLabelText('기록', { selector: 'table' })).getAllByRole('row')).toHaveLength(3))
     expect(server.calls.listAudit.filter(([query]) => (query as { before?: string }).before !== undefined)).toHaveLength(1)
   })
 })
@@ -199,7 +199,7 @@ function demoted(): AdminServer {
 describe('RV-AD L2 — 강등 뒤 쓰기 하나에 같은 403 문장이 두 번 서고 표가 사라진다', () => {
   it('쓰기의 실패 한 줄과 다시 받기의 실패 한 줄이 같은 문장이면 하나만 선다', async () => {
     open(demoted(), '/admin/users')
-    const table = await screen.findByRole('table', { name: '사용자' })
+    const table = await screen.findByLabelText('사용자', { selector: 'table' })
     choose(table, '밥', '관리자로 지정')
     await waitFor(() => expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain(DENIED))
     await new Promise((done) => setTimeout(done, 20))
@@ -230,7 +230,7 @@ describe('RV-AD L1 — 겹친 목록 다시 받기의 늦은 답이 새 목록�
       return new Promise((done) => held.push({ snapshot, release: () => done(snapshot) }))
     }
     open(server, '/admin/projects')
-    const table = await screen.findByRole('table', { name: '프로젝트' })
+    const table = await screen.findByLabelText('프로젝트', { selector: 'table' })
     choose(table, '고아', 'owner 넘기기')
     const dialog = await screen.findByRole('dialog', { name: 'owner 넘기기' })
     const pick = (await within(dialog).findByLabelText('새 owner')) as HTMLSelectElement
@@ -244,7 +244,7 @@ describe('RV-AD L1 — 겹친 목록 다시 받기의 늦은 답이 새 목록�
     await screen.findByText(`«${isolate('고아')}» — owner 를 넘겼습니다(${isolate('밥')}).`)
     await act(async () => held[0]!.release())
     await new Promise((done) => setTimeout(done, 20))
-    const shown = within(screen.getByRole('table', { name: '프로젝트' }))
+    const shown = within(screen.getByLabelText('프로젝트', { selector: 'table' }))
     expect({
       server: server.projects[0]!.hasActiveOwner,
       warning: screen.queryByText(/활성 owner 가 없는 프로젝트/) !== null,

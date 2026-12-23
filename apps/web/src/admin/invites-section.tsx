@@ -6,16 +6,19 @@
  *   «복사» 가 늘 있었다 — 설계가 그 차이를 적는다).
  * - **만들기 상자(`InviteCreateDialog`)는 «사용자» 칸의 «초대 링크 만들기» 도 연다** — 같은 상자 · 같은 검사다.
  */
-import { useCallback, useId, useState, type ReactElement } from 'react'
+import { useCallback, useState, type ReactElement } from 'react'
+import { Alert, Button, Cell, EmptyState, Field, Radio, RadioGroup, Row, Text, TextInput } from '@develma/ui'
+import { PageTable } from '../shell/page-table'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { AdminInvite, CreatedInvite, InviteKind, InviteState } from '../api/types'
 import { ActionMenu } from '../shell/action-menu'
-import { ICONS, shellIcon } from '../shell/icons'
+import { ICONS, uiIcon } from '../shell/icons'
 import { isolate } from '../shell/isolate'
 import { ShellDialog } from '../shell/shell-dialog'
 import { confirmClick, Outcome, useAdminList, When } from './admin-screen'
 import { LinkReveal, linkUrl } from './link-reveal'
+import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '초대 링크 목록을 불러오지 못했습니다'
 const WRITE_FAILURE = '초대 링크를 바꾸지 못했습니다'
@@ -66,11 +69,10 @@ export function InvitesSection(): ReactElement {
 
   return (
     <>
-      <div className="wb-shell-admin-bar">
-        <button className="wb-shell-project-submit" type="button" disabled={busy} onClick={() => setCreating(true)}>
-          {shellIcon('createInvite', 14, 'wb-shell-icon-lead')}
+      <div className="wb-page-bar">
+        <Button disabled={busy} onClick={() => setCreating(true)} startIcon={uiIcon('createInvite')}>
           초대 링크 만들기
-        </button>
+        </Button>
       </div>
       {created !== null && (
         <LinkReveal
@@ -82,80 +84,37 @@ export function InvitesSection(): ReactElement {
         />
       )}
       <Outcome done={done} failure={failure?.kind === 'message' ? failure.message : null} stale={stale} />
-      {state.status === 'loading' && (
-        <p className="wb-shell-project-notice" role="status">
-          불러오는 중…
-        </p>
-      )}
+      {state.status === 'loading' && <Loading />}
       {state.status === 'failed' && state.failure.kind === 'message' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {state.failure.message}
-        </p>
+        <LoadFailed onRetry={() => void reload()}>{state.failure.message}</LoadFailed>
       )}
-      {state.status === 'ready' && state.value.length === 0 && <p className="wb-shell-project-notice">{NO_INVITES}</p>}
+      {state.status === 'ready' && state.value.length === 0 && <EmptyState title={NO_INVITES} />}
       {state.status === 'ready' && state.value.length > 0 && (
-        <table className="wb-shell-admin-table" aria-label="초대 링크">
-          <thead className="wb-shell-admin-head">
-            <tr className="wb-shell-admin-head-row">
-              <th className="wb-shell-admin-th" scope="col">
-                이름
-              </th>
-              <th className="wb-shell-admin-th" scope="col">
-                종류
-              </th>
-              <th className="wb-shell-admin-th" scope="col">
-                만료
-              </th>
-              <th className="wb-shell-admin-th" scope="col">
-                가입
-              </th>
-              <th className="wb-shell-admin-th" scope="col">
-                상태
-              </th>
-              <th className="wb-shell-admin-th" scope="col">
-                만든 사람
-              </th>
-              <th className="wb-shell-admin-th" scope="col">
-                <span className="wb-shell-admin-sr">행동</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="wb-shell-admin-body">
-            {state.value.map((invite) => (
-              <tr className="wb-shell-admin-row" key={invite.id} data-active={invite.state === 'usable' ? 'true' : 'false'}>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-name" data-label="이름">
-                  {isolate(invite.name)}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="종류">
-                  {KIND_TEXT[invite.kind]}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="만료">
-                  <When iso={invite.expiresAt} />
-                </td>
-                <td className="wb-shell-admin-cell" data-label="가입">
-                  {`${invite.signups}명`}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="상태">
-                  {STATE_TEXT[invite.state] ?? invite.state}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="만든 사람">
-                  {isolate(invite.createdBy.name)}
-                </td>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-menu">
-                  {invite.state === 'usable' && (
-                    <ActionMenu
-                      size="sm"
-                      label={`«${invite.name}» 더 보기`}
-                      items={[
-                        { key: 'revoke', label: '거두기', icon: ICONS.revokeInvite, danger: true, onSelect: () => setRevoking(invite) },
-                      ]}
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <PageTable label="초대 링크" columns={['이름', '종류', '만료', '가입', '상태', '만든 사람']} actions>
+          {state.value.map((invite) => (
+            <Row key={invite.id} id={invite.id}>
+              <Cell>{isolate(invite.name)}</Cell>
+              <Cell>{KIND_TEXT[invite.kind]}</Cell>
+              <Cell>
+                <When iso={invite.expiresAt} />
+              </Cell>
+              <Cell>{`${invite.signups}명`}</Cell>
+              <Cell>{STATE_TEXT[invite.state] ?? invite.state}</Cell>
+              <Cell>{isolate(invite.createdBy.name)}</Cell>
+              <Cell align="end" nowrap>
+                {invite.state === 'usable' && (
+                  <ActionMenu
+                    size="sm"
+                    label={`«${invite.name}» 더 보기`}
+                    items={[
+                      { key: 'revoke', label: '거두기', icon: ICONS.revokeInvite, danger: true, onSelect: () => setRevoking(invite) },
+                    ]}
+                  />
+                )}
+              </Cell>
+            </Row>
+          ))}
+        </PageTable>
       )}
 
       <InviteCreateDialog
@@ -171,16 +130,16 @@ export function InvitesSection(): ReactElement {
       />
       <ShellDialog open={revoking !== null} title="초대 링크 거두기" onClose={() => setRevoking(null)}>
         {revoking !== null && (
-          <div className="wb-shell-admin-dialog-body">
-            <p className="wb-shell-admin-dialog-sentence">{`«${isolate(revoking.name)}» 링크를 거둡니다. 거둔 링크로는 가입할 수 없습니다.`}</p>
-            <p className="wb-shell-admin-dialog-sentence">이 링크로 이미 만든 계정에는 아무 일도 없습니다.</p>
-            <div className="wb-shell-admin-dialog-foot">
-              <button className="wb-shell-project-action" type="button" onClick={() => setRevoking(null)}>
+          <div className="wb-page-stack">
+            <Text as="p">{`«${isolate(revoking.name)}» 링크를 거둡니다. 거둔 링크로는 가입할 수 없습니다.`}</Text>
+            <Text as="p">이 링크로 이미 만든 계정에는 아무 일도 없습니다.</Text>
+            <div className="wb-page-actions wb-page-end">
+              <Button color="neutral" onClick={() => setRevoking(null)}>
                 취소
-              </button>
-              <button className="wb-shell-project-danger" type="button" disabled={busy} onClick={confirmClick(() => void revoke(revoking))}>
+              </Button>
+              <Button color="danger" disabled={busy} onClick={confirmClick(() => void revoke(revoking))}>
                 거두기
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -209,7 +168,6 @@ function OpenInviteCreate(props: { onClose: () => void; onCreated: (created: Cre
   const [days, setDays] = useState(String(INVITE_DAYS.default))
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const ids = { name: useId(), days: useId(), kind: useId() }
 
   async function submit(): Promise<void> {
     if (busy) return
@@ -235,68 +193,45 @@ function OpenInviteCreate(props: { onClose: () => void; onCreated: (created: Cre
     <ShellDialog open title="초대 링크 만들기" onClose={props.onClose}>
       {/* 브라우저의 칸 검사(`min` · `max`)는 끈다 — 말풍선은 칸 곁에 잠깐 떴다 사라져, 범위를 화면 문장 하나로 말한다. */}
       <form
-        className="wb-shell-admin-dialog-body"
+        className="wb-page-stack"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
           void submit()
         }}
       >
-        <label className="wb-shell-settings-label" htmlFor={ids.name}>
-          이름(메모)
-        </label>
-        <input
-          className="wb-shell-settings-input"
-          id={ids.name}
-          type="text"
-          value={name}
-          maxLength={NAME_MAX}
-          disabled={busy}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <fieldset className="wb-shell-admin-dialog-choices">
-          <legend className="wb-shell-settings-label">종류</legend>
-          {(['single', 'multi'] as const).map((value) => (
-            <label className="wb-shell-admin-dialog-choice" key={value}>
-              <input
-                className="wb-shell-native-pick"
-                type="radio"
-                name={ids.kind}
-                value={value}
-                checked={kind === value}
-                disabled={busy}
-                onChange={() => setKind(value)}
-              />
-              {value === 'single' ? '한 번 — 가입 하나로 다 씁니다' : '여러 명 — 만료 · 거둠까지 몇 명이든'}
-            </label>
-          ))}
-        </fieldset>
-        <label className="wb-shell-settings-label" htmlFor={ids.days}>
-          {`만료(일 — ${INVITE_DAYS.min} – ${INVITE_DAYS.max})`}
-        </label>
-        <input
-          className="wb-shell-settings-input wb-shell-admin-dialog-days"
-          id={ids.days}
-          type="number"
-          min={INVITE_DAYS.min}
-          max={INVITE_DAYS.max}
-          step={1}
-          value={days}
-          disabled={busy}
-          onChange={(event) => setDays(event.target.value)}
-        />
+        <Field label="이름(메모)">
+          <TextInput type="text" value={name} maxLength={NAME_MAX} disabled={busy} onChange={(event) => setName(event.target.value)} />
+        </Field>
+        <Field label="종류">
+          <RadioGroup value={kind} isDisabled={busy} onChange={(value) => setKind(value as InviteKind)}>
+            <Radio value="single">한 번 — 가입 하나로 다 씁니다</Radio>
+            <Radio value="multi">여러 명 — 만료 · 거둠까지 몇 명이든</Radio>
+          </RadioGroup>
+        </Field>
+        <Field label={`만료(일 — ${INVITE_DAYS.min} – ${INVITE_DAYS.max})`} className="wb-short">
+          <TextInput
+            type="number"
+            min={INVITE_DAYS.min}
+            max={INVITE_DAYS.max}
+            step={1}
+            value={days}
+            disabled={busy}
+            onChange={(event) => setDays(event.target.value)}
+          />
+        </Field>
         {problem !== null && (
-          <p className="wb-shell-project-alert" role="alert">
+          <Alert color="danger" live="assertive">
             {problem}
-          </p>
+          </Alert>
         )}
-        <div className="wb-shell-admin-dialog-foot">
-          <button className="wb-shell-project-action" type="button" onClick={props.onClose}>
+        <div className="wb-page-actions wb-page-end">
+          <Button color="neutral" onClick={props.onClose}>
             취소
-          </button>
-          <button className="wb-shell-project-submit" type="submit" disabled={busy}>
+          </Button>
+          <Button type="submit" disabled={busy}>
             만들기
-          </button>
+          </Button>
         </div>
       </form>
     </ShellDialog>

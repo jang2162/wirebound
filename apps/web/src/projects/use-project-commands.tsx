@@ -75,6 +75,8 @@ export interface ProjectFormValues {
 
 export interface ProjectCommands {
   state: ProjectLoadState
+  /** 목록을 처음부터 다시 읽는다 — 못 읽은 화면의 «다시 시도». */
+  retry: () => void
   /** 조작이 나가 있는 동안 `true`. **버튼 표시용이다**(실제로 막는 것은 `ref`다 — `inFlight`). */
   busy: boolean
   /** 마지막 조작의 실패. **조회 실패(`state.failure`)와 다른 상태다.** */
@@ -260,7 +262,10 @@ export function useProjectCommands(): ProjectCommands {
     )
   }
 
+  const retry = useCallback((): void => void load(() => !unmounted.current, false), [load])
+
   return {
+    retry,
     state,
     busy,
     failure,

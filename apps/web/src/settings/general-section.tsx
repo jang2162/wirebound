@@ -8,12 +8,14 @@
  * - **슬러그 409 는 슬러그 칸 옆에** — 무엇을 고칠지가 그 칸이다. 그 밖의 실패는 절 끝에 서버 문장 그대로다.
  * - owner 가 아니면(`projectAbilities(role).rename`) 칸이 읽기 전용이고 저장 단추가 없다 — 서버는 403 이다.
  */
-import { useId, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
+import { Alert, Button, Field, TextInput } from '@develma/ui'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
 import { toFailure } from '../api/failure'
 import type { ProjectDetail, ProjectView } from '../api/types'
 import { projectAbilities } from '../projects/project-actions'
+import { PageSection } from '../shell/page-parts'
 
 const SAVE_FAILURE = '설정을 저장하지 못했습니다'
 const SLUG_TAKEN = '이미 쓰는 슬러그입니다'
@@ -31,8 +33,6 @@ export function GeneralSection(props: { project: ProjectView; onSaved: (project:
   const [slugTaken, setSlugTaken] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  const heading = useId()
-  const ids = { name: useId(), slug: useId(), description: useId() }
 
   const changes: { name?: string; slug?: string; description?: string | null } = {}
   if (name !== project.name) changes.name = name
@@ -72,70 +72,63 @@ export function GeneralSection(props: { project: ProjectView; onSaved: (project:
   }
 
   return (
-    <section className="wb-shell-settings-section" aria-labelledby={heading}>
-      <h2 className="wb-shell-settings-section-title" id={heading}>
-        일반
-      </h2>
+    <PageSection title="일반">
       <form
-        className="wb-shell-settings-form"
+        className="wb-page-stack wb-page-form"
         onSubmit={(event) => {
           event.preventDefault()
           void save()
         }}
       >
-        <Field id={ids.name} label="이름" value={name} readOnly={!canRename} busy={busy} onChange={edit(setName)} />
-        <Field id={ids.slug} label="슬러그" value={slug} readOnly={!canRename} busy={busy} onChange={edit(setSlug)}>
-          {slugTaken && (
-            <p className="wb-shell-settings-field-alert" role="alert">
-              {SLUG_TAKEN}
-            </p>
-          )}
-        </Field>
-        <Field id={ids.description} label="설명" value={description} readOnly={!canRename} busy={busy} onChange={edit(setDescription)} />
+        <TextField label="이름" value={name} readOnly={!canRename} busy={busy} onChange={edit(setName)} />
+        <TextField
+          label="슬러그"
+          value={slug}
+          readOnly={!canRename}
+          busy={busy}
+          error={slugTaken ? SLUG_TAKEN : null}
+          onChange={edit(setSlug)}
+        />
+        <TextField label="설명" value={description} readOnly={!canRename} busy={busy} onChange={edit(setDescription)} />
         {canRename && (
-          <button className="wb-shell-project-submit" type="submit" disabled={busy || !changed}>
-            저장
-          </button>
+          <div className="wb-page-actions">
+            <Button type="submit" disabled={busy || !changed}>
+              저장
+            </Button>
+          </div>
         )}
         {failure !== null && (
-          <p className="wb-shell-project-alert" role="alert">
+          <Alert color="danger" live="assertive">
             {failure}
-          </p>
+          </Alert>
         )}
         {saved && (
-          <p className="wb-shell-project-notice" role="status">
+          <Alert color="success" live="polite">
             저장했습니다
-          </p>
+          </Alert>
         )}
       </form>
-    </section>
+    </PageSection>
   )
 }
 
-function Field(props: {
-  id: string
+function TextField(props: {
   label: string
   value: string
   readOnly: boolean
   busy: boolean
+  error?: string | null
   onChange: (value: string) => void
-  children?: ReactElement | false
 }): ReactElement {
+  const error = props.error ?? null
   return (
-    <div className="wb-shell-settings-field">
-      <label className="wb-shell-settings-label" htmlFor={props.id}>
-        {props.label}
-      </label>
-      <input
-        className="wb-shell-settings-input"
-        id={props.id}
-        type="text"
+    <Field label={props.label} isInvalid={error !== null} errorMessage={error === null ? undefined : <span role="alert">{error}</span>}>
+      <TextInput
         value={props.value}
-        readOnly={props.readOnly}
+        readonly={props.readOnly}
         disabled={props.busy}
         onChange={(event) => props.onChange(event.target.value)}
       />
-      {props.children}
-    </div>
+    </Field>
   )
 }

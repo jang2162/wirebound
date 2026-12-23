@@ -79,7 +79,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
 
   function userRow(page: Page, email: string) {
     return page
-      .getByRole('table', { name: '사용자' })
+      .locator('table[aria-label="사용자"]')
       .getByRole('row')
       .filter({ has: page.getByText(isolate(email), { exact: true }) })
   }
@@ -221,15 +221,15 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
 
       // SPA 로 다른 칸 → 뒤로 가기.
       await page.getByRole('navigation', { name: '관리자' }).getByRole('link', { name: '사용자' }).click()
-      await page.getByRole('table', { name: '사용자' }).waitFor()
+      await page.locator('table[aria-label="사용자"]').waitFor()
       const afterMove = (await page.content()).includes(token)
       await page.goBack()
       await page.getByRole('button', { name: '초대 링크 만들기' }).waitFor()
-      await page.getByRole('table', { name: '초대 링크' }).waitFor()
+      await page.locator('table[aria-label="초대 링크"]').waitFor()
       const afterBack = (await page.content()).includes(token)
       const other = await context.newPage()
       await other.goto('/admin/invites')
-      await other.getByRole('table', { name: '초대 링크' }).waitFor()
+      await other.locator('table[aria-label="초대 링크"]').waitFor()
       const otherTab =
         (await other.content()).includes(token) || (await other.evaluate(() => JSON.stringify({ ...sessionStorage }))).includes(token)
 
@@ -419,7 +419,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
       await tab.page.waitForTimeout(500)
       const seen = {
         alert: await tab.page.getByRole('alert').allTextContents(),
-        table: await tab.page.getByRole('table', { name: '사용자' }).count(),
+        table: await tab.page.locator('table[aria-label="사용자"]').count(),
         adminNav: await tab.page.getByRole('navigation', { name: '관리자' }).count(),
         grant: await auditCount('admin.grant', target.id),
       }
@@ -477,7 +477,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
           await userRow(page, real.email).waitFor()
           const visual = async (email: string) =>
             userRow(page, email)
-              .getByRole('cell')
+              .locator('td')
               .first()
               .evaluate(new Function(`return ${VISUAL}`)() as (el: Element) => string)
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -587,7 +587,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     try {
       await page.goto('/admin/projects')
-      const row = (name: string) => page.getByRole('table', { name: '프로젝트' }).getByRole('row').filter({ hasText: name })
+      const row = (name: string) => page.locator('table[aria-label="프로젝트"]').getByRole('row').filter({ hasText: name })
       await row(first.name).waitFor()
       await row(first.name)
         .getByRole('button', { name: `${first.name} 더 보기` })

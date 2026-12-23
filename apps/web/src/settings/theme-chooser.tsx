@@ -10,13 +10,15 @@
  * - «바꾸기» 는 `putProjectTheme` 에 `migrateTokens(지금 manifest, 새 manifest, 지금 토큰)` 을 싣는다 — 서버의 impact 가 같은 함수로
  *   센다(`@wirebound/themes`). `rev` 는 쥔 바인딩의 것이다: 그 사이 남이 저장했으면 409 이고 서버 값으로 다시 읽는다.
  */
-import { useEffect, useId, useMemo, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { Alert, Button, Card, CardBody, Field, NativeSelect, Text } from '@develma/ui'
 import type { ThemeManifest } from '@wirebound/theme-sdk'
 import { migrateTokens } from '@wirebound/themes'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
 import { toFailure } from '../api/failure'
 import type { ProjectThemeView, ThemeImpact, ThemePackageSummary, ThemeRef } from '../api/types'
+import { Loading } from '../shell/page-parts'
 
 const LIST_FAILURE = '테마 목록을 불러오지 못했습니다'
 const PREPARE_FAILURE = '바꿀 판을 읽지 못했습니다'
@@ -86,7 +88,6 @@ export function ThemeChooser(props: {
   const [prepared, setPrepared] = useState<Prepared>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const ids = { theme: useId(), version: useId() }
 
   useEffect(() => {
     const leave = new AbortController()
@@ -186,111 +187,84 @@ export function ThemeChooser(props: {
 
   if (listFailure !== null) {
     return (
-      <p className="wb-shell-project-alert" role="alert">
+      <Alert color="danger" live="assertive">
         {listFailure}
-      </p>
+      </Alert>
     )
   }
   if (packages === null) {
-    return (
-      <p className="wb-shell-project-notice" role="status">
-        테마 목록을 불러오는 중…
-      </p>
-    )
+    return <Loading>테마 목록을 불러오는 중…</Loading>
   }
 
   const pickedTheme = themes.find((t) => t.themeId === picked.themeId)
   return (
-    <div className="wb-shell-settings-chooser">
-      <div className="wb-shell-settings-pick">
-        <label className="wb-shell-settings-label" htmlFor={ids.theme}>
-          테마
-        </label>
-        <select
-          className="wb-shell-settings-input"
-          id={ids.theme}
-          value={picked.themeId}
-          disabled={busy}
-          onChange={(event) => pickTheme(event.target.value)}
-        >
-          {themes.map((theme) => (
-            <option key={theme.themeId} value={theme.themeId}>
-              {theme.name}
-            </option>
-          ))}
-        </select>
+    <div className="wb-page-stack">
+      <div className="wb-page-bar">
+        <Field label="테마">
+          <NativeSelect value={picked.themeId} disabled={busy} onChange={(event) => pickTheme(event.target.value)}>
+            {themes.map((theme) => (
+              <option key={theme.themeId} value={theme.themeId}>
+                {theme.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field label="버전">
+          <NativeSelect
+            value={picked.version}
+            disabled={busy}
+            onChange={(event) => {
+              setMessage(null)
+              setPicked({ themeId: picked.themeId, version: event.target.value })
+            }}
+          >
+            {(pickedTheme?.versions ?? []).map((v) => (
+              <option key={v.version} value={v.version} disabled={v.disabled}>
+                {v.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
       </div>
-      <div className="wb-shell-settings-pick">
-        <label className="wb-shell-settings-label" htmlFor={ids.version}>
-          버전
-        </label>
-        <select
-          className="wb-shell-settings-input"
-          id={ids.version}
-          value={picked.version}
-          disabled={busy}
-          onChange={(event) => {
-            setMessage(null)
-            setPicked({ themeId: picked.themeId, version: event.target.value })
-          }}
-        >
-          {(pickedTheme?.versions ?? []).map((v) => (
-            <option key={v.version} value={v.version} disabled={v.disabled}>
-              {v.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
       {changing && (
-        <div className="wb-shell-settings-confirm" role="group" aria-label="테마 바꾸기 확인">
-          <p className="wb-shell-settings-confirm-title">{`${picked.themeId}@${picked.version} 으로 바꿉니다`}</p>
-          {prepared.status === 'loading' && (
-            <p className="wb-shell-project-notice" role="status">
-              바꾸면 무엇이 달라지는지 읽는 중…
-            </p>
-          )}
-          {prepared.status === 'failed' && (
-            <p className="wb-shell-project-alert" role="alert">
-              {prepared.message}
-            </p>
-          )}
-          {prepared.status === 'ready' && (
-            <>
-              <p className="wb-shell-settings-confirm-line">{`이어짐 ${prepared.impact.tokens.kept} · 버려짐 ${prepared.impact.tokens.dropped} · 기본값 ${prepared.impact.tokens.defaulted}`}</p>
-              {prepared.impact.variants.length > 0 && (
-                <ul className="wb-shell-settings-confirm-list" aria-label="없는 variant 를 쓰는 페이지">
-                  {prepared.impact.variants.map((page) => (
-                    <li key={page.pageId} className="wb-shell-settings-confirm-item">
-                      {`${page.title} — 없는 variant ${page.count}개`}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-          <div className="wb-shell-settings-confirm-actions">
-            <button className="wb-shell-project-action" type="button" disabled={busy} onClick={cancel}>
-              취소
-            </button>
-            <button
-              className="wb-shell-project-submit"
-              type="button"
-              disabled={busy || prepared.status !== 'ready'}
-              onClick={() => {
-                if (prepared.status === 'ready') void apply(prepared.manifest)
-              }}
-            >
-              바꾸기
-            </button>
-          </div>
-        </div>
+        <Card role="group" aria-label="테마 바꾸기 확인">
+          <CardBody className="wb-page-stack">
+            <Text as="p" weight="semibold">{`${picked.themeId}@${picked.version} 으로 바꿉니다`}</Text>
+            {prepared.status === 'loading' && <Loading>바꾸면 무엇이 달라지는지 읽는 중…</Loading>}
+            {prepared.status === 'failed' && (
+              <Alert color="danger" live="assertive">
+                {prepared.message}
+              </Alert>
+            )}
+            {prepared.status === 'ready' && (
+              <>
+                <Text as="p">{`이어짐 ${prepared.impact.tokens.kept} · 버려짐 ${prepared.impact.tokens.dropped} · 기본값 ${prepared.impact.tokens.defaulted}`}</Text>
+                {prepared.impact.variants.length > 0 && (
+                  <ul className="wb-lines" aria-label="없는 variant 를 쓰는 페이지">
+                    {prepared.impact.variants.map((page) => (
+                      <li key={page.pageId}>{`${page.title} — 없는 variant ${page.count}개`}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+            <div className="wb-page-actions">
+              <Button color="neutral" disabled={busy} onClick={cancel}>
+                취소
+              </Button>
+              <Button
+                disabled={busy || prepared.status !== 'ready'}
+                onClick={() => {
+                  if (prepared.status === 'ready') void apply(prepared.manifest)
+                }}
+              >
+                바꾸기
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
       )}
-      {message !== null && (
-        <p className="wb-shell-project-notice" role="status">
-          {message}
-        </p>
-      )}
+      {message !== null && <Alert live="polite">{message}</Alert>}
     </div>
   )
 }

@@ -13,6 +13,7 @@
  * 값의 옳고 그름은 여기서 판정하지 않는다 — 편집기가 `tokensCss` 의 이슈(서버와 같은 함수)로 사유를 짓고 `problem` 으로 내린다.
  */
 import { useId, type ReactElement } from 'react'
+import { Button, Field, NativeSelect, TextInput } from '@develma/ui'
 import type { TokenDecl } from '@wirebound/theme-sdk'
 
 export const LENGTH_UNITS = ['px', 'rem', 'em', '%', 'vh', 'vw'] as const
@@ -42,56 +43,47 @@ export function TokenField(props: {
   onChange: (value: string | number) => void
   onReset: () => void
 }): ReactElement {
-  const id = useId()
   const { decl, value, readOnly } = props
   const text = String(value)
   return (
-    <div className="wb-shell-settings-token" data-wb-token={props.tokenKey}>
-      <label className="wb-shell-settings-label" htmlFor={id}>
-        {decl.label}
-      </label>
-      <div className="wb-shell-settings-token-controls">
-        <Control id={id} decl={decl} value={value} text={text} readOnly={readOnly} onChange={props.onChange} />
-        {!readOnly && (
-          <button className="wb-shell-project-action" type="button" onClick={props.onReset}>
-            기본값으로
-          </button>
-        )}
-      </div>
-      {props.problem !== null && (
-        <p className="wb-shell-settings-field-alert" role="alert">
-          {props.problem}
-        </p>
-      )}
+    <div data-wb-token={props.tokenKey}>
+      <Field
+        label={decl.label}
+        isInvalid={props.problem !== null}
+        errorMessage={props.problem === null ? undefined : <span role="alert">{props.problem}</span>}
+      >
+        <div className="wb-token-row">
+          <Control decl={decl} value={value} text={text} readOnly={readOnly} onChange={props.onChange} />
+          {!readOnly && (
+            <Button size="sm" color="neutral" onClick={props.onReset}>
+              기본값으로
+            </Button>
+          )}
+        </div>
+      </Field>
     </div>
   )
 }
 
 function Control(props: {
-  id: string
   decl: TokenDecl
   value: string | number
   text: string
   readOnly: boolean
   onChange: (value: string | number) => void
 }): ReactElement {
-  const { id, decl, text, readOnly, onChange } = props
+  const { decl, text, readOnly, onChange } = props
   const listId = useId()
+  /** 단위 고르개는 같은 `Field` 안의 둘째 칸이라 이름과 id 를 따로 준다 — 안 주면 첫 칸의 것을 물려받는다. */
+  const unitId = useId()
   switch (decl.type) {
     case 'color':
       return (
         <>
-          <input
-            className="wb-shell-settings-input"
-            id={id}
-            type="text"
-            value={text}
-            readOnly={readOnly}
-            onChange={(e) => onChange(e.target.value)}
-          />
+          <TextInput className="wb-grow" type="text" value={text} readonly={readOnly} onChange={(e) => onChange(e.target.value)} />
           {HEX6.test(text) && (
             <input
-              className="wb-shell-settings-color"
+              className="wb-token-color"
               type="color"
               aria-label={`${decl.label} 색 고르기`}
               value={text.toLowerCase()}
@@ -108,29 +100,20 @@ function Control(props: {
       const number = parsed?.[1] ?? (unitOnly !== null ? '' : text === '0' ? '0' : null)
       const unit = parsed?.[2] ?? unitOnly?.[1] ?? 'px'
       if (number === null) {
-        return (
-          <input
-            className="wb-shell-settings-input"
-            id={id}
-            type="text"
-            value={text}
-            readOnly={readOnly}
-            onChange={(e) => onChange(e.target.value)}
-          />
-        )
+        return <TextInput className="wb-grow" type="text" value={text} readonly={readOnly} onChange={(e) => onChange(e.target.value)} />
       }
       return (
         <>
-          <input
-            className="wb-shell-settings-input"
-            id={id}
+          <TextInput
+            className="wb-grow"
             type="number"
             value={number}
-            readOnly={readOnly}
+            readonly={readOnly}
             onChange={(e) => onChange(`${e.target.value}${unit}`)}
           />
-          <select
-            className="wb-shell-settings-unit"
+          <NativeSelect
+            id={unitId}
+            aria-labelledby=""
             aria-label={`${decl.label} 단위`}
             value={unit}
             disabled={readOnly}
@@ -141,18 +124,17 @@ function Control(props: {
                 {u}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </>
       )
     }
     case 'number':
       return (
-        <input
-          className="wb-shell-settings-input"
-          id={id}
+        <TextInput
+          className="wb-grow"
           type="number"
           value={text}
-          readOnly={readOnly}
+          readonly={readOnly}
           onChange={(e) => {
             const raw = e.target.value
             const parsed = Number(raw)
@@ -163,13 +145,12 @@ function Control(props: {
     case 'font':
       return (
         <>
-          <input
-            className="wb-shell-settings-input"
-            id={id}
+          <TextInput
+            className="wb-grow"
             type="text"
             list={listId}
             value={text}
-            readOnly={readOnly}
+            readonly={readOnly}
             onChange={(e) => onChange(e.target.value)}
           />
           <datalist id={listId}>
@@ -181,24 +162,15 @@ function Control(props: {
       )
     case 'select':
       return (
-        <select className="wb-shell-settings-input" id={id} value={text} disabled={readOnly} onChange={(e) => onChange(e.target.value)}>
+        <NativeSelect className="wb-grow" value={text} disabled={readOnly} onChange={(e) => onChange(e.target.value)}>
           {(decl.options ?? []).map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       )
     case 'shadow':
-      return (
-        <input
-          className="wb-shell-settings-input"
-          id={id}
-          type="text"
-          value={text}
-          readOnly={readOnly}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )
+      return <TextInput className="wb-grow" type="text" value={text} readonly={readOnly} onChange={(e) => onChange(e.target.value)} />
   }
 }

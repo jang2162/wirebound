@@ -6,12 +6,14 @@
  * - **지우면 프로젝트 목록으로 간다**(`replace` — 뒤로 가기가 지운 프로젝트의 설정으로 돌아오지 않게). 목록은 들어갈 때 다시 받는다.
  * - 실패는 서버 문장 그대로이고 확인은 열린 채 남는다 — 친 이름을 다시 칠 필요가 없다.
  */
-import { useId, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
+import { Button } from '@develma/ui'
 import { useNavigate } from 'react-router'
 import { useApi } from '../api/context'
-import { SignedOut, toFailure, type Failure } from '../api/failure'
+import { SignedOut, toFailure } from '../api/failure'
 import type { ProjectView } from '../api/types'
 import { projectAbilities } from '../projects/project-actions'
+import { PageSection } from '../shell/page-parts'
 import { DeleteConfirm } from './delete-confirm'
 
 const DELETE_FAILURE = '프로젝트를 지우지 못했습니다'
@@ -29,43 +31,30 @@ export function DangerSection(props: { project: ProjectView }): ReactElement | n
   const navigate = useNavigate()
   const { project } = props
   const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<Failure | null>(null)
-  const heading = useId()
+  const [signedOut, setSignedOut] = useState(false)
 
   if (!dangerShown(project)) return null
-  if (failure !== null && failure.kind === 'signed-out') return <SignedOut />
+  if (signedOut) return <SignedOut />
 
   async function remove(): Promise<void> {
-    if (busy) return
-    setBusy(true)
-    setFailure(null)
     try {
       await api.deleteProject(project.id)
       navigate('/', { replace: true })
     } catch (caught) {
-      setFailure(toFailure(caught, DELETE_FAILURE))
-      setBusy(false)
+      const read = toFailure(caught, DELETE_FAILURE)
+      if (read.kind === 'signed-out') setSignedOut(true)
+      else throw new Error(read.message)
     }
   }
 
   return (
-    <section className="wb-shell-settings-section" aria-labelledby={heading}>
-      <h2 className="wb-shell-settings-section-title" id={heading}>
-        위험 구역
-      </h2>
-      {confirming ? (
-        <DeleteConfirm project={project} busy={busy} onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />
-      ) : (
-        <button className="wb-shell-project-action" type="button" onClick={() => setConfirming(true)}>
+    <PageSection title="위험 구역">
+      <div className="wb-page-actions">
+        <Button color="danger" onClick={() => setConfirming(true)}>
           프로젝트 삭제
-        </button>
-      )}
-      {failure !== null && failure.kind === 'message' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {failure.message}
-        </p>
-      )}
-    </section>
+        </Button>
+      </div>
+      <DeleteConfirm project={project} open={confirming} onConfirm={remove} onClose={() => setConfirming(false)} />
+    </PageSection>
   )
 }

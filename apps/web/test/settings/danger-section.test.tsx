@@ -9,6 +9,7 @@ import { ApiError, type ApiClient } from '../../src/api/client'
 import type { ProjectDetail, ProjectRole, ProjectView, SessionUser, ProjectListItem } from '../../src/api/types'
 import { currentPath, fakeApi, listItem, renderWithProviders } from '../helpers'
 import { adminThemeView } from '../theme-loader'
+import { isOff } from '../look'
 
 const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 /** 화면이 하드코딩할 리 없는 문자열이어야 서버 문장이 그대로 온 것을 잴 수 있다. */
@@ -87,15 +88,15 @@ describe('위험 구역 — 삭제 확인', () => {
   it('이름이 정확히 일치할 때만 확정 버튼이 활성이다 — 앞뒤 공백이 붙으면 아니다', async () => {
     renderSettings()
     await openDanger()
-    expect(confirmButton().disabled).toBe(true)
+    expect(isOff(confirmButton())).toBe(true)
     type('내 프로젝')
-    expect(confirmButton().disabled).toBe(true)
+    expect(isOff(confirmButton())).toBe(true)
     type(' 내 프로젝트')
-    expect(confirmButton().disabled).toBe(true)
+    expect(isOff(confirmButton())).toBe(true)
     type('내 프로젝트 ')
-    expect(confirmButton().disabled).toBe(true)
+    expect(isOff(confirmButton())).toBe(true)
     type('내 프로젝트')
-    expect(confirmButton().disabled).toBe(false)
+    expect(isOff(confirmButton())).toBe(false)
   })
 
   it('무엇이 함께 사라지는지 알린다', async () => {
@@ -163,9 +164,9 @@ describe('위험 구역 — 이름 꼴(대소문자 · NFC)', () => {
     renderSettings({ name: 'Admin Console' })
     await openDanger()
     type('admin console')
-    expect(confirmButton().disabled).toBe(true)
+    expect(isOff(confirmButton())).toBe(true)
     type('Admin Console')
-    expect(confirmButton().disabled).toBe(false)
+    expect(isOff(confirmButton())).toBe(false)
   })
 
   /** 이름 쪽을 펴는가 — 입력 쪽(아래 케이스)과 따로 죽는다. */
@@ -176,9 +177,9 @@ describe('위험 구역 — 이름 꼴(대소문자 · NFC)', () => {
     renderSettings({ name: nfd })
     await openDanger()
     type('관리자 콘')
-    expect(confirmButton().disabled).toBe(true)
+    expect(isOff(confirmButton())).toBe(true)
     type(nfc)
-    expect(confirmButton().disabled).toBe(false)
+    expect(isOff(confirmButton())).toBe(false)
   })
 
   /** 입력 쪽을 펴는가. */
@@ -186,6 +187,6 @@ describe('위험 구역 — 이름 꼴(대소문자 · NFC)', () => {
     renderSettings({ name: '관리자 콘솔'.normalize('NFC') })
     await openDanger()
     type('관리자 콘솔'.normalize('NFD'))
-    expect(confirmButton().disabled).toBe(false)
+    expect(isOff(confirmButton())).toBe(false)
   })
 })

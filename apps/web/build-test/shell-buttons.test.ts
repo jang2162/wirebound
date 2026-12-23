@@ -1,14 +1,12 @@
 /**
- * **셸 단추의 두 높이 — 실브라우저**(`src/shell.css` «셸 단추의 두 높이»). 에디터 밖 화면(관리자 · 공통코드 · 프로젝트 목록)에 보이는 단추가
- * 전부 `--wb-shell-button-sm` · `--wb-shell-button-md` 가운데 한 높이에 서는지 센다 — 창 1280 · 390.
+ * **셸 단추의 두 높이 — 실브라우저**(`@develma/ui` 의 크기 `sm` · `md`). 에디터 밖 화면(관리자 · 공통코드 · 프로젝트 목록)에 보이는 단추가
+ * 전부 `--ui-h-sm` · `--ui-h` 가운데 한 높이에 서는지 센다 — 창 1280 · 390.
  *
  * | 판 | 무엇이 거짓이면 죽나 |
  * |---|---|
  * | 화면마다 보이는 단추 | 높이가 두 토큰 값 가운데 하나다 · 화면마다 잰 단추 수 > 0 · 토큰 둘이 선언돼 있다 |
  *
- * **센다** — `<button>` 전부와 단추 꼴로 그린 링크 · 라벨(`DRAWN_AS_BUTTON`). **안 센다**(`NOT_BUTTONS` — 단추 요소지만 단추 꼴이 아니다): 목록의
- * 고르개 카드(`-admin-pick`) · «프로젝트 추가» 카드(`-home-add-button`) · 표 안의 글 링크 단추(`-codes-uses`). 카드 바닥의 보조 링크
- * (`-home-settings` — 손가락 하한 36px)는 `<a>` 이고 `DRAWN_AS_BUTTON` 에 없어 안 센다 — 그 높이는 `project-cards.test.ts` «눌리는 크기» 가 잰다.
+ * **센다** — `<button>` 전부와 단추 꼴로 그린 링크(`DRAWN_AS_BUTTON`). **안 센다** — `NOT_BUTTONS`(까닭은 그 줄에).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Page } from 'playwright-core'
@@ -21,8 +19,10 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-const DRAWN_AS_BUTTON = ['wb-shell-settings-open', 'wb-shell-admin-upload']
-const NOT_BUTTONS = ['wb-shell-admin-pick', 'wb-shell-home-add-button', 'wb-shell-codes-uses']
+/** 단추 꼴로 그린 링크 — 머리 오른쪽의 «에디터 열기» · 카드 바닥의 보조 링크. */
+const DRAWN_AS_BUTTON = ['main > header a:not(nav a)', '[data-wb-foot] a']
+/** 단추 요소지만 단추 꼴이 아니다 — 목록의 고르개 줄 · «프로젝트 추가» 카드 · 표의 줄 «…». */
+const NOT_BUTTONS = 'ul[aria-label] > li > button[aria-current], [data-list-row], li[data-open] > button, [aria-haspopup="menu"]'
 
 interface Seen {
   tokens: { sm: number; md: number }
@@ -34,9 +34,9 @@ async function measure(page: Page): Promise<Seen> {
     ({ drawn, skip }) => {
       const root = document.querySelector('[data-wb-scroller]')
       const read = (name: string): number => (root === null ? NaN : parseFloat(getComputedStyle(root).getPropertyValue(name)))
-      const selector = ['button', ...drawn.map((cls) => `.${cls}`)].join(', ')
+      const selector = ['button', ...drawn].join(', ')
       const buttons = [...document.querySelectorAll<HTMLElement>(selector)]
-        .filter((el) => !skip.some((cls) => el.classList.contains(cls)))
+        .filter((el) => !el.matches(skip))
         .map((el) => ({ el, rect: el.getBoundingClientRect() }))
         .filter(({ rect }) => rect.width > 0 && rect.height > 0)
         .map(({ el, rect }) => ({
@@ -44,7 +44,7 @@ async function measure(page: Page): Promise<Seen> {
           name: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim(),
           height: Math.round(rect.height * 100) / 100,
         }))
-      return { tokens: { sm: read('--wb-shell-button-sm'), md: read('--wb-shell-button-md') }, buttons }
+      return { tokens: { sm: read('--ui-h-sm'), md: read('--ui-h') }, buttons }
     },
     { drawn: DRAWN_AS_BUTTON, skip: NOT_BUTTONS },
   )
@@ -85,7 +85,7 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
       {
         name: '공통코드',
         path: `/projects/${projectId}/codes`,
-        ready: (page) => page.getByRole('table', { name: '공통코드 항목' }).locator('tbody tr').nth(2).waitFor(),
+        ready: (page) => page.locator('table[aria-label="공통코드 항목"]').locator('tbody tr').nth(2).waitFor(),
       },
       {
         name: '테마 관리',
@@ -163,7 +163,7 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
     console.log(`[shell-buttons 판 줄] ${JSON.stringify(log)}`)
   })
   /**
-   * 프로젝트 목록 위 줄 — 검색 · 역할 · 정렬 칸이 한 높이(`--wb-shell-button-md`)다. 같은 줄의 카드는 설명이 없어도 바닥 줄(슬러그 · 단추)이 설명 있는
+   * 프로젝트 목록 위 줄 — 검색 · 역할 · 정렬 칸이 한 높이(`--ui-h`)다. 같은 줄의 카드는 설명이 없어도 바닥 줄(슬러그 · 단추)이 설명 있는
    * 카드와 같은 높이에 선다 — 설명 없는 카드의 빈자리는 빈 줄이 아니라 같은 줄 카드의 높이에 맞춘 늘임이다(창 390 의 한 줄 하나에서는 안 남는다).
    */
   it('프로젝트 목록 — 위 줄 칸 셋이 한 높이 · 같은 줄 카드의 바닥 줄이 같은 높이(창 1280)', async () => {
@@ -178,7 +178,7 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
       await page.getByRole('link', { name: '설명 있음 열기' }).waitFor()
       const got = await page.evaluate(() => {
         const root = document.querySelector('[data-wb-scroller]')!
-        const md = parseFloat(getComputedStyle(root).getPropertyValue('--wb-shell-button-md'))
+        const md = parseFloat(getComputedStyle(root).getPropertyValue('--ui-h'))
         const controls = [...document.querySelectorAll('main input[type="search"], main select')].map(
           (el) => el.getBoundingClientRect().height,
         )

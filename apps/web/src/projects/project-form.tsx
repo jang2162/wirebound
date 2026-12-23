@@ -28,6 +28,7 @@
  * 길이 하나 더 선다. **포커스가 빠진 채일 때만 돌린다** — 요청 중에 사람이 다른 곳을 눌렀으면 그 자리를 뺏지 않는다.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { Button, Field, TextInput } from '@develma/ui'
 import type { ProjectFormValues } from './use-project-commands'
 
 export function ProjectForm(props: {
@@ -73,7 +74,7 @@ export function ProjectForm(props: {
 
   return (
     <form
-      className="wb-shell-project-form"
+      className="wb-page-stack"
       onSubmit={(event) => {
         // 기본 동작은 페이지 전체를 다시 부른다 — SPA에서는 그것이 앱을 통째로 버리는 것이다.
         event.preventDefault()
@@ -88,48 +89,28 @@ export function ProjectForm(props: {
         props.onCancel()
       }}
     >
-      <label className="wb-shell-project-field">
-        이름
-        <input
-          className="wb-shell-project-input"
-          ref={first}
-          type="text"
-          value={name}
-          disabled={props.busy}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </label>
-      <label className="wb-shell-project-field">
-        슬러그
-        <input
-          className="wb-shell-project-input"
-          type="text"
-          value={slug}
-          disabled={props.busy}
-          onChange={(event) => setSlug(event.target.value)}
-        />
-      </label>
-      <label className="wb-shell-project-field">
-        설명
-        <input
-          className="wb-shell-project-input"
-          type="text"
-          value={description}
-          disabled={props.busy}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </label>
+      <Field label="이름">
+        <TextInput ref={first} type="text" value={name} disabled={props.busy} onChange={(event) => setName(event.target.value)} />
+      </Field>
+      <Field label="슬러그">
+        <TextInput type="text" value={slug} disabled={props.busy} onChange={(event) => setSlug(event.target.value)} />
+      </Field>
+      <Field label="설명">
+        <TextInput type="text" value={description} disabled={props.busy} onChange={(event) => setDescription(event.target.value)} />
+      </Field>
       {/* **빈 필드를 여기서 막지 않는다.** 무엇이 유효한지는 훅이 알고(서버 계약이 근거다),
           이 컴포넌트는 값을 모아 넘기기만 한다 — `tree-input.tsx`가 같은 경계를 갖는다.
           `disabled`로 막지 않는 것은 **왜 안 되는지 보이지 않기 때문이다**: 비활성 버튼은
           이유를 말하지 않는다. */}
       {/* 이 폼의 주 동작이다 — 목록의 `새 프로젝트`·로그인의 `로그인`과 같은 무게를 받는다. */}
-      <button className="wb-shell-project-submit" type="submit" disabled={props.busy}>
-        {props.submitLabel}
-      </button>
-      <button className="wb-shell-project-action" type="button" disabled={props.busy} onClick={props.onCancel}>
-        취소
-      </button>
+      <div className="wb-page-actions">
+        <Button type="submit" disabled={props.busy}>
+          {props.submitLabel}
+        </Button>
+        <Button color="neutral" disabled={props.busy} onClick={props.onCancel}>
+          취소
+        </Button>
+      </div>
     </form>
   )
 }

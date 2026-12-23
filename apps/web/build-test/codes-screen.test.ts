@@ -81,7 +81,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 900 } })
       try {
         await page.goto(`/projects/${projectId}/codes?group=${LONG_KEY}`)
-        await page.getByRole('table', { name: '공통코드 항목' }).waitFor()
+        await page.locator('table[aria-label="공통코드 항목"]').waitFor()
         await page.getByRole('list', { name: '사용처 목록' }).waitFor()
         const got = await measure(page)
         seen.push({ width, ...got })
@@ -114,7 +114,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     try {
       await page.goto(`${base}/codes?group=${LONG_KEY}`)
-      const row = page.getByRole('table', { name: '공통코드 항목' }).locator('tbody tr').filter({ hasText: value })
+      const row = page.locator('table[aria-label="공통코드 항목"]').locator('tbody tr').filter({ hasText: value })
       await row.waitFor()
       // 판 카나리아 — 화면이 아는 사용 수는 0 이다.
       expect(await row.locator('td').nth(4).textContent()).toBe('0곳')

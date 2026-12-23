@@ -8,6 +8,7 @@ import { App } from '../../src/app'
 import { ApiError, type ApiClient } from '../../src/api/client'
 import type { MyApiToken, SessionUser } from '../../src/api/types'
 import { currentPath, fakeApi, renderWithProviders, unauthenticatedError } from '../helpers'
+import { press } from '../look'
 
 const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 
@@ -79,12 +80,12 @@ describe('API 토큰 절', () => {
     renderWithProviders(<App />, { client, route: '/account' })
 
     // 내용 칸 안에서 센다 — 사이드바의 칸도 `listitem` 이다.
-    await screen.findByText('멤버가 아닌 프로젝트 (p-9)')
+    await screen.findByText(/멤버가 아닌 프로젝트 \(p-9\)/)
     const rows = within(document.body.querySelector<HTMLElement>('main')!).getAllByRole('listitem')
     expect(rows).toHaveLength(2)
-    within(rows[0]!).getByText('관리자 콘솔')
+    expect(rows[0]!.textContent).toContain('관리자 콘솔')
     expect(rows[0]!.textContent).toContain('마지막 사용 없음')
-    within(rows[1]!).getByText('멤버가 아닌 프로젝트 (p-9)')
+    expect(rows[1]!.textContent).toContain('멤버가 아닌 프로젝트 (p-9)')
     expect(rows[1]!.textContent).not.toContain('마지막 사용 없음')
   })
 
@@ -160,18 +161,18 @@ describe('API 토큰 절', () => {
     const { client, calls } = server([token(), token({ id: 't-2', name: '노트북' })])
     renderWithProviders(<App />, { client, route: '/account' })
 
-    fireEvent.click(await screen.findByRole('button', { name: '전부 폐기' }), { detail: 1 })
-    fireEvent.click(screen.getByRole('button', { name: '토큰 전부 폐기 확정' }), { detail: 2 })
-    fireEvent.click(screen.getByRole('button', { name: '토큰 전부 폐기 확정' }), { detail: 3 })
+    press(await screen.findByRole('button', { name: '전부 폐기' }), 1)
+    press(screen.getByRole('button', { name: '토큰 전부 폐기 확정' }), 2)
+    press(screen.getByRole('button', { name: '토큰 전부 폐기 확정' }), 3)
     expect(calls.revokeAll).toBe(0)
     fireEvent.click(screen.getByRole('button', { name: '취소' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'CI 폐기' }), { detail: 1 })
-    fireEvent.click(screen.getByRole('button', { name: 'CI 폐기 확정' }), { detail: 2 })
+    press(screen.getByRole('button', { name: 'CI 폐기' }), 1)
+    press(screen.getByRole('button', { name: 'CI 폐기 확정' }), 2)
     expect(calls.revoke).toEqual([])
 
     // 확인은 열린 채다 — 따로 누른 한 번(`detail` 1)은 지난다.
-    fireEvent.click(screen.getByRole('button', { name: 'CI 폐기 확정' }), { detail: 1 })
+    press(screen.getByRole('button', { name: 'CI 폐기 확정' }), 1)
     await waitFor(() => expect(calls.revoke).toEqual(['t-1']))
     await screen.findByText('토큰을 폐기했습니다')
 

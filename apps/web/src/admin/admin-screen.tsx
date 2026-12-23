@@ -12,9 +12,10 @@
  * 위 줄(검색 · 거름 · 단추) · 표 하나 · 줄 «…»(`shell/action-menu.tsx`). 실패 문장은 서버 문장 그대로(`api/failure.tsx` 의 `toFailure`)이고, 쓰기가
  * 끝나면(성공이든 실패든) 목록을 다시 받는다(`settings/members-section.tsx` 의 `write` 와 같은 까닭 — 그 사이 다른 관리자가 바꾼 것과 안 갈린다).
  * 목록 받기는 `useAdminList` 하나다 — 차례 · 다시 받기 실패의 판은 그 머리말.
- * 창이 좁으면(< 900px) 줄이 카드로 접힌다 — 칸마다 이름표(`data-label`)를 앞에 단다(`shell.css` 의 `.wb-shell-admin-table` 블록).
+ * 창이 좁으면 표 상자 안에서 옆으로 민다(`shell/page-table.tsx`).
  */
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { Alert } from '@develma/ui'
 import { toFailure, type Failure } from '../api/failure'
 import { useSessionUser } from '../session/session-context'
 import { WorkspaceLayout } from '../shell/workspace-layout'
@@ -28,13 +29,13 @@ export function AdminScreen(props: { section: AdminSection; children: ReactNode 
   const title = ADMIN_NAV.find((item) => item.key === props.section)?.label ?? ''
   return (
     <WorkspaceLayout title={title}>
-      <div className="wb-shell-settings">
+      <div className="wb-page-stack">
         {user?.isInstanceAdmin === true ? (
           props.children
         ) : (
-          <p className="wb-shell-project-alert" role="alert">
+          <Alert color="danger" live="assertive">
             {ADMIN_ONLY}
-          </p>
+          </Alert>
         )}
       </div>
     </WorkspaceLayout>
@@ -51,15 +52,15 @@ export function When(props: { iso: string }): ReactElement {
   const date = new Date(props.iso)
   if (Number.isNaN(date.getTime())) return <>{props.iso}</>
   return (
-    <time className="wb-shell-admin-when" dateTime={props.iso}>
-      <span className="wb-shell-admin-nowrap">{`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`}</span>{' '}
-      <span className="wb-shell-admin-nowrap">{`${pad(date.getHours())}:${pad(date.getMinutes())}`}</span>
+    <time dateTime={props.iso}>
+      <span className="wb-nowrap">{`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`}</span>{' '}
+      <span className="wb-nowrap">{`${pad(date.getHours())}:${pad(date.getMinutes())}`}</span>
     </time>
   )
 }
 
 /** 확정 단추의 `onClick` — 연타의 둘째 누름을 버린다(`settings/members-section.tsx` 의 `confirmClick` 과 같은 겹). */
-export function confirmClick(action: () => void): (event: MouseEvent<HTMLButtonElement>) => void {
+export function confirmClick(action: () => void): (event: { detail: number }) => void {
   return (event) => {
     if (event.detail > 1) return
     action()
@@ -131,19 +132,19 @@ export function Outcome(props: { done: string | null; failure: string | null; st
   return (
     <>
       {props.done !== null && (
-        <p className="wb-shell-project-notice" role="status">
+        <Alert color="success" live="polite">
           {props.done}
-        </p>
+        </Alert>
       )}
       {props.failure !== null && (
-        <p className="wb-shell-project-alert" role="alert">
+        <Alert color="danger" live="assertive">
           {props.failure}
-        </p>
+        </Alert>
       )}
       {stale !== null && (
-        <p className="wb-shell-project-alert" role="alert">
+        <Alert color="danger" live="assertive">
           {stale}
-        </p>
+        </Alert>
       )}
     </>
   )

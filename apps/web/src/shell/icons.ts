@@ -23,6 +23,7 @@
  * **lucide 를 들이는 곳은 이 파일 하나다**(`ActionMenuItem.icon` 의 타입 `LucideIcon` 만 빼고) — 자리마다 직접 들이면 위 «같은 동작은
  * 어디서나 같은 아이콘»이 지켜지는지 이 표만 봐서는 모른다. `test/shell/icon-census.test.tsx` 가 센다.
  */
+import { Icon } from '@develma/ui'
 import {
   AppWindow,
   AppWindowMac,
@@ -232,4 +233,9 @@ export type IconName = keyof typeof ICONS
  */
 export function shellIcon(name: IconName, size: number, className = 'wb-shell-icon'): ReactElement {
   return createElement(ICONS[name], { className, size, strokeWidth: 2, 'aria-hidden': 'true' })
+}
+
+/** 같은 표의 그림을 `ui` 부품의 아이콘 자리에 준다. 크기는 그 부품이 정한다. */
+export function uiIcon(name: IconName): ReactElement {
+  return createElement(Icon, { children: createElement(ICONS[name], { strokeWidth: 2 }) })
 }

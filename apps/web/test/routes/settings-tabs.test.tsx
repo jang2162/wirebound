@@ -5,7 +5,7 @@
  *
  * 각 절의 내용은 그 절의 파일이 잰다(`test/routes/settings.test.tsx` «일반» · `test/settings/*`).
  */
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { App } from '../../src/app'
 import type { ProjectRole, ProjectView, SessionUser } from '../../src/api/types'
@@ -42,6 +42,9 @@ const visibleSections = (): string[] =>
     .filter((region) => region.tagName === 'SECTION')
     .map((region) => document.getElementById(region.getAttribute('aria-labelledby') ?? '')?.textContent ?? '')
 
+/** 보이는 판 — 숨은 판은 `hidden` 이거나 `inert` 다. */
+const shownPanels = (): HTMLElement[] => screen.getAllByRole('tabpanel').filter((panel) => !panel.hasAttribute('inert'))
+
 /** 판 안의 절 이름 — 숨은 판도 본다. */
 const sectionIn = (panel: HTMLElement): string =>
   document.getElementById(panel.querySelector('section')?.getAttribute('aria-labelledby') ?? '')?.textContent ?? ''
@@ -53,16 +56,17 @@ describe('설정 절 목차 — 접근 이름과 이음', () => {
     expect(list.getAttribute('aria-orientation')).toBe('horizontal')
     expect(tabNames()).toEqual(OWNER_TABS)
     for (const tab of screen.getAllByRole('tab')) {
+      // 탭이 가리키는 판은 고른 판이다 — 안 고른 탭은 가리킬 것이 없어도 된다.
+      fireEvent.click(tab)
       const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '')
       expect(panel?.getAttribute('role'), tab.textContent ?? '').toBe('tabpanel')
       expect(panel?.getAttribute('aria-labelledby')).toBe(tab.id)
       // 판 안의 절이 그 탭의 이름과 같은 이름이다.
       expect(sectionIn(panel!)).toBe(tab.textContent)
     }
+    fireEvent.click(screen.getByRole('tab', { name: '일반' }))
     expect(selectedTab()).toBe('일반')
-    expect(screen.getAllByRole('tabpanel').map((panel) => panel.getAttribute('aria-labelledby'))).toEqual([
-      screen.getByRole('tab', { name: '일반' }).id,
-    ])
+    expect(shownPanels().map((panel) => panel.getAttribute('aria-labelledby'))).toEqual([screen.getByRole('tab', { name: '일반' }).id])
     expect(visibleSections()).toEqual(['일반'])
   })
 })
@@ -99,33 +103,32 @@ describe('설정 절 목차 — 키보드', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.tabIndex)).toEqual([-1, -1, 0, -1])
   })
 
-  it('↓ ↑ 는 다음 · 앞 탭으로 옮겨 그 절을 열고 포커스를 옮긴다 — 끝에서 돌아간다', async () => {
+  it('→ ← 는 다음 · 앞 탭으로 옮겨 그 절을 열고 포커스를 옮긴다 — 끝에서 돌아간다', async () => {
     await renderSettings()
-    const list = screen.getByRole('tablist', { name: '설정 절' })
-    screen.getByRole('tab', { name: '일반' }).focus()
-    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    act(() => screen.getByRole('tab', { name: '일반' }).focus())
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
     expect(selectedTab()).toBe('테마')
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: '테마' }))
     expect(visibleSections()).toEqual(['테마'])
-    fireEvent.keyDown(list, { key: 'ArrowUp' })
-    fireEvent.keyDown(list, { key: 'ArrowUp' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
     expect(selectedTab()).toBe('위험 구역')
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: '위험 구역' }))
-    // 끝에서 ↓ 는 처음으로 돈다.
-    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    // 끝에서 → 는 처음으로 돈다.
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
     expect(selectedTab()).toBe('일반')
   })
 
   it('→ ← 로 옮긴다(가로 줄의 축) · Home · End 는 처음 · 끝', async () => {
     await renderSettings()
-    const list = screen.getByRole('tablist', { name: '설정 절' })
-    fireEvent.keyDown(list, { key: 'ArrowRight' })
+    act(() => screen.getByRole('tab', { name: '일반' }).focus())
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
     expect(selectedTab()).toBe('테마')
-    fireEvent.keyDown(list, { key: 'End' })
+    fireEvent.keyDown(document.activeElement!, { key: 'End' })
     expect(selectedTab()).toBe('위험 구역')
-    fireEvent.keyDown(list, { key: 'ArrowLeft' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
     expect(selectedTab()).toBe('멤버')
-    fireEvent.keyDown(list, { key: 'Home' })
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' })
     expect(selectedTab()).toBe('일반')
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: '일반' }))
   })

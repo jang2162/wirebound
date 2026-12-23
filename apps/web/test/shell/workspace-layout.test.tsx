@@ -116,10 +116,9 @@ describe.each(SCREENS)('$screen 은 뼈대 안에 선다', (at) => {
       },
     })
     fireEvent.click(within(side()).getByRole('button', { name: '로그아웃' }))
-    const alert = await screen.findByText(SERVER_MESSAGE)
-    expect(alert.getAttribute('role')).toBe('alert')
+    const alert = (await screen.findByText(SERVER_MESSAGE)).closest('[role="alert"]')
     const head = document.body.querySelector('main > header')
-    expect(alert.previousElementSibling).toBe(head)
+    expect(alert?.previousElementSibling).toBe(head)
     expect(currentPath()).toBe(at.route)
   })
 })

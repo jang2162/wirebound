@@ -9,23 +9,43 @@
  * - **쓰이는 그룹 · 항목을 지우면 묻는다** — 사용 수 · 첫 다섯 곳 · «참조가 끊깁니다». 안 쓰이면 묻지 않고 지운다.
  * - 쓰기가 끝나면(성공이든 실패든) 표와 사용 수를 다시 받는다(관리자 칸과 같은 까닭 — `admin/admin-screen.tsx` 머리말 «표 넷의 공통 꼴»).
  *   이 화면은 셸 밖이라 룸에 안 든다 — 남의 쓰기는 다시 받기 · 새로고침에 보인다.
- * - 꼴은 관리자 칸과 같다 — 목록 | 상세(`.wb-shell-admin-layout` — 창이 900px 아래면 목록이 위로) · 표(`.wb-shell-admin-table` — 좁으면 카드).
+ * - 꼴은 관리자 칸과 같다 — 목록 | 상세(`pages.css` 의 `.wb-split` — 창이 900px 아래면 목록이 위로) · 표(`shell/page-table.tsx`).
  *   사람 글(이름 · 페이지 제목)은 `isolate` 로 가둔다.
  * - **그룹 찾기는 목록만 거른다**(이름 · 키의 부분 일치 · 대소문자 무시). 친 글은 컴포넌트 상태다 — 주소에 싣지 않는다(주소의 `?group=` 은 고른
  *   그룹이고 찾기 글과 섞이지 않는다 · 주소를 값으로 읽는 칸은 한글 조합이 걸음마다 굳는다 — 정본 «프로젝트 목록» 의 검색 칸). 고른 그룹이
  *   걸러져 목록에 없어도 오른쪽은 그대로다 — 찾기는 고르기가 아니다.
  */
-import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
+import {
+  Alert,
+  Badge,
+  Button,
+  Cell,
+  Code,
+  EmptyState,
+  Field,
+  Heading,
+  Link,
+  List,
+  ListItem,
+  Row,
+  SearchInput,
+  Table,
+  Text,
+  TextInput,
+} from '@develma/ui'
+import { useSearchParams } from 'react-router'
 import { CODE_NAME_MAX, CODE_VALUE_MAX, type CodeGroup, type CodeItem, type UsageHit, type UsageNode } from '@wirebound/schema'
 import { useApi } from '../api/context'
 import type { CodeUsageCounts } from '../api/client'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import { confirmClick, Outcome, useAdminList } from '../admin/admin-screen'
 import { ActionMenu } from '../shell/action-menu'
-import { ICONS, shellIcon } from '../shell/icons'
+import { ICONS, uiIcon } from '../shell/icons'
 import { isolate } from '../shell/isolate'
+import { PageTable } from '../shell/page-table'
 import { ShellDialog } from '../shell/shell-dialog'
+import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '공통코드 표를 불러오지 못했습니다'
 const WRITE_FAILURE = '공통코드를 바꾸지 못했습니다'
@@ -97,7 +117,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
   const [naming, setNaming] = useState<NameTarget | null>(null)
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
   const [find, setFind] = useState('')
-  const listRef = useRef<HTMLUListElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   const { list, stale, reload } = useAdminList<Table>(
     useCallback(async () => {
@@ -118,7 +138,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
   // 고른 그룹이 목록 칸 밖(목록이 따로 구른다)이면 그 칸만 굴려 들인다 — 창은 안 굴린다(`scrollIntoView` 는 창까지 굴린다).
   useEffect(() => {
     const scroller = listRef.current
-    const pick = scroller?.querySelector('[aria-current="true"]')
+    const pick = scroller?.querySelector('[aria-current]')
     if (scroller === null || scroller === undefined || !(pick instanceof HTMLElement)) return
     const box = scroller.getBoundingClientRect()
     const at = pick.getBoundingClientRect()
@@ -209,75 +229,62 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
   return (
     <>
       {props.canEdit && (
-        <div className="wb-shell-admin-bar">
-          <button className="wb-shell-project-submit" type="button" disabled={busy} onClick={() => setNaming({ kind: 'create-group' })}>
-            {shellIcon('add', 14, 'wb-shell-icon-lead')}
+        <div className="wb-page-bar">
+          <Button disabled={busy} onClick={() => setNaming({ kind: 'create-group' })} startIcon={uiIcon('add')}>
             그룹 만들기
-          </button>
+          </Button>
         </div>
       )}
       <Outcome done={done} failure={failure?.kind === 'message' ? failure.message : null} stale={stale} />
-      {list.status === 'loading' && (
-        <p className="wb-shell-project-notice" role="status">
-          불러오는 중…
-        </p>
-      )}
+      {list.status === 'loading' && <Loading />}
       {list.status === 'failed' && list.failure.kind === 'message' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {list.failure.message}
-        </p>
+        <LoadFailed onRetry={() => void reload()}>{list.failure.message}</LoadFailed>
       )}
-      {list.status === 'ready' && groups.length === 0 && <p className="wb-shell-project-notice">{NO_GROUPS}</p>}
+      {list.status === 'ready' && groups.length === 0 && <EmptyState title={NO_GROUPS} />}
       {list.status === 'ready' && selected !== undefined && (
-        <div className="wb-shell-admin-layout wb-shell-codes-layout">
-          <div className="wb-shell-codes-side">
-            <input
-              className="wb-shell-project-input wb-shell-codes-find"
-              type="search"
+        <div className="wb-split">
+          <div className="wb-page-stack">
+            <SearchInput
               aria-label="그룹 찾기"
               placeholder="이름 · 키 찾기"
               value={find}
               onChange={(event) => setFind(event.target.value)}
             />
             {shownGroups.length === 0 ? (
-              <p className="wb-shell-project-notice">{NO_MATCH}</p>
+              <EmptyState title={NO_MATCH} />
             ) : (
-              <ul className="wb-shell-admin-list wb-shell-codes-groups" aria-label="공통코드 그룹" ref={listRef}>
-                {shownGroups.map((group) => (
-                  <li className="wb-shell-admin-list-item" key={group.key}>
-                    <button
-                      className="wb-shell-admin-pick"
-                      type="button"
-                      aria-current={group.key === selected.key ? 'true' : undefined}
+              <div className="wb-pick-list" ref={listRef}>
+                <List aria-label="공통코드 그룹">
+                  {shownGroups.map((group) => (
+                    <ListItem
+                      key={group.key}
+                      isCurrent={group.key === selected.key}
                       onClick={() => choose(group.key)}
-                    >
-                      <span className="wb-shell-admin-pick-name" data-wb-name="">
-                        {isolate(group.name)}
-                      </span>
-                      <span className="wb-shell-admin-pick-meta">{`${group.key} · 항목 ${group.items.length} · 사용 ${counts[group.key]?.group ?? 0}`}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                      title={<span data-wb-name="">{isolate(group.name)}</span>}
+                    >{`${group.key} · 항목 ${group.items.length} · 사용 ${counts[group.key]?.group ?? 0}`}</ListItem>
+                  ))}
+                </List>
+              </div>
             )}
           </div>
-          <section className="wb-shell-codes-group" aria-label={`그룹 ${selected.name}`}>
-            <div className="wb-shell-admin-bar">
-              <h2 className="wb-shell-codes-title">{isolate(selected.name)}</h2>
-              <span className="wb-shell-codes-key" data-wb-key="">
+          <section className="wb-page-stack" aria-label={`그룹 ${selected.name}`}>
+            <div className="wb-page-bar">
+              <Heading level={2} size="title">
+                {isolate(selected.name)}
+              </Heading>
+              <Text color="muted" data-wb-key="">
                 {selected.key}
-              </span>
+              </Text>
               {props.canEdit && (
-                <div className="wb-shell-admin-bar-end">
-                  <button
-                    className="wb-shell-project-action"
-                    type="button"
+                <div className="wb-page-actions wb-end">
+                  <Button
+                    color="neutral"
                     disabled={busy}
                     onClick={() => setNaming({ kind: 'create-item', group: selected })}
+                    startIcon={uiIcon('add')}
                   >
-                    {shellIcon('add', 14, 'wb-shell-icon-lead')}
                     항목 추가
-                  </button>
+                  </Button>
                   <ActionMenu
                     size="sm"
                     label={`«${selected.name}» 그룹 더 보기`}
@@ -309,98 +316,75 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
               )}
             </div>
             {selected.items.length === 0 ? (
-              <p className="wb-shell-project-notice">{NO_ITEMS}</p>
+              <EmptyState title={NO_ITEMS} />
             ) : (
-              <table className="wb-shell-admin-table" aria-label="공통코드 항목">
-                <thead className="wb-shell-admin-head">
-                  <tr className="wb-shell-admin-head-row">
-                    {['차례', '코드값', '이름', '사용 여부', '사용 수'].map((label) => (
-                      <th className="wb-shell-admin-th" scope="col" key={label}>
-                        {label}
-                      </th>
-                    ))}
-                    <th className="wb-shell-admin-th" scope="col">
-                      <span className="wb-shell-admin-sr">행동</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="wb-shell-admin-body wb-shell-codes-body">
-                  {selected.items.map((item, index) => (
-                    <tr
-                      className="wb-shell-admin-row"
-                      key={item.value}
-                      data-active={item.active ? 'true' : 'false'}
-                      aria-current={item.value === selectedItem?.value ? 'true' : undefined}
-                    >
-                      <td className="wb-shell-admin-cell" data-label="차례">
-                        {index + 1}
-                      </td>
-                      <td className="wb-shell-admin-cell wb-shell-admin-cell-email wb-shell-codes-value" data-label="코드값">
-                        {item.value}
-                      </td>
-                      <td className="wb-shell-admin-cell wb-shell-admin-cell-name" data-label="이름">
-                        {isolate(item.name)}
-                      </td>
-                      <td className="wb-shell-admin-cell" data-label="사용 여부">
-                        <span className="wb-shell-codes-active" data-active={item.active ? 'true' : 'false'}>
-                          {item.active ? '사용' : '사용 안 함'}
-                        </span>
-                      </td>
-                      <td className="wb-shell-admin-cell" data-label="사용 수">
-                        <button className="wb-shell-codes-uses" type="button" onClick={() => choose(selected.key, item.value)}>
-                          {`${counts[selected.key]?.items[item.value] ?? 0}곳`}
-                        </button>
-                      </td>
-                      <td className="wb-shell-admin-cell wb-shell-admin-cell-menu">
-                        {props.canEdit && (
-                          <ActionMenu
-                            size="sm"
-                            label={`«${item.name}» 더 보기`}
-                            items={[
-                              {
-                                key: 'rename',
-                                label: '이름 바꾸기',
-                                icon: ICONS.rename,
-                                onSelect: () => setNaming({ kind: 'rename-item', group: selected, item }),
-                              },
-                              {
-                                key: 'active',
-                                label: item.active ? '사용 안 함으로' : '사용으로',
-                                onSelect: () =>
-                                  void write(
-                                    () => api.updateCodeItem(props.projectId, selected.key, item.value, { active: !item.active }),
-                                    `«${isolate(item.name)}» — ${item.active ? '사용 안 함' : '사용'}으로 바꿨습니다.`,
-                                  ),
-                              },
-                              {
-                                key: 'up',
-                                label: '위로',
-                                icon: ICONS.moveUp,
-                                disabled: index === 0,
-                                onSelect: () => move(selected, -1, item),
-                              },
-                              {
-                                key: 'down',
-                                label: '아래로',
-                                icon: ICONS.moveDown,
-                                disabled: index === selected.items.length - 1,
-                                onSelect: () => move(selected, 1, item),
-                              },
-                              {
-                                key: 'delete',
-                                label: '삭제',
-                                icon: ICONS.remove,
-                                danger: true,
-                                onSelect: () => void askDelete(selected, item),
-                              },
-                            ]}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <PageTable label="공통코드 항목" columns={['차례', '코드값', '이름', '사용 여부', '사용 수']} actions rowHeader="이름">
+                {selected.items.map((item, index) => (
+                  <Row key={item.value} id={item.value}>
+                    <Cell>{index + 1}</Cell>
+                    <Cell>{item.value}</Cell>
+                    <Cell>{isolate(item.name)}</Cell>
+                    <Cell>
+                      <Badge color={item.active ? 'success' : 'default'}>{item.active ? '사용' : '사용 안 함'}</Badge>
+                    </Cell>
+                    <Cell>
+                      <Button
+                        size="sm"
+                        buttonStyle="plain"
+                        color="primary"
+                        sizing="compact"
+                        onClick={() => choose(selected.key, item.value)}
+                      >{`${counts[selected.key]?.items[item.value] ?? 0}곳`}</Button>
+                    </Cell>
+                    <Cell align="end" nowrap>
+                      {props.canEdit && (
+                        <ActionMenu
+                          size="sm"
+                          label={`«${item.name}» 더 보기`}
+                          items={[
+                            {
+                              key: 'rename',
+                              label: '이름 바꾸기',
+                              icon: ICONS.rename,
+                              onSelect: () => setNaming({ kind: 'rename-item', group: selected, item }),
+                            },
+                            {
+                              key: 'active',
+                              label: item.active ? '사용 안 함으로' : '사용으로',
+                              onSelect: () =>
+                                void write(
+                                  () => api.updateCodeItem(props.projectId, selected.key, item.value, { active: !item.active }),
+                                  `«${isolate(item.name)}» — ${item.active ? '사용 안 함' : '사용'}으로 바꿨습니다.`,
+                                ),
+                            },
+                            {
+                              key: 'up',
+                              label: '위로',
+                              icon: ICONS.moveUp,
+                              disabled: index === 0,
+                              onSelect: () => move(selected, -1, item),
+                            },
+                            {
+                              key: 'down',
+                              label: '아래로',
+                              icon: ICONS.moveDown,
+                              disabled: index === selected.items.length - 1,
+                              onSelect: () => move(selected, 1, item),
+                            },
+                            {
+                              key: 'delete',
+                              label: '삭제',
+                              icon: ICONS.remove,
+                              danger: true,
+                              onSelect: () => void askDelete(selected, item),
+                            },
+                          ]}
+                        />
+                      )}
+                    </Cell>
+                  </Row>
+                ))}
+              </PageTable>
             )}
             <UsageList
               key={`${selected.key}\n${selectedItem?.value ?? ''}`}
@@ -447,33 +431,25 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
         onClose={() => setDeleting(null)}
       >
         {deleting !== null && (
-          <div className="wb-shell-admin-dialog-body">
-            <p className="wb-shell-admin-dialog-sentence">
+          <div className="wb-page-stack">
+            <Text as="p">
               {`«${isolate(deleting.item?.name ?? deleting.group.name)}» 을(를) ${deleting.uses}곳에서 씁니다. ${BREAKS_REFERENCES}`}
-            </p>
-            <ul className="wb-shell-codes-usage" aria-label="지우면 끊길 곳">
+            </Text>
+            <ul className="wb-lines" aria-label="지우면 끊길 곳">
               {deleting.hits
                 .flatMap((hit) => hit.nodes.map((node) => ({ hit, node })))
                 .slice(0, DELETE_PREVIEW)
                 .map(({ hit, node }) => (
-                  <li
-                    className="wb-shell-codes-usage-item"
-                    key={`${hit.id}\n${node.nodeId}`}
-                  >{`${KIND_TEXT[hit.kind]} ${isolate(hit.title)} › ${isolate(node.name)}`}</li>
+                  <li key={`${hit.id}\n${node.nodeId}`}>{`${KIND_TEXT[hit.kind]} ${isolate(hit.title)} › ${isolate(node.name)}`}</li>
                 ))}
             </ul>
-            <div className="wb-shell-admin-dialog-foot">
-              <button className="wb-shell-project-action" type="button" onClick={() => setDeleting(null)}>
+            <div className="wb-page-actions wb-page-end">
+              <Button color="neutral" onClick={() => setDeleting(null)}>
                 취소
-              </button>
-              <button
-                className="wb-shell-project-danger"
-                type="button"
-                disabled={busy}
-                onClick={confirmClick(() => void remove(deleting.group, deleting.item))}
-              >
+              </Button>
+              <Button color="danger" disabled={busy} onClick={confirmClick(() => void remove(deleting.group, deleting.item))}>
                 삭제
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -492,62 +468,62 @@ function UsageList(props: {
 }): ReactElement {
   const api = useApi()
   const { group, item, projectId, revision } = props
-  const { list } = useAdminList<UsageHit[]>(
+  const { list, reload } = useAdminList<UsageHit[]>(
     // `revision` 은 다시 읽을 때를 알릴 뿐이다 — 표를 다시 받으면 새 객체다.
     useCallback(() => api.codeUsage(projectId, group.key, item?.value), [api, projectId, group.key, item?.value, revision]),
     USAGE_FAILURE,
   )
   const scope = `«${isolate(item === undefined ? group.name : item.name)}»`
   return (
-    <section className="wb-shell-codes-group" aria-label="사용처">
-      <div className="wb-shell-admin-bar">
-        <h3 className="wb-shell-codes-subtitle">쓰는 곳</h3>
-        <span className="wb-shell-codes-key" data-wb-key="">
+    <section className="wb-page-stack" aria-label="사용처">
+      <div className="wb-page-bar">
+        <Heading level={3} size="title">
+          쓰는 곳
+        </Heading>
+        <Text color="muted" data-wb-key="">
           {list.status === 'ready' ? `${scope} · ${usageSummary(list.value)}` : scope}
-        </span>
+        </Text>
         {item !== undefined && (
-          <button className="wb-shell-project-action" type="button" onClick={props.onAll}>
+          <Button color="neutral" onClick={props.onAll}>
             그룹 전체 보기
-          </button>
+          </Button>
         )}
       </div>
-      {list.status === 'loading' && (
-        <p className="wb-shell-project-notice" role="status">
-          불러오는 중…
-        </p>
-      )}
+      {list.status === 'loading' && <Loading />}
       {list.status === 'failed' && list.failure.kind === 'message' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {list.failure.message}
-        </p>
+        <LoadFailed onRetry={() => void reload()}>{list.failure.message}</LoadFailed>
       )}
-      {list.status === 'ready' && list.value.length === 0 && <p className="wb-shell-project-notice">{NO_USAGE}</p>}
+      {list.status === 'ready' && list.value.length === 0 && <EmptyState title={NO_USAGE} />}
       {list.status === 'ready' && list.value.length > 0 && (
-        <ul className="wb-shell-codes-usage-hits" aria-label="사용처 목록">
+        <ul className="wb-lines" aria-label="사용처 목록">
           {list.value.map((hit) => (
-            <li className="wb-shell-codes-usage-hit" key={`${hit.kind}\n${hit.id}`}>
+            <li key={`${hit.kind}\n${hit.id}`}>
               {/* 묶음 — 페이지(· 모듈) 이름과 노드 수. 처음에는 펴 둔다 — 접는 것은 훑는 사람의 몫이다. */}
-              <details className="wb-shell-codes-usage-fold" open>
-                <summary className="wb-shell-codes-usage-summary">
+              <details open>
+                <summary className="wb-usage-head">
                   {`${KIND_TEXT[hit.kind]} ${isolate(hit.title)}`}
-                  <span className="wb-shell-codes-usage-count">{hit.nodes.length}</span>
+                  <Badge className="wb-badge">{hit.nodes.length}</Badge>
                 </summary>
-                <ul className="wb-shell-codes-usage-nodes">
+                <ul className="wb-usage">
                   {hit.nodes.map((node) => {
                     const href = usageHref(projectId, hit, node.nodeId)
                     const line = (
                       <>
-                        <span className="wb-shell-codes-usage-type">{node.type}</span>
-                        <span className="wb-shell-codes-usage-name">{isolate(node.name)}</span>
-                        {node.trail.length > 0 && <span className="wb-shell-codes-usage-trail">{trailText(node)}</span>}
+                        <Code>{node.type}</Code>
+                        <span className="wb-usage-name">{isolate(node.name)}</span>
+                        {node.trail.length > 0 && (
+                          <Text size="sm" color="muted">
+                            {trailText(node)}
+                          </Text>
+                        )}
                       </>
                     )
                     return (
-                      <li className="wb-shell-codes-usage-node" data-wb-usage="" key={node.nodeId}>
+                      <li data-wb-usage="" key={node.nodeId}>
                         {href === null ? (
-                          <span className="wb-shell-codes-usage-line">{line}</span>
+                          <span className="wb-usage-line">{line}</span>
                         ) : (
-                          <Link className="wb-shell-codes-usage-link" to={href}>
+                          <Link className="wb-usage-line" color="neutral" underline="hover" href={href}>
                             {line}
                           </Link>
                         )}
@@ -580,7 +556,6 @@ function NameDialog(props: {
   const [name, setName] = useState(
     target.kind === 'rename-group' ? target.group.name : target.kind === 'rename-item' ? target.item.name : '',
   )
-  const ids = { key: useId(), name: useId() }
   const title =
     target.kind === 'create-group'
       ? '공통코드 그룹 만들기'
@@ -590,7 +565,7 @@ function NameDialog(props: {
   return (
     <ShellDialog open title={title} onClose={props.onClose}>
       <form
-        className="wb-shell-admin-dialog-body"
+        className="wb-page-stack"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -599,44 +574,38 @@ function NameDialog(props: {
       >
         {creates && (
           <>
-            <label className="wb-shell-settings-label" htmlFor={ids.key}>
-              {keyLabel}
-            </label>
-            <input
-              className="wb-shell-settings-input"
-              id={ids.key}
-              type="text"
-              value={key}
-              maxLength={CODE_VALUE_MAX}
-              disabled={props.busy}
-              onChange={(event) => setKey(event.target.value)}
-            />
+            <Field label={keyLabel}>
+              <TextInput
+                type="text"
+                value={key}
+                maxLength={CODE_VALUE_MAX}
+                disabled={props.busy}
+                onChange={(event) => setKey(event.target.value)}
+              />
+            </Field>
           </>
         )}
-        <label className="wb-shell-settings-label" htmlFor={ids.name}>
-          이름
-        </label>
-        <input
-          className="wb-shell-settings-input"
-          id={ids.name}
-          type="text"
-          value={name}
-          maxLength={CODE_NAME_MAX}
-          disabled={props.busy}
-          onChange={(event) => setName(event.target.value)}
-        />
+        <Field label="이름">
+          <TextInput
+            type="text"
+            value={name}
+            maxLength={CODE_NAME_MAX}
+            disabled={props.busy}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
         {props.problem !== null && (
-          <p className="wb-shell-project-alert" role="alert">
+          <Alert color="danger" live="assertive">
             {props.problem}
-          </p>
+          </Alert>
         )}
-        <div className="wb-shell-admin-dialog-foot">
-          <button className="wb-shell-project-action" type="button" onClick={props.onClose}>
+        <div className="wb-page-actions wb-page-end">
+          <Button color="neutral" onClick={props.onClose}>
             취소
-          </button>
-          <button className="wb-shell-project-submit" type="submit" disabled={props.busy}>
+          </Button>
+          <Button type="submit" disabled={props.busy}>
             {creates ? '만들기' : '저장'}
-          </button>
+          </Button>
         </div>
       </form>
     </ShellDialog>

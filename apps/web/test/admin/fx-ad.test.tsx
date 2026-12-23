@@ -42,7 +42,7 @@ describe('FX-AD H3 — 링크 상자는 문서를 떠나면(`pagehide`) 닫힌�
   it('사용자 칸의 재설정 링크 상자', async () => {
     const server = adminServer({ users: [adminUser(ME.id, ME.name, { isInstanceAdmin: true }), BOB] })
     open(server, '/admin/users')
-    await screen.findByRole('table', { name: '사용자' })
+    await screen.findByLabelText('사용자', { selector: 'table' })
     choose('밥', '재설정 링크 만들기')
     await screen.findByRole('region', { name: `${isolate('밥')}의 비밀번호 재설정 링크` })
     act(() => {
@@ -79,7 +79,7 @@ describe('FX-AD H2 — 사용자 칸의 줄 쓰기는 한 번에 하나다', () 
       return grant(id)
     }
     open(server, '/admin/users')
-    await screen.findByRole('table', { name: '사용자' })
+    await screen.findByLabelText('사용자', { selector: 'table' })
     choose('밥', '관리자로 지정')
     choose('밥', '재설정 링크 만들기')
     await new Promise((done) => setTimeout(done, 20))
@@ -107,7 +107,7 @@ describe('FX-AD L2 — 다시 받기가 실패하면 앞 표를 둔다', () => {
       return lists === 1 ? list(options) : Promise.reject(failed)
     }
     open(server, '/admin/invites')
-    await screen.findByRole('table', { name: '초대 링크' })
+    await screen.findByLabelText('초대 링크', { selector: 'table' })
     fireEvent.click(screen.getByRole('button', { name: '초대 링크 만들기' }))
     const dialog = await screen.findByRole('dialog', { name: '초대 링크 만들기' })
     fireEvent.change(within(dialog).getByLabelText('이름(메모)'), { target: { value: '새 링크' } })
@@ -116,7 +116,7 @@ describe('FX-AD L2 — 다시 받기가 실패하면 앞 표를 둔다', () => {
     await waitFor(() => expect(lists).toBe(2))
     await new Promise((done) => setTimeout(done, 20))
     expect({
-      table: screen.queryByRole('table', { name: '초대 링크' }) !== null,
+      table: screen.queryByLabelText('초대 링크', { selector: 'table' }) !== null,
       alerts: screen.queryAllByRole('alert').map((alert) => alert.textContent),
     }).toEqual({ table: true, alerts: ['서버가 잠시 답하지 않습니다'] })
   })

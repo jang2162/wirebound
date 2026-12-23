@@ -24,7 +24,7 @@ async function open(server: AdminServer): Promise<void> {
 }
 
 function rowOf(name: string): HTMLElement {
-  const found = within(screen.getByRole('table', { name: '초대 링크' }))
+  const found = within(screen.getByLabelText('초대 링크', { selector: 'table' }))
     .getAllByRole('row')
     .find((tr) => tr.querySelector('td')?.textContent === isolate(name))
   if (found === undefined) throw new Error(`${name} 줄이 없다`)
@@ -40,16 +40,13 @@ afterEach(() => {
 describe('관리자 › 초대 링크 — 표', () => {
   it('칸 · 종류 · 상태 넷의 글 · 가입 수 · 만든 사람', async () => {
     await open(adminServer({ invites: FOUR }))
-    const table = await screen.findByRole('table', { name: '초대 링크' })
+    const table = await screen.findByLabelText('초대 링크', { selector: 'table' })
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
     ).toEqual(['이름', '종류', '만료', '가입', '상태', '만든 사람', '행동'])
-    const cells = (name: string) =>
-      within(rowOf(name))
-        .getAllByRole('cell')
-        .map((td) => td.textContent)
+    const cells = (name: string) => [...rowOf(name).querySelectorAll('td')].map((td) => td.textContent)
     expect(cells('디자인팀')).toEqual([
       isolate('디자인팀'),
       '여러 명',
@@ -65,7 +62,7 @@ describe('관리자 › 초대 링크 — 표', () => {
 
   it('목록에는 «복사» 가 없다(원문은 만든 직후만) · «…» 는 쓸 수 있는 줄에만', async () => {
     await open(adminServer({ invites: FOUR }))
-    await screen.findByRole('table', { name: '초대 링크' })
+    await screen.findByLabelText('초대 링크', { selector: 'table' })
     expect(screen.queryByRole('button', { name: /복사/ })).toBeNull()
     expect(within(rowOf('디자인팀')).queryByRole('button', { name: '«디자인팀» 더 보기' })).not.toBeNull()
     for (const name of ['지난 행사', '거둔 것', '한 사람']) expect(within(rowOf(name)).queryByRole('button')).toBeNull()
@@ -139,7 +136,7 @@ describe('관리자 › 초대 링크 — 거두기', () => {
   it('확인 상자를 거쳐 한 번 보내고 줄의 상태가 «거둠» 이 된다', async () => {
     const server = adminServer({ invites: FOUR })
     await open(server)
-    await screen.findByRole('table', { name: '초대 링크' })
+    await screen.findByLabelText('초대 링크', { selector: 'table' })
     fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '«디자인팀» 더 보기' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '거두기' }))
     const dialog = await screen.findByRole('dialog', { name: '초대 링크 거두기' })
@@ -147,14 +144,14 @@ describe('관리자 › 초대 링크 — 거두기', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: '거두기' }))
     await screen.findByText(`«${isolate('디자인팀')}» — 거뒀습니다. 이 링크로는 가입할 수 없습니다.`)
     expect(server.calls.revokeInvite).toEqual([['i-1']])
-    await waitFor(() => expect(within(rowOf('디자인팀')).getAllByRole('cell')[4]!.textContent).toBe('거둠'))
+    await waitFor(() => expect([...rowOf('디자인팀').querySelectorAll('td')][4]!.textContent).toBe('거둠'))
   })
 
   it('이미 못 쓰면 409 서버 문장', async () => {
     const server = adminServer({ invites: FOUR })
     server.refuse.revokeInvite = conflict('이미 쓸 수 없는 링크입니다')
     await open(server)
-    await screen.findByRole('table', { name: '초대 링크' })
+    await screen.findByLabelText('초대 링크', { selector: 'table' })
     fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '«디자인팀» 더 보기' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '거두기' }))
     fireEvent.click(within(await screen.findByRole('dialog', { name: '초대 링크 거두기' })).getByRole('button', { name: '거두기' }))

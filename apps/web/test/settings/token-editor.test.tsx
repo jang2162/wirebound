@@ -11,6 +11,7 @@ import { App } from '../../src/app'
 import { ApiError, type ApiClient } from '../../src/api/client'
 import type { ProjectRole, ProjectThemeView } from '../../src/api/types'
 import { fakeApi, renderWithProviders } from '../helpers'
+import { isHidden } from '../look'
 
 const USER = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 
@@ -187,8 +188,6 @@ describe('토큰 편집기 — 폼', () => {
 })
 
 describe('토큰 편집기 — 탭', () => {
-  const panelOf = (label: string) => input(label).closest('[role="tabpanel"]') as HTMLElement
-
   it('탭이 무리마다 서고 고른 탭의 칸만 보인다 — 첫 탭을 고른 채 선다', async () => {
     renderEditor()
     await ready()
@@ -198,16 +197,16 @@ describe('토큰 편집기 — 탭', () => {
       ['색', 'false'],
       ['기타', 'false'],
     ])
-    expect(panelOf('모서리').hidden).toBe(false)
-    expect(panelOf('주색').hidden).toBe(true)
-    expect(panelOf('카드 그림자').hidden).toBe(true)
+    expect(isHidden(input('모서리'))).toBe(false)
+    expect(isHidden(input('주색'))).toBe(true)
+    expect(isHidden(input('카드 그림자'))).toBe(true)
     openTab('색')
-    expect(panelOf('주색').hidden).toBe(false)
-    expect(panelOf('모서리').hidden).toBe(true)
+    expect(isHidden(input('주색'))).toBe(false)
+    expect(isHidden(input('모서리'))).toBe(true)
     // ← → 로도 옮긴다(설정 절 탭과 같은 말투).
     fireEvent.keyDown(within(editor()).getByRole('tab', { name: '색' }), { key: 'ArrowRight' })
     expect(within(editor()).getByRole('tab', { name: '기타' }).getAttribute('aria-selected')).toBe('true')
-    expect(panelOf('카드 그림자').hidden).toBe(false)
+    expect(isHidden(input('카드 그림자'))).toBe(false)
   })
 
   it('다른 탭의 사유 — 그 탭 이름에 표지 · 저장 꺼짐 · 문장이 그 칸을 말한다', async () => {
@@ -215,7 +214,7 @@ describe('토큰 편집기 — 탭', () => {
     await ready()
     type('모서리', '')
     openTab('색')
-    expect(panelOf('모서리').hidden).toBe(true)
+    expect(isHidden(input('모서리'))).toBe(true)
     expect(within(editor()).getByRole('tab', { name: '모양 — 고칠 칸 있음' })).toBeDefined()
     expect(within(editor()).getByRole('tab', { name: '색' })).toBeDefined()
     expect(save().disabled).toBe(true)

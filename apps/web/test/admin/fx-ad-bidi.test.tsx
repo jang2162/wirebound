@@ -71,7 +71,7 @@ describe('FX-AD M1 — 화면마다 U+202E 가 글 노드에 안 남는다', () 
       ],
     })
     open(server, '/admin/users')
-    await screen.findByRole('table', { name: '사용자' })
+    await screen.findByLabelText('사용자', { selector: 'table' })
     const seen: Record<string, string[]> = { 표: leaks() }
     choose('밥', '비활성화')
     await screen.findByRole('dialog', { name: '비활성화' })
@@ -100,7 +100,7 @@ describe('FX-AD M1 — 화면마다 U+202E 가 글 노드에 안 남는다', () 
   it('관리자 › 초대 링크 — 표 · 거두기 상자 · 결과 한 줄', async () => {
     const server = adminServer({ invites: [invite('i-1', spoof('디자인팀'), { createdBy: { id: 'u-bob', name: spoof('밥') } })] })
     open(server, '/admin/invites')
-    await screen.findByRole('table', { name: '초대 링크' })
+    await screen.findByLabelText('초대 링크', { selector: 'table' })
     const seen: Record<string, string[]> = { 표: leaks() }
     fireEvent.click(screen.getByRole('button', { name: `«${spoof('디자인팀')}» 더 보기` }))
     fireEvent.click(screen.getByRole('menuitem', { name: '거두기' }))
@@ -126,7 +126,7 @@ describe('FX-AD M1 — 화면마다 U+202E 가 글 노드에 안 남는다', () 
       mine: ['p-mine'],
     })
     open(server, '/admin/projects')
-    await screen.findByRole('table', { name: '프로젝트' })
+    await screen.findByLabelText('프로젝트', { selector: 'table' })
     const seen: Record<string, string[]> = { 표: leaks() }
     choose('고아', 'owner 넘기기')
     const dialog = await screen.findByRole('dialog', { name: 'owner 넘기기' })
@@ -166,7 +166,7 @@ describe('FX-AD M1 — 화면마다 U+202E 가 글 노드에 안 남는다', () 
       },
     ]
     open(server, '/admin/audit')
-    await screen.findByRole('table', { name: '기록' })
+    await screen.findByLabelText('기록', { selector: 'table' })
     await waitFor(() => expect(screen.getByLabelText('사람').querySelectorAll('option').length).toBe(3))
     expect({ who: shown('밥'), invite: shown('디자인팀'), project: shown('고아') }).toEqual({ who: true, invite: true, project: true })
     expect(leaks()).toEqual([])
@@ -206,7 +206,7 @@ describe('FX-AD M1 — 화면마다 U+202E 가 글 노드에 안 남는다', () 
       .find((item) => item.textContent?.includes('bob@x') === true)!
     fireEvent.click(within(bob).getByRole('button', { name: /제외$/ }))
     seen['확정 단추'] = leaks()
-    expect(within(bob).getByRole('button', { name: /제외 확정$/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /제외 확정$/ })).toBeTruthy()
     expect(seen).toEqual({ 줄: [], '확정 단추': [] })
   })
 

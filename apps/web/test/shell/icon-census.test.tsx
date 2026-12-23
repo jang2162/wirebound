@@ -5,7 +5,7 @@
  *    `title` 이 비었거나 서로 다르면 죽는다(이름 · `title` 은 아이콘을 얹기 전의 글 그대로다 — 표 머리말 «이름은 아이콘이 나르지 않는다»).
  *    꺼진 단추가 까닭을 `aria-description` 에 들면 `title` 은 그 까닭이다(머리 «보기» — `src/shell/action-menu.tsx` 머리말 «꺼진 단추의 까닭»).
  * 2. **행동 메뉴 항목은 모두 아이콘을 받는다.** 화면의 행동 메뉴 단추(`aria-haspopup="menu"`)를 하나씩 열어 항목마다 아이콘
- *    (`svg.wb-shell-action-menu-icon`)이 있는지 센다. 일부러 아이콘을 안 주는 항목은 `WITHOUT_ICON` 에 이름으로 둔다(지금 비었다).
+ *    (`svg`)이 있는지 센다. 일부러 아이콘을 안 주는 항목은 `WITHOUT_ICON` 에 이름으로 둔다(지금 비었다).
  * 3. **lucide 를 값으로 들이는 곳은 표 하나다**(표 머리말 «lucide 를 들이는 곳은 …») — 자리마다 직접 들이면 같은 동작이 다른 그림이
  *    되어도 표만 봐서는 모른다. 표 안에서 두 동작이 한 그림을 나눠 쓰지 않는 것도 함께 본다.
  *
@@ -214,7 +214,7 @@ async function openEveryMenu(): Promise<MenuEntry[]> {
       ...within(list).queryAllByRole('menuitemradio'),
       ...within(list).queryAllByRole('menuitemcheckbox'),
     ]) {
-      entries.push({ menu, item: item.textContent ?? '', icon: item.querySelector('svg.wb-shell-action-menu-icon') !== null })
+      entries.push({ menu, item: item.textContent ?? '', icon: item.querySelector('svg') !== null })
     }
     fireEvent.keyDown(list, { key: 'Escape' })
     await act(async () => {})
@@ -348,9 +348,9 @@ async function outsideScreen(
   const found = iconOnlyButtons()
   // 사이드바의 칸(`shell/workspace-layout.tsx`)도 «아이콘 + 글» 이다 — 행동 메뉴 항목과 같은 성질을 센다.
   const side = document.body.querySelector<HTMLElement>('aside')
-  const sideLinks = [...(side?.querySelectorAll<HTMLElement>('.wb-shell-workspace-link') ?? [])].map((link) => ({
+  const sideLinks = [...(side?.querySelectorAll<HTMLElement>('nav a') ?? [])].map((link) => ({
     name: link.textContent ?? '',
-    icon: link.querySelector('svg.wb-shell-icon-lead') !== null,
+    icon: link.querySelector('svg') !== null,
   }))
   return { found, menus: await openEveryMenu(), sideLinks }
 }

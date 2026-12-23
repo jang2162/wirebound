@@ -450,7 +450,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
       }
       seen.stops = stops
       // 접근 이름 — 방향 제어 글자가 든 이름의 카드.
-      const bidiCard = grid(page).locator('ul[aria-label="프로젝트"] > li', {
+      const bidiCard = grid(page).locator('li', {
         has: page.locator('a[aria-label$=" 열기"]', { hasText: 'Mallory' }),
       })
       seen.bidi = await bidiCard.evaluate((li) => {

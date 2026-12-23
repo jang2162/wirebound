@@ -2,11 +2,13 @@
  * 로그인 화면. 성공하면 서버가 세션 쿠키를 심어 주고, 이 화면은 프로젝트 목록으로 넘긴다.
  */
 import { useState, type FormEvent, type ReactElement } from 'react'
+import { Alert, Button, Field, Text, TextInput } from '@develma/ui'
 import { useLocation } from 'react-router'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
-import { BrandTitle } from '../shell/brand-title'
-import { PasswordInput } from '../account/password-input'
+import { Gate, GateFailure } from '../account/gate'
+import { PasswordField } from '../account/password-input'
+import { fieldError } from '../shell/page-parts'
 import { useConfirmSession, useSignOutNotice } from '../session/session-context'
 
 /** 서버까지 가 보지 않아도 실패가 확실한 경우에만 쓰는 문장. */
@@ -99,60 +101,42 @@ export function LoginRoute(): ReactElement {
     // **클래스는 전부 `wb-shell-` 접두어를 쓴다.** 이 화면은 셸 안이 아니지만 스타일이
     // `src/shell.css` 한 파일에 있고, `test/shell-css.test.ts`가 그 접두어를 기계로
     // 지킨다 — 프로젝트 목록·스냅샷·테마 화면이 같은 자리에서 같은 규칙을 따른다.
-    <main className="wb-shell-login">
-      {/* **화면 가운데 카드 하나** — 무엇을 하는 화면인지 한 줄(`LEAD`)과 폼 · 재설정 안내를 품는다. 초대 · 재설정 화면도 같은 꼴이다. */}
-      <div className="wb-shell-login-card">
-        <BrandTitle />
-        <p className="wb-shell-login-lead">{LEAD}</p>
-        {farewell !== null && (
-          <p className="wb-shell-login-notice" role="status">
-            {farewell}
-          </p>
-        )}
-        {notice !== null && (
-          <p className="wb-shell-login-notice" role="status">
-            {notice}
-          </p>
-        )}
-        <form
-          className="wb-shell-login-form"
-          onSubmit={(event) => {
-            void submit(event)
-          }}
-        >
-          <p className="wb-shell-login-field">
-            <label className="wb-shell-login-label" htmlFor="login-email">
-              이메일
-            </label>
-            <input
-              className="wb-shell-login-input"
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              // 실패한 뒤에도 입력을 지우지 않는다. 다시 타이핑하게 만들면 사용자는 자기
-              // 이메일이 문제였다고 오해한다.
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </p>
-          <p className="wb-shell-login-field">
-            <label className="wb-shell-login-label" htmlFor="login-password">
-              비밀번호
-            </label>
-            <PasswordInput id="login-password" label="비밀번호" autoComplete="current-password" value={password} onChange={setPassword} />
-          </p>
-          {/* 요청이 도는 동안 잠근다 — 두 번 눌러 두 세션을 만들 이유가 없다. */}
-          <button className="wb-shell-login-submit" type="submit" disabled={submitting}>
-            로그인
-          </button>
-        </form>
-        {error !== null && (
-          <p className="wb-shell-login-error" role="alert">
-            {error}
-          </p>
-        )}
-        <p className="wb-shell-login-hint">{RESET_HINT}</p>
-      </div>
-    </main>
+    <Gate>
+      <Text as="p" color="muted">
+        {LEAD}
+      </Text>
+      {[farewell, notice].map(
+        (line, index) =>
+          line !== null && (
+            <Alert key={index} color="info" live="polite">
+              {line}
+            </Alert>
+          ),
+      )}
+      <form
+        className="wb-page-stack"
+        onSubmit={(event) => {
+          void submit(event)
+        }}
+      >
+        <Field label="이메일" {...fieldError(error, EMPTY_EMAIL)}>
+          <TextInput type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        </Field>
+        <PasswordField
+          label="비밀번호"
+          autoComplete="current-password"
+          value={password}
+          error={error === EMPTY_PASSWORD ? error : null}
+          onChange={setPassword}
+        />
+        <Button type="submit" disabled={submitting}>
+          로그인
+        </Button>
+      </form>
+      <GateFailure message={error === EMPTY_EMAIL || error === EMPTY_PASSWORD ? null : error} />
+      <Text as="p" size="sm" color="muted">
+        {RESET_HINT}
+      </Text>
+    </Gate>
   )
 }

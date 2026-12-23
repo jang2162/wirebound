@@ -38,7 +38,7 @@ describe('RV-WS 항목 2 — 넓힌 `.role` 예외의 두 파일', () => {
       "../src/projects/project-filter.ts: (q.role === 'all' || item.role === q.role) &&",
       "../src/projects/project-filter.ts: return ROLES.find((role) => role === item.role) ?? ''",
       "../src/projects/project-filter.ts: if (q.role !== DEFAULT_QUERY.role) params.set('role', q.role)",
-      '../src/routes/project-list.tsx: value={query.role}',
+      "../src/routes/project-list.tsx: <NativeSelect value={query.role} onChange={(event) => change({ role: event.target.value as ProjectRole | 'all' })}>",
     ])
   })
 

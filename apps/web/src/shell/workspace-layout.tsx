@@ -6,15 +6,14 @@
  *   묶음(`ADMIN_NAV`), 맨 밑에 로그인한 사람 이름과 «로그아웃»(`session/session-menu.tsx` 의 `useLogout` — 에디터 `…` 와 같은 흐름. 기다릴
  *   편집이 없는 화면들이라 `settle` 을 안 넘긴다). 관리자 묶음은 빼지 끄지 않는다 — 판정 값은 세션 사용자의 `isInstanceAdmin`(로그인 · 초대 가입 응답 ·
  *   `/me` · 다른 탭의 로그인 소식이 싣는다). 권한의 진실은 서버다.
- * - **지금 화면의 칸**은 `NavLink` 가 `aria-current="page"` 를 단다(프로젝트 목록 `/` 는 `end` — 그 밑 주소에서 안 선다).
- * - **내용 칸**: 머리(빵부스러기 · `<h1>` · 오른쪽 `actions`), 그 밑에 세션 통지(전환 · 로그아웃 실패 — `SessionNotices`), 그 밑에 화면의 몸.
+ * - **지금 화면의 칸**은 `aria-current="page"` 를 갖는다(프로젝트 목록 `/` 는 그 밑 주소에서 안 선다 — `isHere`).
+ * - **내용 칸**: 머리(빵부스러기 · `<h1>` · 오른쪽 `actions`), 그 밑에 세션 통지(전환 · 로그아웃 실패 — `SessionAlerts`), 그 밑에 화면의 몸.
  *   폭 제한이 없다 — 좌우 여백만 둔다.
  *
  * # 좁은 창 — 위 줄로 접는다
  *
- * 창이 좁으면(< 720px · `shell.css` 의 `.wb-shell-workspace` 블록) 사이드바가 위 줄(로고 · «메뉴» 단추)로 접히고 칸 목록 · 사람 줄은 «메뉴» 를
- * 눌러야 펴진다(`aria-expanded`). 넓은 창에서는 «메뉴» 단추가 없고 목록이 늘 보인다 — 접힘은 CSS 가 목록 자신의 `data-folded` 로 가른다(셸 CSS 는
- * 결합자를 못 쓴다 — `test/shell-css-guard.ts`). **주소(`pathname`)가 바뀌면 접는다** — 화면이 갈려도 같은 꼴의 부모(관리자 칸 넷의
+ * 창이 좁으면(< 720px · `pages.css` 의 «좁은 창») 사이드바가 위 줄(로고 · «메뉴» 단추)로 접히고 칸 목록 · 사람 줄은 «메뉴» 를
+ * 눌러야 펴진다(`aria-expanded`). 넓은 창에서는 «메뉴» 단추가 없고 목록이 늘 보인다 — 접힘은 CSS 가 목록 자신의 `data-folded` 로 가른다. **주소(`pathname`)가 바뀌면 접는다** — 화면이 갈려도 같은 꼴의 부모(관리자 칸 넷의
  * `admin/admin-screen.tsx`)면 React 가 이 뼈대를 재조정으로 이어 가 펴 둔 상태가 남는다. 질의(`?q=`)만 바뀌는 것은 안 접는다 — 목록의 검색 칸에
  * 칠 때마다 접히면 안 된다(`location.key` 로 보면 `replace` 도 새 키라 그렇게 된다). [Chrome] `build-test/rv-ws-workspace.test.ts` «R-4a».
  *
@@ -22,11 +21,24 @@
  * 칸 아홉(관리자)이 화면 반을 먹는다. 펴는 꼴은 흐름 안이라 Tab 차례가 문서 차례 그대로다.
  */
 import { useId, useState, type ReactElement, type ReactNode } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  Button,
+  Heading,
+  Sidebar,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarItem,
+  SidebarNav,
+  SidebarSection,
+  Text,
+} from '@develma/ui'
+import { useLocation } from 'react-router'
 import { useSessionUser } from '../session/session-context'
-import { SessionNotices, useLogout } from '../session/session-menu'
+import { SessionAlerts, useLogout } from '../session/session-menu'
 import { BrandLink } from './brand-link'
-import { shellIcon } from './icons'
+import { uiIcon } from './icons'
 import { ADMIN_NAV, MAIN_NAV, type WorkspaceNavItem } from './workspace-nav'
 
 export function WorkspaceLayout(props: {
@@ -54,93 +66,86 @@ export function WorkspaceLayout(props: {
   const listId = useId()
 
   return (
-    <div className="wb-shell-workspace" data-wb-scroller="">
-      <aside className="wb-shell-workspace-side">
-        <div className="wb-shell-workspace-top">
-          <BrandLink />
-          <button
-            className="wb-shell-workspace-toggle"
-            type="button"
-            aria-expanded={open}
-            aria-controls={listId}
-            onClick={() => setOpen((was) => !was)}
-          >
-            {shellIcon('navMenu', 18, 'wb-shell-icon-lead')}
-            메뉴
-          </button>
-        </div>
-        <div className="wb-shell-workspace-links" id={listId} data-folded={open ? 'false' : 'true'}>
-          <nav className="wb-shell-workspace-group" aria-label="작업 공간">
-            <NavList items={MAIN_NAV} />
-          </nav>
-          {admin && (
-            <nav className="wb-shell-workspace-group" aria-label="관리자">
-              <p className="wb-shell-workspace-group-title" aria-hidden="true">
-                관리자
-              </p>
-              <NavList items={ADMIN_NAV} />
-            </nav>
-          )}
-          <div className="wb-shell-workspace-user">
-            <span className="wb-shell-workspace-user-name" data-wb-user-name="">
-              {user?.name ?? ''}
-            </span>
-            {/* 요청이 도는 동안 끈다 — 두 번 눌러 두 번 나갈 이유가 없다(로그인 폼과 같은 관례). */}
-            <button className="wb-shell-workspace-logout" type="button" onClick={logout} disabled={loggingOut}>
-              {shellIcon('logout', 16, 'wb-shell-icon-lead')}
-              로그아웃
-            </button>
+    <div className="wb-page ui-root" data-wb-scroller="">
+      <aside className="wb-page-side">
+        <Sidebar className="wb-page-sidebar">
+          <SidebarHeader className="wb-page-sidebar-head">
+            <BrandLink />
+            <Button
+              className="wb-page-menu"
+              size="sm"
+              color="neutral"
+              startIcon={uiIcon('navMenu')}
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={() => setOpen((was) => !was)}
+            >
+              메뉴
+            </Button>
+          </SidebarHeader>
+          <div className="wb-page-links" id={listId} data-folded={open ? 'false' : 'true'}>
+            <SidebarNav aria-label="작업 공간" className="wb-page-nav">
+              <NavItems items={MAIN_NAV} pathname={pathname} />
+            </SidebarNav>
+            {admin && (
+              <SidebarNav aria-label="관리자" className="wb-page-nav">
+                <SidebarSection title="관리자">
+                  <NavItems items={ADMIN_NAV} pathname={pathname} />
+                </SidebarSection>
+              </SidebarNav>
+            )}
+            <SidebarFooter className="wb-page-user">
+              <Text weight="semibold" data-wb-user-name="" className="wb-page-user-name">
+                {user?.name ?? ''}
+              </Text>
+              <Button size="sm" color="neutral" buttonStyle="plain" startIcon={uiIcon('logout')} onClick={logout} disabled={loggingOut}>
+                로그아웃
+              </Button>
+            </SidebarFooter>
           </div>
-        </div>
+        </Sidebar>
       </aside>
-
-      <main className="wb-shell-workspace-main">
-        <header className="wb-shell-workspace-head">
-          <div className="wb-shell-workspace-heading">
+      <main className="wb-page-main">
+        <header className="wb-page-head">
+          <div className="wb-page-heading">
             {props.crumbs !== undefined && props.crumbs.length > 0 && (
-              <nav className="wb-shell-workspace-crumbs" aria-label="상위 화면">
+              <Breadcrumb aria-label="상위 화면">
                 {props.crumbs.map((crumb) => (
-                  <span className="wb-shell-workspace-crumb" key={crumb.to}>
-                    <Link className="wb-shell-workspace-crumb-link" to={crumb.to}>
-                      {crumb.label}
-                    </Link>
-                    <span className="wb-shell-workspace-crumb-sep" aria-hidden="true">
-                      ›
-                    </span>
-                  </span>
+                  <BreadcrumbItem key={crumb.to} href={crumb.to}>
+                    {crumb.label}
+                  </BreadcrumbItem>
                 ))}
-              </nav>
+              </Breadcrumb>
             )}
-            {props.titleNote === undefined ? (
-              <h1 className="wb-shell-workspace-title">{props.title}</h1>
-            ) : (
-              <div className="wb-shell-workspace-title-row">
-                <h1 className="wb-shell-workspace-title">{props.title}</h1>
-                {props.titleNote}
-              </div>
-            )}
+            <div className="wb-page-title">
+              <Heading level={1} size="md">
+                {props.title}
+              </Heading>
+              {props.titleNote}
+            </div>
           </div>
-          {props.actions !== undefined && <div className="wb-shell-workspace-actions">{props.actions}</div>}
+          {props.actions !== undefined && <div className="wb-page-actions">{props.actions}</div>}
         </header>
-        <SessionNotices failure={logoutFailure} className="wb-shell-project-alert" />
+        <SessionAlerts failure={logoutFailure} />
         {props.children}
       </main>
     </div>
   )
 }
 
-function NavList(props: { items: readonly WorkspaceNavItem[] }): ReactElement {
+function NavItems(props: { items: readonly WorkspaceNavItem[]; pathname: string }): ReactElement {
   return (
-    <ul className="wb-shell-workspace-list">
+    <>
       {props.items.map((item) => (
-        <li className="wb-shell-workspace-item" key={item.to}>
-          {/* 클래스를 함수로 준다 — 글자로 주면 `NavLink` 가 접두어 없는 `active` 를 덧붙인다. 지금 칸의 꼴은 `aria-current` 가 가른다. */}
-          <NavLink className={() => 'wb-shell-workspace-link'} to={item.to} end={item.to === '/'}>
-            {shellIcon(item.icon, 16, 'wb-shell-icon-lead')}
-            {item.label}
-          </NavLink>
-        </li>
+        <SidebarItem key={item.to} href={item.to} icon={uiIcon(item.icon)} isActive={isHere(item.to, props.pathname)}>
+          {item.label}
+        </SidebarItem>
       ))}
-    </ul>
+    </>
   )
+}
+
+/** 지금 화면의 칸인가. 프로젝트 목록(`/`)은 그 주소에서만, 나머지는 그 밑 주소에서도 선다. */
+function isHere(to: string, pathname: string): boolean {
+  return pathname === to || (to !== '/' && pathname.startsWith(`${to}/`))
 }

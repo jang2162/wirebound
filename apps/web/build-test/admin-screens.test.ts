@@ -61,9 +61,9 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
 
   function userRow(page: Page, name: string) {
     return page
-      .getByRole('table', { name: '사용자' })
+      .locator('table[aria-label="사용자"]')
       .getByRole('row')
-      .filter({ has: page.getByRole('cell', { name, exact: false }) })
+      .filter({ has: page.locator('td', { hasText: name }) })
       .first()
   }
 
@@ -150,7 +150,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       )
       await g.getByRole('button', { name: '로그인' }).waitFor()
       expect(ws.closed).toBeGreaterThanOrEqual(1)
-      expect(await eve.getAttribute('data-active')).toBe('false')
+      expect(await eve.locator('td').nth(2).textContent()).toBe('비활성')
     } finally {
       await guest.close()
       await admin.context.close()
@@ -255,7 +255,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
           ['/admin/audit', '기록'],
         ] as const) {
           await page.goto(path)
-          await page.getByRole('table', { name: table }).waitFor()
+          await page.locator(`table[aria-label="${table}"]`).waitFor()
           const got = await measure(page)
           seen.push({ width, path, ...got })
           expect({ width, path, doc: got.doc, workspace: got.workspace, texts: got.texts, whenLines: got.whenLines <= 2 }).toEqual({

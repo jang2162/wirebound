@@ -257,7 +257,7 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
       await page.goto('/')
       await page.getByRole('link', { name: '카드로 만든 판 열기', exact: true }).waitFor()
       const order = await grid(page)
-        .locator('ul[aria-label="프로젝트"] > li')
+        .locator('li')
         .evaluateAll((items) => items.map((li) => li.querySelector('a[aria-label$=" 열기"]')?.textContent ?? '(추가)'))
       expect(order.slice(0, 2)).toEqual(['(추가)', '카드로 만든 판'])
     } finally {

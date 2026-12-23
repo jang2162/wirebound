@@ -8,3 +8,4 @@
 @import './brand.css';
 @import './shell-focus.css' layer(legacy);
 @import './shell.css' layer(legacy);
+@import './pages.css' layer(components);

@@ -27,7 +27,8 @@
  * 않았다 — 칸에 검사에 걸리는 값을 치는 동안 서는 «고칠 칸이 있습니다» 가 격자를 밀어 치던 칸이 움직인다. 굴리는 것은 저장이 끝난 그 한 번뿐이고
  * (치는 동안의 문장은 안 굴린다), 이미 보이면 굴리지 않는다. `scrollIntoView` 를 쓰지 않는 까닭: 굴릴 수 있는 `overflow: hidden` 조상까지 굴린다.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { Alert, Button, Card, CardBody, Heading, Tab, TabList, TabPanel, Tabs, Text } from '@develma/ui'
 import type { ThemeManifest, TokenDecl } from '@wirebound/theme-sdk'
 import { migrateTokens, tokensCss } from '@wirebound/themes'
 import { ApiError } from '../api/client'
@@ -115,7 +116,6 @@ export function TokenEditor(props: {
   const resetting = useRef(false)
   /** 고른 탭 — 무리 id(«기타» 는 빈 글자). 없으면 첫 탭. */
   const [tab, setTab] = useState<string | null>(null)
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   /** 저장의 답(`ANSWER` 표지 — 격자 밑)을 찾는 자리. */
   const form = useRef<HTMLDivElement>(null)
   /** 끝난 저장의 수 — 오르면 그 커밋 뒤 답을 창 안으로 굴린다(머리말 «저장의 답»). 같은 답이 거듭 서도 다시 굴리도록 수로 든다. */
@@ -211,119 +211,70 @@ export function TokenEditor(props: {
   const shown = groups.find((group) => group.id === tab) ?? groups[0]
   const tabKey = (id: string) => id || OTHER_GROUP
 
-  function chooseTab(at: number, focus: boolean): void {
-    const group = groups[at]
-    if (group === undefined) return
-    setTab(group.id)
-    if (focus) tabRefs.current[tabKey(group.id)]?.focus()
-  }
-
-  function onTabKey(event: KeyboardEvent<HTMLDivElement>): void {
-    const at = groups.findIndex((group) => group === shown)
-    const last = groups.length - 1
-    const to =
-      event.key === 'ArrowRight'
-        ? (at + 1) % groups.length
-        : event.key === 'ArrowLeft'
-          ? (at + last) % groups.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? last
-              : null
-    if (to === null) return
-    event.preventDefault()
-    chooseTab(to, true)
-  }
-
-  // 미리보기는 초안으로 선다 — 읽기 전용이면 초안이 곧 지금 값이다.
   return (
-    <div className="wb-shell-settings-tokens" role="group" aria-labelledby={heading}>
-      <div ref={form} className="wb-shell-settings-token-form">
-        <h3 className="wb-shell-settings-subtitle" id={heading}>
+    <div className="wb-tokens" role="group" aria-labelledby={heading}>
+      <div ref={form} className="wb-page-stack">
+        <Heading level={3} size="title" id={heading}>
           토큰
-        </h3>
+        </Heading>
         {dropped !== null && (
-          <p className="wb-shell-project-notice" role="status">
+          <Alert color="info" live="polite">
             {dropped}
-          </p>
+          </Alert>
         )}
-        <div className="wb-shell-settings-token-bar">
-          {groups.length > 0 && (
-            <div
-              className="wb-shell-settings-token-tabs"
-              role="tablist"
-              aria-label="토큰 무리"
-              aria-orientation="horizontal"
-              onKeyDown={onTabKey}
+        {canEdit && (
+          <div className="wb-page-actions" data-wb-token-actions="">
+            <Button size="sm" color="neutral" disabled={busy} onClick={() => setDraft(draftOf(manifest, {}))}>
+              전부 기본값으로
+            </Button>
+            <Button
+              size="sm"
+              disabled={busy || !changed || troubled.length > 0 || conflict !== null}
+              onClick={() => void send(body, view.rev)}
             >
-              {groups.map((group, at) => {
-                const troubled = group.keys.some((key) => Object.hasOwn(problems, key))
-                const id = tabKey(group.id)
-                return (
-                  <button
-                    key={id}
-                    ref={(element) => {
-                      tabRefs.current[id] = element
-                    }}
-                    className="wb-shell-settings-token-tab"
-                    type="button"
-                    role="tab"
-                    id={`${heading}-tab-${at}`}
-                    aria-selected={group === shown}
-                    aria-controls={`${heading}-panel-${at}`}
-                    aria-label={troubled ? `${group.label} — ${TAB_TROUBLE}` : undefined}
-                    title={troubled ? `${group.label} — ${TAB_TROUBLE}` : undefined}
-                    tabIndex={group === shown ? 0 : -1}
-                    onClick={() => chooseTab(at, false)}
-                  >
-                    {group.label}
-                    {troubled && <span className="wb-shell-settings-token-tab-mark" aria-hidden="true" />}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {canEdit && (
-            <div className="wb-shell-settings-token-actions" data-wb-token-actions="">
-              <button className="wb-shell-project-action" type="button" disabled={busy} onClick={() => setDraft(draftOf(manifest, {}))}>
-                전부 기본값으로
-              </button>
-              <button
-                className="wb-shell-project-submit"
-                type="button"
-                disabled={busy || !changed || troubled.length > 0 || conflict !== null}
-                onClick={() => void send(body, view.rev)}
-              >
-                토큰 저장
-              </button>
-            </div>
-          )}
-        </div>
-        {groups.map((group, at) => (
-          <div
-            key={tabKey(group.id)}
-            className="wb-shell-settings-token-grid"
-            role="tabpanel"
-            id={`${heading}-panel-${at}`}
-            aria-labelledby={`${heading}-tab-${at}`}
-            hidden={group !== shown}
-          >
-            {group.keys.map((key) => (
-              <TokenField
-                key={key}
-                tokenKey={key}
-                decl={items[key]!}
-                value={draft[key] ?? items[key]!.default}
-                readOnly={!canEdit || busy}
-                problem={problems[key] ?? null}
-                onChange={(value) => edit(key, value)}
-                onReset={() => edit(key, items[key]!.default)}
-              />
-            ))}
+              토큰 저장
+            </Button>
           </div>
-        ))}
-
+        )}
+        {shown !== undefined && (
+          <Tabs
+            selectedKey={tabKey(shown.id)}
+            onSelectionChange={(key) => setTab(groups.find((group) => tabKey(group.id) === key)?.id ?? null)}
+          >
+            <TabList aria-label="토큰 무리">
+              {groups.map((group) => (
+                <Tab key={tabKey(group.id)} id={tabKey(group.id)}>
+                  {group.label}
+                  {group.keys.some((key) => Object.hasOwn(problems, key)) && (
+                    <>
+                      <span className="wb-sr">{` — ${TAB_TROUBLE}`}</span>
+                      <span className="wb-tab-mark" aria-hidden="true" />
+                    </>
+                  )}
+                </Tab>
+              ))}
+            </TabList>
+            {groups.map((group) => (
+              // 안 고른 무리도 남긴다 — 칸이 그 자리에 있어야 고른 탭을 옮겨도 고치던 것이 남는다.
+              <TabPanel key={tabKey(group.id)} id={tabKey(group.id)} shouldForceMount className={group === shown ? undefined : 'wb-off'}>
+                <div className="wb-token-grid" hidden={group !== shown}>
+                  {group.keys.map((key) => (
+                    <TokenField
+                      key={key}
+                      tokenKey={key}
+                      decl={items[key]!}
+                      value={draft[key] ?? items[key]!.default}
+                      readOnly={!canEdit || busy}
+                      problem={problems[key] ?? null}
+                      onChange={(value) => edit(key, value)}
+                      onReset={() => edit(key, items[key]!.default)}
+                    />
+                  ))}
+                </div>
+              </TabPanel>
+            ))}
+          </Tabs>
+        )}
         {conflict !== null && (
           <Conflict
             items={items}
@@ -340,15 +291,14 @@ export function TokenEditor(props: {
         )}
 
         {canEdit && troubled.length > 0 && (
-          <p
-            className="wb-shell-settings-field-alert"
-            {...{ [ANSWER]: '' }}
-          >{`고칠 칸이 있습니다 — ${troubled.map((key) => items[key]!.label).join(', ')}`}</p>
+          <div {...{ [ANSWER]: '' }}>
+            <Alert color="danger">{`고칠 칸이 있습니다 — ${troubled.map((key) => items[key]!.label).join(', ')}`}</Alert>
+          </div>
         )}
         {message !== null && (
-          <p className="wb-shell-project-notice" role="status" {...{ [ANSWER]: '' }}>
-            {message}
-          </p>
+          <div {...{ [ANSWER]: '' }}>
+            <Alert live="polite">{message}</Alert>
+          </div>
         )}
       </div>
       <ThemePreview themeRef={ref} manifest={manifest} tokens={body} />
@@ -396,42 +346,44 @@ function Conflict(props: {
     })
     .filter((row) => row.server !== row.mine)
   return (
-    <div className="wb-shell-settings-confirm" role="group" aria-label="서버 값과 내 값" {...{ [ANSWER]: '' }}>
-      <p className="wb-shell-settings-confirm-title">
-        {props.sameRef
-          ? '다른 사람이 먼저 저장했습니다 — 다른 칸만 나란히 봅니다'
-          : `다른 사람이 테마를 ${props.server.themeId}@${props.server.version ?? ''} 으로 바꿨습니다 — 서버 값으로 다시 섭니다`}
-      </p>
-      {props.sameRef && (
-        <table className="wb-shell-settings-conflict">
-          <thead>
-            <tr>
-              <th scope="col">칸</th>
-              <th scope="col">서버 값</th>
-              <th scope="col">내 값</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.key}>
-                <th scope="row">{row.label}</th>
-                <td>{String(row.server)}</td>
-                <td>{String(row.mine)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <div className="wb-shell-settings-confirm-actions">
-        <button className="wb-shell-project-action" type="button" disabled={props.busy} onClick={props.onServer}>
-          서버 값으로
-        </button>
+    <Card role="group" aria-label="서버 값과 내 값" {...{ [ANSWER]: '' }}>
+      <CardBody className="wb-page-stack">
+        <Text as="p" weight="semibold">
+          {props.sameRef
+            ? '다른 사람이 먼저 저장했습니다 — 다른 칸만 나란히 봅니다'
+            : `다른 사람이 테마를 ${props.server.themeId}@${props.server.version ?? ''} 으로 바꿨습니다 — 서버 값으로 다시 섭니다`}
+        </Text>
         {props.sameRef && (
-          <button className="wb-shell-project-submit" type="button" disabled={props.busy} onClick={props.onMine}>
-            내 값으로 덮기
-          </button>
+          <table className="wb-plain-table">
+            <thead>
+              <tr>
+                <th scope="col">칸</th>
+                <th scope="col">서버 값</th>
+                <th scope="col">내 값</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.key}>
+                  <th scope="row">{row.label}</th>
+                  <td>{String(row.server)}</td>
+                  <td>{String(row.mine)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
-      </div>
-    </div>
+        <div className="wb-page-actions">
+          <Button color="neutral" disabled={props.busy} onClick={props.onServer}>
+            서버 값으로
+          </Button>
+          {props.sameRef && (
+            <Button disabled={props.busy} onClick={props.onMine}>
+              내 값으로 덮기
+            </Button>
+          )}
+        </div>
+      </CardBody>
+    </Card>
   )
 }

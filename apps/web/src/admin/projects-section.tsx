@@ -8,7 +8,8 @@
  *   (`listProjects`)으로 가른다 — 이 표의 응답에는 내 멤버십이 없다. 목록을 못 받으면 링크를 하나도 안 단다(열리지 않는 링크를 달지 않는다).
  */
 import { useCallback, useEffect, useId, useState, type ReactElement } from 'react'
-import { Link } from 'react-router'
+import { Alert, Badge, Button, Cell, Checkbox, EmptyState, Field, Link, NativeSelect, Row, SearchInput, Text } from '@develma/ui'
+import { PageTable } from '../shell/page-table'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { AdminProject, AdminUser } from '../api/types'
@@ -18,6 +19,7 @@ import { ICONS } from '../shell/icons'
 import { isolate } from '../shell/isolate'
 import { ShellDialog } from '../shell/shell-dialog'
 import { matchesText, Outcome, useAdminList, When } from './admin-screen'
+import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '프로젝트 목록을 불러오지 못했습니다'
 const WRITE_FAILURE = 'owner 를 넘기지 못했습니다'
@@ -31,7 +33,6 @@ export function ProjectsSection(): ReactElement {
   const [done, setDone] = useState<string | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [moving, setMoving] = useState<AdminProject | null>(null)
-  const ids = { search: useId(), ownerless: useId() }
 
   const {
     list: state,
@@ -63,105 +64,68 @@ export function ProjectsSection(): ReactElement {
   return (
     <>
       {missing > 0 && (
-        <p className="wb-shell-admin-warning" role="status">
+        <Alert color="warn" live="polite">
           {`활성 owner 가 없는 프로젝트 ${missing}개 — 줄의 «…» 에서 owner 를 넘기세요.`}
-        </p>
+        </Alert>
       )}
-      <div className="wb-shell-admin-bar">
-        <label className="wb-shell-settings-label" htmlFor={ids.search}>
-          검색
-        </label>
-        <input
-          className="wb-shell-settings-input wb-shell-admin-search"
-          id={ids.search}
-          type="search"
-          placeholder="이름 · 슬러그"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <label className="wb-shell-admin-check" htmlFor={ids.ownerless}>
-          <input
-            className="wb-shell-native-pick"
-            id={ids.ownerless}
-            type="checkbox"
-            checked={ownerless}
-            onChange={(event) => setOwnerless(event.target.checked)}
-          />
+      <div className="wb-page-bar">
+        <Field label="검색" className="wb-page-search">
+          <SearchInput placeholder="이름 · 슬러그" value={text} onChange={(event) => setText(event.target.value)} />
+        </Field>
+        <Checkbox className="wb-bar-check" isSelected={ownerless} onChange={setOwnerless}>
           활성 owner 가 없는 것만
-        </label>
+        </Checkbox>
       </div>
       <Outcome done={done} failure={failure?.kind === 'message' ? failure.message : null} stale={stale} />
-      {state.status === 'loading' && (
-        <p className="wb-shell-project-notice" role="status">
-          불러오는 중…
-        </p>
-      )}
+      {state.status === 'loading' && <Loading />}
       {state.status === 'failed' && state.failure.kind === 'message' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {state.failure.message}
-        </p>
+        <LoadFailed onRetry={() => void reload()}>{state.failure.message}</LoadFailed>
       )}
-      {state.status === 'ready' && shown.length === 0 && <p className="wb-shell-project-notice">{NO_MATCH}</p>}
+      {state.status === 'ready' && shown.length === 0 && <EmptyState title={NO_MATCH} />}
       {state.status === 'ready' && shown.length > 0 && (
-        <table className="wb-shell-admin-table" aria-label="프로젝트">
-          <thead className="wb-shell-admin-head">
-            <tr className="wb-shell-admin-head-row">
-              {['이름', '슬러그', 'owner', '멤버', '최근 수정'].map((head) => (
-                <th className="wb-shell-admin-th" scope="col" key={head}>
-                  {head}
-                </th>
-              ))}
-              <th className="wb-shell-admin-th" scope="col">
-                <span className="wb-shell-admin-sr">행동</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="wb-shell-admin-body">
-            {shown.map((project) => (
-              <tr className="wb-shell-admin-row" key={project.id} data-active={project.hasActiveOwner ? 'true' : 'false'}>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-name" data-label="이름">
-                  {state.value.mine.has(project.id) ? (
-                    <Link className="wb-shell-admin-link" to={`/projects/${project.id}`}>
-                      {isolate(project.name)}
-                    </Link>
-                  ) : (
-                    isolate(project.name)
-                  )}
-                </td>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-email" data-label="슬러그">
-                  {project.slug}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="owner">
-                  {project.owners.length === 0
-                    ? '없음'
-                    : project.owners.map((owner, index) => (
-                        <span key={owner.id}>
-                          {index > 0 && ' · '}
-                          {isolate(owner.name)}
-                          {!owner.active && <span className="wb-shell-admin-badge">비활성</span>}
-                        </span>
-                      ))}
-                  {!project.hasActiveOwner && <span className="wb-shell-admin-sub">활성 owner 없음</span>}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="멤버">
-                  {`${project.memberCount}명`}
-                </td>
-                <td className="wb-shell-admin-cell" data-label="최근 수정">
-                  <When iso={project.updatedAt} />
-                </td>
-                <td className="wb-shell-admin-cell wb-shell-admin-cell-menu">
-                  {!project.hasActiveOwner && (
-                    <ActionMenu
-                      size="sm"
-                      label={`${project.name} 더 보기`}
-                      items={[{ key: 'owner', label: 'owner 넘기기', icon: ICONS.transferOwner, onSelect: () => setMoving(project) }]}
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <PageTable label="프로젝트" columns={['이름', '슬러그', 'owner', '멤버', '최근 수정']} actions>
+          {shown.map((project) => (
+            <Row key={project.id} id={project.id}>
+              <Cell>
+                {state.value.mine.has(project.id) ? (
+                  <Link href={`/projects/${project.id}`}>{isolate(project.name)}</Link>
+                ) : (
+                  isolate(project.name)
+                )}
+              </Cell>
+              <Cell wide>{project.slug}</Cell>
+              <Cell>
+                {project.owners.length === 0
+                  ? '없음'
+                  : project.owners.map((owner, index) => (
+                      <span key={owner.id}>
+                        {index > 0 && ' · '}
+                        {isolate(owner.name)}
+                        {!owner.active && <Badge className="wb-badge">비활성</Badge>}
+                      </span>
+                    ))}
+                {!project.hasActiveOwner && (
+                  <Text as="div" size="sm" color="muted">
+                    활성 owner 없음
+                  </Text>
+                )}
+              </Cell>
+              <Cell>{`${project.memberCount}명`}</Cell>
+              <Cell>
+                <When iso={project.updatedAt} />
+              </Cell>
+              <Cell align="end" nowrap>
+                {!project.hasActiveOwner && (
+                  <ActionMenu
+                    size="sm"
+                    label={`${project.name} 더 보기`}
+                    items={[{ key: 'owner', label: 'owner 넘기기', icon: ICONS.transferOwner, onSelect: () => setMoving(project) }]}
+                  />
+                )}
+              </Cell>
+            </Row>
+          ))}
+        </PageTable>
       )}
       {moving !== null && (
         <OwnerDialog
@@ -193,7 +157,6 @@ function OwnerDialog(props: { project: AdminProject; onClose: () => void; onDone
   const [picked, setPicked] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Failure | null>(null)
-  const pickId = useId()
   const sentence = useId()
 
   useEffect(() => {
@@ -228,59 +191,48 @@ function OwnerDialog(props: { project: AdminProject; onClose: () => void; onDone
   return (
     <ShellDialog open title="owner 넘기기" onClose={props.onClose} describedBy={sentence}>
       <form
-        className="wb-shell-admin-dialog-body"
+        className="wb-page-stack"
         onSubmit={(event) => {
           event.preventDefault()
           void submit()
         }}
       >
-        <p className="wb-shell-admin-dialog-sentence" id={sentence}>
+        <Text as="p" id={sentence}>
           {`«${isolate(props.project.name)}» 의 owner 로 만들 사람을 고르세요. 멤버가 아니면 owner 로 넣고, 멤버면 owner 로 올립니다.`}
-        </p>
-        <p className="wb-shell-admin-dialog-sentence">비활성 owner 는 그대로 남습니다 — 그 사람을 다시 활성화하면 owner 로 돌아옵니다.</p>
-        {users === 'loading' && (
-          <p className="wb-shell-project-notice" role="status">
-            불러오는 중…
-          </p>
-        )}
+        </Text>
+        <Text as="p">비활성 owner 는 그대로 남습니다 — 그 사람을 다시 활성화하면 owner 로 돌아옵니다.</Text>
+        {users === 'loading' && <Loading />}
         {users === 'failed' && (
-          <p className="wb-shell-project-alert" role="alert">
+          <Alert color="danger" live="assertive">
             {USERS_FAILURE}
-          </p>
+          </Alert>
         )}
         {Array.isArray(users) && (
           <>
-            <label className="wb-shell-settings-label" htmlFor={pickId}>
-              새 owner
-            </label>
-            <select
-              className="wb-shell-admin-select"
-              id={pickId}
-              value={picked}
-              disabled={busy}
-              onChange={(event) => setPicked(event.target.value)}
-            >
-              <option value="">고르세요</option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {`${isolate(user.name)} (${isolate(user.email)})${user.id === me?.id ? ' — 나' : ''}`}
-                </option>
-              ))}
-            </select>
+            <Field label="새 owner">
+              <NativeSelect value={picked} disabled={busy} onChange={(event) => setPicked(event.target.value)}>
+                <option value="">고르세요</option>
+                {users.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {`${isolate(user.name)} (${isolate(user.email)})${user.id === me?.id ? ' — 나' : ''}`}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
           </>
         )}
         {problem !== null && problem.kind === 'message' && (
-          <p className="wb-shell-project-alert" role="alert">
+          <Alert color="danger" live="assertive">
             {problem.message}
-          </p>
+          </Alert>
         )}
-        <div className="wb-shell-admin-dialog-foot">
-          <button className="wb-shell-project-action" type="button" onClick={props.onClose}>
+        <div className="wb-page-actions wb-page-end">
+          <Button color="neutral" onClick={props.onClose}>
             취소
-          </button>
-          <button className="wb-shell-project-submit" type="submit" disabled={busy || picked === ''}>
+          </Button>
+          <Button type="submit" disabled={busy || picked === ''}>
             owner 로 만들기
-          </button>
+          </Button>
         </div>
       </form>
     </ShellDialog>

@@ -56,6 +56,6 @@ describe('셸 팔레트의 대비', () => {
   /** 글자로 쓰면 셸 바탕에서 4.5:1 에 못 미치는 기본색이 글자 자리에 다시 들어오는 것을 막는다. */
   it('글자색에는 accent 가 아니라 accent-ink 를 쓴다', () => {
     expect(shellCss.match(/^\s+color: var\(--wb-shell-accent\);/gm) ?? []).toEqual([])
-    expect((shellCss.match(/^\s+color: var\(--wb-shell-accent-ink\);/gm) ?? []).length).toBeGreaterThan(20)
+    expect((shellCss.match(/^\s+color: var\(--wb-shell-accent-ink\);/gm) ?? []).length).toBeGreaterThan(5)
   })
 })

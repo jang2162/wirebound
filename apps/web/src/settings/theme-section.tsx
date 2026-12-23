@@ -1,7 +1,7 @@
 /**
  * 설정 페이지의 **«테마»** 절 — 위에서부터 **지금 테마 요약 카드**(이름 · `id@버전` · 새 버전 · 기본값과 다른 토큰 수) · **«테마 바꾸기»**
  * (`theme-chooser.tsx` — owner 만) · **«토큰»**(`token-editor.tsx` — 폼과 미리보기). 미리보기 상자는 창 높이에 묶여 안에서 스크롤한다
- * (`shell.css` 의 `.wb-shell-settings-preview`) — 그래서 절의 길이가 갤러리가 아니라 폼의 길이다.
+ * (`pages.css` 의 `.wb-preview`) — 그래서 절의 길이가 갤러리가 아니라 폼의 길이다.
  *
  * 절이 바인딩(`GET …/theme`)을 쥐고 두 자식이 그 값에서 시작한다. 한쪽이 저장하면(200) 그 응답이 곧 새 바인딩이고, 409 면 서버 값으로
  * 다시 읽는다 — 설정 페이지는 `theme-changed` 를 듣지 않는다(열어 둔 설정 페이지가 남의 저장을 곧바로 따라가는 것은 이 절의 일이 아니다 —
@@ -10,15 +10,17 @@
  * 테마를 바꾸는 것 · 토큰을 고치는 것은 owner 다(`projectAbilities(role).chooseTheme`). 아니면 지금 값만 보이고 고르개가 없다 — 토큰
  * 편집기는 읽기 전용으로 선다.
  */
-import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
+import { Badge, Heading, Text } from '@develma/ui'
 import { compareVersions } from '@wirebound/themes'
 import { useApi } from '../api/context'
 import { toFailure } from '../api/failure'
 import type { ProjectThemeView, ProjectView } from '../api/types'
 import { projectAbilities } from '../projects/project-actions'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
 import { ThemeChooser } from './theme-chooser'
 import { TokenEditor } from './token-editor'
+import { LoadFailed, Loading, PageSection } from '../shell/page-parts'
 
 const LOAD_FAILURE = '테마를 불러오지 못했습니다'
 
@@ -29,7 +31,6 @@ export function ThemeSection(props: { project: ProjectView }): ReactElement {
   const projectId = props.project.id
   const canChoose = projectAbilities(props.project.role).chooseTheme
   const [state, setState] = useState<LoadState>({ status: 'loading' })
-  const heading = useId()
   const leaving = useRef<AbortController | null>(null)
   const turn = useRef(0)
 
@@ -63,26 +64,17 @@ export function ThemeSection(props: { project: ProjectView }): ReactElement {
   }, [])
 
   return (
-    <section className="wb-shell-settings-section" aria-labelledby={heading}>
-      <h2 className="wb-shell-settings-section-title" id={heading}>
-        테마
-      </h2>
-      {state.status === 'loading' && (
-        <p className="wb-shell-project-notice" role="status">
-          불러오는 중…
-        </p>
-      )}
-      {state.status === 'failed' && (
-        <p className="wb-shell-project-alert" role="alert">
-          {state.message}
-        </p>
-      )}
+    <PageSection title="테마">
+      {state.status === 'loading' && <Loading />}
+      {state.status === 'failed' && <LoadFailed onRetry={() => void reload()}>{state.message}</LoadFailed>}
       {state.status === 'ready' && (
         <>
           <CurrentTheme view={state.view} />
           {canChoose && state.view.themeId !== null && state.view.version !== null && (
-            <div className="wb-shell-settings-block">
-              <h3 className="wb-shell-settings-subtitle">테마 바꾸기</h3>
+            <div className="wb-page-stack">
+              <Heading level={3} size="title">
+                테마 바꾸기
+              </Heading>
               <ThemeChooser projectId={projectId} view={state.view} onSaved={saved} onStale={() => void reload()} />
             </div>
           )}
@@ -91,7 +83,7 @@ export function ThemeSection(props: { project: ProjectView }): ReactElement {
           )}
         </>
       )}
-    </section>
+    </PageSection>
   )
 }
 
@@ -105,20 +97,26 @@ export function ThemeSection(props: { project: ProjectView }): ReactElement {
 function CurrentTheme(props: { view: ProjectThemeView }): ReactElement {
   const { view } = props
   if (view.themeId === null || view.version === null) {
-    return <p className="wb-shell-settings-current">고정된 테마가 없습니다 — 서버가 다음 기동에 시스템 테마로 채웁니다</p>
+    return (
+      <Text as="p" color="muted">
+        고정된 테마가 없습니다 — 서버가 다음 기동에 시스템 테마로 채웁니다
+      </Text>
+    )
   }
   const newer = view.latest !== null && compareVersions(view.latest, view.version) > 0
   const total = view.manifest === null ? null : Object.keys(view.manifest.tokens.items).length
   const changed = Object.keys(view.tokens).length
   return (
-    <div className="wb-shell-settings-summary" role="group" aria-label="지금 테마">
-      {shellIcon('themes', 20, 'wb-shell-settings-summary-icon')}
-      <div className="wb-shell-settings-summary-body">
-        <p className="wb-shell-settings-current">{`${view.latestName ?? view.manifest?.name ?? view.themeId} ${view.themeId}@${view.version}`}</p>
-        <p className="wb-shell-settings-summary-meta">
+    <div className="wb-summary" role="group" aria-label="지금 테마">
+      {uiIcon('themes')}
+      <div>
+        <Text as="p" weight="semibold">
+          {`${view.latestName ?? view.manifest?.name ?? view.themeId} ${view.themeId}@${view.version}`}
+        </Text>
+        <Text as="p" size="sm" color="muted">
           {total === null ? `바꾼 토큰 ${changed}개` : `바꾼 토큰 ${changed} / ${total}개`}
-          {newer && <span className="wb-shell-settings-newer">{`새 버전 ${view.latest}`}</span>}
-        </p>
+          {newer && <Badge color="info" className="wb-badge">{`새 버전 ${view.latest}`}</Badge>}
+        </Text>
       </div>
     </div>
   )

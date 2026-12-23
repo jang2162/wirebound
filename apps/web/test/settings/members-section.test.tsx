@@ -10,6 +10,7 @@ import type { ProjectMember, ProjectRole, ProjectView, SessionUser } from '../..
 import { fakeApi, renderWithProviders } from '../helpers'
 import { adminThemeView } from '../theme-loader'
 import { isolate } from '../../src/shell/isolate'
+import { press } from '../look'
 
 const ME: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 const NO_ACCOUNT = '해당 이메일의 사용자가 없습니다'
@@ -165,7 +166,7 @@ describe('멤버 절 — owner', () => {
     const section = await open(client)
     fireEvent.click(within(row(section, '밥')).getByRole('button', { name: `${isolate('밥')} 제외` }))
     expect(calls.remove).toEqual([])
-    fireEvent.click(within(row(section, '밥')).getByRole('button', { name: `${isolate('밥')} 제외 확정` }))
+    fireEvent.click(screen.getByRole('button', { name: `${isolate('밥')} 제외 확정` }))
     await waitFor(() => expect(within(section).queryByText(isolate('u-2@example.com'))).toBeNull())
     expect(calls.remove).toEqual([['p-1', 'u-2']])
   })
@@ -174,7 +175,7 @@ describe('멤버 절 — owner', () => {
     const { client, calls } = server('owner')
     const section = await open(client)
     fireEvent.click(within(row(section, '밥')).getByRole('button', { name: `${isolate('밥')} 제외` }))
-    fireEvent.click(within(row(section, '밥')).getByRole('button', { name: `${isolate('밥')} 제외 확정` }), { detail: 2 })
+    press(screen.getByRole('button', { name: `${isolate('밥')} 제외 확정` }), 2)
     expect(calls.remove).toEqual([])
   })
 
@@ -182,7 +183,7 @@ describe('멤버 절 — owner', () => {
     const { client, calls } = server('owner')
     const section = await open(client)
     fireEvent.click(within(row(section, '테스터')).getByRole('button', { name: `${isolate('테스터')} 제외` }))
-    fireEvent.click(within(row(section, '테스터')).getByRole('button', { name: `${isolate('테스터')} 제외 확정` }))
+    fireEvent.click(screen.getByRole('button', { name: `${isolate('테스터')} 제외 확정` }))
     await within(section).findByText(LAST_OWNER)
     expect(calls.remove).toHaveLength(1)
     row(section, '테스터')
@@ -206,7 +207,7 @@ describe('멤버 절 — 나를 바꾸면 설정 페이지가 권한을 다시 �
     const { client, calls } = server('owner', [member('u-2', '밥', 'owner')])
     const section = await open(client)
     fireEvent.click(within(row(section, '테스터')).getByRole('button', { name: `${isolate('테스터')} 제외` }))
-    fireEvent.click(within(row(section, '테스터')).getByRole('button', { name: `${isolate('테스터')} 제외 확정` }))
+    fireEvent.click(screen.getByRole('button', { name: `${isolate('테스터')} 제외 확정` }))
     await screen.findByText('프로젝트를 찾을 수 없습니다')
     expect(calls.getProject).toBe(2)
     expect(screen.queryByRole('region', { name: '멤버' })).toBeNull()

@@ -12,6 +12,7 @@ import type { SessionUser, ThemePackageSummary, ThemePackageVersion } from '../.
 import { currentPath, currentSearch, fakeApi, renderWithProviders, unauthenticatedError } from '../helpers'
 import { ADMIN_FIXTURE } from '../admin-theme'
 import { staticBundleLoader, type StaticBundleLoader } from '../theme-loader'
+import { labelOf } from '../look'
 
 const ADMIN: SessionUser = { id: 'u-1', email: 'admin@example.com', name: '관리자님', isInstanceAdmin: true }
 const MEMBER: SessionUser = { id: 'u-2', email: 'me@example.com', name: '멤버', isInstanceAdmin: false }
@@ -242,7 +243,7 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
   const current = (): string[] =>
     within(list())
       .getAllByRole('button')
-      .filter((button) => button.getAttribute('aria-current') === 'true')
+      .filter((button) => button.hasAttribute('aria-current'))
       .map((button) => button.textContent ?? '')
 
   it('목록은 테마마다 이름 · id · 판 수 · 숨긴 판 수 — 처음에는 첫 테마를 고르고 그 latest 를 미리 본다', async () => {
@@ -280,11 +281,7 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
     await waitFor(() => theme('acme'))
     const region = await waitFor(() => within(theme('acme')).getByRole('region', { name: '미리보기' }))
     const views = within(theme('acme')).getByRole('radiogroup', { name: '미리보기 보기' })
-    expect(
-      within(views)
-        .getAllByRole('radio')
-        .map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent),
-    ).toEqual(['컴포넌트', '예제 페이지'])
+    expect(within(views).getAllByRole('radio').map(labelOf)).toEqual(['컴포넌트', '예제 페이지'])
     expect(within(theme('acme')).queryByRole('group', { name: '토큰' })).toBeNull()
     expect(within(theme('acme')).queryByRole('tablist', { name: '토큰 무리' })).toBeNull()
     fireEvent.click(within(views).getByRole('radio', { name: '예제 페이지' }))

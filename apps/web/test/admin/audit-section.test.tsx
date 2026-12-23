@@ -36,15 +36,10 @@ async function open(at: AdminServer): Promise<void> {
 }
 
 function lines(): string[][] {
-  return within(screen.getByRole('table', { name: '기록' }))
+  return within(screen.getByLabelText('기록', { selector: 'table' }))
     .getAllByRole('row')
     .slice(1)
-    .map((tr) =>
-      within(tr)
-        .getAllByRole('cell')
-        .slice(1)
-        .map((td) => td.textContent ?? ''),
-    )
+    .map((tr) => [...tr.querySelectorAll('td')].slice(1).map((td) => td.textContent ?? ''))
 }
 
 /** 행동 13 종의 한 줄 — 서버가 행동 때 적는 `detail` 의 키(`apps/api/src/routes/admin-*.ts` · `repos/users.ts`)로 짓는다. */
@@ -100,7 +95,7 @@ describe('관리자 › 기록 — 화면', () => {
       },
     ]
     await open(at)
-    await screen.findByRole('table', { name: '기록' })
+    await screen.findByLabelText('기록', { selector: 'table' })
     expect(lines()).toEqual([
       [isolate(ME.name), `관리자로 지정 — ${KIM_LINE}`],
       [CLI_ACTOR, `관리자 해제 — ${KIM_LINE} · 거둔 링크 0개`],
@@ -115,7 +110,7 @@ describe('관리자 › 기록 — 화면', () => {
       { entries: [entry('b', 'theme.hide', { detail: { themeId: 'x', version: '1' } })], next: null },
     ]
     await open(at)
-    await screen.findByRole('table', { name: '기록' })
+    await screen.findByLabelText('기록', { selector: 'table' })
     fireEvent.click(screen.getByRole('button', { name: '더 보기' }))
     await waitFor(() => expect(lines().map((l) => l[1])).toEqual(['테마 올림 — x@2', '테마 판 숨김 — x@1']))
     expect(at.calls.listAudit).toEqual([[{}], [{ before: '2026-11-01T03:04:00.123456Z' }]])

@@ -7,10 +7,12 @@
  * `LoginNotice`).
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
+import { Alert, Button, Text } from '@develma/ui'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
-import { BrandTitle } from '../shell/brand-title'
+import { Gate, GateFailure } from '../account/gate'
+import { Loading } from '../shell/page-parts'
 import { isolate } from '../shell/isolate'
 import type { LoginNotice } from './login'
 import { checkNewPassword, PasswordFields } from '../account/new-password-fields'
@@ -68,49 +70,37 @@ export function ResetRoute(): ReactElement {
   }
 
   return (
-    <main className="wb-shell-login">
-      {/* 로그인 화면과 같은 꼴의 가운데 카드(`routes/login.tsx`). */}
-      <div className="wb-shell-login-card">
-        <BrandTitle />
-        {link.kind === 'checking' && (
-          <p className="wb-shell-login-notice" role="status">
-            재설정 링크를 확인하는 중…
-          </p>
-        )}
-        {link.kind === 'unusable' && (
-          <p className="wb-shell-login-error" role="alert">
-            {link.message}
-          </p>
-        )}
-        {link.kind === 'failed' && (
-          <p className="wb-shell-login-error" role="alert">
-            {CHECK_FAILED}
-          </p>
-        )}
-        {link.kind === 'usable' && (
-          <>
-            <p className="wb-shell-login-notice">
-              {isolate(link.name)}({isolate(link.email)})의 새 비밀번호를 정합니다
-            </p>
-            <form
-              className="wb-shell-login-form"
-              onSubmit={(event) => {
-                void submit(event)
-              }}
-            >
-              <PasswordFields idPrefix="reset" password={password} confirm={confirm} onPassword={setPassword} onConfirm={setConfirm} />
-              <button className="wb-shell-login-submit" type="submit" disabled={submitting}>
-                비밀번호 바꾸기
-              </button>
-            </form>
-            {error !== null && (
-              <p className="wb-shell-login-error" role="alert">
-                {error}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    </main>
+    <Gate>
+      {link.kind === 'checking' && <Loading>재설정 링크를 확인하는 중…</Loading>}
+      {link.kind === 'unusable' && (
+        <Alert color="danger" live="assertive">
+          {link.message}
+        </Alert>
+      )}
+      {link.kind === 'failed' && (
+        <Alert color="danger" live="assertive">
+          {CHECK_FAILED}
+        </Alert>
+      )}
+      {link.kind === 'usable' && (
+        <>
+          <Text as="p" color="muted">
+            {isolate(link.name)}({isolate(link.email)})의 새 비밀번호를 정합니다
+          </Text>
+          <form
+            className="wb-page-stack"
+            onSubmit={(event) => {
+              void submit(event)
+            }}
+          >
+            <PasswordFields password={password} confirm={confirm} onPassword={setPassword} onConfirm={setConfirm} />
+            <Button type="submit" disabled={submitting}>
+              비밀번호 바꾸기
+            </Button>
+          </form>
+          <GateFailure message={error} />
+        </>
+      )}
+    </Gate>
   )
 }

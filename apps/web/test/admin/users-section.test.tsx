@@ -11,6 +11,7 @@ import { LINK_ONCE } from '../../src/admin/link-reveal'
 import { currentPath, renderWithProviders } from '../helpers'
 import { adminProject, adminServer, adminUser, conflict, ME, type AdminServer } from './admin-server'
 import { isolate } from '../../src/shell/isolate'
+import { press } from '../look'
 
 const BOB = adminUser('u-bob', '밥', { projectCount: 2, invite: { id: 'i-1', name: '디자인팀' }, lastSeenAt: '2026-10-31T23:59:00.000Z' })
 const CAROL = adminUser('u-carol', '캐럴', { isInstanceAdmin: true })
@@ -33,7 +34,7 @@ function people(): AdminServer {
 
 async function open(server: AdminServer): Promise<HTMLElement> {
   renderWithProviders(<App />, { client: server.client, route: '/admin/users' })
-  return screen.findByRole('table', { name: '사용자' })
+  return screen.findByLabelText('사용자', { selector: 'table' })
 }
 
 function row(table: HTMLElement, name: string): HTMLElement {
@@ -69,29 +70,26 @@ describe('관리자 › 사용자 — 표', () => {
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
     ).toEqual(['이름', '이메일', '상태', '프로젝트', '가입', '마지막 접속', '행동'])
-    const bob = within(row(table, '밥'))
-      .getAllByRole('cell')
-      .map((td) => td.textContent)
+    const bob = [...row(table, '밥').querySelectorAll('td')].map((td) => td.textContent)
     expect(bob.slice(1, 4)).toEqual([isolate('u-bob@example.com'), '활성', '2개'])
     expect(bob[4]).toContain(`초대 «${isolate('디자인팀')}»`)
     expect(bob[4]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
     expect(bob[5]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
-    expect(within(row(table, '캐럴')).getAllByRole('cell')[5]!.textContent).toBe('없음')
-    expect(within(row(table, '캐럴')).getAllByRole('cell')[0]!.textContent).toBe(`${isolate('캐럴')}관리자`)
-    expect(within(row(table, '밥')).getAllByRole('cell')[0]!.textContent).toBe(isolate('밥'))
+    expect([...row(table, '캐럴').querySelectorAll('td')][5]!.textContent).toBe('없음')
+    expect([...row(table, '캐럴').querySelectorAll('td')][0]!.textContent).toBe(`${isolate('캐럴')}관리자`)
+    expect([...row(table, '밥').querySelectorAll('td')][0]!.textContent).toBe(isolate('밥'))
   })
 
-  it('비활성 줄은 흐리다(`data-active`) · 상태 칸 «비활성»', async () => {
+  it('비활성은 상태 칸이 «비활성» 으로 말한다', async () => {
     const table = await open(people())
-    expect(row(table, '데이브').getAttribute('data-active')).toBe('false')
-    expect(row(table, '밥').getAttribute('data-active')).toBe('true')
-    expect(within(row(table, '데이브')).getAllByRole('cell')[2]!.textContent).toBe('비활성')
+    expect([...row(table, '밥').querySelectorAll('td')][2]!.textContent).toBe('활성')
+    expect([...row(table, '데이브').querySelectorAll('td')][2]!.textContent).toBe('비활성')
   })
 
   it('검색은 이름 · 이메일(대소문자 무시) · 상태 거름 · 0 건이면 «검색 결과가 없습니다»', async () => {
     const table = await open(people())
     const names = (): string[] =>
-      within(screen.getByRole('table', { name: '사용자' }))
+      within(screen.getByLabelText('사용자', { selector: 'table' }))
         .getAllByRole('row')
         .slice(1)
         .map((tr) => tr.querySelector('td')?.firstChild?.textContent ?? '')
@@ -104,7 +102,7 @@ describe('관리자 › 사용자 — 표', () => {
     fireEvent.change(screen.getByLabelText('상태'), { target: { value: 'active' } })
     expect(names()).toEqual([ME.name, '밥', '캐럴'].map(isolate))
     fireEvent.change(screen.getByLabelText('검색'), { target: { value: '없는사람' } })
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(document.querySelector('table')).toBeNull()
     expect(screen.getByText(NO_MATCH)).toBeTruthy()
     expect(table.isConnected).toBe(false)
   })
@@ -143,7 +141,9 @@ describe('관리자 › 사용자 — 비활성화', () => {
       `${isolate('밥')} — 비활성화했습니다. 거둔 링크 2개 · 활성 owner 가 없어진 프로젝트 1개 — 관리자 › 프로젝트에서 owner 를 넘기세요.`,
     )
     expect(server.calls.deactivateUser).toEqual([[BOB.id]])
-    await waitFor(() => expect(row(screen.getByRole('table', { name: '사용자' }), '밥').getAttribute('data-active')).toBe('false'))
+    await waitFor(() =>
+      expect(row(screen.getByLabelText('사용자', { selector: 'table' }), '밥').querySelectorAll('td')[2]!.textContent).toBe('비활성'),
+    )
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -152,7 +152,7 @@ describe('관리자 › 사용자 — 비활성화', () => {
     const table = await open(server)
     choose(table, '밥', '비활성화')
     const dialog = await screen.findByRole('dialog', { name: '비활성화' })
-    fireEvent.click(within(dialog).getByRole('button', { name: '비활성화' }), { detail: 2 })
+    press(within(dialog).getByRole('button', { name: '비활성화' }), 2)
     expect(server.calls.deactivateUser).toEqual([])
   })
 
@@ -178,11 +178,11 @@ describe('관리자 › 사용자 — 지정 · 해제 · 다시 활성화', () 
     await screen.findByText(`${isolate('캐럴')} — 관리자 권한을 해제했습니다. 거둔 링크 3개.`)
     expect(server.calls.revokeInstanceAdmin).toEqual([[CAROL.id]])
 
-    choose(screen.getByRole('table', { name: '사용자' }), '밥', '관리자로 지정')
+    choose(screen.getByLabelText('사용자', { selector: 'table' }), '밥', '관리자로 지정')
     await screen.findByText(`${isolate('밥')} — 관리자로 지정했습니다.`)
     expect(server.calls.grantInstanceAdmin).toEqual([[BOB.id]])
 
-    choose(screen.getByRole('table', { name: '사용자' }), '데이브', '다시 활성화')
+    choose(screen.getByLabelText('사용자', { selector: 'table' }), '데이브', '다시 활성화')
     await screen.findByText(`${isolate('데이브')} — 다시 활성화했습니다. 일반 사용자로 돌아옵니다.`)
     expect(server.calls.activateUser).toEqual([[DAVE.id]])
   })
