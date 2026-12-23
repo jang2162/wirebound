@@ -262,7 +262,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
             switcher: s.headControls.includes('화면 상태: 기본'),
             view: s.headControls.includes('보기'),
             zoom: s.headControls.includes('축소'),
-            divider: await page.locator('.wb-shell-header .wb-shell-head-divider').count(),
+            divider: await page.locator('.wb-shell-header .wb-shell-head-tools > [role="separator"]').count(),
           }
           expected[`${width} ${mode}`] = {
             head: 48,

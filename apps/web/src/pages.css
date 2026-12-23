@@ -207,22 +207,21 @@
 .wb-cards-add > * {
   flex: 1 1 auto;
 }
-.wb-cards-add-button {
-  height: auto;
+.wb-cards-add-box {
+  align-items: center;
+  justify-content: center;
   min-height: 132px;
 }
 .wb-card {
   position: relative;
-  display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
-  gap: 6px;
   min-width: 0;
   min-height: 132px;
-  padding: 16px;
 }
-.wb-card:has(.wb-card-link:hover) {
-  border-color: var(--ui-accent);
+.wb-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .wb-card-head {
   display: flex;
@@ -233,7 +232,6 @@
 /* 이름 링크를 카드 상자만큼 늘인다 — 링크로 카드를 감싸면 안의 보조 단추가 링크 안의 링크가 된다. */
 .wb-card-link {
   min-width: 0;
-  outline: none;
   overflow-wrap: anywhere;
 }
 .wb-card-link::after {
@@ -241,10 +239,6 @@
   position: absolute;
   inset: -1px;
   border-radius: var(--ui-radius-lg);
-}
-.wb-card-link:focus-visible::after {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 1px;
 }
 .wb-card-meta {
   margin-top: auto;
@@ -259,7 +253,6 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-family: var(--ui-font-mono);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -428,7 +421,7 @@
   padding-inline-start: 18px;
   overflow-wrap: anywhere;
 }
-.wb-json textarea {
+.wb-mono {
   font-family: var(--ui-font-mono);
 }
 .wb-snapshot-desc {

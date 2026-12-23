@@ -178,7 +178,7 @@ const ALLOWED: { label: string; source: string }[] = [
     source: `<input id="wb-shell-module-save-input" className="wb-shell-region" />`,
   },
   {
-    // 타입 자리(`routes/editor.tsx`·`shell/shell-resizer.tsx`)에 실재하는 형태.
+    // 타입 자리(`routes/editor.tsx`·`@develma/ui` 의 `ResizeHandle`)에 실재하는 형태.
     label: '[닻] 타입 자리의 `className: string` 은 값에 리터럴이 없다',
     source: `function ShellRegion(props: { className: string; name: string }): ReactElement {}`,
   },

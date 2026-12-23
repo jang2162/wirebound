@@ -11,12 +11,12 @@
  *
  * 아이콘은 늘 `aria-hidden` 이다. 글과 함께 서는 자리(메뉴 항목 · 주 단추)는 글이 이름이고, 아이콘만 남는 단추는 `aria-label` 과
  * `title` 이 그 자리의 글을 그대로 든다 — 접근 이름은 아이콘을 얹기 전의 글과 글자까지 같다. 꺼진 단추가 까닭을 말하면(머리 «보기») `title` 은
- * 그 까닭이고 `aria-description` 도 같은 글이다 — 이름은 그대로다(`shell/action-menu.tsx` 머리말 «꺼진 단추의 까닭»). 둘 다 `test/shell/icon-census.test.tsx` 가
+ * 그 까닭이고 `aria-description` 도 같은 글이다 — 이름은 그대로다(`shell/action-menu.tsx` 의 `reason`). 둘 다 `test/shell/icon-census.test.tsx` 가
  * 센다(아이콘만 남은 단추의 이름 · `title`, 행동 메뉴 항목의 아이콘).
  *
  * ## 크기 · 선 굵기 · 색은 자리가 정한다
  *
- * 표는 그림만 고른다. 크기는 그 자리의 꼴이 정하고(메뉴 항목 14 — `shell/action-menu.tsx` 머리말 «항목의 아이콘» · 촘촘한 단추 14 ·
+ * 표는 그림만 고른다. 크기는 그 자리의 꼴이 정하고(메뉴 항목 · 촘촘한 단추 14 ·
  * 머리 · 하단 바 · 대화 상자 머리의 단추 16), 선 굵기는 2(가져오기 상자 파일 칸의 24px 그림만 1.75), 색은 글자색(`currentColor` —
  * lucide 의 기본값)이라 끈 단추 · 위험 단추의 색을 그대로 받는다.
  *

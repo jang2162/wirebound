@@ -26,7 +26,7 @@ const WIDTHS = [1440, 900, 700] as const
 const HEIGHT = 900
 
 /**
- * 가로 넘침(px) — 0 이면 가로 스크롤이 없다. 문서와 뼈대 상자(`.wb-shell-workspace` — 창을 덮는 고정 상자라 그 안이 넘쳐도 문서는 안 넓어진다)
+ * 가로 넘침(px) — 0 이면 가로 스크롤이 없다. 문서와 뼈대 상자(`[data-wb-scroller]` — 창을 덮는 고정 상자라 그 안이 넘쳐도 문서는 안 넓어진다)
  * 가운데 큰 것이다. 뼈대가 없는 화면(에디터)은 문서만이다.
  */
 function overflowX(page: Page): Promise<number> {

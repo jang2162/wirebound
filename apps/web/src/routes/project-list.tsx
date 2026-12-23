@@ -146,6 +146,7 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
               placeholder="이름 · 슬러그 · 설명"
               value={text}
               onChange={(event) => type(event.target.value)}
+              onClear={() => type('')}
               onCompositionStart={() => {
                 composing.current = true
               }}
@@ -235,16 +236,11 @@ function AddCard(props: {
       ) : (
         // **여는 단추도 잠근다** — 요청 중에는 폼이 이 자리를 대신하고 폼의 «취소» 도 잠겨 지금은 닿지 않는 판이지만, 폼을 요청 중에 닫을 길이
         // 생기면 이 단추가 눌리는 것처럼 보이면서 훅의 `inFlight` 에 막혀 조용히 아무 일도 안 한다.
-        <Button
-          ref={button}
-          color="neutral"
-          className="wb-cards-add-button"
-          startIcon={uiIcon('add')}
-          disabled={props.busy}
-          onClick={props.onOpen}
-        >
-          프로젝트 추가
-        </Button>
+        <Card className="wb-cards-add-box">
+          <Button ref={button} color="neutral" startIcon={uiIcon('add')} disabled={props.busy} onClick={props.onOpen}>
+            프로젝트 추가
+          </Button>
+        </Card>
       )}
     </li>
   )
@@ -261,69 +257,71 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
   return (
     <li className="wb-cards-item">
       <Card className="wb-card">
-        <div className="wb-card-head">
-          {/* 버튼이 아니라 링크인 것은 주소가 있는 이동이기 때문이다 — 새 탭으로 열거나 주소를 공유할 수 있어야 한다. **카드 전체를 이 링크로
+        <CardBody className="wb-card-body">
+          <div className="wb-card-head">
+            {/* 버튼이 아니라 링크인 것은 주소가 있는 이동이기 때문이다 — 새 탭으로 열거나 주소를 공유할 수 있어야 한다. **카드 전체를 이 링크로
             누른다** — 링크로 `<li>` 를 감싸지 않고 CSS 로 카드 상자만큼 늘인다(`.wb-card-link::after`). 감싸면 안의 보조 단추(링크)가 링크
             안의 링크가 된다. 보이는 글은 이름이고 카드마다 갈리는 이름 «<이름> 열기» 는 `aria-label` 이 싣는다. */}
-          <Link
-            className="wb-card-link"
-            href={`/projects/${project.id}`}
-            color="neutral"
-            underline="none"
-            weight="semibold"
-            aria-label={`${project.name} 열기`}
-          >
-            {project.name}
-          </Link>
-          {badge !== '' && (
-            <Badge color={badge === 'owner' ? 'primary' : 'default'} data-role={badge}>
-              {badge}
-            </Badge>
-          )}
-        </div>
-        {/* 설명이 없으면 자리째 없다 — 빈 상태 문구를 넣지 않는다(카드마다 같은 문장이 서면 훑을 때 덮는다). 카드 안의 `<p>` 는 이것 하나다
+            <Link
+              className="wb-card-link"
+              href={`/projects/${project.id}`}
+              color="neutral"
+              underline="none"
+              weight="semibold"
+              aria-label={`${project.name} 열기`}
+            >
+              {project.name}
+            </Link>
+            {badge !== '' && (
+              <Badge color={badge === 'owner' ? 'primary' : 'default'} data-role={badge}>
+                {badge}
+              </Badge>
+            )}
+          </div>
+          {/* 설명이 없으면 자리째 없다 — 빈 상태 문구를 넣지 않는다(카드마다 같은 문장이 서면 훑을 때 덮는다). 카드 안의 `<p>` 는 이것 하나다
           (`test/routes/project-list.test.tsx` «설명이 없는 프로젝트도»). 슬러그는 이름 밑이 아니라 카드 바닥의 작은 글이다(아래) — 사람이 프로젝트를
           고르는 단서가 아니다. */}
-        {project.description !== null && (
-          <Text as="p" color="muted" truncate={2}>
-            {project.description}
-          </Text>
-        )}
+          {project.description !== null && (
+            <Text as="p" color="muted" truncate={2}>
+              {project.description}
+            </Text>
+          )}
 
-        <Text size="sm" color="muted" className="wb-card-meta">
-          {`멤버 ${project.memberCount}명 · `}
-          <time className="wb-nowrap" dateTime={project.updatedAt} title={project.updatedAt}>
-            {relativeTime(project.updatedAt, props.now)}
-          </time>
-        </Text>
-        <div className="wb-card-foot" data-wb-foot="">
-          <Text size="sm" color="muted" className="wb-card-slug" data-wb-slug="" title={project.slug}>
-            {project.slug}
+          <Text size="sm" color="muted" className="wb-card-meta">
+            {`멤버 ${project.memberCount}명 · `}
+            <time className="wb-nowrap" dateTime={project.updatedAt} title={project.updatedAt}>
+              {relativeTime(project.updatedAt, props.now)}
+            </time>
           </Text>
-          {/* **보조 단추 둘 — 아이콘 + 글.** 아이콘만으로는 «공통코드» 를 못 읽고 `title` 은 터치 기기에서 안 보인다. 보이는 글은 «공통코드» · «설정»
+          <div className="wb-card-foot" data-wb-foot="">
+            <Text size="sm" color="muted" className="wb-card-slug" data-wb-slug="" title={project.slug}>
+              <span className="wb-mono">{project.slug}</span>
+            </Text>
+            {/* **보조 단추 둘 — 아이콘 + 글.** 아이콘만으로는 «공통코드» 를 못 읽고 `title` 은 터치 기기에서 안 보인다. 보이는 글은 «공통코드» · «설정»
             이고 카드마다 갈리는 이름(«<이름> 공통코드» · «<이름> 설정» — 보이는 글을 품는다)은 `aria-label` 과 `title` 이 든다. 둘 다 모든 멤버에게
             있다 — owner 가 아니면 그 화면이 읽기로만 보인다. */}
-          <Button
-            color="neutral"
-            className="wb-card-action"
-            href={`/projects/${project.id}/codes`}
-            aria-label={`${project.name} 공통코드`}
-            title={`${project.name} 공통코드`}
-            startIcon={uiIcon('codes')}
-          >
-            공통코드
-          </Button>
-          <Button
-            color="neutral"
-            className="wb-card-action"
-            href={`/projects/${project.id}/settings`}
-            aria-label={`${project.name} 설정`}
-            title={`${project.name} 설정`}
-            startIcon={uiIcon('projectSettings')}
-          >
-            설정
-          </Button>
-        </div>
+            <Button
+              color="neutral"
+              className="wb-card-action"
+              href={`/projects/${project.id}/codes`}
+              aria-label={`${project.name} 공통코드`}
+              title={`${project.name} 공통코드`}
+              startIcon={uiIcon('codes')}
+            >
+              공통코드
+            </Button>
+            <Button
+              color="neutral"
+              className="wb-card-action"
+              href={`/projects/${project.id}/settings`}
+              aria-label={`${project.name} 설정`}
+              title={`${project.name} 설정`}
+              startIcon={uiIcon('projectSettings')}
+            >
+              설정
+            </Button>
+          </div>
+        </CardBody>
       </Card>
     </li>
   )

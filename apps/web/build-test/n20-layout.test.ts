@@ -107,7 +107,7 @@ describe.skipIf(!전제.ok)('N20 레이아웃 값 — 실브라우저', () => {
         await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
         await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
         await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
-        const tabs = page.getByRole('tablist', { name: '갈래' }).getByRole('tab')
+        const tabs = page.locator('[aria-label="갈래"]').locator('[role="tab"], [role="radio"]')
         const count = await tabs.count()
         expect(count).toBe(5)
         const widthCards = { count: 0 }

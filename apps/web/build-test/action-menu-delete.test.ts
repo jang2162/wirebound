@@ -185,8 +185,8 @@ describe.skipIf(!전제.ok)('열린 행동 메뉴의 Delete · Backspace — 실
       '첫 항목 Backspace': kept('menuitem'),
       '첫 항목 누름': kept('menuitem', { held: true }),
       '둘째 항목 Delete': kept('menuitem'),
-      '단추 Delete': kept('menu'),
-      '단추 Backspace': kept('menu'),
+      '단추 Delete': kept('menuitem'),
+      '단추 Backspace': kept('menuitem'),
     })
   })
 

@@ -84,7 +84,7 @@ import { useViewMenu, ViewMenu, VIEW_MENU_LABEL } from '../shell/view-menu'
 import { ShellFooter } from '../shell/shell-footer'
 import { useHeadFold, type HeadFold } from '../shell/head-fold'
 import { PanelFoldToggle } from '../shell/panel-fold'
-import { PALETTE_HEIGHT_DEFAULT, SIDE_WIDTH_DEFAULT, useSidebarLayout } from '../shell/sidebar-layout'
+import { PALETTE_HEIGHT_DEFAULT, resetsWith, SIDE_WIDTH_DEFAULT, useSidebarLayout } from '../shell/sidebar-layout'
 import { useNodeLock } from '../realtime/use-node-lock'
 import { useRealtime, type MembershipCause } from '../realtime/use-realtime'
 import { ExportBody } from '../shell/export-panel'
@@ -1021,7 +1021,7 @@ function EditorShell(props: {
                 {mode === 'edit' && switcherInHead && <ViewMenu pageId={props.pageId} />}
                 <ModeTools />
                 {/* 접힌 머리에서는 구분선도 뺀다 — 뒤에 고르개 하나만 남아 가를 무리가 없고, 그 폭(선 1 + 틈 16)이 창 700 의 여유다(`shell/head-fold.ts`). */}
-                {fold !== 'folded' && <Divider orientation="vertical" className="wb-shell-head-divider" />}
+                {fold !== 'folded' && <Divider orientation="vertical" />}
                 <CanvasTools canvasRef={canvasRef} fold={fold} />
               </div>
               {/* **오른쪽 끝의 `…`** — 이 프로젝트 전체 · 계정을 다루는 일(spec 「`…` 메뉴」). **역할로 감추지 않는다** — 항목 다섯이 모든 역할에게
@@ -1164,7 +1164,7 @@ function EditorShell(props: {
             {/* **사이드바와 캔버스 사이의 손잡이.** 편집·뷰 모드 둘 다에 있다 — 폭은 모드가
             아니라 사람의 화면에 대한 값이다. 좌측을 접으면 안 선다 — 끌 폭이 없다. */}
             {!layout.sideFolded && (
-              <div className="wb-shell-side-resizer">
+              <div className="wb-shell-side-resizer" {...resetsWith(layout.resetSideWidth)}>
                 <ResizeHandle
                   label="사이드바 폭"
                   value={Math.round(layout.sideWidth)}
@@ -1200,6 +1200,7 @@ function EditorShell(props: {
                 max={layout.paletteHeightMax}
                 defaultHeight={PALETTE_HEIGHT_DEFAULT}
                 onMove={layout.setPaletteHeight}
+                onReset={layout.resetPaletteHeight}
                 insertable={paletteInsertable}
                 projectWritable={canEdit}
               />
@@ -1253,7 +1254,7 @@ function EditorShell(props: {
             {/* **캔버스와 우측 패널 사이의 손잡이**(`shell/sidebar-layout.ts` «두 폭은 한 예산을 나눠 쓴다»). 좌측 손잡이와 같은 부품이고 방향만
             반대다 — 왼쪽으로 끌면 패널이 넓어진다(`panel="end"`). 우측을 접으면 안 선다. */}
             {!layout.panelFolded && (
-              <div className="wb-shell-panel-resizer">
+              <div className="wb-shell-panel-resizer" {...resetsWith(layout.resetPanelWidth)}>
                 <ResizeHandle
                   label="우측 패널 폭"
                   panel="end"
@@ -1362,13 +1363,15 @@ function RightPanel(props: {
         {/* 칸 provider 는 탭 줄까지 품는다 — «코멘트» 탭 이름의 수(`CommentTabLabel`)가 코멘트 목록 칸을 읽는다. 아래 본문 자리의 주석이 provider 의 몫이다. */}
         <PanelDraftsProvider projectId={props.projectId} pageId={props.pageId}>
           <Tabs selectedKey={tab} onSelectionChange={(key) => setChosen(key as PanelTab)}>
-            <TabList aria-label="우측 패널 탭" className="wb-shell-panel-tabs">
-              {tabs.map((item) => (
-                <Tab key={item.id} id={item.id}>
-                  {item.id === 'comments' ? <CommentTabLabel label={item.label} /> : item.label}
-                </Tab>
-              ))}
-            </TabList>
+            <div className="wb-shell-panel-tabs">
+              <TabList aria-label="우측 패널 탭">
+                {tabs.map((item) => (
+                  <Tab key={item.id} id={item.id}>
+                    {item.id === 'comments' ? <CommentTabLabel label={item.label} /> : item.label}
+                  </Tab>
+                ))}
+              </TabList>
+            </div>
             {/* **보이지 않는 탭은 DOM에서 뺀다** — `hidden`으로 두지 않는다. 코멘트 탭은
           마운트될 때 `listComments`를 부르므로, 감춰 둔 채 살려 두면 보지도 않는 목록을
           위해 페이지를 열 때마다 요청이 나간다. 구조 트리를 뷰 모드에서 DOM에서 빼는 것과

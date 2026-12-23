@@ -2,7 +2,7 @@
  * 설정 페이지의 **«위험 구역»**(`src/settings/danger-section.tsx`) — 프로젝트 삭제. 목록 줄에 있던 삭제 케이스(확인 · 이름 정확히 일치 ·
  * Esc · 취소 · 실패 문장 · 함께 사라지는 것)를 이 절로 옮겼다. 확인 부품 자체의 까닭은 `src/settings/delete-confirm.tsx` 머리말.
  */
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from '../../src/app'
 import { ApiError, type ApiClient } from '../../src/api/client'
@@ -97,6 +97,20 @@ describe('위험 구역 — 삭제 확인', () => {
     expect(isOff(confirmButton())).toBe(true)
     type('내 프로젝트')
     expect(isOff(confirmButton())).toBe(false)
+  })
+
+  it('이름을 다 치고 Enter 를 눌러도 지워지지 않는다 — 단추를 따로 눌러야 한다', async () => {
+    const h = renderSettings()
+    await openDanger()
+    type('내 프로젝트')
+    const field = screen.getByLabelText(TYPE_NAME)
+    fireEvent.keyDown(field, { key: 'Enter' })
+    fireEvent.keyUp(field, { key: 'Enter' })
+    await act(async () => {})
+    expect(h.deleteProject).not.toHaveBeenCalled()
+    // 카나리아 — 같은 판에서 단추는 지운다.
+    fireEvent.click(confirmButton())
+    await waitFor(() => expect(h.deleteProject).toHaveBeenCalledTimes(1))
   })
 
   it('무엇이 함께 사라지는지 알린다', async () => {

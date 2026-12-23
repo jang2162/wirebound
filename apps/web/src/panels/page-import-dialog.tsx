@@ -191,7 +191,6 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
         </Button>
         {pasteOpen && (
           <Textarea
-            className="wb-json"
             aria-label="페이지 JSON"
             value={text}
             rows={6}

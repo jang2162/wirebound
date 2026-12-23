@@ -69,7 +69,7 @@ export function MetaConflict(props: {
   const late = props.late ?? false
   const off = props.disabled === true
   const reason = off ? props.disabledReason : undefined
-  // 꺼진 동안도 포커스는 받는다 — 이유(`aria-description`)에 키보드로 닿는 자리다(`shell/action-menu.tsx` 머리말 «끈 항목은 …»).
+  // 꺼진 동안도 포커스는 받는다 — 이유(`aria-description`)에 키보드로 닿는 자리다.
   const unless = (run: () => void) => () => {
     if (!off) run()
   }

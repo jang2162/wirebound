@@ -13,7 +13,7 @@
  *
  * **항목의 갈래.** `checked` 는 하나를 고르는 무리, `toggled` 는 켜고 끄는 항목이다(골라도 안 닫힌다). 이어진 같은 갈래가 한 묶음이 된다.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, Icon, IconButton, Menu, MenuItem, MenuSection, SystemIcon } from '@develma/ui'
 import type { LucideIcon } from 'lucide-react'
@@ -77,6 +77,8 @@ export function ActionMenu(props: {
   const boxRef = useRef<HTMLSpanElement>(null)
   /** 마지막으로 누른 항목의 자리 — 항목 밖을 눌렀거나 키보드로 고르면 `null` 이다. */
   const pressed = useRef<{ x: number; y: number } | null>(null)
+  /** 켜고 끄는 항목을 방금 골랐다 — 부품은 Enter 로 고르면 닫으라고 하는데 그 한 번을 버린다. */
+  const keep = useRef(false)
 
   const off = props.disabled === true || props.reason !== undefined
   const stale = open && (props.openWhile === false || off)
@@ -103,6 +105,7 @@ export function ActionMenu(props: {
   }, [open])
 
   function change(next: boolean): void {
+    if (!next && keep.current) return
     if (next) props.onOpen?.()
     setOpen(next)
   }
@@ -116,6 +119,10 @@ export function ActionMenu(props: {
       flushSync(() => setOpen(false))
       boxRef.current?.querySelector('button')?.focus({ preventScroll: true })
     }
+    if (item.toggled !== undefined) {
+      keep.current = true
+      setTimeout(() => (keep.current = false))
+    }
     item.onSelect?.()
   }
 
@@ -128,13 +135,20 @@ export function ActionMenu(props: {
   const shared = { disabled: off, disabledMode: props.reason === undefined ? undefined : 'aria', 'aria-description': props.reason } as const
   /** 목록 안의 Tab 은 닫고 단추에서 나간다 — Shift+Tab 은 단추에 선다. 부품은 Tab 을 목록 안에 가둔다. */
   function onMenuKey(event: KeyboardEvent): void {
-    if (!keepMenuKeys(event) || event.key !== 'Tab' || event.nativeEvent.isComposing) return
+    if (!keepMenuKeys(event, ownShortcuts()) || event.key !== 'Tab' || event.nativeEvent.isComposing) return
     flushSync(() => setOpen(false))
     boxRef.current?.querySelector('button')?.focus({ preventScroll: true })
     if (event.shiftKey) event.preventDefault()
   }
+  /** 단추가 제 단축키를 받는 상자(메뉴 트리 · 코멘트 묶음) 안인가 — 목록은 `body` 에 서서 편집기의 판정이 그 상자를 못 본다. */
+  function ownShortcuts(): boolean {
+    return boxRef.current?.closest('[data-wb-own-shortcuts]') != null
+  }
+  function keepClipboard(event: ClipboardEvent): void {
+    if (ownShortcuts() && (event.target as Element).closest('[role="menu"]') !== null) event.stopPropagation()
+  }
   return (
-    <span className="wb-menu" ref={boxRef} onKeyDown={onMenuKey}>
+    <span className="wb-menu" ref={boxRef} onKeyDown={onMenuKey} onCopy={keepClipboard} onCut={keepClipboard} onPaste={keepClipboard}>
       <Menu
         isOpen={open && !stale}
         onOpenChange={change}
@@ -232,11 +246,12 @@ const MENU_INDENT_PX = 12
 
 /**
  * 목록 안에서 난 키를 메뉴를 품은 상자(트리)의 키 처리로 안 올린다(머리말). 목록 안의 키였나를 돌려준다. 명령 키 조합(되돌리기 · 복제)은
- * 지나 보낸다 — 여기서 멈추면 창에 건 편집기 단축키에도 안 닿는다.
+ * 지나 보낸다 — 여기서 멈추면 창에 건 편집기 단축키에도 안 닿는다. `all` 이면 그것도 멈춘다 — 제 단축키를 받는 상자의 메뉴에서 친 Cmd+D 가
+ * 캔버스의 고른 노드를 복제하면 안 된다.
  */
-function keepMenuKeys(event: KeyboardEvent): boolean {
+function keepMenuKeys(event: KeyboardEvent, all: boolean): boolean {
   if ((event.target as Element).closest('[role="menu"]') === null) return false
-  if (!event.ctrlKey && !event.metaKey) event.stopPropagation()
+  if (all || (!event.ctrlKey && !event.metaKey)) event.stopPropagation()
   return true
 }
 

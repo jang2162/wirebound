@@ -299,6 +299,16 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     expect(content().querySelector('[data-wb-count]')?.textContent).toBe('3개 중 0개')
   })
 
+  it('검색 칸의 «지우기» 가 글과 거름을 함께 비운다', async () => {
+    renderList(async () => ROWS)
+    await screen.findByText('관리자 콘솔')
+    fireEvent.change(screen.getByLabelText('검색'), { target: { value: '없는 글자' } })
+    expect(screen.getByText('검색 결과가 없습니다')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }))
+    expect((screen.getByLabelText('검색') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText('검색 결과가 없습니다')).toBeNull()
+  })
+
   it('검색어 · 역할 · 정렬은 주소 질의에 둔다 — 고르면 주소가 바뀌고, 그 주소로 열면 그대로 선다', async () => {
     renderList(async () => ROWS)
     await screen.findByText('관리자 콘솔')

@@ -560,7 +560,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
         try {
           await openPalette(page)
           // 검색어 «» — 갈래 탭이 아니라 카드 전부를 세우려 공백 아닌 한 글자 대신 모든 타입에 든 글을 못 고르므로 탭을 돈다.
-          const tabs = page.getByRole('tablist', { name: '갈래' }).getByRole('tab')
+          const tabs = page.locator('[aria-label="갈래"]').locator('[role="tab"], [role="radio"]')
           const worst: Record<string, number> = {}
           const outside: string[] = []
           /** 끝까지 민 판의 `scrollTop` — 줄이 판보다 길었던 탭이 하나는 있어야 «민 판»을 잰 것이다(카나리아). */
@@ -1070,7 +1070,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
       const { page, close } = await openEditor(P[0]!, 'alice', { width: 1024, height: 700 })
       try {
         const zoomGroup = page.getByRole('group', { name: '줌' })
-        const fit = page.locator('.wb-shell-zoom-fit')
+        const fit = zoomGroup.getByRole('button', { name: '화면 맞춤' })
         const value = async () => (await zoomGroup.locator('.wb-shell-zoom-value').textContent())?.trim()
         await fit.click()
         const closed = await value()

@@ -25,7 +25,7 @@
  *   `` className={`wb-shell-${kind}`} `` 나 `className={base + '-active'}` 처럼 이름을
  *   조립하는 형태는 토큰이 이름 꼴을 벗어나 버려진다. 지금 그런 자리는 없고,
  *   **`className={props.className}`으로 넘겨받는 자리 둘**(`routes/editor.tsx`의
- *   `ShellRegion`, `shell/shell-resizer.tsx`)은 **부르는 쪽의 리터럴을 이 검사가 잡으므로**
+ *   `ShellRegion`, `@develma/ui` 의 `ResizeHandle`)은 **부르는 쪽의 리터럴을 이 검사가 잡으므로**
  *   덮인다.
  *
  * - **`className = 식` (JSX 속성이 아니라 대입).** `el.className = cond ? 'a' : 'b'` 는

@@ -70,7 +70,12 @@ export function ProjectsSection(): ReactElement {
       )}
       <div className="wb-page-bar">
         <Field label="검색" className="wb-page-search">
-          <SearchInput placeholder="이름 · 슬러그" value={text} onChange={(event) => setText(event.target.value)} />
+          <SearchInput
+            placeholder="이름 · 슬러그"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onClear={() => setText('')}
+          />
         </Field>
         <Checkbox className="wb-bar-check" isSelected={ownerless} onChange={setOwnerless}>
           활성 owner 가 없는 것만

@@ -64,6 +64,7 @@ import {
   type PlacementDrop,
 } from '../drag/use-placement'
 import { usePointerDrag, type DragPoint } from '../drag/use-pointer-drag'
+import { cardDrag } from './card-drag'
 import { claimNodeImages, claimNodeImagesToMe } from '../edit/claim-images'
 import { hasPageTargets, pageTargetsOf } from '../edit/paste-ops'
 import type { Placing, StructureDrop } from '../edit/structure-drop'
@@ -458,7 +459,10 @@ function ModuleCards(props: {
                     data-wb-module-card={card.key}
                     // 넣을 수 없는 판에는 끌기가 없다 — 몸통이 끌기 전용이라 그때는 아무것도 안 한다(머리말 «무엇이 서는가»).
                     {...(props.insertable
-                      ? { ...drag.bind({ kind: 'module', key: card.key, nodes: card.sample }), onClick: (event) => bodyClick(card, event) }
+                      ? {
+                          ...cardDrag(drag.bind({ kind: 'module', key: card.key, nodes: card.sample })),
+                          onClick: (event) => bodyClick(card, event),
+                        }
                       : {})}
                   >
                     <span className="wb-shell-module-name">{card.name}</span>
@@ -617,8 +621,8 @@ function SavedModuleActions(props: {
 
   if (mode === 'renaming') {
     return (
-      // 칸 안의 누름이 카드의 끌기로 새지 않게 한다(글자를 끌어 고르는 누름 — 카드 몸통이 끌기다).
-      <span className="wb-shell-module-edit" data-wb-holds-keys="" onPointerDown={(event) => event.stopPropagation()}>
+      // `data-wb-holds-keys` 가 칸 안의 누름을 카드의 끌기에서도 뺀다(`./card-drag.ts`).
+      <span className="wb-shell-module-edit" data-wb-holds-keys="">
         <TextInput
           size="sm"
           className="wb-shell-module-name-input"

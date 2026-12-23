@@ -266,6 +266,22 @@ describe('사람이 정한 값이 남는다', () => {
     await waitFor(() => expect(sidebar().style.width).toBe(`${SIDE_WIDTH_DEFAULT}px`))
   })
 
+  it.each(['두 번 누르기', 'Enter'])('기본값이 최대보다 큰 좁은 창에서도 %s 가 저장값을 되돌린다', async (how) => {
+    const wide = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 760 })
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ sideWidth: 420 }))
+      await openPage(DOC)
+      const handle = screen.getByRole('separator', { name: '사이드바 폭' })
+      expect(Number(handle.getAttribute('aria-valuemax'))).toBeLessThan(SIDE_WIDTH_DEFAULT)
+      if (how === 'Enter') fireEvent.keyDown(handle, { key: 'Enter' })
+      else fireEvent.doubleClick(handle)
+      await waitFor(() => expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toEqual({ sideWidth: SIDE_WIDTH_DEFAULT }))
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide })
+    }
+  })
+
   it('아무것도 안 하면 아무것도 저장하지 않는다', async () => {
     // 열기만 한 것을 *"이 폭으로 정했다"*로 바꿔 놓으면 안 된다.
     await openPage(DOC)

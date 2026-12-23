@@ -18,8 +18,7 @@
  *
  * 1. `pointerdown`을 낸다. **누가 `preventDefault()`를 걸었으면 `mousedown`·`mouseup`을 안 내고
  *    포커스도 안 옮긴다** — Chrome 이 그렇게 한다(Pointer Events 의 «호환 마우스 이벤트»가 막힌다.
- *    `click`은 그대로 난다). 이 앱에 이미 그 꼴이 있다 — `shell/shell-resizer.tsx`가
- *    `onPointerDown`에서 막는다.
+ *    `click`은 그대로 난다).
  * 2. `mousedown`을 낸다. **누가 `preventDefault()`를 걸었으면 포커스를 안 옮긴다.**
  * 3. 누른 요소에서 가장 가까운 **마우스로 포커스를 받는 요소**로 포커스를 옮긴다. 없으면
  *    지금 포커스를 놓는다(`BODY`로). Chrome 실측: 탭·모드·트리 버튼 → `focusout INPUT → BUTTON`,

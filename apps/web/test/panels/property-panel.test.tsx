@@ -957,6 +957,16 @@ const SWITCH_DOC = pageDoc({
 })
 
 describe('속성 패널 — 스위치·선택 (즉시 커밋)', () => {
+  it('켬/끔 줄은 라벨 글을 눌러도 바뀐다', async () => {
+    await openPage(SWITCH_DOC)
+    selectAt('Input', 0)
+    const box = requireWidget('비활성') as HTMLInputElement
+    expect(box.checked).toBe(false)
+    const label = [...panel().querySelectorAll('label')].find((el) => el.textContent === '비활성' && !el.contains(box))!
+    fireEvent.click(label)
+    await waitFor(() => expect((requireWidget('비활성') as HTMLInputElement).checked).toBe(true))
+  })
+
   it('스위치를 누르면 즉시 편집이 나간다', async () => {
     // blur를 기다리지 않는다 — 중간 상태가 없는 조작이라 미룰 이유가 없다.
     const { calls, api } = editable()

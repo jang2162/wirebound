@@ -60,7 +60,7 @@ export function switchedNotice(name: string | null): string {
 
 /**
  * **로그아웃 흐름** — 에디터 머리의 `…`와 에디터 밖 화면 뼈대의 사이드바(`shell/workspace-layout.tsx`)가 함께 쓴다. 판정은 이
- * 파일 머리말 «실패했을 때 — 상태를 끊지 않는다»가 갖는다. 돌려주는 `failure`는 부르는 화면이 통지 자리에 그린다(`SessionNotices`).
+ * 파일 머리말 «실패했을 때 — 상태를 끊지 않는다»가 갖는다. 돌려주는 `failure`는 부르는 화면이 통지 자리에 그린다(`SessionAlerts`).
  *
  * @param settle **로그아웃 요청을 내기 전에 기다릴 것** — 에디터 셸이 보낸 편집의 답을 기다리게 넘긴다(`routes/editor.tsx`의 `editsAnswered`).
  *   한도가 있어야 한다 — 로그아웃은 권한을 줄이는 쓰기라 막히면 안 된다. 에디터 밖 화면(`shell/workspace-layout.tsx`)은 넘기지 않는다. **기다림 뒤에도 잃는
@@ -124,28 +124,8 @@ export function useLogout(settle?: () => Promise<string | null>): {
 
 /**
  * **세션의 통지 둘** — 이 탭이 로그인하지 않았는데 다른 사람이 됐다(`switchedNotice` · `status`), 로그아웃이 실패했다(`useLogout`의 `failure` ·
- * `alert`). 그리는 자리는 화면이 고른다 — 에디터는 하단 바, 셸 밖 화면은 머리 아래. 클래스를 받는 것은 두 자리의 줄 규칙이 달라서다.
+ * `alert`). 에디터는 하단 바, 그 밖의 화면은 머리 밑에 낸다(`shell/workspace-layout.tsx`).
  */
-export function SessionNotices(props: { failure: string | null; className: string }): ReactElement {
-  const switched = useSessionSwitched()
-  const user = useSessionUser()
-  return (
-    <>
-      {switched && (
-        <p className={props.className} role="status">
-          {switchedNotice(user?.name ?? null)}
-        </p>
-      )}
-      {props.failure !== null && (
-        <p className={props.className} role="alert">
-          {props.failure}
-        </p>
-      )}
-    </>
-  )
-}
-
-/** 같은 두 소식을 상자로 — 에디터 밖 화면의 뼈대가 머리 밑에 낸다(`shell/workspace-layout.tsx`). */
 export function SessionAlerts(props: { failure: string | null }): ReactElement {
   const switched = useSessionSwitched()
   const user = useSessionUser()

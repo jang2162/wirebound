@@ -23,7 +23,7 @@
  * 실거나(그러면 `loadPage`의 시그니처가 바뀌어 테스트까지 부르는 자리가 전부 바뀐다) 프롭을
  * 한 겹 더 놓거나다. «페이지 정보» 탭은 처음 고른 탭이 아니라 자기 조회를 열 때만 낸다.
  */
-import { useCallback, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent, type ReactElement } from 'react'
 import { Button, Heading } from '@develma/ui'
 import { PanelNotice, PropNote, PropWhy } from './prop-note'
 import { NO_THEME, resolveVariant, weightRoom } from '@wirebound/renderer'
@@ -414,7 +414,11 @@ export function PropertyPanel(props: {
       <dt className="wb-shell-prop-label">
         {/* 목록 컨트롤은 입력이 여럿이라 `htmlFor` 하나로 이름을 줄 수 없다.
             그쪽은 `role="group"`이 이 `<label>`을 `aria-labelledby`로 가리킨다. */}
-        <label id={`${controlId(field.prop)}-label`} htmlFor={labelTarget(field)}>
+        <label
+          id={`${controlId(field.prop)}-label`}
+          htmlFor={labelTarget(field)}
+          onClick={field.control === 'switch' ? pressCheckbox : undefined}
+        >
           {field.label}
         </label>
       </dt>
@@ -874,7 +878,11 @@ function BulkProperties(props: {
     return (
       <div className="wb-shell-prop" key={field.prop}>
         <dt className="wb-shell-prop-label">
-          <label id={`${controlId(field.prop)}-label`} htmlFor={labelTarget(field)}>
+          <label
+            id={`${controlId(field.prop)}-label`}
+            htmlFor={labelTarget(field)}
+            onClick={field.control === 'switch' ? pressCheckbox : undefined}
+          >
             {field.label}
           </label>
         </dt>
@@ -935,6 +943,11 @@ function BulkProperties(props: {
 function labelTarget(field: EditorField): string | undefined {
   const grouped = field.control === 'switch' || (field.control === 'select' && field.options !== undefined && segmentable(field.options))
   return grouped ? undefined : controlId(field.prop)
+}
+
+/** 켬/끔 줄의 라벨을 누르면 그 줄의 체크를 누른다 — 체크는 제 `id` 를 밖에 안 줘 `htmlFor` 로 못 잇는다. */
+function pressCheckbox(event: MouseEvent<HTMLElement>): void {
+  event.currentTarget.closest('.wb-shell-prop')?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click()
 }
 
 function controlId(prop: string): string {

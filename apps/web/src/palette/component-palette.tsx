@@ -3,7 +3,7 @@
  * 「하단 컴포넌트 목록」). 셸 그리드의 `palette` 줄이다(`editor.css` 의 `.wb-shell` · `.wb-shell-palette`).
  *
  * **열림 · 높이는 셸이 갖는다** — 셸(`routes/editor.tsx`)이 기억한 열림(`shell/sidebar-layout.ts` 머리말 «하단 판의 높이»)으로 이 부품을 그리거나
- * 안 그린다. 여기는 그 높이를 위쪽 손잡이(`ShellResizer` · `orientation="horizontal"`)로 나른다 — 위로 끌면 판이 커지므로 `reversed` 다.
+ * 안 그린다. 여기는 그 높이를 위쪽 손잡이(`ResizeHandle` · `orientation="horizontal"`)로 나른다 — 위로 끌면 판이 커지므로 `panel="end"` 다.
  *
  * ## 넣을 수 없는 판 — «모듈» 하나
  *
@@ -70,6 +70,8 @@ import {
   type PlacementDrop,
 } from '../drag/use-placement'
 import { usePointerDrag, type DragPoint } from '../drag/use-pointer-drag'
+import { cardDrag } from './card-drag'
+import { resetsWith } from '../shell/sidebar-layout'
 import { createNode } from '../edit/create-node'
 import { dropOps, type Placing } from '../edit/structure-drop'
 import { useEditCommit } from '../edit/use-edit-commit'
@@ -131,6 +133,8 @@ export function ComponentPalette(props: {
   /** 두 번 누르기 · Enter 가 되돌리는 높이. */
   defaultHeight: number
   onMove: (height: number) => void
+  /** 두 번 누르기 · Enter — 저장한 높이를 지운다. */
+  onReset: () => void
   /** 넣기 · 끌기 · «컴포넌트» 탭이 서는가 — 편집 모드 && 고칠 수 있다. */
   insertable: boolean
   /** 프로젝트 모듈을 쓸 수 있는가 — editor 이상(모드와 무관하다). */
@@ -139,16 +143,18 @@ export function ComponentPalette(props: {
   const names = paletteNames(props.insertable)
   return (
     <section id={PALETTE_ID} className="wb-shell-palette" aria-label={names.region} style={{ height: `${props.height}px` }}>
-      <ResizeHandle
-        orientation="horizontal"
-        panel="end"
-        label={names.resizer}
-        value={Math.round(props.height)}
-        minValue={Math.round(props.min)}
-        maxValue={Math.round(props.max)}
-        defaultValue={props.defaultHeight}
-        onChange={props.onMove}
-      />
+      <div {...resetsWith(props.onReset)}>
+        <ResizeHandle
+          orientation="horizontal"
+          panel="end"
+          label={names.resizer}
+          value={Math.round(props.height)}
+          minValue={Math.round(props.min)}
+          maxValue={Math.round(props.max)}
+          defaultValue={props.defaultHeight}
+          onChange={props.onMove}
+        />
+      </div>
       <PaletteBody
         projectId={props.projectId}
         pageId={props.pageId}
@@ -246,6 +252,7 @@ function PaletteBody(props: {
             placeholder="이름으로 찾기"
             value={moduleQuery}
             onChange={(event) => setModuleQuery(event.target.value)}
+            onClear={() => setModuleQuery('')}
           />
           {noticeLine}
         </div>
@@ -269,7 +276,7 @@ function PaletteBody(props: {
     <Tabs className="wb-shell-palette-body" selectedKey={view} onSelectionChange={(key) => pickView(key as PaletteView)}>
       <div className="wb-shell-palette-head">
         {viewTabs}
-        <Divider orientation="vertical" className="wb-shell-head-divider" />
+        <Divider orientation="vertical" />
         <SegmentedControl aria-label="갈래" value={group} onChange={(key) => setGroup(String(key))}>
           {groups.map((entry) => (
             <Segment key={entry.group} value={entry.group}>
@@ -283,6 +290,7 @@ function PaletteBody(props: {
           placeholder="이름 · 타입으로 찾기"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onClear={() => setQuery('')}
         />
         {noticeLine}
       </div>
@@ -441,8 +449,10 @@ function PaletteCards(props: {
             data-wb-palette-card={type.key}
             title={`${type.type} — ${type.description}`}
             // 새 객체를 렌더마다 묶는다 — 경로 층이 끌기의 판을 이 객체에 단다(`drag/use-placement.ts` 머리말 «판은 끄는 것 객체로»).
-            {...drag.bind(
-              type.preset === undefined ? { kind: 'new', type: type.type } : { kind: 'new', type: type.type, preset: type.preset },
+            {...cardDrag(
+              drag.bind(
+                type.preset === undefined ? { kind: 'new', type: type.type } : { kind: 'new', type: type.type, preset: type.preset },
+              ),
             )}
             onClick={(event) => bodyClick(type, event)}
             // «넣기» 의 키를 카드가 받는다 — 부품 단추에 `onKeyDown` 을 주면 그 단추의 키가 모두 거기서 멈춰 편집기의 단축키에 안 닿는다.

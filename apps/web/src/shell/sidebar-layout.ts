@@ -1,6 +1,6 @@
 /**
  * 좌측 사이드바의 **폭**과 그 안 두 영역의 **세로 배분**, 그리고 우측 패널의 **폭**. 값과 한계와 보존이 여기 한
- * 자리에 있고, 손잡이 자체는 `shell/shell-resizer.tsx`, 배선은 `routes/editor.tsx`다.
+ * 자리에 있고, 손잡이 자체는 `@develma/ui` 의 `ResizeHandle`, 배선은 `routes/editor.tsx`다.
  *
  * # 왜 이 파일이 있는가 — 잰 값
  *
@@ -93,7 +93,7 @@
  *
  * 드래그 전용이면 키보드 사용자에게는 이 기능이 **없는 것과 같다.** `role="separator"` +
  * `aria-valuenow`/`valuemin`/`valuemax` + 화살표가 그 표준 모양이고(WAI-ARIA의 window
- * splitter), `tabindex`가 붙어 초점을 받는다. 자세한 것은 `shell/shell-resizer.tsx`.
+ * splitter), `tabindex`가 붙어 초점을 받는다.
  *
  * ## 두 영역 사이는 **비율**이다 — 픽셀이 아니다
  *
@@ -103,7 +103,7 @@
  * 하는 것**뿐이고 창 크기에 대한 성질은 같다.
  *
  * **드래그는 픽셀로 받아 비율로 바꾼다.** 사람이 잡고 움직이는 것은 픽셀이므로 손잡이는
- * 픽셀만 말하고(`shell-resizer.tsx`), 픽셀→비율 환산은 두 영역이 나눠 쓰는 세로를 아는
+ * 픽셀만 말하고(`ResizeHandle`), 픽셀→비율 환산은 두 영역이 나눠 쓰는 세로를 아는
  * 이쪽에서 한다.
  *
  * **비율의 한계도 픽셀에서 나온다**(`clampRegionRatio`). 고정 비율(예: 0.15~0.85)로 막으면
@@ -532,6 +532,8 @@ export interface SidebarLayout {
   sideWidthMin: number
   sideWidthMax: number
   setSideWidth: (width: number) => void
+  /** 두 번 누르기 · Enter — 저장값을 지운다. 창이 좁아 기본값이 최대보다 커도 저장값은 기본으로 돌아간다. */
+  resetSideWidth: () => void
   /** 화면에 쓸 배분. 첫 영역의 몫이다. **사람이 보는 비율**이지 `flex-grow`가 아니다. */
   regionRatio: number
   regionRatioMin: number
@@ -551,6 +553,7 @@ export interface SidebarLayout {
   /** 기본 폭(px) — 창을 따라간다. `setPanelWidth` 에 이 값을 주면 저장값을 지운다. */
   panelWidthDefault: number
   setPanelWidth: (width: number) => void
+  resetPanelWidth: () => void
   /** 하단 판이 열렸다고 기억하는가 — 서는지는 셸이 편집 권한과 함께 가른다(기억은 그대로 둔다). */
   paletteOpen: boolean
   togglePalette: () => void
@@ -559,6 +562,7 @@ export interface SidebarLayout {
   paletteHeightMin: number
   paletteHeightMax: number
   setPaletteHeight: (height: number) => void
+  resetPaletteHeight: () => void
 }
 
 /**
@@ -736,17 +740,14 @@ export function useSidebarLayout(): SidebarLayout {
     sideWidthMax: sideWidthMax(shellWidth, panelWidth, folds),
     // 싣는 자리의 클램프는 **상대의 화면 폭**을 뺀다 — 저장값이 아니다. 조여진 상대를 기준으로 잘라야 손잡이가 화면에 보인 끝에서 멈춘다.
     setSideWidth: (width) => setStored((prev) => ({ ...prev, sideWidth: clampSideWidth(width, shellWidth, panelWidth, folds) })),
+    resetSideWidth: () => setStored((prev) => ({ ...prev, sideWidth: SIDE_WIDTH_DEFAULT })),
     panelWidth,
     panelWidthMin: PANEL_WIDTH_MIN,
     panelWidthMax: panelWidthMax(shellWidth, sideWidth, folds),
     panelWidthDefault: panelWidthDefault(shellWidth),
-    setPanelWidth: (width) =>
-      setStored((prev) => {
-        if (width !== panelWidthDefault(shellWidth)) return { ...prev, panelWidth: clampPanelWidth(width, shellWidth, sideWidth, folds) }
-        // 기본값으로 되돌리기는 저장값을 지운다 — 창을 따라가는 기본 폭으로 돌아간다.
-        const { panelWidth: _dropped, ...rest } = prev
-        return rest
-      }),
+    setPanelWidth: (width) => setStored((prev) => ({ ...prev, panelWidth: clampPanelWidth(width, shellWidth, sideWidth, folds) })),
+    // 창을 따라가는 기본 폭(`panelWidthDefault`)으로 돌아간다.
+    resetPanelWidth: () => setStored(({ panelWidth: _dropped, ...rest }) => rest),
     regionRatio,
     regionRatioMin: regionRatioMin(metrics.shared),
     regionGrow: regionGrow(regionRatio, metrics),
@@ -769,5 +770,22 @@ export function useSidebarLayout(): SidebarLayout {
     paletteHeightMax: paletteMax,
     setPaletteHeight: (height) =>
       setStored((prev) => ({ ...prev, paletteHeight: storePaletteHeight(prev.paletteHeight, height, paletteMax) })),
+    resetPaletteHeight: () => setStored((prev) => ({ ...prev, paletteHeight: PALETTE_HEIGHT_DEFAULT })),
+  }
+}
+
+/**
+ * 손잡이를 감싼 상자에 건다 — 두 번 누르기 · Enter 뒤에 저장값을 되돌린다. 부품은 기본값을 지금 최대로 자르고, 자른 값이 화면 값과 같으면
+ * 아무것도 안 알린다 — 좁은 창에서 되돌려도 큰 저장값이 남는다.
+ */
+export function resetsWith(reset: () => void): {
+  onDoubleClick: () => void
+  onKeyDown: (event: { key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean }) => void
+} {
+  return {
+    onDoubleClick: reset,
+    onKeyDown: (event) => {
+      if (event.key === 'Enter' && !event.altKey && !event.ctrlKey && !event.metaKey) reset()
+    },
   }
 }

@@ -56,6 +56,8 @@ export function SelectControl(props: SelectControlProps): ReactElement | null {
   if (segmentable(options)) {
     return (
       <SegmentedControl
+        // 부품은 `value` 가 없으면 마지막에 고른 것을 스스로 든다 — 되돌려 값이 갈리면 다시 세워 «고른 것 없음» 으로 보인다.
+        key={current === '' ? 'none' : 'picked'}
         aria-label={field.label}
         value={current === '' ? undefined : current}
         isDisabled={disabled}

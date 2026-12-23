@@ -167,7 +167,12 @@ export function UsersSection(): ReactElement {
     <>
       <div className="wb-page-bar">
         <Field label="검색" className="wb-page-search">
-          <SearchInput placeholder="이름 · 이메일" value={text} onChange={(event) => setText(event.target.value)} />
+          <SearchInput
+            placeholder="이름 · 이메일"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onClear={() => setText('')}
+          />
         </Field>
         <Field label="상태">
           <NativeSelect value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>

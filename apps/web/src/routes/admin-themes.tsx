@@ -206,7 +206,7 @@ export function AdminThemesRoute(): ReactElement {
           </Alert>
         ) : (
           <>
-            {/* 도구 줄 — 올리기(파일 칸은 눈에서만 감추고 라벨이 단추 꼴이다 — 접근 이름은 라벨 글 그대로) · 템플릿 받기. */}
+            {/* 도구 줄 — 올리기(파일 칸은 감추고 단추가 연다) · 템플릿 받기. */}
             <div className="wb-page-bar wb-page-bar-middle">
               <Button startIcon={uiIcon('uploadTheme')} disabled={busy} onClick={() => file.current?.click()}>
                 테마 패키지 올리기

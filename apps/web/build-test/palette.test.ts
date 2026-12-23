@@ -275,7 +275,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
       const shown: Record<string, boolean> = {}
       const scales: Record<string, number | null> = {}
       let cards = 0
-      const tabs = page.getByRole('tablist', { name: '갈래' }).getByRole('tab')
+      const tabs = page.locator('[aria-label="갈래"]').locator('[role="tab"], [role="radio"]')
       for (let i = 0; i < (await tabs.count()); i += 1) {
         await tabs.nth(i).click()
         const here = await poll(

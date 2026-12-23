@@ -250,6 +250,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
               placeholder="이름 · 키 찾기"
               value={find}
               onChange={(event) => setFind(event.target.value)}
+              onClear={() => setFind('')}
             />
             {shownGroups.length === 0 ? (
               <EmptyState title={NO_MATCH} />
@@ -323,7 +324,10 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                   <Row key={item.value} id={item.value}>
                     <Cell>{index + 1}</Cell>
                     <Cell>{item.value}</Cell>
-                    <Cell>{isolate(item.name)}</Cell>
+                    <Cell>
+                      {/* 줄은 `aria-current` 를 못 받는다 — 아래 «사용처» 가 어느 항목의 것인지 이름이 말한다. */}
+                      {item === selectedItem ? <strong aria-current="true">{isolate(item.name)}</strong> : isolate(item.name)}
+                    </Cell>
                     <Cell>
                       <Badge color={item.active ? 'success' : 'default'}>{item.active ? '사용' : '사용 안 함'}</Badge>
                     </Cell>

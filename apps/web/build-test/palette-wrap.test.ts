@@ -245,6 +245,32 @@ describe.skipIf(!전제.ok)('컴포넌트 목록 줄바꿈 — 실브라우저',
     },
   )
 
+  it('«넣기» 단추를 잡고 끌어도 카드의 끌기다 — 놓으면 하나 들어가고 누름은 넣기로 새지 않는다', async () => {
+    const { P } = await fixture('wrap-grab-button')
+    const { page, close } = await open(P, { width: 1440, height: 900 })
+    try {
+      const card = page.locator('[data-wb-palette-card]').first()
+      const type = (await card.getAttribute('data-wb-palette-card'))!
+      const button = (await card.getByRole('button', { name: / 넣기$/ }).boundingBox())!
+      const types = async () =>
+        ((await stack.request(alice, 'GET', P)).body.schema.root.children as { type: string }[]).map((node) => node.type)
+      const before = (await types()).length
+      const target = (await canvasFrame(page).locator('[data-wb-id="n_text0000001"]').boundingBox())!
+      await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(button.x - 20, button.y - 10, { steps: 4 })
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height - 2, { steps: 10 })
+      await page.waitForTimeout(150)
+      await page.mouse.up()
+      await poll('놓은 노드', types, (now) => now.length > before, 5_000)
+      await page.waitForTimeout(400)
+      const after = await types()
+      expect({ added: after.length - before, type: after.includes(type) }).toEqual({ added: 1, type: true })
+    } finally {
+      await close()
+    }
+  })
+
   it('끝까지 민 판의 아래 줄 카드 — «넣기»가 넣고, 끌어 캔버스에 놓아도 넣는다', async () => {
     const { P } = await fixture('wrap-bottom')
     const { page, close } = await open(P, { width: 1440, height: 900 })

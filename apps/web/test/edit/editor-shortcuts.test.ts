@@ -14,6 +14,7 @@ import {
   type Platform,
   type ShortcutCommand,
   type ShortcutKeyEvent,
+  keyHeldByWidget,
 } from '../../src/edit/editor-shortcuts'
 
 function key(init: Partial<ShortcutKeyEvent>): ShortcutKeyEvent {
@@ -205,5 +206,27 @@ describe('shortcutsBlocked — 서지 않는 때', () => {
     inner.body.appendChild(input)
     expect(blockedFrom(input)).toBe(true)
     expect(blockedFrom(inner.body)).toBe(false)
+  })
+})
+
+describe('단추로 된 고르기 무리(`SegmentedControl` — 모드 · 갈래 · 속성)가 쥐는 키', () => {
+  function segment(orientation: string): HTMLElement {
+    const group = document.createElement('div')
+    group.setAttribute('role', 'radiogroup')
+    group.setAttribute('aria-orientation', orientation)
+    const button = document.createElement('button')
+    button.setAttribute('role', 'radio')
+    group.append(button)
+    document.body.append(group)
+    return button
+  }
+  const held = (target: HTMLElement): string[] =>
+    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', 'Escape', 'Delete'].filter((key) =>
+      keyHeldByWidget({ key, target }),
+    )
+
+  it('가로 무리는 가로 화살표만 쥔다 — ↑ ↓ · Escape · Delete 는 단축키로 간다', () => {
+    expect(held(segment('horizontal'))).toEqual(['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'])
+    expect(held(segment('vertical'))).toEqual(['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter'])
   })
 })

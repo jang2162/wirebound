@@ -174,7 +174,7 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
 
       // 카드 — 데이터 갈래에서 «그리드» 바로 뒤 · 축소판에 열 셋 · 입력 둘(첫 줄) 이상.
       await openPalette(page, '')
-      await page.getByRole('tablist', { name: '갈래' }).getByRole('tab', { name: '데이터' }).click()
+      await page.locator('[aria-label="갈래"]').getByText('데이터', { exact: true }).click()
       const keys = await page
         .locator('[data-wb-palette-card]')
         .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-wb-palette-card')))

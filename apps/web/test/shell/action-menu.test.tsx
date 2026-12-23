@@ -1,7 +1,7 @@
 /**
  * **행동 메뉴**(`src/shell/action-menu.tsx`) — 에디터 머리 · 목록 머리의 `…` 와 트리 줄의 `+` · `…` 가 함께 쓰는 부품.
  *
- * 최소 숙주로 잰다(`popover-dismiss.test.tsx` 와 같은 판단) — 머리에 붙어 무엇을 여는지는 그 화면의 파일이 잰다
+ * 최소 숙주로 잰다 — 머리에 붙어 무엇을 여는지는 그 화면의 파일이 잰다
  * (`editor-header.test.tsx` · `routes/project-list.test.tsx`).
  *
  * # 이 자가 못 보는 것
@@ -204,6 +204,43 @@ describe('키보드', () => {
       const passed = fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey })
       await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
       expect({ shiftKey, at: document.activeElement === toggle(), passed }).toEqual({ shiftKey, at: true, passed: !shiftKey })
+    }
+  })
+})
+
+describe('켜고 끄는 항목 · 제 단축키를 받는 상자', () => {
+  it.each(['Enter', ' '])('켜고 끄는 항목을 «%s» 로 골라도 메뉴가 열린 채다 — 그 뒤 Escape 는 닫는다', async (name) => {
+    const onSelect = vi.fn()
+    render(<ActionMenu label="더 보기" items={[{ key: 't', label: '머리', toggled: true, onSelect }]} />)
+    act(() => toggle().focus())
+    key('Enter')
+    await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('menuitemcheckbox'))
+    key(name)
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    await act(async () => new Promise((done) => setTimeout(done, 20)))
+    expect(screen.queryByRole('menu')).not.toBeNull()
+    escapeFrom(document.activeElement as HTMLElement)
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  })
+
+  it.each([true, false])('단추가 `data-wb-own-shortcuts` 안(%s)이면 목록의 Cmd 조합 · 잘라내기가 창에 안 닿는다', async (own) => {
+    const heard: string[] = []
+    const hear = (event: Event): void => void heard.push(event.type)
+    for (const type of ['keydown', 'cut', 'copy', 'paste']) document.addEventListener(type, hear)
+    try {
+      render(
+        <div {...(own ? { 'data-wb-own-shortcuts': '' } : {})}>
+          <ActionMenu label="더 보기" items={items(vi.fn())} />
+        </div>,
+      )
+      await openByKey()
+      heard.length = 0
+      const item = document.activeElement!
+      fireEvent.keyDown(item, { key: 'd', metaKey: true })
+      for (const type of ['cut', 'copy', 'paste']) fireEvent(item, new Event(type, { bubbles: true, cancelable: true }))
+      expect(heard).toEqual(own ? [] : ['keydown', 'cut', 'copy', 'paste'])
+    } finally {
+      for (const type of ['keydown', 'cut', 'copy', 'paste']) document.removeEventListener(type, hear)
     }
   })
 })

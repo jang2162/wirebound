@@ -61,7 +61,14 @@ export function DeleteConfirm(props: {
       onConfirm={props.onConfirm}
     >
       <Field label="삭제하려면 프로젝트 이름을 입력하세요">
-        <TextInput value={typed} onChange={(event) => setTyped(event.target.value)} />
+        <TextInput
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          // 부품은 칸의 Enter 를 확정 단추로 보낸다. 이름을 다 치고 Enter 를 누르는 순간 지워지면 안 된다 — 단추를 따로 누르게 한다.
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') event.preventDefault()
+          }}
+        />
       </Field>
     </AskDialog>
   )

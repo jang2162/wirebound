@@ -960,7 +960,7 @@ export function RemoveConfirm(props: { commands: TreeCommands }): ReactElement {
         commands.cancelRemove()
       }}
     >
-      {/* 꺼진 동안도 포커스는 받는다 — 이유(`aria-description`)에 키보드로 닿는 자리다(`shell/action-menu.tsx` 머리말 «끈 항목은 …»). */}
+      {/* 꺼진 동안도 포커스는 받는다 — 이유(`aria-description`)에 키보드로 닿는 자리다. */}
       <Button
         ref={confirm}
         size="sm"

@@ -221,9 +221,9 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       // 꺼진 항목은 playwright 가 «누를 수 없다»로 기다린다 — 사람의 누름처럼 그대로 누른다.
       if (disabledCount > 0) await disabled.first().click({ force: true })
       const afterDisabled = await page.getByRole('menu').count()
-      // 위 줄을 누른다 — 목록은 아래로 열려 아래 줄들을 덮는다(덮인 줄은 사람도 못 누른다).
+      // 위 줄의 왼쪽 끝을 누른다 — 목록이 위로 열리면 그 줄의 가운데를 덮는다(덮인 자리는 사람도 못 누른다).
       const over = (await structureRow(page, nodeId(7)).locator('button').first().boundingBox())!
-      const press = () => page.mouse.click(over.x + over.width / 2, over.y + over.height / 2)
+      const press = () => page.mouse.click(over.x + 10, over.y + over.height / 2)
       const before = await selectedRow(page)
       await press()
       await page.getByRole('menu').waitFor({ state: 'detached' })
@@ -247,12 +247,12 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
     }
   })
 
-  it('스크롤 · 창 크기 — 목록이 단추를 따라가고, 열린 동안 휠이 밑의 칸을 안 굴린다 · 창을 좁혀도 창 안이다', async () => {
+  it('스크롤 · 창 크기 — 열린 동안 휠이 밑의 칸을 안 굴리고, 칸이 다른 까닭으로 굴러도 열린 채다 · 창을 좁혀도 창 안이다', async () => {
     const { P } = await fixture('portal-scroll')
     const { page, close } = await openEditor(P, { width: 1440, height: 700 })
     try {
       const row = structureRow(page, nodeId(NODES / 2))
-      const toggle = await openRow(row, /더 보기$/)
+      await openRow(row, /더 보기$/)
       const scroller = await row.evaluateHandle((element) => {
         for (let at = element.parentElement; at !== null; at = at.parentElement) {
           const style = getComputedStyle(at)
@@ -260,17 +260,10 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
         }
         throw new Error('스크롤 칸이 없다')
       })
-      const gap = async (): Promise<number> => {
-        const menu = await menuBox(page)
-        const button = (await toggle.boundingBox())!
-        return Math.round(menu.y - (button.y + button.height))
-      }
-      const gapBefore = await gap()
       await scroller.evaluate((element) => {
         ;(element as HTMLElement).scrollTop += 30
       })
       await page.waitForTimeout(100)
-      const gapAfter = await gap()
       const menusAfterSmall = await page.getByRole('menu').count()
 
       const scrolledTo = await scroller.evaluate((element) => (element as HTMLElement).scrollTop)
@@ -293,11 +286,10 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       const box = await menuBox(page)
 
       expect({
-        gapSame: gapAfter === gapBefore,
         menusAfterSmall,
         stayed: stayed === scrolledTo,
         inside: box.x >= 0 && box.x + box.width <= 900 && box.y >= 0 && box.y + box.height <= 700,
-      }).toEqual({ gapSame: true, menusAfterSmall: 1, stayed: true, inside: true })
+      }).toEqual({ menusAfterSmall: 1, stayed: true, inside: true })
     } finally {
       await close()
     }

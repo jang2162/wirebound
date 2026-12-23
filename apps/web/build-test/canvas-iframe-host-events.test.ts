@@ -2,7 +2,7 @@
  * **캔버스 문서가 iframe 에 들어간 뒤에도 셸의 호스트 리스너가 캔버스 위의 조작을 받는가**(`src/canvas/canvas-iframe.tsx`).
  * iframe 안의 `mousedown` · `keydown` · `pointermove` · `pointerup` 은 호스트 `document` · `window` 로 올라가지 않는다 — 문서가
  * 호스트에 그려지던 판(portal 이전)에서는 올라갔다. 호스트에 리스너를 거는 자리는 `src/shell/action-menu.tsx`(머리의 `…` 메뉴 —
- * `src/shell/action-menu.tsx`)와 `src/shell/shell-resizer.tsx`(손잡이 셋 — 좌측 폭 · 좌측 배분 · 우측 폭, 캔버스 위를 지나는 것은 폭 손잡이)다.
+ * `src/shell/action-menu.tsx`)와 `@develma/ui` 의 `ResizeHandle`(손잡이 셋 — 좌측 폭 · 좌측 배분 · 우측 폭, 캔버스 위를 지나는 것은 폭 손잡이)다.
  *
  * 문서 노드는 iframe 이 있으면 그 안에서, 없으면 호스트에서 찾는다 — 같은 파일을 iframe 이전 판에 끼워 «원래는 됐다» 를 잰다.
  *
