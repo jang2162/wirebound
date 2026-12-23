@@ -7,6 +7,8 @@
  * 번이 편집 수십 개(되돌리기 수십 칸)가 된다. 네이티브 `change` 는 고르개를 닫을 때 한 번 난다.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { Button, TextInput } from '@develma/ui'
+import { PropWhy } from '../prop-note'
 import { PLACEHOLDER_COLOR, type EditorField } from '@wirebound/schema'
 import { MIXED_PLACEHOLDER } from './text-control'
 
@@ -111,17 +113,10 @@ export function ColorControl(props: ColorControlProps): ReactElement {
   return (
     // 칸이 여럿이라 라벨(`htmlFor`)이 묶음을 가리킨다 — 목록 위젯(`./list-control.tsx`)과 같은 꼴.
     <div className="wb-shell-color" role="group" aria-labelledby={`${id}-label`} id={id}>
-      <div className="wb-shell-color-row">
-        <span
-          className="wb-shell-color-chip"
-          aria-hidden="true"
-          data-empty={shown === null || shown === '' ? '' : undefined}
-          style={shown === null || shown === '' ? undefined : { background: shown }}
-        />
-        <input
-          type="text"
+      <div className="wb-shell-group">
+        <TextInput
           aria-label={`${field.label} 값`}
-          className="wb-shell-control wb-shell-color-text"
+          className="wb-shell-squeeze"
           disabled={disabled}
           value={draft}
           placeholder={props.mixed === true ? MIXED_PLACEHOLDER : '테마 기본'}
@@ -136,21 +131,16 @@ export function ColorControl(props: ColorControlProps): ReactElement {
         <input
           ref={picker}
           type="color"
-          className="wb-shell-color-picker"
+          className="wb-token-color"
           aria-label={`${field.label} 고르기`}
           disabled={disabled}
           // 고르개는 빈 값을 못 든다 — 테마 기본이면 검정에서 연다.
           value={shown === null || shown === '' ? '#000000' : shown}
           onChange={() => {}}
         />
-        <button
-          type="button"
-          className="wb-shell-color-clear"
-          disabled={disabled || (original === '' && props.mixed !== true)}
-          onClick={() => pick('')}
-        >
+        <Button color="neutral" disabled={disabled || (original === '' && props.mixed !== true)} onClick={() => pick('')}>
           테마 기본
-        </button>
+        </Button>
       </div>
       <div className="wb-shell-color-swatches">
         {COLOR_SWATCHES.map((swatch) => (
@@ -167,11 +157,7 @@ export function ColorControl(props: ColorControlProps): ReactElement {
           />
         ))}
       </div>
-      {error && (
-        <p className="wb-shell-prop-why" role="alert">
-          {COLOR_FORMAT_ERROR}
-        </p>
-      )}
+      {error && <PropWhy live>{COLOR_FORMAT_ERROR}</PropWhy>}
     </div>
   )
 }

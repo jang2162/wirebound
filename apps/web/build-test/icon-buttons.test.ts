@@ -70,7 +70,7 @@ const ROW_LINES = `(title) => {
 
 /**
  * 트리 항목 칸의 줄마다 — 줄 `…` 가 이름 칸과 한 줄인가. 목록 칸(선택지 · 키-값)의 줄은 고르기 칸 · 두 칸 때문에 값 칸(172px)에서 단추가 아랫줄로
- * 내려가는 것이 설계다(`src/shell.css` 의 `.wb-shell-list-item` 머리말) — 칸 하나 줄은 트리 항목 칸이다.
+ * 내려가는 것이 설계다(`src/editor.css` 의 `.wb-shell-list-item` 머리말) — 칸 하나 줄은 트리 항목 칸이다.
  */
 const TREE_LINES = `() => [...document.querySelectorAll('.wb-shell-tree-item-row')].map((row) => {
   const cell = row.querySelector('input').getBoundingClientRect()
@@ -143,7 +143,7 @@ describe.skipIf(!전제.ok)('아이콘 단추 — 실브라우저', () => {
   })
 
   /**
-   * 줌 묶음(축소 · 확대 · 화면 맞춤)이 아이콘만인 까닭 — 머리의 폭 예산(`src/shell.css` 의 `.wb-shell-zoom-fit` · `src/shell/head-fold.ts`). 창 1024 는
+   * 줌 묶음(축소 · 확대 · 화면 맞춤)이 아이콘만인 까닭 — 머리의 폭 예산(`src/editor.css` 의 `.wb-shell-zoom-fit` · `src/shell/head-fold.ts`). 창 1024 는
    * 접지 않는 단계(«뷰포트 폭» 글 · 줌 묶음이 머리에 선다)다. 한 줄 = 머리 가운데 무리의 직계 자식이 모두 같은 줄이다. 판 카나리아: 직계 자식이
    * 여덟(상태 전환기 · 되돌리기 묶음 · 배치 선 · 보기 · 모드 · 구분선 · 뷰포트 폭 · 줌)이다. 머리가 한 줄에 드는 최소 창 폭은 `editor-head-tools.test.ts` 가 잰다. 저장한
    * 좌측 기본 폭(264)은 창 1024 에서 캔버스 몫(480)을 남기려고 228 로 조여 그려진다 — 칸 480 이 그 판의 카나리아다(`src/shell/sidebar-layout.ts` 의 `fitWidths`).

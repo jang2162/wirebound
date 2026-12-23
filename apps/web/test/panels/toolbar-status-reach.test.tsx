@@ -1,16 +1,9 @@
 /**
- * **꺼진 항목이 이유를 `title` · `aria-description`으로 드는가 — 열두 상태 전부에서. 그리고 키보드가 그 이유에 닿는가.**
+ * **꺼진 항목이 이유를 드는가 — 열두 상태 전부에서. 그리고 그 이유가 글로 보이는가.**
  *
- * `./toolbar-status.test.ts`가 *"어느 상태의 어느 항목에 어느 문장이 붙는가"*를 갖는다면, 이 파일은 그 다음 두 물음을 갖는다: **그 문장이
- * 화면의 항목에 실려 있는가**(두 속성이 같은 문장으로), 그리고 **키보드 사용자가 그 문장에 닿는가.**
- *
- * # 키보드는 화살표로 이유에 닿는다
- *
- * 줄 행동의 항목은 행동 메뉴의 항목이라 **Tab 이 아니라 화살표로 옮기고, 화살표는 꺼진 항목에도 선다**(`shell/action-menu.tsx` 머리말
- * «끈 항목은 …» — WAI-ARIA APG 메뉴 패턴). 이유는 **꺼진 항목에만** 실린다(켜진 항목에는 붙일 «왜 회색인가»가 없다). 그래서 메뉴를 열고
- * 화살표로 한 바퀴 돌면 이유를 든 항목 전부에 포커스가 선다 — 아래 표의 `reach`가 그 수이고 꺼진 항목 수와 같다. 트리 아래의 이유
- * 줄(탭 정지점)은 없다 — 키보드로 이유를 읽는 자리는 이것이다. 보조 기술이 포커스된 항목의 `aria-description`을 실제로 읽는지는 jsdom 이
- * 못 잰다(Chrome AX 트리의 설명은 `build-test/menu-reason-reach.test.ts`가 잰다).
+ * `./toolbar-status.test.ts`가 *"어느 상태의 어느 항목에 어느 문장이 붙는가"*를 갖는다면, 이 파일은 그 문장이 **화면의 항목에 실려
+ * 있는가**를 갖는다. 화살표는 끈 항목을 건너뛰므로(부품의 메뉴) 이유는 포커스가 아니라 **항목 아래 글**로 닿는다 — 마우스 · 키보드가 같다.
+ * 보조 기술에는 항목의 설명으로도 이어진다(Chrome AX 트리의 값은 `build-test/menu-reason-reach.test.ts`가 잰다).
  *
  * # 판정을 두 벌로 만들지 않는다 — `abilities`도 문안도 진짜를 지난다
  *
@@ -203,36 +196,25 @@ interface Drawn {
   reason: string | null
 }
 
-/**
- * `+` · `…`를 차례로 열어 항목을 읽는다. **`reach`는 연 뒤 화살표(↓)로 한 바퀴 돌며 포커스가 선 항목 가운데 이유를 든 것의 수다**
- * (`reached` — 그 항목의 글). 여는 누름이 첫 항목에 포커스를 두고, ↓ 를 항목 수만큼 눌러 처음으로 돌아온다.
- */
-function readItems(container: HTMLElement): { items: Drawn[]; reach: number; reached: string[] } {
+/** `+` · `…`를 차례로 열어 항목을 읽는다. `shown` 은 까닭이 **글로 보이는** 항목의 이름이다 — 화살표는 끈 항목을 건너뛰므로 까닭은 포커스 없이 읽혀야 한다. */
+function readItems(container: HTMLElement): { items: Drawn[]; shown: string[] } {
   const items: Drawn[] = []
-  const reached = new Set<Element>()
+  const shown: string[] = []
   for (const toggle of container.querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)) {
     fireEvent.click(toggle)
     const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
     if (list === null) throw new Error('열었는데 목록이 없다')
-    const menuItems = within(list).getAllByRole('menuitem')
-    for (const item of menuItems) {
-      const off = item.getAttribute('aria-disabled') === 'true'
+    for (const item of within(list).getAllByRole('menuitem', { hidden: true })) {
       const reason = reasonOf(item)
-      items.push({ label: labelOf(item), off, reason })
+      items.push({ label: labelOf(item), off: item.getAttribute('aria-disabled') === 'true', reason })
+      if (reason !== null && item.textContent?.includes(reason) === true) shown.push(labelOf(item))
     }
-    for (let step = 0; step <= menuItems.length; step += 1) {
-      const at = document.activeElement
-      if (at !== null && list.contains(at) && reasonOf(at) !== null) reached.add(at)
-      fireEvent.keyDown(at ?? document.body, { key: 'ArrowDown' })
-    }
-    fireEvent.click(toggle)
   }
-  return { items, reach: reached.size, reached: [...reached].map(labelOf) }
+  return { items, shown }
 }
 
 /**
- * **열두 상태 — 그 상태를 가르는 항목 하나와 그 항목의 이유.** 상태마다 `reach`(화살표로 닿은 이유의 수)가 꺼진 항목 수와 같고, 대표
- * 항목이 그 안에 든다.
+ * **열두 상태 — 그 상태를 가르는 항목 하나와 그 항목의 이유.** 대표 항목이 이유를 글로 든다.
  *
  * | 상태 | 대표 항목 | 이유 |
  * |---|---|---|
@@ -326,11 +308,11 @@ const STATES: { name: string; open: () => HTMLElement; item: string; reason: str
   },
 ]
 
-describe('꺼진 항목이 이유를 `title` · `aria-description`으로 든다 — 열두 상태 전부에서', () => {
+describe('꺼진 항목이 이유를 설명으로 든다 — 열두 상태 전부에서', () => {
   it.each(STATES)('$name — «$item»', ({ open, item, reason }) => {
     const { items } = readItems(open())
 
-    // 그 상태를 가르는 항목이 그 이유를 든다(두 속성이 같은 문장인지는 `reasonOf`가 던져 잰다).
+    // 그 상태를 가르는 항목이 그 이유를 든다.
     expect(items.find((drawn) => drawn.label === item)).toEqual({ label: item, off: true, reason })
     // **꺼진 항목은 전부 이유를 들고, 켜진 항목은 하나도 안 든다.**
     expect(items.filter((drawn) => drawn.off !== (drawn.reason !== null))).toEqual([])
@@ -339,14 +321,14 @@ describe('꺼진 항목이 이유를 `title` · `aria-description`으로 든다 
   })
 })
 
-describe('키보드가 화살표로 이유에 닿는다 — 열두 상태 전부에서', () => {
-  it.each(STATES)('$name — 이유를 든 항목 전부에 화살표가 선다 · «$item» 포함', ({ open, item }) => {
-    const { items, reach, reached } = readItems(open())
-    const reasoned = items.filter((drawn) => drawn.reason !== null)
-    // 카나리아: 이 상태에 이유를 든 항목이 실제로 있다 — 없으면 «닿는다»가 공허하다.
+describe('이유가 항목 아래 글로 보인다 — 열두 상태 전부에서', () => {
+  it.each(STATES)('$name — 이유를 든 항목 전부 · «$item» 포함', ({ open, item }) => {
+    const { items, shown } = readItems(open())
+    const reasoned = items.filter((drawn) => drawn.reason !== null).map((drawn) => drawn.label)
+    // 카나리아: 이 상태에 이유를 든 항목이 실제로 있다 — 없으면 «보인다»가 공허하다.
     expect(reasoned.length).toBeGreaterThan(0)
-    expect(reach).toBe(reasoned.length)
-    expect(reached).toContain(item)
+    expect(shown).toEqual(reasoned)
+    expect(shown).toContain(item)
   })
 })
 

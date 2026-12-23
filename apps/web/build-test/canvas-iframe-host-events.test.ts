@@ -1,7 +1,7 @@
 /**
  * **캔버스 문서가 iframe 에 들어간 뒤에도 셸의 호스트 리스너가 캔버스 위의 조작을 받는가**(`src/canvas/canvas-iframe.tsx`).
  * iframe 안의 `mousedown` · `keydown` · `pointermove` · `pointerup` 은 호스트 `document` · `window` 로 올라가지 않는다 — 문서가
- * 호스트에 그려지던 판(portal 이전)에서는 올라갔다. 호스트에 리스너를 거는 자리는 `src/shell/use-popover-dismiss.ts`(머리의 `…` 메뉴 —
+ * 호스트에 그려지던 판(portal 이전)에서는 올라갔다. 호스트에 리스너를 거는 자리는 `src/shell/action-menu.tsx`(머리의 `…` 메뉴 —
  * `src/shell/action-menu.tsx`)와 `src/shell/shell-resizer.tsx`(손잡이 셋 — 좌측 폭 · 좌측 배분 · 우측 폭, 캔버스 위를 지나는 것은 폭 손잡이)다.
  *
  * 문서 노드는 iframe 이 있으면 그 안에서, 없으면 호스트에서 찾는다 — 같은 파일을 iframe 이전 판에 끼워 «원래는 됐다» 를 잰다.
@@ -62,7 +62,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
       })
     })
 
-    it(`${name} — 초점이 캔버스 안의 요소에 있어도 Escape 가 닫는다`, async () => {
+    it(`${name} — 캔버스 안의 요소로 초점을 옮기려 해도 목록이 초점을 지키고 Escape 가 닫는다`, async () => {
       const P = await fixture(stack, alice, `pop-esc-${toggle.length}`)
       await withTab(stack, async (page) => {
         await page.goto(P)
@@ -78,7 +78,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
           () => page.locator(body).count(),
           (count) => count === 0,
         )
-        expect({ opened, focusedInCanvas, afterEscape: closed }).toEqual({ opened: 1, focusedInCanvas: true, afterEscape: 0 })
+        expect({ opened, focusedInCanvas, afterEscape: closed }).toEqual({ opened: 1, focusedInCanvas: false, afterEscape: 0 })
       })
     })
   }
@@ -123,7 +123,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
     await withTab(stack, async (page) => {
       await page.goto(P)
       await (await docNode(page, 'n_text0000002')).waitFor()
-      const handle = page.locator('.wb-shell-side-resizer')
+      const handle = page.getByRole('separator', { name: '사이드바 폭' })
       const width = async () => Number(await handle.getAttribute('aria-valuenow'))
       const box = await handle.boundingBox()
       if (box === null) throw new Error('손잡이 상자를 못 쟀다')

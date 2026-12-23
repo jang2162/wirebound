@@ -287,12 +287,12 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       await page.locator('.wb-shell-palette [aria-label="갈래"]').waitFor()
       const widgets: [string, () => Promise<void>][] = [
         // 판 맨 위의 «목록 종류» 탭도 같은 클래스다 — «갈래» 탭 줄 안에서 찾는다.
-        ['갈래 탭', () => page.getByRole('tablist', { name: '갈래' }).locator('[aria-selected="true"]').focus()],
+        ['갈래 탭', () => page.locator('[aria-label="갈래"] :is([aria-selected="true"], [aria-checked="true"])').focus()],
         ['우측 패널 탭', () => page.locator(RIGHT_TABS).first().focus()],
-        ['손잡이 0', () => page.locator('[role="separator"]').nth(0).focus()],
-        ['손잡이 1', () => page.locator('[role="separator"]').nth(1).focus()],
-        ['손잡이 2', () => page.locator('[role="separator"]').nth(2).focus()],
-        ['손잡이 3', () => page.locator('[role="separator"]').nth(3).focus()],
+        ['손잡이 0', () => page.locator('[role="separator"][tabindex="0"]').nth(0).focus()],
+        ['손잡이 1', () => page.locator('[role="separator"][tabindex="0"]').nth(1).focus()],
+        ['손잡이 2', () => page.locator('[role="separator"][tabindex="0"]').nth(2).focus()],
+        ['손잡이 3', () => page.locator('[role="separator"][tabindex="0"]').nth(3).focus()],
       ]
       const moved: Record<string, (string | null)[]> = {}
       for (const [name, focus] of widgets) {
@@ -324,7 +324,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       }
       await sleep(300)
       const orientations = await page
-        .locator('[role="separator"]')
+        .locator('[role="separator"][tabindex="0"]')
         .evaluateAll((all) => all.map((element) => element.getAttribute('aria-orientation')))
       // ↑ ↓ ← → 차례.
       const rowAxis = ['n_text0000001', 'n_text0000003', 'n_text0000002', 'n_text0000002']
@@ -370,9 +370,10 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       const l2Focus = await page.evaluate(() => {
         const active = document.activeElement
         return {
-          role: active?.getAttribute('role'),
-          off: active?.getAttribute('aria-disabled'),
-          described: (active?.getAttribute('aria-description') ?? '') !== '',
+          inMenu: active?.closest('[role="menu"]') !== null,
+          // 잠긴 줄의 항목은 다 꺼져 있고 까닭이 글로 보인다.
+          off:
+            [...document.querySelectorAll('[role="menuitem"]')].filter((item) => item.getAttribute('aria-disabled') === 'true').length > 0,
         }
       })
       await page.keyboard.press('Escape')
@@ -386,7 +387,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       await bob.context.close()
 
       expect({ l2 }).toEqual({
-        l2: { focus: { role: 'menuitem', off: 'true', described: true }, menus: 0, selected: rootId, back: 'Page 더 보기' },
+        l2: { focus: { inMenu: true, off: true }, menus: 0, selected: rootId, back: 'Page 더 보기' },
       })
     } finally {
       await close()

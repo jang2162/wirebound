@@ -40,9 +40,10 @@
  * 그 둘이 갈리는 테마(`*-reverse` · 좁은 폭에서 접히는 Grid)가 서면 그 테마로 케이스를 세운다.
  */
 import { useSyncExternalStore, type ReactElement } from 'react'
+import { ToggleButton, Tooltip } from '@develma/ui'
 import type { WbNode } from '@wirebound/schema'
 import { focusElement } from '@wirebound/renderer'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
 import { axisOf, layoutParent, siblingRects, type Rect } from './canvas-drop'
 import { isPreviewId } from './canvas-preview'
 
@@ -91,16 +92,9 @@ export function useLayoutGuides(): boolean {
 export function GuidesToggle(): ReactElement {
   const pressed = useLayoutGuides()
   return (
-    <button
-      type="button"
-      className="wb-shell-guides-toggle"
-      aria-pressed={pressed}
-      aria-label="배치 선"
-      title="배치 선"
-      onClick={() => setLayoutGuides(!pressed)}
-    >
-      {shellIcon('layoutGuides', 16)}
-    </button>
+    <Tooltip content="배치 선">
+      <ToggleButton label="배치 선" icon={uiIcon('layoutGuides')} isSelected={pressed} onChange={setLayoutGuides} />
+    </Tooltip>
   )
 }
 

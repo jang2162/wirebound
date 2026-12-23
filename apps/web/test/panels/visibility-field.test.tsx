@@ -23,7 +23,7 @@ import {
 } from '../../src/panels/visibility-field'
 import { HEAD_SEQ, openPage, pageDetail, pageDoc } from '../editor-harness'
 import { structureRowName } from './tree-row'
-import { descriptionOf, isOff, labelOf, moveChoice } from '../shell-ui'
+import { labelOf, moveChoice } from '../shell-ui'
 import '../../src/catalog-setup'
 
 afterEach(cleanup)

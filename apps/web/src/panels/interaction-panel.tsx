@@ -49,6 +49,8 @@
  * 이다. 뷰 모드의 탭 구성(페이지 설명 / 코멘트 / 상호작용)도 이 패널 밖이다.
  */
 import { useEffect, useState, type ReactElement } from 'react'
+import { Button, Field, Heading, IconButton, List, ListItem, NativeSelect, Text, TextInput } from '@develma/ui'
+import { PanelNotice } from './prop-note'
 import {
   DEFAULT_VIEW_STATE,
   describeInteraction,
@@ -75,7 +77,7 @@ import { useProjectCodes } from '../codes/project-codes'
 import { pageTargetsOf } from '../edit/paste-ops'
 import { useEditCommit } from '../edit/use-edit-commit'
 import { walkSafely } from '../edit/safe-walk'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
 import { useEditorStore, useEditorStoreInstance, useOpenDocument } from '../store/use-editor-store'
 import { useLockedBy } from '../store/use-locked-by'
 import { stateShowingNode, useViewState } from '../shell/use-view-state'
@@ -175,7 +177,7 @@ export function InteractionPanel(props: {
   const { reveal } = useCommentPointing()
 
   if (doc === null) {
-    return <p className="wb-shell-panel-notice">{NO_PAGE}</p>
+    return <PanelNotice>{NO_PAGE}</PanelNotice>
   }
 
   const node = selectedNodeId === null ? undefined : findSafely(doc, selectedNodeId)
@@ -203,16 +205,18 @@ export function InteractionPanel(props: {
 
   return (
     <>
-      <h2 className="wb-shell-panel-title">상호작용</h2>
+      <Heading level={2} size="title">
+        상호작용
+      </Heading>
 
       {many ? (
-        <p className="wb-shell-panel-notice">{MANY_TARGETS}</p>
+        <PanelNotice>{MANY_TARGETS}</PanelNotice>
       ) : node === undefined ? (
-        <p className="wb-shell-panel-notice">{NO_TARGET}</p>
+        <PanelNotice>{NO_TARGET}</PanelNotice>
       ) : (
         <>
           {/* 꺼진 위젯의 이유를 이 탭이 자기 자리에서 말한다(속성 패널과 같은 판단). */}
-          {notice !== null && <p className="wb-shell-panel-notice">{notice}</p>}
+          {notice !== null && <PanelNotice>{notice}</PanelNotice>}
           <NodeRules
             projectId={props.projectId}
             document={doc}
@@ -231,45 +235,35 @@ export function InteractionPanel(props: {
           「설계서 화면 구조」의 그림도 우측에 목록을 보이고, 탭의 쓸모가 *"이 설계서에 어떤 규칙이 걸려
           있는가"*를 훑는 것이기 때문이다. 고른 노드의 줄에는 표시를 단다. */}
       <section className="wb-shell-panel-section" aria-label="이 페이지의 상호작용">
-        <h3 className="wb-shell-panel-subtitle">
+        <Heading level={3} size="title">
           이 페이지의 상호작용
-          {sentences.length > 0 && <span className="wb-shell-interaction-count">{` · ${sentences.length}`}</span>}
-        </h3>
+          {sentences.length > 0 && <Text size="sm" color="muted">{` · ${sentences.length}`}</Text>}
+        </Heading>
         {sentences.length === 0 ? (
-          <p className="wb-shell-panel-notice">{NO_INTERACTIONS}</p>
+          <PanelNotice>{NO_INTERACTIONS}</PanelNotice>
         ) : (
-          <ul className="wb-shell-interaction-list">
+          <List aria-label="상호작용 문장" wrap divider>
             {sentences.map((item) => {
               const owner = findSafely(doc, item.nodeId)
               const where = owner === undefined ? [] : ancestorsOf(doc.root, item.nodeId).slice(1)
               return (
-                <li
+                // **줄을 누르면 그 노드를 고르고 캔버스로 데려간다** — 코멘트 묶음 머리 단추와 같은 길(`./comment-panel.tsx` 의 `pickNode`): 숨은
+                // 상태면 보이는 상태로 바꾸고, 고른 뒤 펼침(`reveal`)이 캔버스 칸 안으로 굴린다. 탭은 안 옮긴다 — 위에 그 노드의 규칙이 선다.
+                <ListItem
                   key={`${item.nodeId}:${item.index}`}
-                  className="wb-shell-interaction-item"
-                  {...(item.nodeId === selectedNodeId ? { 'aria-current': 'true' as const } : {})}
+                  title={item.text}
+                  isCurrent={item.nodeId === selectedNodeId}
+                  onClick={() => go(item.nodeId)}
                 >
-                  {/* **줄을 누르면 그 노드를 고르고 캔버스로 데려간다** — 코멘트 묶음 머리 단추와 같은 길(`./comment-panel.tsx` 의 `pickNode`): 숨은
-                      상태면 보이는 상태로 바꾸고, 고른 뒤 펼침(`reveal`)이 캔버스 칸 안으로 굴린다. 탭은 안 옮긴다 — 위에 그 노드의 규칙이 선다. */}
-                  <button type="button" className="wb-shell-interaction-row" onClick={() => go(item.nodeId)}>
-                    {owner !== undefined && (
-                      <span className="wb-shell-interaction-who" data-wb-who="">
-                        <span className="wb-shell-node-head-type">{String(owner.type)}</span>
-                        <bdi className="wb-shell-interaction-who-name">
-                          {nodeRowLabel(owner, codes).slice(String(owner.type).length).trim()}
-                        </bdi>
-                      </span>
-                    )}
-                    <span className="wb-shell-interaction-sentence">{item.text}</span>
-                    {where.length > 0 && (
-                      <span className="wb-shell-interaction-where">
-                        <bdi>{where.map((node) => nodeRowLabel(node, codes)).join(' › ')}</bdi>
-                      </span>
-                    )}
-                  </button>
-                </li>
+                  {owner !== undefined && <bdi data-wb-who="">{nodeRowLabel(owner, codes)}</bdi>}
+                  {owner !== undefined && where.length > 0 && ' — '}
+                  {where.length > 0 && (
+                    <bdi className="wb-shell-interaction-where">{where.map((node) => nodeRowLabel(node, codes)).join(' › ')}</bdi>
+                  )}
+                </ListItem>
               )
             })}
-          </ul>
+          </List>
         )}
       </section>
     </>
@@ -302,7 +296,9 @@ function NodeRules(props: {
 
   return (
     <section className="wb-shell-panel-section" aria-label={`${title}의 상호작용`}>
-      <h3 className="wb-shell-panel-subtitle">{title}</h3>
+      <Heading level={3} size="title">
+        {title}
+      </Heading>
 
       {interactions.map((interaction, index) => (
         // **`key`가 자리(index)다.** 규칙에 식별자가 없고 배열의 자리가 곧 patch 경로
@@ -310,33 +306,31 @@ function NodeRules(props: {
         <fieldset className="wb-shell-interaction" key={index}>
           <legend>규칙 {index + 1}</legend>
 
-          <label className="wb-shell-field wb-shell-field-oneline">
-            트리거
-            <select
-              className="wb-shell-select"
-              disabled={disabled}
-              value={interaction.on}
-              onChange={(event) => replaceAt(index, { ...interaction, on: event.target.value as InteractionTrigger })}
-            >
-              {TRIGGERS.map((trigger) => (
-                <option key={trigger.value} value={trigger.value}>
-                  {trigger.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="wb-shell-group wb-fill">
+            <Field label="트리거">
+              <NativeSelect
+                disabled={disabled}
+                value={interaction.on}
+                onChange={(event) => replaceAt(index, { ...interaction, on: event.target.value as InteractionTrigger })}
+              >
+                {TRIGGERS.map((trigger) => (
+                  <option key={trigger.value} value={trigger.value}>
+                    {trigger.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
 
-          {/* 아이콘만 남는 단추 — 이름 · `title` 은 아이콘을 얹기 전의 글 그대로(`shell/icons.ts` 머리말 «이름은 아이콘이 나르지 않는다»). */}
-          <button
-            type="button"
-            className="wb-shell-interaction-remove"
-            aria-label={`규칙 ${index + 1} 삭제`}
-            title={`규칙 ${index + 1} 삭제`}
-            disabled={disabled}
-            onClick={() => onChange(interactions.filter((_, i) => i !== index))}
-          >
-            {shellIcon('remove', 14)}
-          </button>
+            {/* 아이콘만 남는 단추 — 이름 · `title` 은 아이콘을 얹기 전의 글 그대로(`shell/icons.ts` 머리말 «이름은 아이콘이 나르지 않는다»). */}
+            <IconButton
+              size="sm"
+              className="wb-shell-corner"
+              label={`규칙 ${index + 1} 삭제`}
+              icon={uiIcon('remove')}
+              disabled={disabled}
+              onClick={() => onChange(interactions.filter((_, i) => i !== index))}
+            />
+          </div>
 
           {/* **문장이 여기 있는 것이 요점이다**(「자동 문장화」). 저작하는 사람이 자기가 만든 규칙이
               설계서에서 어떻게 읽히는지를 그 자리에서 본다. */}
@@ -366,9 +360,11 @@ function NodeRules(props: {
             />
           ))}
 
-          <button
-            type="button"
-            className="wb-shell-interaction-add-action"
+          <Button
+            size="sm"
+            color="neutral"
+            className="wb-start"
+            startIcon={uiIcon('add')}
             disabled={disabled}
             onClick={() =>
               replaceAt(index, {
@@ -377,21 +373,21 @@ function NodeRules(props: {
               })
             }
           >
-            {shellIcon('add', 14, 'wb-shell-icon-lead')}
             규칙 {index + 1}에 액션 추가
-          </button>
+          </Button>
         </fieldset>
       ))}
 
-      <button
-        type="button"
-        className="wb-shell-interaction-add"
+      <Button
+        size="sm"
+        color="neutral"
+        className="wb-start"
+        startIcon={uiIcon('add')}
         disabled={disabled}
         onClick={() => onChange([...interactions, { on: 'click', actions: [] }])}
       >
-        {shellIcon('add', 14, 'wb-shell-icon-lead')}
         상호작용 추가
-      </button>
+      </Button>
     </section>
   )
 }
@@ -416,10 +412,8 @@ function ActionRow(props: {
       {/* **보이는 라벨은 `종류`이고 그룹의 이름이 `액션 N`이다.** 둘 다 `액션 N`이면
           접근성 이름이 겹쳐 보조 기술이 두 컨트롤을 같은 것으로 읽는다(실측: RTL의
           `getByLabelText('액션 1')`이 둘을 찾아 던졌다). */}
-      <label className="wb-shell-field wb-shell-field-oneline">
-        종류
-        <select
-          className="wb-shell-select"
+      <Field label="종류">
+        <NativeSelect
           disabled={disabled}
           value={action.type}
           // **타입을 바꾸면 액션을 새로 만든다.** 남은 필드를 이어 쓰면 `setProp`의 `prop`이
@@ -431,8 +425,8 @@ function ActionRow(props: {
               {item.label}
             </option>
           ))}
-        </select>
-      </label>
+        </NativeSelect>
+      </Field>
 
       {action.type === 'closeModal' ? null : action.type === 'setViewState' ? (
         <ViewStateTargetField
@@ -449,15 +443,9 @@ function ActionRow(props: {
           onCommit={(value) => onChange({ ...action, target: value })}
         />
       ) : (
-        <label className="wb-shell-field wb-shell-field-oneline">
-          대상
-          <select
-            className="wb-shell-select"
-            disabled={disabled}
-            value={action.target}
-            onChange={(event) => onChange({ ...action, target: event.target.value })}
-          >
-            {/* 빈 값이 선택지에 있어야 `<select>`가 아직 안 고른 상태를 그릴 수 있다. */}
+        <Field label="대상">
+          <NativeSelect disabled={disabled} value={action.target} onChange={(event) => onChange({ ...action, target: event.target.value })}>
+            {/* 빈 값이 선택지에 있어야 `<NativeSelect>`가 아직 안 고른 상태를 그릴 수 있다. */}
             <option value="">{UNSET_TARGET_OPTION}</option>
             {/* 탭 전환의 대상은 탭 패널이다 — 패널만 고르게 한다(이미 적힌 다른 대상은 그대로 보인다 — 고칠 길을 남긴다). */}
             {choices
@@ -467,23 +455,21 @@ function ActionRow(props: {
                   {choice.label}
                 </option>
               ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </Field>
       )}
 
       {action.type === 'setVisible' && (
-        <label className="wb-shell-field wb-shell-field-oneline">
-          어떻게
-          <select
-            className="wb-shell-select"
+        <Field label="어떻게">
+          <NativeSelect
             disabled={disabled}
             value={action.value ? 'show' : 'hide'}
             onChange={(event) => onChange({ ...action, value: event.target.value === 'show' })}
           >
             <option value="show">보이기</option>
             <option value="hide">숨기기</option>
-          </select>
-        </label>
+          </NativeSelect>
+        </Field>
       )}
 
       {action.type === 'setProp' && (
@@ -497,16 +483,14 @@ function ActionRow(props: {
         />
       )}
 
-      <button
-        type="button"
-        className="wb-shell-interaction-remove-action"
-        aria-label={`액션 ${ordinal} 삭제`}
-        title={`액션 ${ordinal} 삭제`}
+      <IconButton
+        size="sm"
+        className="wb-shell-corner"
+        label={`액션 ${ordinal} 삭제`}
+        icon={uiIcon('remove')}
         disabled={disabled}
         onClick={onRemove}
-      >
-        {shellIcon('remove', 14)}
-      </button>
+      />
     </div>
   )
 }
@@ -526,14 +510,8 @@ function ViewStateTargetField(props: {
   const known = props.value === '' || props.value === DEFAULT_VIEW_STATE || states.some((state) => state.id === props.value)
   return (
     <>
-      <label className="wb-shell-field wb-shell-field-oneline">
-        대상 상태
-        <select
-          className="wb-shell-select"
-          disabled={props.disabled}
-          value={props.value}
-          onChange={(event) => props.onCommit(event.target.value)}
-        >
+      <Field label="대상 상태">
+        <NativeSelect disabled={props.disabled} value={props.value} onChange={(event) => props.onCommit(event.target.value)}>
           <option value="">{UNSET_TARGET_OPTION}</option>
           <option value={DEFAULT_VIEW_STATE}>{viewStateName(states, DEFAULT_VIEW_STATE)}</option>
           {order.map(({ state, depth }) => (
@@ -542,9 +520,9 @@ function ViewStateTargetField(props: {
             </option>
           ))}
           {!known && <option value={props.value}>{missingStateOption(props.value)}</option>}
-        </select>
-      </label>
-      {states.length === 0 && <p className="wb-shell-panel-notice">{NO_VIEW_STATES}</p>}
+        </NativeSelect>
+      </Field>
+      {states.length === 0 && <PanelNotice>{NO_VIEW_STATES}</PanelNotice>}
     </>
   )
 }
@@ -580,10 +558,8 @@ function PropPicker(props: {
         // 손으로 적게 두되, 그 값이 유효한지는 검증이 `invalid-interaction-prop`으로 말한다.
         <TextField label="속성" value={props.prop} disabled={props.disabled} onCommit={(value) => props.onChange({ prop: value })} />
       ) : (
-        <label className="wb-shell-field wb-shell-field-oneline">
-          속성
-          <select
-            className="wb-shell-select"
+        <Field label="속성">
+          <NativeSelect
             disabled={props.disabled}
             value={props.prop}
             onChange={(event) => props.onChange({ prop: event.target.value, value: defaultFor(fields, event.target.value) })}
@@ -594,8 +570,8 @@ function PropPicker(props: {
                 {item.label}
               </option>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </Field>
       )}
 
       <ValueField field={field} value={props.value} disabled={props.disabled} onChange={(value) => props.onChange({ value })} />
@@ -618,18 +594,16 @@ function ValueField(props: {
 }): ReactElement {
   if (props.field?.control === 'switch') {
     return (
-      <label className="wb-shell-field wb-shell-field-oneline">
-        값
-        <select
-          className="wb-shell-select"
+      <Field label="값">
+        <NativeSelect
           disabled={props.disabled}
           value={props.value === true ? 'on' : 'off'}
           onChange={(event) => props.onChange(event.target.value === 'on')}
         >
           <option value="on">켬</option>
           <option value="off">끔</option>
-        </select>
-      </label>
+        </NativeSelect>
+      </Field>
     )
   }
 
@@ -709,10 +683,8 @@ function PageTargetField(props: { projectId: string; value: string; disabled: bo
       ))
   return (
     <>
-      <label className="wb-shell-field wb-shell-field-oneline">
-        페이지
-        <select
-          className="wb-shell-select"
+      <Field label="페이지">
+        <NativeSelect
           disabled={props.disabled}
           value={known ? props.value : ''}
           onChange={(event) => {
@@ -722,8 +694,8 @@ function PageTargetField(props: { projectId: string; value: string; disabled: bo
           <option value="">{props.value === '' || known ? '— 페이지를 고르세요 —' : '— 목록 밖 경로 —'}</option>
           {choices.some((choice) => choice.kind === 'popup') && <optgroup label="팝업 페이지">{group('popup')}</optgroup>}
           {choices.some((choice) => choice.kind === 'page') && <optgroup label="화면 페이지">{group('page')}</optgroup>}
-        </select>
-      </label>
+        </NativeSelect>
+      </Field>
       <TextField label="페이지 경로" value={props.value} disabled={props.disabled} onCommit={props.onCommit} />
     </>
   )
@@ -763,11 +735,8 @@ function TextField(props: {
   }
 
   return (
-    <label className="wb-shell-field wb-shell-field-oneline">
-      {props.label}
-      <input
-        className="wb-shell-input"
-        type="text"
+    <Field label={props.label}>
+      <TextInput
         disabled={props.disabled}
         value={shown}
         onChange={(event) => setDraft(event.target.value)}
@@ -779,7 +748,7 @@ function TextField(props: {
           }
         }}
       />
-    </label>
+    </Field>
   )
 }
 

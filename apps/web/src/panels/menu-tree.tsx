@@ -35,6 +35,8 @@
 import { useEffect, useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import { pageKindOf, type PageKind } from '@wirebound/schema'
 import { createPortal } from 'react-dom'
+import { Button } from '@develma/ui'
+import { PanelNotice, PropWhy } from './prop-note'
 import { Link } from 'react-router'
 import { SignedOut } from '../api/failure'
 import { usePublishLayoutMenu } from '../canvas/layout-menu'
@@ -423,11 +425,7 @@ export function MenuTree(props: {
   }
 
   if (state.status === 'loading') {
-    return outside(
-      <p className="wb-shell-tree-notice" role="status">
-        불러오는 중…
-      </p>,
-    )
+    return outside(<PanelNotice live>불러오는 중…</PanelNotice>)
   }
 
   if (state.status === 'failed') {
@@ -435,11 +433,7 @@ export function MenuTree(props: {
     // 사용자는 셸 안에 갇힌다. 나머지 이유는 지금대로 서버 문장을 이 자리에 그린다.
     if (state.failure.kind === 'signed-out') return <SignedOut />
 
-    return outside(
-      <p className="wb-shell-tree-notice" role="alert">
-        {state.failure.message}
-      </p>,
-    )
+    return outside(<PropWhy live>{state.failure.message}</PropWhy>)
   }
 
   return outside(
@@ -470,13 +464,7 @@ export function MenuTree(props: {
           **세션 끊김만 갈라 낸다.** 그 판정은 `api/failure.tsx`가 갖고 여기서 다시
           하지 않는다 — 조회 실패가 위에서 같은 규칙을 쓰는 것과 같은 자리다. */}
       {commands.failure !== null &&
-        (commands.failure.kind === 'signed-out' ? (
-          <SignedOut />
-        ) : (
-          <p className="wb-shell-tree-notice" role="alert">
-            {commands.failure.message}
-          </p>
-        ))}
+        (commands.failure.kind === 'signed-out' ? <SignedOut /> : <PropWhy live>{commands.failure.message}</PropWhy>)}
       {/* **이름 변경의 «확인 중» · «모름» · 떠나 있는 동안 끝난 실패** — «페이지 설명»과 같은 알림이다
           (`panels/pending-notice.tsx`). 모드와 무관하게 선다 — 사용자가 낸 쓰기의 결말이다(실패 문장과 같은 자리). */}
       <PendingNotice
@@ -542,12 +530,13 @@ export function MenuTree(props: {
           알아야 한다(`editable` 주석의 넷과 같은 자리). */}
       {state.menu.length === 0 && (
         <div className="wb-shell-tree-empty">
-          <p className="wb-shell-tree-notice">메뉴가 없습니다.</p>
+          <PanelNotice>메뉴가 없습니다.</PanelNotice>
           {props.editable && (
-            <button
-              type="button"
-              className="wb-shell-menu-tool"
-              aria-disabled={commands.busy || undefined}
+            <Button
+              size="sm"
+              color="neutral"
+              disabled={commands.busy}
+              disabledMode="aria"
               title={commands.busy ? BUSY_REASON : undefined}
               aria-description={commands.busy ? BUSY_REASON : undefined}
               onClick={() => {
@@ -556,7 +545,7 @@ export function MenuTree(props: {
               }}
             >
               최상위 메뉴
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -574,14 +563,12 @@ export function MenuTree(props: {
               <ActionMenu
                 label="메뉴 트리에 추가"
                 icon={ICONS.add}
-                compact
                 items={[
                   {
                     key: 'new-root-menu',
                     label: '최상위 메뉴 추가',
                     icon: ICONS.addMenu,
                     disabled: commands.busy,
-                    title: commands.busy ? BUSY_REASON : undefined,
                     description: commands.busy ? BUSY_REASON : undefined,
                     onSelect: () => commands.openInput('new-root-menu'),
                   },
@@ -869,7 +856,7 @@ function PageLink(props: {
 
 /**
  * 줄 하나의 상자 — 줄 단추 · 줄 행동을 한 줄에 세우고, 끌기가 찾을 표지(`data-tree-row` · 종류 · id)를 단다. **줄 행동이 서는 조건
- * 셋(마우스 · 포커스 · 고른 줄)이 이 상자에 걸린다**(`shell.css` 의 `.wb-shell-tree-row` — `panels/tree-row-actions.tsx` 머리말 «서는
+ * 셋(마우스 · 포커스 · 고른 줄)이 이 상자에 걸린다**(`editor.css` 의 `.wb-shell-tree-row` — `panels/tree-row-actions.tsx` 머리말 «서는
  * 조건은 CSS 가 갖는다»). 끄는 중인 줄은 흐리게 한다.
  */
 function TreeRow(props: {
@@ -963,31 +950,35 @@ export function RemoveConfirm(props: { commands: TreeCommands }): ReactElement {
   const removeReason = menuItemReason({ selection: commands.selection, busy: commands.busy, abilities: commands.abilities }, 'remove')
   const off = !commands.abilities.remove || commands.busy
   return (
-    <span className="wb-shell-tree-confirm">
+    // 키는 감싼 상자가 받는다 — 부품 단추에 `onKeyDown` 을 주면 그 단추의 키가 모두 여기서 멈춰 편집기의 단축키에 안 닿는다.
+    <span
+      className="wb-shell-tree-confirm"
+      onKeyDown={(event) => {
+        // `!==`로 쓴다 — 위 `SHORTCUTS`의 조합을 세는 자(`test/panels/menu-keyboard.test.tsx` «표의 여섯을 다 덮는다»)가 `event.key === '`를 닻으로 센다.
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        commands.cancelRemove()
+      }}
+    >
       {/* 꺼진 동안도 포커스는 받는다 — 이유(`aria-description`)에 키보드로 닿는 자리다(`shell/action-menu.tsx` 머리말 «끈 항목은 …»). */}
-      <button
-        type="button"
+      <Button
         ref={confirm}
-        className="wb-shell-menu-tool"
-        aria-disabled={off || undefined}
+        size="sm"
+        color="danger"
+        disabled={off}
+        disabledMode="aria"
         title={removeReason}
         aria-description={removeReason}
         onClick={() => {
           if (off) return
           commands.confirmRemove()
         }}
-        onKeyDown={(event) => {
-          // `!==`로 쓴다 — 위 `SHORTCUTS`의 조합을 세는 자(`test/panels/menu-keyboard.test.tsx` «표의 여섯을 다 덮는다»)가 `event.key === '`를 닻으로 센다.
-          if (event.key !== 'Escape') return
-          event.preventDefault()
-          commands.cancelRemove()
-        }}
       >
         {REMOVE_CONFIRM_LABEL}
-      </button>
-      <button type="button" className="wb-shell-menu-tool" onClick={commands.cancelRemove}>
+      </Button>
+      <Button size="sm" color="neutral" onClick={commands.cancelRemove}>
         취소
-      </button>
+      </Button>
     </span>
   )
 }

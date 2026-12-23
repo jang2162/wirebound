@@ -7,7 +7,8 @@
  * 남는다(`display: none`).
  */
 import type { ReactElement } from 'react'
-import { shellIcon } from './icons'
+import { IconButton } from '@develma/ui'
+import { uiIcon } from './icons'
 
 export function PanelFoldToggle(props: {
   side: 'side' | 'panel'
@@ -18,16 +19,12 @@ export function PanelFoldToggle(props: {
 }): ReactElement {
   const label = `${props.side === 'side' ? '좌측' : '우측'} 패널 ${props.folded ? '펴기' : '접기'}`
   return (
-    <button
-      type="button"
-      className="wb-shell-fold-toggle"
-      aria-label={label}
-      title={label}
+    <IconButton
+      label={label}
+      icon={uiIcon(props.side === 'side' ? 'foldSide' : 'foldPanel')}
       aria-expanded={!props.folded}
       aria-controls={props.controls}
       onClick={props.onToggle}
-    >
-      {shellIcon(props.side === 'side' ? 'foldSide' : 'foldPanel', 16)}
-    </button>
+    />
   )
 }

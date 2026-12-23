@@ -23,8 +23,9 @@
  * 못한 문서가 스토어에 실리는 창(재조회 전)이 그 유입 지점이다.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { Button, Checkbox, IconButton, TextInput } from '@develma/ui'
 import { FILES_MAX, OPTIONS_MAX, type EditorField } from '@wirebound/schema'
-import { shellIcon } from '../../shell/icons'
+import { uiIcon } from '../../shell/icons'
 import { clampUnits } from './text-control'
 
 /** `pairList`의 원소. 키와 값 둘 다 문자열이다. */
@@ -241,27 +242,17 @@ export function ListControl(props: ListControlProps): ReactElement {
   const nth = (index: number): string => `${field.label} ${index + 1}번째`
 
   /** 아이콘만 남는 단추 — 이름 · `title` 은 아이콘을 얹기 전의 글 그대로(`shell/icons.ts` 머리말 «이름은 아이콘이 나르지 않는다»). */
-  function iconButton(
-    name: string,
-    icon: 'moveUp' | 'moveDown' | 'remove',
-    className: string,
-    off: boolean,
-    onClick: () => void,
-  ): ReactElement {
-    return (
-      <button type="button" className={className} aria-label={name} title={name} disabled={disabled || off} onClick={onClick}>
-        {shellIcon(icon, 14)}
-      </button>
-    )
+  function iconButton(name: string, icon: 'moveUp' | 'moveDown' | 'remove', off: boolean, onClick: () => void): ReactElement {
+    return <IconButton size="sm" label={name} icon={uiIcon(icon)} disabled={disabled || off} onClick={onClick} />
   }
 
   function cell(index: number, part: 'key' | 'value', label: string): ReactElement {
     const path = ITEM_PATHS[kind][part]
     const max = path === undefined ? undefined : props.textMax?.(path)
     return (
-      <input
-        className="wb-shell-control wb-shell-list-cell"
-        type="text"
+      <TextInput
+        size="sm"
+        className="wb-shell-squeeze"
         disabled={disabled}
         aria-label={label}
         value={textOf(index, part)}
@@ -295,38 +286,37 @@ export function ListControl(props: ListControlProps): ReactElement {
           // 안정된 키를 만들 수 없다. 항목을 지우면 뒤 항목이 앞 자리를 물려받는데,
           // 그때 수정 중이던 초안은 `removeItem`이 먼저 버린다.
           <li className="wb-shell-list-item" key={index}>
-            {options && (
-              <input
-                className="wb-shell-list-pick"
-                type={field.select === 'one' ? 'radio' : 'checkbox'}
-                aria-label={`${nth(index)} 고르기`}
-                checked={item.selected}
-                disabled={disabled}
-                onChange={() => pick(index)}
-              />
-            )}
+            {options &&
+              (field.select === 'one' ? (
+                <input
+                  className="wb-shell-list-pick"
+                  type="radio"
+                  aria-label={`${nth(index)} 고르기`}
+                  checked={item.selected}
+                  disabled={disabled}
+                  onChange={() => pick(index)}
+                />
+              ) : (
+                <Checkbox isSelected={item.selected} isDisabled={disabled} onChange={() => pick(index)}>
+                  <span className="wb-sr">{`${nth(index)} 고르기`}</span>
+                </Checkbox>
+              ))}
             {pairs && cell(index, 'key', `${nth(index)} ${kind === 'file' ? '이름' : '키'}`)}
             {cell(index, 'value', `${nth(index)} ${kind === 'file' ? '크기' : pairs ? '값' : '항목'}`)}
-            {iconButton(`${index + 1}번째 위로`, 'moveUp', 'wb-shell-list-move', index === 0, () => moveItem(index, -1))}
-            {iconButton(`${index + 1}번째 아래로`, 'moveDown', 'wb-shell-list-move', index === items.length - 1, () => moveItem(index, 1))}
-            {iconButton(`${index + 1}번째 지우기`, 'remove', 'wb-shell-list-remove', !canRemove, () => removeItem(index))}
+            {iconButton(`${index + 1}번째 위로`, 'moveUp', index === 0, () => moveItem(index, -1))}
+            {iconButton(`${index + 1}번째 아래로`, 'moveDown', index === items.length - 1, () => moveItem(index, 1))}
+            {iconButton(`${index + 1}번째 지우기`, 'remove', !canRemove, () => removeItem(index))}
           </li>
         ))}
       </ul>
-      <div className="wb-shell-list-foot">
-        <button type="button" className="wb-shell-list-add" disabled={disabled || !canAdd} onClick={addItem}>
-          {shellIcon('add', 14, 'wb-shell-icon-lead')}
+      <div className="wb-shell-group">
+        <Button size="sm" color="neutral" startIcon={uiIcon('add')} disabled={disabled || !canAdd} onClick={addItem}>
           항목 추가
-        </button>
+        </Button>
         {options && (
-          <button
-            type="button"
-            className="wb-shell-list-add"
-            disabled={disabled || !items.some((item) => item.selected)}
-            onClick={clearPicks}
-          >
+          <Button size="sm" color="neutral" disabled={disabled || !items.some((item) => item.selected)} onClick={clearPicks}>
             고른 것 풀기
-          </button>
+          </Button>
         )}
       </div>
     </div>

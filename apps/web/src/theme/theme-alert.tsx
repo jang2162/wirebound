@@ -5,17 +5,24 @@
  * `role="status"` 다 — 사용자가 방금 누른 것의 실패가 아니다(`shell/remote-alert.tsx` 와 같은 판단).
  */
 import type { ReactElement } from 'react'
+import { Alert, Button } from '@develma/ui'
 import { useProjectTheme } from './project-theme'
 
 export function ThemeAlert(): ReactElement | null {
   const theme = useProjectTheme()
   if (theme.status !== 'bundle-failed' && theme.status !== 'failed') return null
   return (
-    <p className="wb-shell-theme-alert" data-wb-notice="theme" role="status">
-      테마를 불러오지 못해 기본 모양으로 그립니다 — {theme.failure}{' '}
-      <button type="button" className="wb-shell-remote-reload" onClick={theme.retry}>
-        다시 불러오기
-      </button>
-    </p>
+    <Alert
+      color="warn"
+      live="polite"
+      data-wb-notice="theme"
+      action={
+        <Button size="sm" color="neutral" onClick={theme.retry}>
+          다시 불러오기
+        </Button>
+      }
+    >
+      테마를 불러오지 못해 기본 모양으로 그립니다 — {theme.failure}
+    </Alert>
   )
 }

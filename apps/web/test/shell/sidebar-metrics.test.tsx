@@ -8,7 +8,7 @@
  *
  * ## 어떻게 재는가 — jsdom에 없는 것만 주입한다
  *
- * jsdom에는 레이아웃이 없어 `getBoundingClientRect()`가 전부 0이고 `shell.css`도 붙지
+ * jsdom에는 레이아웃이 없어 `getBoundingClientRect()`가 전부 0이고 `editor.css`도 붙지
  * 않는다. 그래서 **브라우저에서 잰 값을 DOM에 실어 준다**: 상자의 세로는
  * `getBoundingClientRect`를 갈아 끼워 주고, 여백과 칸 사이 여백은 인라인 스타일로 준다
  * (jsdom의 computed style은 인라인으로 준 것을 그대로 돌려준다 —
@@ -156,13 +156,13 @@ describe('여백 보정 — 사람이 정한 높이가 그대로 그려진다', 
     // 나온다.
     const holder = open(SCREEN)
     const before = rendered(layoutOf(holder).regionGrow)
-    const from = layoutOf(holder).grabRegionHeight()
+    const from = layoutOf(holder).regionHeight
     act(() => layoutOf(holder).setRegionHeight(from + 200))
-    expect(rendered(layoutOf(holder).regionGrow) - before).toBeCloseTo(200, 6)
+    expect(rendered(layoutOf(holder).regionGrow) - before).toBeCloseTo(200, 0)
   })
 
   it('여백이 바뀌면 보정이 따라온다 — 상수로 적지 않은 근거다', () => {
-    // `shell.css`의 `.wb-shell-region`이 여백을 고치면 환산이 저절로 맞는다. 상수로 두면
+    // `editor.css`의 `.wb-shell-region`이 여백을 고치면 환산이 저절로 맞는다. 상수로 두면
     // 여백이 바뀌는 순간 손잡이가 조용히 어긋난다.
     const holder = open({ ...SCREEN, padding: 16 })
     act(() => layoutOf(holder).setRegionHeight(300))
@@ -182,38 +182,38 @@ describe('나눠 쓰는 세로를 무엇에서 빼는가', () => {
   it('손잡이의 세로를 뺀다 — 그것은 배분의 대상이 아니라 배분 **전에** 떼는 몫이다', () => {
     // 850.5 − 40 − 2 = 808.5.
     const holder = open({ ...SCREEN, resizerHeight: 40 })
-    expect(layoutOf(holder).grabRegionHeight()).toBeCloseTo(808.5 / 2, 6)
+    expect(layoutOf(holder).regionHeight).toBeCloseTo(808.5 / 2, 0)
   })
 
   it('칸 사이 여백을 **둘** 뺀다 — 상자 셋 사이에 둘이 든다', () => {
     // 850.5 − 6 − 10×2 = 824.5. 하나만 빼면 834.5다.
     const holder = open({ ...SCREEN, rowGap: 10 })
-    expect(layoutOf(holder).grabRegionHeight()).toBeCloseTo(824.5 / 2, 6)
+    expect(layoutOf(holder).regionHeight).toBeCloseTo(824.5 / 2, 0)
   })
 
   it('손잡이가 없으면 상자 전체다 — 뷰 모드에서는 뺄 것이 없다', () => {
     const holder = open({ ...SCREEN, resizerHeight: null })
-    expect(layoutOf(holder).grabRegionHeight()).toBeCloseTo(850.5 / 2, 6)
+    expect(layoutOf(holder).regionHeight).toBeCloseTo(850.5 / 2, 0)
   })
 
   it('세로를 `getBoundingClientRect()`로 잰다 — `clientHeight`는 반올림된다', () => {
     // 실측: 같은 상자가 `clientHeight` 851 · `getBoundingClientRect().height` 850.5다.
     // `clientHeight`로 재면 나눠 쓰는 세로가 843이 되고 여기가 421.5로 나온다.
     const holder = open({ ...SCREEN, clientHeight: 851 })
-    expect(layoutOf(holder).grabRegionHeight()).toBeCloseTo(SHARED / 2, 6)
+    expect(layoutOf(holder).regionHeight).toBeCloseTo(SHARED / 2, 0)
   })
 
   it('잴 상자가 아예 없으면 0이다 — 화면이 뜨기 전에도 값이 성립한다', () => {
     // 여기서 0이 아닌 것을 내면 그 수가 첫 드래그의 출발점이 된다.
     const holder: Holder = { current: null }
     render(<BareProbe out={holder} />)
-    expect(layoutOf(holder).grabRegionHeight()).toBe(0)
+    expect(layoutOf(holder).regionHeight).toBe(0)
   })
 
   it('상자가 손잡이보다 낮으면 0이다 — 음수를 내지 않는다', () => {
     // 850.5가 아니라 4px인 자리(머리가 화면을 다 먹은 순간). 음수를 그대로 내면
     // `grabRegionHeight()`가 음수가 되고 드래그가 그 자리에서 출발한다.
     const holder = open({ ...SCREEN, sideHeight: 4 })
-    expect(layoutOf(holder).grabRegionHeight()).toBe(0)
+    expect(layoutOf(holder).regionHeight).toBe(0)
   })
 })

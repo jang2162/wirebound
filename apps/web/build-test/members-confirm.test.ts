@@ -99,7 +99,7 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
   const settle = (page: Page) => page.waitForTimeout(400)
 
   /**
-   * **확정은 묻던 자리에서 단추 한 높이 이상 떨어진다**(`shell.css` 의 `-members-confirm`). 겹치지만 않는 거리면 아래 판은 초록이어도
+   * **확정은 묻던 자리에서 단추 한 높이 이상 떨어진다**(`editor.css` 의 `-members-confirm`). 겹치지만 않는 거리면 아래 판은 초록이어도
    * 두 누름 사이 손이 조금만 내려가면 확정에 닿는다(`build-test/tokens-confirm.test.ts` 의 «거리» 와 같은 자).
    */
   it.each([360, 390, 1280])('폭 %i — 확정이 따로 뜬 확인 창에 서거나, 묻던 자리에서 단추 한 높이 이상 떨어져 선다(거리)', async (width) => {

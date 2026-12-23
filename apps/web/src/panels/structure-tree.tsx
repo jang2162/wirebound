@@ -710,7 +710,7 @@ function StructureNode(props: {
               button.current?.focus()
             }}
             onCancel={() => {
-              const escaped = document.activeElement?.classList.contains('wb-shell-tree-input') === true
+              const escaped = document.activeElement?.closest('.wb-shell-tree-input') != null
               row.alias.close()
               if (escaped) button.current?.focus()
             }}

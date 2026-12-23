@@ -9,7 +9,7 @@
  * **`<Link>`다** — 주소가 있는 이동이라 새 탭으로 열 수 있어야 한다.
  *
  * **마크는 작은 크기 전용이다**(24px 아래 — 원본 `brand/mark-small-current.svg`, 모양이 같은지는 `test/shell/brand.test.tsx`). 안쪽은 칠하지
- * 않고 `mask` 로 뚫어 바탕이 비친다. 색은 로고의 기본색이다(`shell.css` 의 `.wb-shell-brand-mark`) — 셸의 강조색을 따르지 않는다.
+ * 않고 `mask` 로 뚫어 바탕이 비친다. 색은 로고의 기본색이다(`editor.css` 의 `.wb-shell-brand-mark`) — 셸의 강조색을 따르지 않는다.
  *
  * **`compact` 면 아이콘만 그린다** — 에디터 머리가 좁은 창에서 접힌 단계(`shell/head-fold.ts` 의 `short` · `folded`)다. 이름은 `aria-label` 이
  * 들고 있어 글자를 빼도 접근 이름이 그대로다.

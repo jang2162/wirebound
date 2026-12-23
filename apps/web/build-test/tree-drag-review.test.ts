@@ -966,7 +966,7 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
     }
   })
 
-  it('줄 `…` 를 연 채 다른 줄을 누르면 메뉴가 닫히고 그 줄이 고른 줄이 된다', async () => {
+  it('줄 `…` 를 연 채 다른 줄을 누르면 메뉴가 닫히고, 다시 누르면 그 줄이 고른 줄이 된다', async () => {
     const { P, ids } = await menuFixture('open-then-other')
     const tab = await openEditor(P)
     try {
@@ -976,6 +976,8 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
       await row(page, ids['나']!).getByRole('button', { name: '나 더 보기' }).click()
       const opened = await page.getByRole('menu').count()
       const other = await spot(page, ids['다']!, 'middle')
+      await page.mouse.click(other.x, other.y)
+      await page.getByRole('menu').waitFor({ state: 'detached' })
       await page.mouse.click(other.x, other.y)
       await page.waitForTimeout(300)
       const picked = await page
@@ -1091,9 +1093,8 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
       // 목록을 잠깐 감춰 그 자리 밑을 읽는다 — 감춘 채 누르지 않는다.
       const under = await page.evaluate(({ x, y }) => {
         const list = document.querySelector<HTMLElement>('[role="menu"]')!.parentElement!
-        list.style.visibility = 'hidden'
-        const el = document.elementFromPoint(x, y)
-        list.style.visibility = ''
+        // 목록과 그 밑의 가림막(바깥 누름을 받는 층)을 지나 트리의 줄을 찾는다.
+        const el = document.elementsFromPoint(x, y).find((hit) => !list.contains(hit) && hit.closest('[data-tree-row]') !== null) ?? null
         return el === null ? 'null' : el.closest('[data-tree-row]') === null ? el.tagName : 'row'
       }, at)
       const before = new URL(page.url()).pathname

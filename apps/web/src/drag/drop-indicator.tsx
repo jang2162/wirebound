@@ -7,8 +7,8 @@
  * 가로로 늘어놓는 자리의 앞 · 뒤를 상자의 왼 · 오른쪽 세로 선으로, 뒤집힌 배치(`row-reverse`)는 보이는 오른쪽을 앞으로 그린다 — 트리
  * 줄은 세로라 지금 부르는 쪽은 위 · 아래만 낸다.
  *
- * **`position: fixed` 다**(`shell.css` 의 `.wb-shell-drop-indicator`). 자리가 창 좌표(`getBoundingClientRect`)라 스크롤되는 트리 상자의
- * 흐름에 넣으면 스크롤만큼 어긋나고 넘침 자르기에 잘린다. **그리는 자리는 셸 안이다** — 색이 셸의 팔레트 변수(`--wb-shell-*`)라
+ * **`position: fixed` 다**(`editor.css` 의 `.wb-shell-drop-indicator`). 자리가 창 좌표(`getBoundingClientRect`)라 스크롤되는 트리 상자의
+ * 흐름에 넣으면 스크롤만큼 어긋나고 넘침 자르기에 잘린다. **그리는 자리는 셸 안이다** — 색이 부품의 색 토큰(`--ui-*`)라
  * `.wb-shell` 밖(`document.body`)에서는 값이 없다. 그래서 **셸에서 이 겹의 조상에 `transform` · `filter` · `contain` 을 걸면 안 된다** —
  * 그 조상이 `fixed` 의 기준 상자가 되어 선이 그만큼 밀린다. 캔버스 프레임에는 `scale(zoom)` 이 걸려 있어 그 안에서 시작한 끌기(캔버스
  * 손잡이 — 트리 위로도 간다)는 이 겹을 `.wb-shell` 로 portal 한다(`canvas/canvas-drag-handle.tsx`). 겹이 누름을 받지 않게 `pointer-events: none`

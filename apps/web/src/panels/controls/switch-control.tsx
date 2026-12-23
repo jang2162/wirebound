@@ -28,6 +28,7 @@
  * 재보지는 않았다.**
  */
 import type { ReactElement } from 'react'
+import { Checkbox } from '@develma/ui'
 import type { EditorField } from '@wirebound/schema'
 
 export interface SwitchControlProps {
@@ -42,26 +43,20 @@ export interface SwitchControlProps {
 }
 
 export function SwitchControl(props: SwitchControlProps): ReactElement {
-  const { value, id, disabled, onCommit } = props
+  const { value, disabled, onCommit } = props
   // 값이 없거나 불리언이 아니면 꺼짐이다. 검증을 통과하지 못한 문서가 스토어에 실릴 수
   // 있으므로(재조회 전 창) `Boolean(value)`로 뭉뚱그리지 않고 타입을 본다 —
   // `'false'`나 `0`이 켜짐/꺼짐 어느 쪽으로 읽힐지가 우연에 달리지 않게 한다.
   const checked = value === true
 
   return (
-    <input
-      id={id}
-      disabled={disabled}
-      // 모양은 스위치(`.wb-shell-switch`)지만 의미는 체크박스 그대로다 — 케이스 · 보조 기술이 체크박스로 찾는다.
-      className="wb-shell-control wb-shell-switch"
-      type="checkbox"
-      // `indeterminate`는 속성이 아니라 DOM 값이라 ref 로 건다. 갈린 칸은 꺼짐으로 그려 누르면 켬이 된다.
-      ref={(element) => {
-        if (element !== null) element.indeterminate = props.mixed === true
-      }}
-      aria-checked={props.mixed === true ? 'mixed' : undefined}
-      checked={props.mixed === true ? false : checked}
-      onChange={(event) => onCommit(event.target.checked)}
-    />
+    <Checkbox
+      isDisabled={disabled}
+      isIndeterminate={props.mixed === true}
+      isSelected={props.mixed === true ? false : checked}
+      onChange={onCommit}
+    >
+      <span className="wb-sr">{props.field.label}</span>
+    </Checkbox>
   )
 }

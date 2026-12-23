@@ -6,6 +6,7 @@
  * **한 칸이다 — 쌓지 않는다.** 줄을 늘리면 하단 바가 위로 자라 캔버스 줄이 준다(`shell/shell-footer.tsx`). 새 정보 통지는 앞의 것을 대신한다.
  */
 import type { ReactElement } from 'react'
+import { Alert } from '@develma/ui'
 import { useEditorStore, useEditorStoreInstance } from '../store/use-editor-store'
 
 export function InfoNotice(): ReactElement | null {
@@ -13,8 +14,8 @@ export function InfoNotice(): ReactElement | null {
   const message = useEditorStore(store, (s) => s.infoNotice)
   if (message === null) return null
   return (
-    <p className="wb-shell-info-notice" data-wb-notice="info" role="status">
+    <Alert color="info" live="polite" data-wb-notice="info">
       {message}
-    </p>
+    </Alert>
   )
 }

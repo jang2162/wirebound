@@ -268,6 +268,8 @@
  *   것**이다 — 더 나쁜 손실을 막는 쪽이 이긴다.
  */
 import { useEffect, useRef, type ReactElement } from 'react'
+import { Badge, Button, Field, Heading, Text, TextInput, Textarea } from '@develma/ui'
+import { PanelNotice, PropWhy } from './prop-note'
 import { PAGE_DESCRIPTION_MAX_LENGTH } from '@wirebound/schema'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
@@ -789,21 +791,9 @@ function MetaNotices(props: { field: MetaField; write: ReturnType<typeof useMeta
   return (
     <>
       <PendingNotice lock={saving} checking={CHECKING} unknown={UNKNOWN} />
-      {save.status === 'saved' && (
-        <p className="wb-shell-page-description-saved" role="status">
-          {words.saved}
-        </p>
-      )}
-      {save.status === 'matched' && (
-        <p className="wb-shell-page-description-saved" role="status">
-          {words.matched}
-        </p>
-      )}
-      {save.status === 'same' && (
-        <p className="wb-shell-page-description-saved" role="status">
-          {words.same}
-        </p>
-      )}
+      {save.status === 'saved' && <PanelNotice live>{words.saved}</PanelNotice>}
+      {save.status === 'matched' && <PanelNotice live>{words.matched}</PanelNotice>}
+      {save.status === 'same' && <PanelNotice live>{words.same}</PanelNotice>}
       {save.status === 'conflict' && (
         <MetaConflict
           what={words.what}
@@ -815,11 +805,7 @@ function MetaNotices(props: { field: MetaField; write: ReturnType<typeof useMeta
           onDiscard={discard}
         />
       )}
-      {saveFailure !== null && saveFailure.kind !== 'signed-out' && (
-        <p className="wb-shell-page-description-error" role="alert">
-          {saveFailure.message}
-        </p>
-      )}
+      {saveFailure !== null && saveFailure.kind !== 'signed-out' && <PropWhy live>{saveFailure.message}</PropWhy>}
     </>
   )
 }
@@ -847,20 +833,12 @@ export function PageMeta(props: {
   const description = useMetaWrite('description', projectId, pageId, meta)
 
   if (state.status === 'loading') {
-    return (
-      <p className="wb-shell-panel-notice" role="status">
-        불러오는 중…
-      </p>
-    )
+    return <PanelNotice live>불러오는 중…</PanelNotice>
   }
   if (state.status === 'failed') {
     // 세션이 끊겼으면 오류 문장이 아니라 로그인이다 — 조회 실패 자리들과 같은 규칙이다.
     if (state.failure.kind === 'signed-out') return <SignedOut />
-    return (
-      <p className="wb-shell-panel-notice" role="alert">
-        {state.failure.message}
-      </p>
-    )
+    return <PropWhy live>{state.failure.message}</PropWhy>
   }
 
   // **읽기만 하는 판은 읽는다**(머리말 «viewer 에게는 읽기 전용이다» — 뷰 모드도 같다). 상자·단추가 없으므로 초안·통지도 그리지 않는다 —
@@ -868,13 +846,17 @@ export function PageMeta(props: {
   if (!canEdit) {
     return (
       <>
-        <h2 className="wb-shell-panel-title">{state.title}</h2>
+        <Heading level={2} size="title">
+          {state.title}
+        </Heading>
         <PageLayoutField projectId={projectId} pageId={pageId} title={state.title} canEdit={false} />
         <MissedNotice lock={title.saving} />
         <MissedNotice lock={description.saving} />
-        <h3 className="wb-shell-page-info-heading">페이지 설명</h3>
+        <Heading level={3} size="title">
+          페이지 설명
+        </Heading>
         {state.description === null || state.description === '' ? (
-          <p className="wb-shell-panel-notice">{NO_DESCRIPTION}</p>
+          <PanelNotice>{NO_DESCRIPTION}</PanelNotice>
         ) : (
           <p className="wb-shell-page-description">{state.description}</p>
         )}
@@ -897,21 +879,19 @@ export function PageMeta(props: {
   // 누를 것이 없을 때 눌리는 버튼을 두지 않는 것뿐이다.
   return (
     <>
-      <h2 className="wb-shell-panel-title">{state.title}</h2>
+      <Heading level={2} size="title">
+        {state.title}
+      </Heading>
       <form
-        className="wb-shell-page-description-form"
+        className="wb-page-stack"
         aria-label="페이지 이름 저장"
         onSubmit={(event) => {
           event.preventDefault()
           if (title.draft !== null && title.draft.text !== '') void title.submit(title.draft.base)
         }}
       >
-        <label className="wb-shell-page-description-field" htmlFor="wb-page-title">
-          <span>페이지 이름</span>
-          <input
-            id="wb-page-title"
-            className="wb-shell-control wb-shell-page-title-input"
-            type="text"
+        <Field label="페이지 이름">
+          <TextInput
             name="title"
             value={titleValue}
             disabled={title.saving.locked}
@@ -922,32 +902,29 @@ export function PageMeta(props: {
               title.setSave(keepConflict)
             }}
           />
-        </label>
+        </Field>
         {/* 빈 이름은 보내지 않는다 — 서버의 `Title` 이 1자 이상이다(메뉴 트리의 이름 입력과 같은 판정 — `submitInput`). */}
-        <button
-          type="submit"
-          className="wb-shell-panel-action wb-shell-page-description-save"
-          disabled={title.saving.locked || titleValue === state.title || titleValue === ''}
-        >
+        <Button type="submit" className="wb-start" disabled={title.saving.locked || titleValue === state.title || titleValue === ''}>
           이름 저장
-        </button>
-        {titleValue !== state.title && <span className="wb-shell-page-meta-dirty">바뀜</span>}
+        </Button>
+        {titleValue !== state.title && (
+          <Badge color="warn" className="wb-start">
+            바뀜
+          </Badge>
+        )}
       </form>
       <MetaNotices field="title" write={title} />
       <PageLayoutField projectId={projectId} pageId={pageId} title={state.title} canEdit />
       <form
-        className="wb-shell-page-description-form"
+        className="wb-page-stack"
         aria-label="페이지 설명 저장"
         onSubmit={(event) => {
           event.preventDefault()
           if (description.draft !== null) void description.submit(description.draft.base)
         }}
       >
-        <label className="wb-shell-page-description-field" htmlFor="wb-page-description">
-          <span>페이지 설명</span>
-          <textarea
-            id="wb-page-description"
-            className="wb-shell-control wb-shell-page-description-input"
+        <Field label="페이지 설명">
+          <Textarea
             name="description"
             rows={8}
             placeholder={NO_DESCRIPTION}
@@ -962,21 +939,21 @@ export function PageMeta(props: {
               description.setSave(keepConflict)
             }}
           />
-        </label>
+        </Field>
         {/* **글자 수를 보인다.** `maxLength`가 조용히 잘라 내므로(브라우저가 더 못 치게
             막는다) 세는 것이 없으면 사용자는 왜 안 쳐지는지 모른다. 한 줄 입력들
             (`snapshots-panel.tsx`)은 눈으로 어림되지만 여러 줄 상자는 그렇지 않다. */}
-        <p className="wb-shell-page-description-count">
+        <Text as="p" size="sm" color="muted" className="wb-end">
           {descriptionValue.length} / {PAGE_DESCRIPTION_MAX_LENGTH}
-        </p>
-        <button
-          type="submit"
-          className="wb-shell-panel-action wb-shell-page-description-save"
-          disabled={description.saving.locked || descriptionValue === descriptionServer}
-        >
+        </Text>
+        <Button type="submit" className="wb-start" disabled={description.saving.locked || descriptionValue === descriptionServer}>
           설명 저장
-        </button>
-        {descriptionValue !== descriptionServer && <span className="wb-shell-page-meta-dirty">바뀜</span>}
+        </Button>
+        {descriptionValue !== descriptionServer && (
+          <Badge color="warn" className="wb-start">
+            바뀜
+          </Badge>
+        )}
       </form>
       <MetaNotices field="description" write={description} />
     </>

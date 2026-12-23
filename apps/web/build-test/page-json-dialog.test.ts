@@ -319,7 +319,7 @@ function row(page: Page, id: string) {
   return page.locator(`.wb-shell-region[aria-label="메뉴·페이지 트리"] [data-tree-row][data-tree-id="${id}"]`)
 }
 
-/** 줄의 단추 · 링크 — 줄 상자는 `visibility: hidden`이고 보이는 것은 이 자식이다(`shell.css`의 `.wb-shell-tree-row`). 기다림 · 마우스 올림이 여기 선다. */
+/** 줄의 단추 · 링크 — 줄 상자는 `visibility: hidden`이고 보이는 것은 이 자식이다(`editor.css`의 `.wb-shell-tree-row`). 기다림 · 마우스 올림이 여기 선다. */
 function rowLabel(page: Page, id: string) {
   return row(page, id).locator('> button, > a').first()
 }

@@ -29,7 +29,7 @@
  * ## 둘 다 최소인데도 캔버스 몫이 모자라면 사람이 접는다
  *
  * 두 폭이 최소(200 · 300)에 닿은 뒤로는 창이 준 만큼 캔버스가 준다 — 창 996 아래에서 캔버스 몫(`CANVAS_MIN_WIDTH`) 아래다. 그 아래를 메우는
- * 길은 **좌측 · 우측을 접는 것**이다(`PanelFolds` — 머리 양 끝의 토글). 접힌 쪽은 격자에서 트랙째 빠지고(그 손잡이 · 여백까지 — `shell.css`
+ * 길은 **좌측 · 우측을 접는 것**이다(`PanelFolds` — 머리 양 끝의 토글). 접힌 쪽은 격자에서 트랙째 빠지고(그 손잡이 · 여백까지 — `editor.css`
  * 의 `.wb-shell-fold-side` · `.wb-shell-fold-panel`), 남은 쪽의 최대 · 조임이 그만큼 넓은 예산으로 셈한다(`widthBudget`).
  *
  * **저절로 접지 않는다.** 창 폭으로 접으면 창을 조금 흔드는 것만으로 트리 · 패널이 사라졌다 돌아오고, 그 사이 사람이 보던 자리(트리 스크롤 ·
@@ -120,7 +120,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { flushSync } from 'react-dom'
 
 /**
- * 사이드바 기본 폭(px). **`shell.css`가 아니라 여기가 한 자리다** — 격자의 첫 트랙이
+ * 사이드바 기본 폭(px). **`editor.css`가 아니라 여기가 한 자리다** — 격자의 첫 트랙이
  * `auto`이고 폭은 `.wb-shell-side`에 인라인으로 붙으므로, 이 수가 CSS에 두 벌 적히지 않는다.
  *
  * **264px이다.** 폭을 넓히는 쪽으로 기본값을 옮기지 않는 근거는 실측이다 — 이 폭이
@@ -151,7 +151,7 @@ export const CANVAS_MIN_WIDTH = 480
 
 /**
  * 두 폭 말고 격자가 가로로 쓰는 고정 몫(px) — 손잡이 둘(6 × 2) + 칸 사이 여백 넷(1px × 4 — 칸 다섯 사이).
- * **`shell.css`의 `.wb-shell` 격자와 짝이다**(`test/shell/sidebar-layout.test.ts`가 그 짝을
+ * **`editor.css`의 `.wb-shell` 격자와 짝이다**(`test/shell/sidebar-layout.test.ts`가 그 짝을
  * CSS 원문과 대조한다 — 한쪽만 고치면 최대가 틀린 값이 된다).
  */
 export const HANDLES_WIDTH = 6 * 2 + 1 * 4
@@ -236,7 +236,7 @@ export const REGION_MIN_HEIGHT = 72
  */
 
 /**
- * 하단 판의 기본 높이(px) — 위쪽 손잡이 6 · 탭과 검색 줄 · 카드 한 줄과 둘째 줄의 머리가 보이는 높이. 카드는 정해진 크기(`shell.css` 의
+ * 하단 판의 기본 높이(px) — 위쪽 손잡이 6 · 탭과 검색 줄 · 카드 한 줄과 둘째 줄의 머리가 보이는 높이. 카드는 정해진 크기(`editor.css` 의
  * `.wb-shell-palette-card` 264 × 200 — 창 264 × 176)이고 판 폭에 맞춰 여러 줄로 감싸여, 판을 키우면 줄이 더 보인다 — 둘째 줄의 머리는
  * 아래에 카드가 더 있다는 표시다.
  *
@@ -313,9 +313,6 @@ export function storePaletteHeight(stored: number | undefined, requested: number
   const kept = stored === undefined || !(stored > 0) ? PALETTE_HEIGHT_DEFAULT : stored
   return Math.max(kept, next)
 }
-
-/** 화살표 한 칸(px). 드래그와 같은 단위다. */
-export const RESIZE_STEP = 16
 
 /** 보존 키. **설계서마다가 아니라 사람마다 하나다**(머리말 「`localStorage`에 기억한다」). */
 export const STORAGE_KEY = 'wirebound.editor.sidebar'
@@ -416,7 +413,7 @@ export interface RegionMetrics {
 /**
  * 상자가 배분 밖에서 갖는 세로(px). `flex-basis: 0`이 못 없애는 몫이다.
  *
- * **여백을 상수로 적지 않고 읽는 이유가 이것이다** — `shell.css`의 `.wb-shell-region`이
+ * **여백을 상수로 적지 않고 읽는 이유가 이것이다** — `editor.css`의 `.wb-shell-region`이
  * 여백을 바꾸면 이 환산이 저절로 따라온다. 상수로 두면 그날 손잡이가 조용히 어긋난다.
  */
 export function regionInset(region: Element | null): number {
@@ -534,29 +531,26 @@ export interface SidebarLayout {
   sideWidth: number
   sideWidthMin: number
   sideWidthMax: number
-  /** 지금 폭을 픽셀로 준다. 손잡이가 드래그를 시작할 때 부른다. */
-  grabSideWidth: () => number
   setSideWidth: (width: number) => void
-  resetSideWidth: () => void
   /** 화면에 쓸 배분. 첫 영역의 몫이다. **사람이 보는 비율**이지 `flex-grow`가 아니다. */
   regionRatio: number
   regionRatioMin: number
   /** 첫 영역에 실을 `flex-grow`. 둘째는 `1 - regionGrow`다(`regionGrow` 함수의 머리말). */
   regionGrow: number
-  /** 첫 영역의 지금 높이(px). */
-  grabRegionHeight: () => number
+  /** 첫 영역의 지금 높이 · 최소 · 최대 · 기본(px). 손잡이가 픽셀로 묻는다. */
+  regionHeight: number
+  regionHeightMin: number
+  regionHeightMax: number
+  regionHeightDefault: number
   /** 첫 영역의 목표 높이(px)를 비율로 바꿔 싣는다. */
   setRegionHeight: (height: number) => void
-  /** 비율을 그대로 싣는다. `Home`·`End`가 쓴다 — 양 끝은 픽셀을 거칠 이유가 없다. */
-  setRegionRatio: (ratio: number) => void
-  resetRegionRatio: () => void
   /** 화면에 쓸 우측 폭(px). **클램프를 지난 값**이다(`fitWidths`). */
   panelWidth: number
   panelWidthMin: number
   panelWidthMax: number
-  grabPanelWidth: () => number
+  /** 기본 폭(px) — 창을 따라간다. `setPanelWidth` 에 이 값을 주면 저장값을 지운다. */
+  panelWidthDefault: number
   setPanelWidth: (width: number) => void
-  resetPanelWidth: () => void
   /** 하단 판이 열렸다고 기억하는가 — 서는지는 셸이 편집 권한과 함께 가른다(기억은 그대로 둔다). */
   paletteOpen: boolean
   togglePalette: () => void
@@ -564,9 +558,7 @@ export interface SidebarLayout {
   paletteHeight: number
   paletteHeightMin: number
   paletteHeightMax: number
-  grabPaletteHeight: () => number
   setPaletteHeight: (height: number) => void
-  resetPaletteHeight: () => void
 }
 
 /**
@@ -615,7 +607,7 @@ export function useSidebarLayout(): SidebarLayout {
    * 두 영역의 치수 둘을 한 번에 잰다.
    *
    * **클래스로 찾지 않고 ref로 잰다.** `routes/editor.tsx`가 캔버스를 잴 때와 같은 근거다
-   * (그 파일의 `canvasRef` 주석) — 클래스 이름은 `shell.css`의 것이고, 여기서 그 이름을
+   * (그 파일의 `canvasRef` 주석) — 클래스 이름은 `editor.css`의 것이고, 여기서 그 이름을
    * 조회하면 스타일을 고치다 계산이 조용히 틀리게 된다. 여백을 읽을 상자만 예외인데,
    * 그것도 이름이 아니라 **자리**로 집는다(손잡이 앞의 형제 = 첫 영역).
    *
@@ -742,25 +734,26 @@ export function useSidebarLayout(): SidebarLayout {
     sideWidth,
     sideWidthMin: SIDE_WIDTH_MIN,
     sideWidthMax: sideWidthMax(shellWidth, panelWidth, folds),
-    grabSideWidth: () => sideWidth,
     // 싣는 자리의 클램프는 **상대의 화면 폭**을 뺀다 — 저장값이 아니다. 조여진 상대를 기준으로 잘라야 손잡이가 화면에 보인 끝에서 멈춘다.
     setSideWidth: (width) => setStored((prev) => ({ ...prev, sideWidth: clampSideWidth(width, shellWidth, panelWidth, folds) })),
-    resetSideWidth: () => setStored((prev) => ({ ...prev, sideWidth: SIDE_WIDTH_DEFAULT })),
     panelWidth,
     panelWidthMin: PANEL_WIDTH_MIN,
     panelWidthMax: panelWidthMax(shellWidth, sideWidth, folds),
-    grabPanelWidth: () => panelWidth,
-    setPanelWidth: (width) => setStored((prev) => ({ ...prev, panelWidth: clampPanelWidth(width, shellWidth, sideWidth, folds) })),
-    // 기본값으로 되돌리기는 저장값을 지운다 — 창을 따라가는 기본 폭(`panelWidthDefault`)으로 돌아간다.
-    resetPanelWidth: () =>
+    panelWidthDefault: panelWidthDefault(shellWidth),
+    setPanelWidth: (width) =>
       setStored((prev) => {
+        if (width !== panelWidthDefault(shellWidth)) return { ...prev, panelWidth: clampPanelWidth(width, shellWidth, sideWidth, folds) }
+        // 기본값으로 되돌리기는 저장값을 지운다 — 창을 따라가는 기본 폭으로 돌아간다.
         const { panelWidth: _dropped, ...rest } = prev
         return rest
       }),
     regionRatio,
     regionRatioMin: regionRatioMin(metrics.shared),
     regionGrow: regionGrow(regionRatio, metrics),
-    grabRegionHeight: () => regionRatio * metrics.shared,
+    regionHeight: Math.round(regionRatio * metrics.shared),
+    regionHeightMin: Math.round(regionRatioMin(metrics.shared) * metrics.shared),
+    regionHeightMax: Math.round((1 - regionRatioMin(metrics.shared)) * metrics.shared),
+    regionHeightDefault: Math.round(REGION_RATIO_DEFAULT * metrics.shared),
     setRegionHeight: (height) => {
       // 잴 수 없는 자리(레이아웃이 없는 곳)에서는 나눌 수가 없다. 아무것도 안 하는 편이
       // `NaN`이나 `Infinity`를 싣는 것보다 낫다 — 그 값은 클램프도 못 고친다.
@@ -768,17 +761,13 @@ export function useSidebarLayout(): SidebarLayout {
       if (!(shared > 0)) return
       setStored((prev) => ({ ...prev, regionRatio: clampRegionRatio(height / shared, shared) }))
     },
-    setRegionRatio: (ratio) => setStored((prev) => ({ ...prev, regionRatio: clampRegionRatio(ratio, metrics.shared) })),
-    resetRegionRatio: () => setStored((prev) => ({ ...prev, regionRatio: REGION_RATIO_DEFAULT })),
     paletteOpen: stored.paletteOpen === true,
     togglePalette: () => setStored((prev) => ({ ...prev, paletteOpen: prev.paletteOpen !== true })),
     paletteHeight,
     // 최대가 최소 아래로 내려간 판(바닥)에서는 손잡이의 범위도 최대까지다 — 최소가 최대 위면 `aria-valuemin` 이 `aria-valuemax` 를 넘는다.
     paletteHeightMin: Math.min(PALETTE_HEIGHT_MIN, paletteMax),
     paletteHeightMax: paletteMax,
-    grabPaletteHeight: () => paletteHeight,
     setPaletteHeight: (height) =>
       setStored((prev) => ({ ...prev, paletteHeight: storePaletteHeight(prev.paletteHeight, height, paletteMax) })),
-    resetPaletteHeight: () => setStored((prev) => ({ ...prev, paletteHeight: PALETTE_HEIGHT_DEFAULT })),
   }
 }

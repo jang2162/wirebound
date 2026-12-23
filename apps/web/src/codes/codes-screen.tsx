@@ -287,7 +287,6 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                     항목 추가
                   </Button>
                   <ActionMenu
-                    size="sm"
                     label={`«${selected.name}» 그룹 더 보기`}
                     items={[
                       {
@@ -340,7 +339,6 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                     <Cell align="end" nowrap>
                       {props.canEdit && (
                         <ActionMenu
-                          size="sm"
                           label={`«${item.name}» 더 보기`}
                           items={[
                             {

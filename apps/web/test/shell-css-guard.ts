@@ -1,9 +1,9 @@
 /**
- * `shell.css`가 셸 CSS 격리 규칙(셸 규칙이 캔버스 안의 문서 노드로 새지 않는다)을 지키는지
- * 보는 검사. 규칙의 뜻과 근거는 `shell.css` 머리말에 있고,
+ * `editor.css`가 셸 CSS 격리 규칙(셸 규칙이 캔버스 안의 문서 노드로 새지 않는다)을 지키는지
+ * 보는 검사. 규칙의 뜻과 근거는 `editor.css` 머리말에 있고,
  * 여기 있는 것은 **그 규칙을 기계가 보는 형태**다.
  *
- * **왜 rg 명령이 아니라 파서인가.** `shell.css` 주석에 `rg` 명령을 적어 두고 사람이 돌리게
+ * **왜 rg 명령이 아니라 파서인가.** `editor.css` 주석에 `rg` 명령을 적어 두고 사람이 돌리게
  * 하면, `shell-css.test.ts` 심기 표의 위반 열넷이 **다 빠져나간다** — 정규식이 속성 이름
  * 목록을 훑는 형태라 목록에 없는 상속 속성(`font-weight`·`list-style`·`pointer-events`…)을
  * 못 보고, `{` 앞의 공백 하나에 매여 `.a{ color: red }`도 못 본다. 그래서 두 가지가 다르다.
@@ -16,8 +16,8 @@
  *
  * **이 검사가 보지 못하는 것**(고의로 열어 둔 것이 아니라, 못 보는 것):
  *
- * - `shell.css` **밖의** 스타일. `.tsx`의 인라인 `style`, `<style>` 태그, 다른 CSS 파일은
- *   읽지 않는다. `apps/web/src`의 CSS 파일은 `shell.css` 하나이고 JSX `<style>` 태그는
+ * - `editor.css` **밖의** 스타일. `.tsx`의 인라인 `style`, `<style>` 태그, 다른 CSS 파일은
+ *   읽지 않는다. `apps/web/src`의 CSS 파일은 `editor.css` 하나이고 JSX `<style>` 태그는
  *   없다(검산: `rg --files apps/web/src -g '*.css'` — **`rg -l '\.css$'`로 쓰지 마라.**
  *   그것은 파일 이름이 아니라 **내용**에서 `.css`로 끝나는 줄을 찾는다).
  *
@@ -51,8 +51,8 @@
  *   선언 파서로 훑다가 우연히 걸리지만 메시지가 틀린 말을 한다. 그리고
  *   `.wb-shell-header { & ~ .wb-shell-canvas * { font-family: serif } }`처럼 중첩 안에서
  *   결합자로 문서까지 뻗으면 **진짜 격리 위반이 검사를 통과한다**(실측 0건). CSS 중첩은
- *   지금 브라우저에 다 있으므로 `shell.css`에 중첩을 쓰기 전에 이 사각을 먼저 닫아야 한다.
- * - **`@import`.** 조용히 0건이다(실측: `@import url('other.css');`). `shell.css`가 다른
+ *   지금 브라우저에 다 있으므로 `editor.css`에 중첩을 쓰기 전에 이 사각을 먼저 닫아야 한다.
+ * - **`@import`.** 조용히 0건이다(실측: `@import url('other.css');`). `editor.css`가 다른
  *   파일을 import하면 그 안의 규칙 전부가 검사 밖에 놓인다. `@font-face`를 fail-loud로
  *   막은 것과 같은 이유로 막는 편이 일관된다.
  * - **`@keyframes`의 이름과 그 안의 선언.** 통째로 건너뛴다(`scanRules`의 주석 — 거짓
@@ -95,7 +95,7 @@ export interface Violation {
  * (검산 명령에 `*` 뒤 `/`를 쓰지 마라 — 이 주석이 거기서 끝나 `esbuild`가 이 파일을 통째로
  * 못 읽는다.)
  *
- * 1. `wb-shell` — 에디터 셸의 루트(`shell.css` 머리말 «상속되는 속성은 문서를 감싸는 상자에 걸지 않는다»의 사슬 첫 칸)
+ * 1. `wb-shell` — 에디터 셸의 루트(`editor.css` 머리말 «상속되는 속성은 문서를 감싸는 상자에 걸지 않는다»의 사슬 첫 칸)
  * 2. `wb-shell-canvas` — 그 사슬 둘째
  * 3. `wb-shell-canvas-stage` — 셋째. 보이는 폭(프리셋 × 줌)의 무대(`routes/editor.tsx`의 `CanvasFrame`)
  * 4. `wb-shell-canvas-frame` — 넷째
@@ -144,7 +144,7 @@ const WRAPPER_PROPERTIES = new Set([
   'box-shadow',
 ])
 
-/** 셸의 클래스·변수 접두어. 테마가 쓰는 이름과 겹칠 수 없다는 것이 `shell.css` 머리말의 «모든 클래스에 `wb-shell-` 접두어를 붙인다» 규칙이다. */
+/** 셸의 클래스·변수 접두어. 테마가 쓰는 이름과 겹칠 수 없다는 것이 `editor.css` 머리말의 «모든 클래스에 `wb-shell-` 접두어를 붙인다» 규칙이다. */
 const PREFIX = 'wb-shell'
 
 interface Rule {
@@ -152,7 +152,7 @@ interface Rule {
   body: string
 }
 
-/** `shell.css` 전문에서 격리 위반을 찾는다. 빈 배열이면 위반이 없다. */
+/** `editor.css` 전문에서 격리 위반을 찾는다. 빈 배열이면 위반이 없다. */
 export function findViolations(css: string): Violation[] {
   const violations: Violation[] = []
   const rules: Rule[] = []
@@ -178,7 +178,7 @@ export function findViolations(css: string): Violation[] {
 }
 
 /**
- * `shell.css`가 **규칙을 갖는** 클래스 이름 전부. `shell-css-coverage.ts`가 이것을 쓴다 —
+ * `editor.css`가 **규칙을 갖는** 클래스 이름 전부. `shell-css-coverage.ts`가 이것을 쓴다 —
  * *"코드가 붙인 클래스에 규칙이 있는가"*의 CSS 쪽 절반이다.
  *
  * **`findViolations`와 파서를 나눠 쓰는 것이 요점이다.** 주석 걷기·중괄호 세기·선택자
@@ -198,8 +198,8 @@ export function findViolations(css: string): Violation[] {
  * - **복합 선택자 `.a.b`의 두 이름을 낱개로 센다.** 그 규칙은 둘이 **함께** 붙은 요소에만
  *   걸리는데, 여기서는 `a`도 `b`도 각각 "규칙 있음"이 된다. 그래서 `.a.b` 규칙만 있고
  *   `a`만 붙이는 자리가 있으면 그 자리는 무스타일인데 커버리지 검사가 통과한다.
- *   **지금 `shell.css`에 다중 클래스 선택자는 0개다**(검산:
- *   `grep -cE '^\.wb-shell[A-Za-z0-9_-]*\.wb-shell' apps/web/src/shell.css`). 가르려면
+ *   **지금 `editor.css`에 다중 클래스 선택자는 0개다**(검산:
+ *   `grep -cE '^\.wb-shell[A-Za-z0-9_-]*\.wb-shell' apps/web/src/editor.css`). 가르려면
  *   "이 클래스 하나만으로 걸리는 규칙이 있는가"를 봐야 하는데, 그러면 `.a:disabled`처럼
  *   정당한 형태와 구분할 규칙이 하나 더 필요해진다 — 0건인 것을 위해 들일 복잡도가 아니다.
  */
@@ -284,7 +284,7 @@ export interface VariableUse {
 }
 
 /**
- * **`shell.css`가 선언하는 커스텀 프로퍼티 이름 전부**(`--`를 포함한 형태).
+ * **`editor.css`가 선언하는 커스텀 프로퍼티 이름 전부**(`--`를 포함한 형태).
  * `shell-css-palette.test.ts`가 `variableUses`와 짝지어 *"쓰는데 선언이 없는 이름"*을 찾는다.
  *
  * 값은 `paletteRoots`와 **같은 파서에서 같은 방식으로** 나온다 — 주석을 걷고, 규칙으로
@@ -327,7 +327,7 @@ export function declaredVariables(css: string): Set<string> {
 }
 
 /**
- * **`shell.css`의 `var(…)` 사용 전부**, 나온 순서대로. 같은 이름이 여러 번 나오면 여러 번
+ * **`editor.css`의 `var(…)` 사용 전부**, 나온 순서대로. 같은 이름이 여러 번 나오면 여러 번
  * 들어온다 — 세는 쪽이 쓸 일이 있고, 줄이는 것은 부르는 쪽에서 하면 된다.
  *
  * **여기만 `scanRules`를 안 쓴다.** 위의 셋(`findViolations`·`ruledClasses`·`paletteRoots`)은
@@ -335,7 +335,7 @@ export function declaredVariables(css: string): Set<string> {
  * 그 답에 규칙 구조가 필요 없다. 그리고 주석을 걷은 원문을 통째로 훑는 쪽이 **더 많이 본다** —
  * `scanRules`가 건너뛰는 `@keyframes` 안의 `var()`도 여기서는 보인다. 주석 걷기는 그대로
  * 공유하므로 *"주석에 적힌 예시가 검사에 걸린다"*는 사고는 여기서도 안 난다(이 파일 머리말이
- * 그 예를 든다 — `shell.css`의 팔레트 주석이 본문에 `var(--wb-shell-accent)`를 적고 있다).
+ * 그 예를 든다 — `editor.css`의 팔레트 주석이 본문에 `var(--wb-shell-accent)`를 적고 있다).
  *
  * **`var(` 뒤의 첫 토큰을 그대로 담는다.** `--`로 시작하지 않는 이상한 형태도 버리지 않고
  * 그 글자 그대로 내보내, 부르는 쪽에서 "선언되지 않은 이름"으로 **소리 내며** 걸리게 한다.
@@ -348,7 +348,7 @@ export function declaredVariables(css: string): Set<string> {
  *
  * **못 보는 것 둘:**
  *
- * - **`shell.css` 밖.** 캔버스 iframe 이 그 문서의 head 에 붙이는 시트와
+ * - **`editor.css` 밖.** 캔버스 iframe 이 그 문서의 head 에 붙이는 시트와
  *   `.tsx`의 인라인 `style`은 읽지 않는다(머리말의 같은 항목). 그쪽은 **테마의 어휘**라
  *   `--wb-shell-*`를 쓰지도 않는다(두 이름 집합의 교집합이 비어 있다).
  * - **문자열 리터럴 안의 `var(`도 사용으로 센다.** `content: "var(--없는것)"`이 그 형태다 —
@@ -356,7 +356,7 @@ export function declaredVariables(css: string): Set<string> {
  *   `shell-css-coverage.ts`가 같은 부류(주석 안의 `className`)를 문서화로 처리한 선례를
  *   따른다**: 없는 사용을 더 세는 것이므로 *"선언이 있는데 없다"*고 말하지는 않는다. 반대로
  *   **문자열에 예시로 적은 이름의 선언이 없으면 검사가 운다.** 지금 그런 자리는 0건이다
- *   (검산: `grep -nE '"[^"]*var\(|'"'"'[^'"'"']*var\(' apps/web/src/shell.css`).
+ *   (검산: `grep -nE '"[^"]*var\(|'"'"'[^'"'"']*var\(' apps/web/src/editor.css`).
  *   **고치려면 문자열 걷기가 필요한데 그것은 `stripComments`를 셋째 정규화로 갈라 놓는다** —
  *   누수 검사 파서와 공유하는 걷기가 두 벌이 되는 값이 0건짜리 거짓 양성보다 크다.
  */
@@ -382,7 +382,7 @@ export function variableUses(css: string): VariableUse[] {
  *
  * **`.x` 하나뿐인 선택자만 센다.** `.x:disabled`·`.x[aria-pressed]`·`.x.y`는 **조건이 붙은
  * 규칙**이라 "이 클래스를 붙이면 늘 걸리는 값"이 아니다 — 섞어 담으면 부르는 쪽이
- * *"선언돼 있다"*를 잘못 읽는다. `shell.css`에 다중 클래스 선택자는 0개다(`ruledClasses`의
+ * *"선언돼 있다"*를 잘못 읽는다. `editor.css`에 다중 클래스 선택자는 0개다(`ruledClasses`의
  * 머리말이 그 검산을 갖는다).
  *
  * **같은 클래스에 규칙이 여럿이면 뒤엣것이 이긴다.** 특이도가 같으므로 캐스케이드가
@@ -409,7 +409,7 @@ export function variableUses(css: string): VariableUse[] {
  *   목록을 **먼저** 적어라. 지금 걸리는 짝:
  *   `flex-basis`↔`flex`, `flex-wrap`·`flex-direction`↔`flex-flow`, `row-gap`·`column-gap`↔`gap`.
  * - `@media` 안의 규칙도 **같은 이름으로 담긴다.** 조건이 붙은 값인데 그것이 안 보인다.
- *   지금 `shell.css`에 `@media`는 0건이다(검산: `grep -n '@media' apps/web/src/shell.css`).
+ *   지금 `editor.css`에 `@media`는 0건이다(검산: `grep -n '@media' apps/web/src/editor.css`).
  *   첫 하나가 생기면 이 항목을 다시 읽어라 — 조건 밖의 값과 안의 값이 한 칸에 겹쳐 담긴다.
  */
 export function classDeclarations(css: string): Map<string, Map<string, string>> {
@@ -581,7 +581,7 @@ function splitTop(text: string, separator: string): string[] {
  * 선택자 하나를 본다. 허용하는 형태는 **`wb-shell` 클래스 하나로 시작하는 복합 선택자
  * 하나**뿐이다 — 결합자도, 함수형 의사 클래스도 없다.
  *
- * 이 한 문장이 `shell.css` 머리말의 «요소 선택자를 쓰지 않는다» · «자손 선택자를 쓰지 않는다»를 함께 막는다. 요소 선택자(`div`)·전체 선택자(`*`)·속성 선택자
+ * 이 한 문장이 `editor.css` 머리말의 «요소 선택자를 쓰지 않는다» · «자손 선택자를 쓰지 않는다»를 함께 막는다. 요소 선택자(`div`)·전체 선택자(`*`)·속성 선택자
  * (`[data-wb-id]`)·id 선택자는 전부 "`wb-shell` 클래스로 시작하지 않는다"에 걸리고,
  * 자손·자식·형제는 "결합자가 있다"에 걸린다.
  */
@@ -632,7 +632,7 @@ function checkSelector(selector: string, violations: Violation[]): void {
 /**
  * 감싸는 상자의 선언을 본다. **허용 목록 밖은 전부 위반이다**(위 `WRAPPER_PROPERTIES`).
  *
- * 커스텀 프로퍼티는 따로 본다. `--wb-shell-*`는 두기로 한 예외이고(`shell.css` 머리말 «상속되는 속성은 문서를 감싸는 상자에 걸지 않는다»의 «예외 — 커스텀 프로퍼티»), 접두어 없는
+ * 커스텀 프로퍼티는 따로 본다. `--wb-shell-*`는 두기로 한 예외이고(`editor.css` 머리말 «상속되는 속성은 문서를 감싸는 상자에 걸지 않는다»의 «예외 — 커스텀 프로퍼티»), 접두어 없는
  * 변수는 테마의 변수 이름과 겹칠 수 있어 막는다 — 속성 이름 목록을 훑는 `rg` 정규식은
  * `--*`를 아예 보지 못한다.
  */

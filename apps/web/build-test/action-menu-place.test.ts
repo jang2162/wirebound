@@ -1,5 +1,5 @@
 /**
- * **행동 메뉴의 열린 목록이 창 안에 다 보이는가를 실브라우저로 잰다**(`src/shell/action-menu.tsx` · `src/shell/use-popover-side.ts`). jsdom 은
+ * **행동 메뉴의 열린 목록이 창 안에 다 보이는가를 실브라우저로 잰다**(`src/shell/action-menu.tsx`). jsdom 은
  * 레이아웃 · 스크롤 칸의 잘림 · 겹침이 없어 «목록이 트리 칸 밖으로 잘린다»를 못 세운다.
  *
  * **보인다** = 목록 상자가 창과 그 조상의 잘라 내는 칸(`overflow` 가 `visible` 이 아닌 상자) 안에 다 들고(잘린 px 0), 항목마다 가운데 점의

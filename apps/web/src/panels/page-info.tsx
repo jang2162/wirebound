@@ -13,9 +13,10 @@
 import type { ReactElement } from 'react'
 import { NO_PAGE, PageMeta } from './page-description'
 import { PageStates } from './page-states'
+import { PanelNotice } from './prop-note'
 
 export function PageInfoPanel(props: { projectId: string; pageId: string | undefined; canEdit: boolean; menuRev: number }): ReactElement {
-  if (props.pageId === undefined) return <p className="wb-shell-panel-notice">{NO_PAGE}</p>
+  if (props.pageId === undefined) return <PanelNotice>{NO_PAGE}</PanelNotice>
   return (
     <>
       <PageMeta projectId={props.projectId} pageId={props.pageId} canEdit={props.canEdit} menuRev={props.menuRev} />

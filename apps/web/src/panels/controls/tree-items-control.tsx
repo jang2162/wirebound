@@ -29,10 +29,11 @@
  * 잎으로, 글이 아닌 이름은 빈 이름으로 그린다(지우지 않는다 — 사용자가 무엇을 잃었는지 모른 채 커밋하지 않게).
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { Button, TextInput } from '@develma/ui'
 import { TREE_DEPTH_MAX, TREE_ITEMS_MAX, type EditorField, type TreeItem } from '@wirebound/schema'
 import { platformOf, shortcutFor } from '../../edit/editor-shortcuts'
 import { ActionMenu, type ActionMenuItem } from '../../shell/action-menu'
-import { ICONS, shellIcon } from '../../shell/icons'
+import { ICONS, uiIcon } from '../../shell/icons'
 import { TreeToggle } from '../tree-fold'
 import { clampUnits } from './text-control'
 
@@ -277,7 +278,6 @@ export function TreeItemsControl(props: TreeItemsControlProps): ReactElement {
       icon,
       onSelect: () => run(edit, path),
       disabled: disabled || why !== null,
-      title: why ?? undefined,
       description: why ?? undefined,
       danger,
     })
@@ -334,9 +334,9 @@ export function TreeItemsControl(props: TreeItemsControlProps): ReactElement {
             // 자리가 key 다 — 항목에 id 가 없고 계층이 통째로 바뀐다(`./list-control.tsx` 의 «인덱스가 key다»). 옮긴 뒤의 포커스는 `focusAt` 이 잇는다.
             <li key={key} className="wb-shell-tree-item">
               <div className="wb-shell-tree-item-row">
-                <input
-                  className="wb-shell-control wb-shell-list-cell"
-                  type="text"
+                <TextInput
+                  size="sm"
+                  className="wb-grow"
                   data-tree-item={key}
                   disabled={disabled}
                   aria-label={`${name} 이름`}
@@ -356,7 +356,7 @@ export function TreeItemsControl(props: TreeItemsControlProps): ReactElement {
                   folded={!entry.open}
                   onToggle={disabled ? undefined : () => run(toggleOpen, path)}
                 />
-                <ActionMenu label={`${name} 더 보기`} items={rowItems(path, entry, list.length)} compact disabled={disabled} />
+                <ActionMenu label={`${name} 더 보기`} items={rowItems(path, entry, list.length)} disabled={disabled} />
               </div>
               {entry.children.length > 0 && rows(entry.children, path)}
             </li>
@@ -370,17 +370,17 @@ export function TreeItemsControl(props: TreeItemsControlProps): ReactElement {
     // 목록 하나를 통째로 집는 이름(`role="group"` — `./list-control.tsx` 와 같다). 제 단축키를 받는 상자다(머리말 «키는 이름 칸에서»).
     <div ref={box} className="wb-shell-list" role="group" aria-labelledby={`${id}-label`} id={id} data-wb-own-shortcuts="">
       {rows(entries, [])}
-      <div className="wb-shell-list-foot">
-        <button
-          type="button"
-          className="wb-shell-list-add"
+      <div className="wb-shell-group">
+        <Button
+          size="sm"
+          color="neutral"
+          startIcon={uiIcon('add')}
           disabled={disabled || full}
           title={full ? ITEMS_FULL : undefined}
           onClick={addTop}
         >
-          {shellIcon('add', 14, 'wb-shell-icon-lead')}
           항목 추가
-        </button>
+        </Button>
       </div>
     </div>
   )

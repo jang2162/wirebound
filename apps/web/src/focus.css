@@ -1,0 +1,4 @@
+/* 앱이 직접 그린 요소(트리 줄 · 배지 · 손잡이)의 초점 테두리 색 — 부품의 초점 색과 같다. 이름에 `wb-` 가 든 요소만 겨눈다. */
+[class*='wb-']:focus-visible {
+  outline-color: var(--ui-focus);
+}

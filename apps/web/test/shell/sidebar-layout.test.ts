@@ -14,7 +14,7 @@
  * 주석에 있다.
  */
 import { describe, expect, it, vi } from 'vitest'
-import shellCss from '../../src/shell.css?raw'
+import shellCss from '../../src/editor.css?raw'
 import {
   CANVAS_MIN_WIDTH,
   HANDLES_WIDTH,
@@ -349,11 +349,11 @@ describe('보존', () => {
 /**
  * **CSS와 TS가 같은 격자를 보고 있는가.**
  *
- * 최대 폭은 `shell.css`의 격자에 매여 있는데(우측 패널 폭·손잡이 폭·칸 사이 여백) 그 수는
+ * 최대 폭은 `editor.css`의 격자에 매여 있는데(우측 패널 폭·손잡이 폭·칸 사이 여백) 그 수는
  * CSS에 있고 계산은 TS에 있다. 한쪽만 고치면 **아무것도 실패하지 않은 채** 최대가 틀린 값이
  * 된다 — 사이드바를 끝까지 끌면 캔버스가 계획보다 좁아지거나 격자가 넘친다.
  */
-describe('`shell.css`와의 짝', () => {
+describe('`editor.css`와의 짝', () => {
   /** `.wb-shell` 규칙의 본문. 주석을 걷지 않아도 되는 것은 아래 값들이 한 줄에 있기 때문이다. */
   const shellRule = /\.wb-shell \{([\s\S]*?)\n\}/.exec(shellCss)?.[1] ?? ''
 
@@ -366,7 +366,7 @@ describe('`shell.css`와의 짝', () => {
     const columns = /grid-template-columns:\s*auto\s+(\d+)px\s+minmax\(0, 1fr\)\s+(\d+)px\s+auto;/.exec(shellRule)
     expect(columns).not.toBeNull()
     const [, sideHandle, panelHandle] = columns as RegExpExecArray
-    const gap = /--wb-shell-gap:\s*(\d+)px/.exec(shellCss)?.[1]
+    const gap = /\n  gap:\s*(\d+)px;/.exec(shellRule)?.[1]
     expect(gap).toBeDefined()
     // 칸이 다섯이므로 사이의 여백은 넷이다.
     expect(HANDLES_WIDTH).toBe(Number(sideHandle) + Number(panelHandle) + Number(gap) * 4)
@@ -378,7 +378,7 @@ describe('`shell.css`와의 짝', () => {
     // 줄일 것을 가진 항목이 손잡이뿐**이 된다 — 지우면 손잡이가 47px에서 5 · 46px에서 4 ·
     // 40px 아래로 0이 된다(Chrome에서 잰 값).
     // `.wb-shell-region`이 `flex-basis: 0`을 잃기만 해도 모든 크기에서 그렇게 된다
-    // (850.5px에서 4.82px). 근거 전문은 `shell.css`의 그 규칙 위에 있다.
+    // (850.5px에서 4.82px). 근거 전문은 `editor.css`의 그 규칙 위에 있다.
     expect(shellCss).toMatch(/\.wb-shell-region-resizer \{[^}]*\n  flex: none;/)
   })
 

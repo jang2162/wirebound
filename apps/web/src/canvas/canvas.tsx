@@ -15,7 +15,7 @@
  * **이 파일이 그리는 것 중 문서 안쪽에 스타일을 주는 것은 없다.** 셸의 클래스가 붙는 것은 호스트 문서의 상자
  * (`wb-shell-canvas-surface` · `wb-shell-canvas-iframe`)와 문서 **옆에** 그려지는 셸의 장치
  * (`wb-shell-selection` · `wb-shell-marker` · `wb-shell-canvas-error` · `wb-shell-canvas-runtime`)뿐이고, 전부 호스트
- * 문서에 있다 — 셸 CSS 는 iframe 안에 실리지 않는다. 자세한 근거는 `shell.css` 머리말에 있다.
+ * 문서에 있다 — 셸 CSS 는 iframe 안에 실리지 않는다. 자세한 근거는 `editor.css` 머리말에 있다.
  */
 import {
   Component,
@@ -342,7 +342,7 @@ export function Canvas(props: {
   useLayoutEffect(() => {
     if (frame === null || shownPreview === null || rendered === doc) return
     // 숨은 자리의 미리보기는 부모를 셸의 강조색 테두리로 보인다(`applyPreviewLook`) — 색은 호스트의 셸 변수에서 읽는다(캔버스 문서에는 셸 CSS 가 없다).
-    const accent = surfaceRef.current === null ? '' : getComputedStyle(surfaceRef.current).getPropertyValue('--wb-shell-accent').trim()
+    const accent = surfaceRef.current === null ? '' : getComputedStyle(surfaceRef.current).getPropertyValue('--ui-accent').trim()
     return applyPreviewLook(frame.document, shownPreview, accent === '' ? 'currentColor' : accent)
   }, [frame, rendered, doc, shownPreview])
 
@@ -820,7 +820,7 @@ export function Canvas(props: {
       </CanvasBoundary>
 
       {/* 아웃라인은 문서 **옆에** 그린다. 노드에 클래스나 스타일을 얹으면 셸이 테마의
-          자리를 침범하고(`shell.css` 머리말), 낙관적 패치가 노드를 갈아 끼울 때마다 다시 얹어야 한다.
+          자리를 침범하고(`editor.css` 머리말), 낙관적 패치가 노드를 갈아 끼울 때마다 다시 얹어야 한다.
           `pointer-events: none`이라 아래의 노드가 그대로 눌린다.
 
           조건이 둘인 것은 `box`만 보면 모드가 뷰로 바뀐 렌더와 그것을 지우는 레이아웃

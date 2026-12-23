@@ -1,10 +1,10 @@
 /**
- * **코드가 붙인 클래스에 `shell.css` 규칙이 있는가.** 규칙을 기계가 보는 형태는
+ * **코드가 붙인 클래스에 `editor.css` 규칙이 있는가.** 규칙을 기계가 보는 형태는
  * `./shell-css-coverage.ts`에 있고, **무엇을 못 보는지도 그 파일 머리말이 갖는다.**
  *
  * `shell-css.test.ts`와 짝이다. 그쪽은 *"셸 규칙이 캔버스 안으로 새는가"*를 보고
  * 이쪽은 *"규칙이 없어 조용히 무스타일이 되는가"*를 본다. 두 방향이 다 필요한 이유는
- * `shell.css`가 **요소 선택자를 쓰지 않기** 때문이다 — 클래스가 유일한 연결 고리라
+ * `editor.css`가 **요소 선택자를 쓰지 않기** 때문이다 — 클래스가 유일한 연결 고리라
  * 한쪽이 끊기면 아무것도 실패하지 않은 채 화면만 브라우저 기본이 된다.
  *
  * 아래 두 표가 이 파일의 요점이다. **"지금 트리에 빠진 것이 없다"는 검사가 일한다는
@@ -12,7 +12,7 @@
  * 를 함께 잰다.
  */
 import { describe, expect, it } from 'vitest'
-import shellCss from '../src/shell.css?raw'
+import shellCss from '../src/editor.css?raw'
 import { ruledClasses } from './shell-css-guard'
 import { findUncoveredClasses, shellClassesInSource } from './shell-css-coverage'
 
@@ -24,7 +24,7 @@ import { findUncoveredClasses, shellClassesInSource } from './shell-css-coverage
  * `fileURLToPath`가 던진다(실측: `TypeError: The URL must be of scheme file`).
  * `process.cwd()`로 우회하면 **어디서 vitest를 띄웠느냐에 검사가 매인다.**
  * `import.meta.glob`은 vite가 **설정 파일 기준으로** 풀어 주므로 그 의존이 없고,
- * `shell.css?raw`가 이미 쓰는 것과 같은 기전이다.
+ * `editor.css?raw`가 이미 쓰는 것과 같은 기전이다.
  *
  * **`?raw`라 모듈이 실행되지 않는다** — `src` 전부를 import 하지만 부작용이 없다.
  */
@@ -43,7 +43,7 @@ const RULED = ruledClasses(shellCss)
 
 /**
  * 규칙이 있어야 하는데 없는 소스. **`className`으로 붙는 형태를 하나씩 심는다** —
- * 특히 셋째(`className:` 객체 리터럴)를 놓치면 `.wb-shell-control`이 통째로 빠져나간다.
+ * 셋째(`className:` 객체 리터럴)도 잡는다.
  */
 const PLANTED: { label: string; source: string }[] = [
   { label: 'JSX 속성', source: `<div className="wb-shell-planted" />` },
@@ -131,7 +131,7 @@ const NOT_SEEN: { label: string; source: string }[] = [
 const ALLOWED: { label: string; source: string }[] = [
   {
     // **이것이 저장소에 있는 형태다**(라벨이 `htmlFor`로 가리키는 입력의 id — 지금은 `useId` 로 지어 `wb-shell-` 머리가 없다).
-    // `shell.css`가 id 선택자를 금지하므로 여기에 규칙이 있으면 오히려 틀린 것이다.
+    // `editor.css`가 id 선택자를 금지하므로 여기에 규칙이 있으면 오히려 틀린 것이다.
     label: '`id`·`htmlFor`로 쓰는 이름은 클래스가 아니다',
     source: `<label htmlFor="wb-shell-preset-name" /><select id="wb-shell-preset-name" />`,
   },
@@ -147,7 +147,7 @@ const ALLOWED: { label: string; source: string }[] = [
   },
   {
     label: '규칙이 있는 클래스',
-    source: `<div className="wb-shell-panel wb-shell-panel-title" />`,
+    source: `<div className="wb-shell-panel wb-shell-node-head" />`,
   },
   {
     label: '주석 안의 클래스 이름도 `className` 자리가 아니면 안 센다',
@@ -184,8 +184,8 @@ const ALLOWED: { label: string; source: string }[] = [
   },
 ]
 
-describe('shell.css 커버리지 — 코드가 붙인 클래스에 규칙이 있는가', () => {
-  it('검사가 진짜 shell.css와 진짜 소스를 읽는다', () => {
+describe('editor.css 커버리지 — 코드가 붙인 클래스에 규칙이 있는가', () => {
+  it('검사가 진짜 editor.css와 진짜 소스를 읽는다', () => {
     // 어느 한쪽이 비면 아래 표가 통째로 헛돈다. `shell-css.test.ts`의 카나리아와 같은 자리다.
     expect(RULED.has('wb-shell-canvas-surface')).toBe(true)
     expect(RULED.size).toBeGreaterThan(100)
@@ -196,15 +196,6 @@ describe('shell.css 커버리지 — 코드가 붙인 클래스에 규칙이 있
   it('지금 트리에는 규칙이 없는 클래스가 없다', () => {
     // 실패하면 메시지에 클래스 이름과 그것을 쓰는 파일이 그대로 나온다.
     expect(findUncoveredClasses(SOURCES, RULED)).toEqual([])
-  })
-
-  it('다섯 위젯이 공유하는 `.wb-shell-control`을 실제로 본다', () => {
-    // **이 한 자리를 놓치면 범위가 가장 넓다** — `text-control.tsx`가 `className:`으로
-    // 붙이므로 `className=`만 보는 검사는 여기를 통째로 지나친다. 위 표의 심기가 그 형태를
-    // 재지만, 진짜 파일에서도 그런지는 여기서 본다.
-    const [, source] = SOURCES.find(([file]) => file === 'panels/controls/text-control.tsx') ?? []
-    expect(source).toBeDefined()
-    expect(shellClassesInSource(source ?? '')).toContain('wb-shell-control')
   })
 
   describe('규칙 없는 클래스를 심으면 잡는다', () => {
@@ -232,12 +223,12 @@ describe('shell.css 커버리지 — 코드가 붙인 클래스에 규칙이 있
   it('CSS에서 규칙을 지우면 그 클래스가 걸린다', () => {
     // **반대 방향의 심기다.** 위 표는 소스를 건드리고 여기는 CSS를 건드린다 — 규칙 하나가
     // 사라지는 것이 실제 사고의 모양이기 때문이다(리팩터링 중에 규칙만 지워지는 것).
-    const withoutRule = shellCss.replace(/\.wb-shell-panel-title\s*\{[^}]*\}/, '')
+    const withoutRule = shellCss.replace(/\.wb-shell-node-head\s*\{[^}]*\}/, '')
     expect(withoutRule).not.toBe(shellCss)
 
     const ruled = ruledClasses(withoutRule)
-    expect(ruled.has('wb-shell-panel-title')).toBe(false)
-    expect(findUncoveredClasses(SOURCES, ruled).map((item) => item.className)).toContain('wb-shell-panel-title')
+    expect(ruled.has('wb-shell-node-head')).toBe(false)
+    expect(findUncoveredClasses(SOURCES, ruled).map((item) => item.className)).toContain('wb-shell-node-head')
   })
 
   it('안 쓰이는 규칙은 잡지 않는다 — 방향이 코드 → CSS 한쪽이다', () => {

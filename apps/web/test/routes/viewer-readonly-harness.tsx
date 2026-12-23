@@ -463,7 +463,10 @@ async function activate(el: Element): Promise<void> {
     await settle()
     return
   }
-  clickAsBrowser(el)
+  // 메뉴 항목은 키보드로 고른다 — 마우스로 고르면 메뉴가 같은 자리의 둘째 누름을 잠깐 삼키는데, jsdom 은 모든 자리가 (0, 0) 이라 다음 누름이
+  // 통째로 사라진다(`shell/action-menu.tsx` 의 `swallowFollowingClick`).
+  if (el.getAttribute('role')?.startsWith('menuitem') === true) fireEvent.click(el)
+  else clickAsBrowser(el)
   await settle()
 }
 

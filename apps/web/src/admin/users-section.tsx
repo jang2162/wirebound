@@ -208,7 +208,7 @@ export function UsersSection(): ReactElement {
               </Cell>
               <Cell>{user.lastSeenAt === null ? '없음' : <When iso={user.lastSeenAt} />}</Cell>
               <Cell align="end" nowrap>
-                <ActionMenu size="sm" label={`${user.name} 더 보기`} items={rowItems(user)} />
+                <ActionMenu label={`${user.name} 더 보기`} items={rowItems(user)} />
               </Cell>
             </Row>
           ))}

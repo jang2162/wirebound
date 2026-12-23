@@ -280,7 +280,9 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
       })
       footer.scrollTop = 0
       return {
-        classes: notices.map((el) => el.className || el.firstElementChild?.className || ''),
+        kinds: notices.map(
+          (el) => (el.closest('[data-wb-notice]') ?? el.querySelector('[data-wb-notice]'))?.getAttribute('data-wb-notice') ?? '',
+        ),
         texts: notices.map((el) => (el.textContent ?? '').slice(0, 30)),
         footerScrollable: footer.scrollHeight - footer.clientHeight,
         lastAtTop,
@@ -400,8 +402,8 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
       // 판 카나리아 — 편집이 실제로 거절됐고(가로챈 수), 하단 바에 선 것은 실제 부품 둘이다(심은 `<p>` 가 아니다). 둘째가 서야 바가 스크롤하고 마지막 통지가
       // 맨 위에서는 안 보인다 — 안 그러면 아래 «닿는다» · «보이는 자리로 간다» 가 스크롤이 없는 판에서 늘 참이다.
       expect(refused).toBe(1)
-      expect(first.classes).toEqual(['wb-shell-edit-alert'])
-      expect(second.classes).toEqual(['wb-shell-edit-alert', 'wb-shell-remote-alert'])
+      expect(first.kinds).toEqual(['edit'])
+      expect(second.kinds).toEqual(['edit', 'remote'])
       expect({ scrollable: second.footerScrollable > 0, lastAtTop: second.lastAtTop }).toEqual({ scrollable: true, lastAtTop: false })
 
       // 새 통지(`role="status"` 인 남의 복원 배너)는 보이는 자리로 스크롤됐다 — 바를 건드리지 않고 쟀고, 바는 맨 위에서 움직였다.

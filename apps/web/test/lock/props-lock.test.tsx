@@ -91,8 +91,9 @@ import { clickAsBrowser } from '../click-as-browser'
 import '../../src/catalog-setup'
 // `?raw`로 읽는다 — `shell-css-coverage.test.ts`가 이미 쓰는 기전이고, jsdom 환경에서는
 // `import.meta.url`이 http URL이라 `node:fs`로 못 연다(실측: *"The URL must be of scheme file"*).
-import shellCss from '../../src/shell.css?raw'
+import shellCss from '../../src/editor.css?raw'
 import { rowReasons, structureRowName } from '../panels/tree-row'
+import { isOff, notice } from '../shell-ui'
 
 const { createdStores } = vi.hoisted(() => ({ createdStores: [] as unknown[] }))
 
@@ -307,11 +308,11 @@ function foreign(nodeId: string, over: Partial<NodeLockView> = {}): NodeLockView
 }
 
 function structureRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '구조 트리' })
+  return screen.getByRole('region', { name: '구조 트리', hidden: true })
 }
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '우측 패널', hidden: true })
 }
 
 /**
@@ -319,12 +320,12 @@ function panel(): HTMLElement {
  * 잠금의 자리가 아니다 — 남이 잡은 노드에도 코멘트는 단다(«코멘트» 탭과 같다).
  */
 function body(): HTMLElement {
-  return within(panel()).queryByRole('region', { name: '속성' }) ?? panel()
+  return within(panel()).queryByRole('region', { name: '속성', hidden: true }) ?? panel()
 }
 
 /** 트리에서 노드 하나를 고른다. 줄 이름이 타입이다. */
 function select(type: string): void {
-  fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName(type) }))
+  fireEvent.click(within(structureRegion()).getByRole('button', { name: structureRowName(type), hidden: true }))
 }
 
 /** 구조 트리 고른 줄의 꺼진 항목 가운데 이유에 잠근 사람을 싣는 것이 있는가(`title` · `aria-description` — `../panels/tree-row.ts`). */
@@ -337,12 +338,12 @@ function namesHolder(): boolean {
  * 추가·삭제는 즉시 커밋이라 칸만 꺼도 그 둘로 값이 그대로 나간다.
  */
 function widgets(): HTMLElement[] {
-  // 세그먼트 단추(`.wb-shell-segment` — 넷 이하 선택지의 고르개)도 위젯이다 — 잠기면 함께 꺼져야 한다.
-  return [...body().querySelectorAll<HTMLElement>('input, textarea, select, .wb-shell-list button, .wb-shell-segment')]
+  // 세그먼트 단추(넷 이하 선택지의 고르개)도 위젯이다 — 잠기면 함께 꺼져야 한다.
+  return [...body().querySelectorAll<HTMLElement>('input, textarea, select, [role="group"] button, [role="radio"]')]
 }
 
 function disabledOf(elements: HTMLElement[]): boolean[] {
-  return elements.map((element) => (element as HTMLInputElement).disabled === true)
+  return elements.map((element) => isOff(element))
 }
 
 /**
@@ -388,7 +389,7 @@ function textInput(label: string): HTMLInputElement {
 }
 
 function alertText(): string | null {
-  return document.body.querySelector('.wb-shell-edit-alert')?.textContent ?? null
+  return notice('edit')?.textContent ?? null
 }
 
 function stacks(view: Board): { undo: number; redo: number } {
@@ -807,11 +808,12 @@ function panelControls(): HTMLElement[] {
  * 편집이 아니라 보기의 이동인 단추 — 탭처럼 잠금과 무관하게 산다. «이 페이지의 상호작용» 줄(그 노드를 고른다 — `src/panels/interaction-panel.tsx`)과
  * 머리 카드의 위치 사슬(`src/panels/node-head.tsx` — 고를 수 없는 조상은 스토어의 고르기 판정으로 따로 꺼진다).
  */
-const NAVIGATION = ['.wb-shell-interaction-row', '.wb-shell-node-head-crumb']
+const PAGE_RULES = 'section[aria-label="이 페이지의 상호작용"] button'
+const NAVIGATION = [PAGE_RULES, 'nav[aria-label="고른 노드의 위치"] button']
 
 /** 패널 안의 안내 줄들. */
 function panelNotices(): string[] {
-  return [...body().querySelectorAll('.wb-shell-panel-notice')].map((node) => node.textContent ?? '')
+  return [...body().querySelectorAll('p')].map((node) => node.textContent ?? '').filter((text) => text.includes(HOLDER))
 }
 
 /**
@@ -887,6 +889,8 @@ describe('꺼진 것이 화면에 보인다', () => {
 
     const rules = shellCss.replace(/\/\*[\s\S]*?\*\//g, '')
     const bare = locked
+      // 부품(`ui:` 클래스)의 꺼진 꼴은 부품이 그리고, 클래스가 없는 브라우저의 라디오 · 색 칸은 브라우저가 흐린다 — 앱이 그린 것만 규칙을 본다.
+      .filter((names) => names.length > 0 && !names.some((name) => name.startsWith('ui:')))
       .filter((names) => !names.some((name) => new RegExp(`\\.${name}:disabled\\b`).test(rules)))
       .map((names) => names.join(' '))
 
@@ -928,7 +932,7 @@ describe('상호작용 탭도 같은 값으로 닫힌다 — 「스택 몰살」
     expect(tabs.length).toBeGreaterThan(1)
     expect(disabledOf(tabs)).toEqual(tabs.map(() => false))
     // 목록 줄(그 노드로 가기)도 산다 — 잠긴 노드의 규칙을 읽으러 갈 길이다.
-    const rows = [...body().querySelectorAll<HTMLButtonElement>('.wb-shell-interaction-row')]
+    const rows = [...body().querySelectorAll<HTMLButtonElement>(PAGE_RULES)]
     expect(rows.length).toBeGreaterThan(0)
     expect(disabledOf(rows)).toEqual(rows.map(() => false))
   })
@@ -998,6 +1002,6 @@ describe('상호작용 탭도 같은 값으로 닫힌다 — 「스택 몰살」
 /** 지금 꺼져 있는 위젯마다 그것이 단 `wb-shell-*` 클래스들. */
 function lockedClassSets(): string[][] {
   return panelControls()
-    .filter((element) => (element as HTMLInputElement).disabled === true)
-    .map((element) => element.className.split(/\s+/).filter((name) => name.startsWith('wb-shell-')))
+    .filter(isOff)
+    .map((element) => element.className.split(/\s+/).filter(Boolean))
 }

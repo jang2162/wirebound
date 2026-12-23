@@ -23,7 +23,7 @@ export function useEditorShortcuts(input: {
   /** 케이스가 Cmd/Ctrl 을 고르는 이음매. 운영은 `navigator` 에서 읽는다. */
   platform?: Platform
 }): void {
-  // 마지막 값 — 렌더마다 바뀌는 `run` · `editable` 로 리스너를 다시 걸지 않는다(`shell/use-popover-dismiss.ts` 의 `latest` 와 같은 까닭).
+  // 마지막 값 — 렌더마다 바뀌는 `run` · `editable` 로 리스너를 다시 걸지 않는다.
   const latest = useRef(input)
   useEffect(() => {
     latest.current = input

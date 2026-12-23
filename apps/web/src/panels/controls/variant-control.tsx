@@ -10,6 +10,7 @@
  * (설계서 「페이지 스키마 노드」). 빈 칸이 없으면 한 번 고른 변형에서 빠져나올 방법이 없다.
  */
 import type { ReactElement } from 'react'
+import { NativeSelect } from '@develma/ui'
 import { MIXED_PLACEHOLDER } from './text-control'
 
 /** 기본 표현으로 되돌리는 선택지의 글자. 빈 `<option>`은 사용자가 무엇인지 알 수 없다. */
@@ -39,10 +40,10 @@ export function VariantControl(props: VariantControlProps): ReactElement {
     props.mixed === true ? MIXED_VALUE : typeof value === 'string' && options.some((option) => option.id === value) ? value : ''
 
   return (
-    <select
+    <NativeSelect
+      className="wb-fill"
       id={id}
       disabled={disabled}
-      className="wb-shell-control"
       value={current}
       onChange={(event) => {
         if (event.target.value === MIXED_VALUE) return
@@ -57,6 +58,6 @@ export function VariantControl(props: VariantControlProps): ReactElement {
           {option.label}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   )
 }

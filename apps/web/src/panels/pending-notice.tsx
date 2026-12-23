@@ -26,6 +26,8 @@
  * 그 갈래에서 끝나는 결말은 여전히 장부가 남기고, 남긴 것은 그 자리에서 곧바로 보인다(승격을 기다리지 않는다).
  */
 import { useLayoutEffect, type ReactElement } from 'react'
+import { Button } from '@develma/ui'
+import { PanelNotice, PropWhy } from './prop-note'
 import type { PanelLock } from './panel-drafts'
 
 /** «다시 확인» 단추의 이름. 두 탭이 같은 말을 쓴다. */
@@ -56,21 +58,15 @@ export function PendingNotice(props: {
   // 잠금이 서 있으면 새 쓰기가 나간 것이다 — 남긴 실패는 그 쓰기가 이미 지웠다(`run`). 그래서 둘이 함께 서지 않는다.
   if (lock.missed !== null && lock.phase === null) return <MissedNotice lock={lock} missedLead={props.missedLead} />
   if (lock.phase === 'checking') {
-    return (
-      <p className="wb-shell-panel-notice" role="status">
-        {props.checking}
-      </p>
-    )
+    return <PanelNotice live>{props.checking}</PanelNotice>
   }
   if (lock.phase === 'unknown') {
     return (
-      <div className="wb-shell-pending">
-        <p className="wb-shell-panel-notice" role="alert">
-          {props.unknown}
-        </p>
-        <button type="button" className="wb-shell-pending-recheck" onClick={() => lock.recheck?.()}>
+      <div className="wb-shell-group">
+        <PropWhy live>{props.unknown}</PropWhy>
+        <Button size="sm" color="neutral" onClick={() => lock.recheck?.()}>
           {RECHECK}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -88,13 +84,11 @@ export function MissedNotice(props: { lock: PanelLock; missedLead?: string | und
   // **실패가 아닌 결말은 머리 없이 그 문장이다**(`WriteNote`) — «저장하지 못했습니다»가 거짓이다.
   if (conclusion.kind === 'note') {
     return (
-      <div className="wb-shell-pending">
-        <p className="wb-shell-panel-notice" role="status">
-          {conclusion.message}
-        </p>
-        <button type="button" className="wb-shell-pending-dismiss" onClick={lock.dismiss}>
+      <div className="wb-shell-group">
+        <PanelNotice live>{conclusion.message}</PanelNotice>
+        <Button size="sm" color="neutral" onClick={lock.dismiss}>
           {DISMISS}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -102,13 +96,11 @@ export function MissedNotice(props: { lock: PanelLock; missedLead?: string | und
   const reason = conclusion.kind === 'message' ? conclusion.message : ''
   const lead = where === 'tab' ? MISSED_STAYED : where === 'here' ? MISSED_HERE : (props.missedLead ?? MISSED)
   return (
-    <div className="wb-shell-pending">
-      <p className="wb-shell-panel-notice" role="alert">
-        {reason === '' ? lead : `${lead} — ${reason}`}
-      </p>
-      <button type="button" className="wb-shell-pending-dismiss" onClick={lock.dismiss}>
+    <div className="wb-shell-group">
+      <PropWhy live>{reason === '' ? lead : `${lead} — ${reason}`}</PropWhy>
+      <Button size="sm" color="neutral" onClick={lock.dismiss}>
         {DISMISS}
-      </button>
+      </Button>
     </div>
   )
 }

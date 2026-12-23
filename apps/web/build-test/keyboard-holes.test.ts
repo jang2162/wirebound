@@ -489,13 +489,9 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
   })
 
   describe('3 · 포커스가 떠난 행동 메뉴', () => {
-    it('열린 메뉴에서 포커스가 밖(캔버스 · 다음 단추)으로 가면 메뉴가 닫힌다 — 그 뒤의 Delete 는 닫힌 메뉴처럼 고른 노드를 지운다', async () => {
+    it('열린 메뉴에서 나가면(캔버스 누름 · Tab) 메뉴가 닫힌다 — 그 뒤의 Delete 는 닫힌 메뉴처럼 고른 노드를 지운다', async () => {
       const ways: [string, (page: Page) => Promise<void>][] = [
-        [
-          '캔버스 포커스',
-          (page) =>
-            page.evaluate(() => (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).contentWindow!.focus()),
-        ],
+        ['캔버스 누름', (page) => page.locator('iframe[title="캔버스 문서"]').click({ position: { x: 5, y: 5 }, force: true })],
         [
           '단추에서 Tab',
           async (page) => {
@@ -525,13 +521,13 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
       // eslint-disable-next-line no-console
       console.log(`[J4 떠난 메뉴] ${JSON.stringify(results)}`)
       expect(results).toEqual({
-        '캔버스 포커스': { menus: 0, focus: 'iframe', server: WITHOUT_TEXT2, after: 0 },
+        '캔버스 누름': { menus: 0, focus: 'Text 글 2 더 보기', server: WITHOUT_TEXT2, after: 0 },
         '단추에서 Tab': { menus: 0, focus: 'node:n_text0000003', server: WITHOUT_TEXT2, after: 0 },
         '메뉴 안에서 Tab': { menus: 0, focus: 'node:n_text0000003', server: WITHOUT_TEXT2, after: 0 },
       })
     }, 120_000)
 
-    it('목록 안의 빈 자리(머리 · 여백)를 누르면 포커스가 `body` 로 가도 메뉴는 열린 채다', async () => {
+    it('목록 안의 빈 자리(머리 · 여백)를 누르면 메뉴는 열린 채다', async () => {
       const fx = await fixture('menu-heading')
       const { page, close } = await open(fx.url)
       try {
@@ -548,7 +544,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         const result = { focus: await focusOf(page), menus: await menus(page) }
         // eslint-disable-next-line no-console
         console.log(`[J4 떠난 메뉴 — 머리 누름] ${JSON.stringify(result)}`)
-        expect(result).toEqual({ focus: 'body', menus: 1 })
+        expect(result.menus).toBe(1)
       } finally {
         await close()
       }
@@ -958,7 +954,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         steps['←'] = await read()
         await page.keyboard.press('Home')
         steps['Home'] = await read()
-        steps['본문 id'] = await page.locator('[role="tabpanel"]').getAttribute('aria-labelledby')
+        steps['본문 이름'] = await page.getByRole('tabpanel', { name: '페이지 정보' }).count()
         // 탭의 ← → 는 위젯이 쥔다 — 고른 노드는 그대로다(`keyHeldByWidget`).
         await nodeRow(page, 'n_text0000002').click()
         await tabs.first().focus()
@@ -971,10 +967,10 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
           처음: { tab: '컴포넌트', focus: '컴포넌트' },
           '→': { tab: '코멘트', focus: '코멘트' },
           End: { tab: '상호작용', focus: '상호작용' },
-          '끝에서 →': { tab: '상호작용', focus: '상호작용' },
-          '←': { tab: '코멘트', focus: '코멘트' },
+          '끝에서 →': { tab: '페이지 정보', focus: '페이지 정보' },
+          '←': { tab: '상호작용', focus: '상호작용' },
           Home: { tab: '페이지 정보', focus: '페이지 정보' },
-          '본문 id': 'wb-tab-page',
+          '본문 이름': 1,
           '노드를 고른 채 →': { selected: 'n_text0000002', tab: '컴포넌트', focus: '컴포넌트' },
         })
       } finally {

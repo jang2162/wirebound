@@ -1,6 +1,6 @@
 /**
  * **하단 컴포넌트 판** — 캔버스와 하단 바 사이에 펼쳐지는 판(spec `docs/superpowers/specs/2026-10-01-component-drag-design.md`
- * 「하단 컴포넌트 목록」). 셸 그리드의 `palette` 줄이다(`shell.css` 의 `.wb-shell` · `.wb-shell-palette`).
+ * 「하단 컴포넌트 목록」). 셸 그리드의 `palette` 줄이다(`editor.css` 의 `.wb-shell` · `.wb-shell-palette`).
  *
  * **열림 · 높이는 셸이 갖는다** — 셸(`routes/editor.tsx`)이 기억한 열림(`shell/sidebar-layout.ts` 머리말 «하단 판의 높이»)으로 이 부품을 그리거나
  * 안 그린다. 여기는 그 높이를 위쪽 손잡이(`ShellResizer` · `orientation="horizontal"`)로 나른다 — 위로 끌면 판이 커지므로 `reversed` 다.
@@ -44,6 +44,21 @@
  *   `getByRole(…, { name })`(부분 일치)이 «버튼 추가» 하나로 두 단추를 함께 잡는다.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react'
+import {
+  Button,
+  Divider,
+  EmptyState,
+  IconButton,
+  ResizeHandle,
+  SearchInput,
+  Segment,
+  SegmentedControl,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  Text,
+} from '@develma/ui'
 import { COMPONENT_GROUP_LABELS, type ComponentGroup } from '@wirebound/schema'
 import { dragDebug, round } from '../drag/drag-debug'
 import { DropIndicator, DropRefusal } from '../drag/drop-indicator'
@@ -59,8 +74,7 @@ import { createNode } from '../edit/create-node'
 import { dropOps, type Placing } from '../edit/structure-drop'
 import { useEditCommit } from '../edit/use-edit-commit'
 import { paletteKey, placeableGroups, type PickableGroup, type PickableType } from './placeable'
-import { ShellResizer } from '../shell/shell-resizer'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
 import type { ZoneRef } from '../store/editor-store'
 import { openDocumentNow, useEditorStore, useEditorStoreInstance } from '../store/use-editor-store'
 import { useCardDoubleClick } from './card-double-click'
@@ -114,9 +128,9 @@ export function ComponentPalette(props: {
   height: number
   min: number
   max: number
-  onGrab: () => number
+  /** 두 번 누르기 · Enter 가 되돌리는 높이. */
+  defaultHeight: number
   onMove: (height: number) => void
-  onReset: () => void
   /** 넣기 · 끌기 · «컴포넌트» 탭이 서는가 — 편집 모드 && 고칠 수 있다. */
   insertable: boolean
   /** 프로젝트 모듈을 쓸 수 있는가 — editor 이상(모드와 무관하다). */
@@ -125,19 +139,15 @@ export function ComponentPalette(props: {
   const names = paletteNames(props.insertable)
   return (
     <section id={PALETTE_ID} className="wb-shell-palette" aria-label={names.region} style={{ height: `${props.height}px` }}>
-      <ShellResizer
+      <ResizeHandle
         orientation="horizontal"
-        className="wb-shell-palette-resizer"
+        panel="end"
         label={names.resizer}
-        reversed
-        value={props.height}
-        min={props.min}
-        max={props.max}
-        valueText={`${Math.round(props.height)}px`}
-        onGrab={props.onGrab}
-        onMove={props.onMove}
-        onEdge={(edge) => props.onMove(edge === 'min' ? props.min : props.max)}
-        onReset={props.onReset}
+        value={Math.round(props.height)}
+        minValue={Math.round(props.min)}
+        maxValue={Math.round(props.max)}
+        defaultValue={props.defaultHeight}
+        onChange={props.onMove}
       />
       <PaletteBody
         projectId={props.projectId}
@@ -195,8 +205,6 @@ function PaletteBody(props: {
     null,
   )
   if (notice !== null && (notice.pageId !== props.pageId || notice.selected !== selected || notice.view !== view)) setNotice(null)
-  const tabRefs = useRef(new Map<string, HTMLButtonElement>())
-  const viewRefs = useRef(new Map<PaletteView, HTMLButtonElement>())
   const onNotice = useCallback(
     (text: string) =>
       setNotice(
@@ -212,49 +220,27 @@ function PaletteBody(props: {
     setView(next)
     writePaletteView(next)
   }
-  const moveView = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
-    const next = rovingStep(event.key, index, views.length)
-    if (next === null) return
-    event.preventDefault()
-    const target = views[next]!
-    pickView(target.view)
-    viewRefs.current.get(target.view)?.focus()
-  }
   const viewTabs = (
-    <div className="wb-shell-palette-tabs wb-shell-palette-views" role="tablist" aria-label="목록 종류">
-      {views.map((entry, index) => (
-        <button
-          key={entry.view}
-          ref={(element) => {
-            if (element === null) viewRefs.current.delete(entry.view)
-            else viewRefs.current.set(entry.view, element)
-          }}
-          type="button"
-          role="tab"
-          className="wb-shell-palette-tab"
-          aria-selected={entry.view === view}
-          tabIndex={entry.view === view ? 0 : -1}
-          onClick={() => pickView(entry.view)}
-          onKeyDown={(event) => moveView(event, index)}
-        >
+    <TabList aria-label="목록 종류" size="sm">
+      {views.map((entry) => (
+        <Tab key={entry.view} id={entry.view}>
           {entry.label}
-        </button>
+        </Tab>
       ))}
-    </div>
+    </TabList>
   )
   const noticeLine = (
-    <p className="wb-shell-palette-notice" role="status" data-wb-palette-notice="">
+    <Text as="p" size="sm" className="wb-shell-palette-notice" role="status" data-wb-palette-notice="">
       {notice?.text ?? ''}
-    </p>
+    </Text>
   )
 
   if (view === 'modules') {
     return (
-      <>
+      <Tabs className="wb-shell-palette-body" selectedKey={view} onSelectionChange={(key) => pickView(key as PaletteView)}>
         <div className="wb-shell-palette-head">
           {viewTabs}
-          <input
-            type="search"
+          <SearchInput
             className="wb-shell-palette-search"
             aria-label="모듈 찾기"
             placeholder="이름으로 찾기"
@@ -263,56 +249,35 @@ function PaletteBody(props: {
           />
           {noticeLine}
         </div>
-        <ModuleTab
-          projectId={props.projectId}
-          pageId={props.pageId}
-          onNotice={onNotice}
-          query={moduleQuery}
-          insertable={props.insertable}
-          projectWritable={props.projectWritable}
-        />
-      </>
+        <TabPanel id="modules" className="wb-shell-palette-body">
+          <ModuleTab
+            projectId={props.projectId}
+            pageId={props.pageId}
+            onNotice={onNotice}
+            query={moduleQuery}
+            insertable={props.insertable}
+            projectWritable={props.projectWritable}
+          />
+        </TabPanel>
+      </Tabs>
     )
   }
 
   const types = query.trim() === '' ? (groups.find((entry) => entry.group === group)?.types ?? []) : matching(groups, query)
 
-  const moveTab = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
-    const next = rovingStep(event.key, index, groups.length)
-    if (next === null) return
-    event.preventDefault()
-    const target = groups[next]
-    if (target === undefined) return
-    setGroup(target.group)
-    tabRefs.current.get(target.group)?.focus()
-  }
-
   return (
-    <>
+    <Tabs className="wb-shell-palette-body" selectedKey={view} onSelectionChange={(key) => pickView(key as PaletteView)}>
       <div className="wb-shell-palette-head">
         {viewTabs}
-        <div className="wb-shell-palette-tabs" role="tablist" aria-label="갈래">
-          {groups.map((entry, index) => (
-            <button
-              key={entry.group}
-              ref={(element) => {
-                if (element === null) tabRefs.current.delete(entry.group)
-                else tabRefs.current.set(entry.group, element)
-              }}
-              type="button"
-              role="tab"
-              className="wb-shell-palette-tab"
-              aria-selected={entry.group === group}
-              tabIndex={entry.group === group ? 0 : -1}
-              onClick={() => setGroup(entry.group)}
-              onKeyDown={(event) => moveTab(event, index)}
-            >
+        <Divider orientation="vertical" className="wb-shell-head-divider" />
+        <SegmentedControl aria-label="갈래" value={group} onChange={(key) => setGroup(String(key))}>
+          {groups.map((entry) => (
+            <Segment key={entry.group} value={entry.group}>
               {COMPONENT_GROUP_LABELS[entry.group as ComponentGroup] ?? entry.label}
-            </button>
+            </Segment>
           ))}
-        </div>
-        <input
-          type="search"
+        </SegmentedControl>
+        <SearchInput
           className="wb-shell-palette-search"
           aria-label="컴포넌트 찾기"
           placeholder="이름 · 타입으로 찾기"
@@ -321,14 +286,16 @@ function PaletteBody(props: {
         />
         {noticeLine}
       </div>
-      <PaletteCards projectId={props.projectId} pageId={props.pageId} types={types} onNotice={onNotice} />
-    </>
+      <TabPanel id="components" className="wb-shell-palette-body">
+        <PaletteCards projectId={props.projectId} pageId={props.pageId} types={types} onNotice={onNotice} />
+      </TabPanel>
+    </Tabs>
   )
 }
 
 /**
  * 카드 판 — 정해진 크기의 카드가 판 폭에 맞춰 여러 줄로 감싸이고 넘치면 판이 세로로 스크롤한다(설계서 「설계서 화면 구조」 «컴포넌트 목록»). 카드는
- * 판 높이를 따라 늘지 않는다 — 판을 키우면 줄이 더 보인다(크기는 `shell.css` 의 `.wb-shell-palette-card`). 카드마다 축소판이 비쳐 보이는
+ * 판 높이를 따라 늘지 않는다 — 판을 키우면 줄이 더 보인다(크기는 `editor.css` 의 `.wb-shell-palette-card`). 카드마다 축소판이 비쳐 보이는
  * 창(투명한 자리) · 한국어 이름 · «넣기» 단추가 선다. 축소판 깔개(`./palette-thumbs.tsx`)는 트랙 뒤에 같은 크기로 깔리고, 여기서 잰 창 좌표로
  * 표본을 옮긴다.
  */
@@ -449,7 +416,7 @@ function PaletteCards(props: {
   /** 몸통의 누름 — 더블클릭의 둘째만 넣는다(`./card-double-click.ts`). */
   const bodyClick = useCardDoubleClick(add)
 
-  const moveCard = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+  const moveCard = (event: KeyboardEvent<HTMLElement>, index: number): void => {
     // 누른 채의 키 반복은 넣지 않는다 — 단추는 반복 keydown 마다 `click` 을 내어 한 번 누름이 넣기 여럿이 된다(첫 누름만 넣는다).
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault()
@@ -466,7 +433,7 @@ function PaletteCards(props: {
     <div className="wb-shell-palette-cards">
       <div className="wb-shell-palette-track" ref={trackRef} role="group" aria-label="컴포넌트 카드">
         <PaletteThumbs slots={layout.slots} width={layout.width} height={layout.height} />
-        {props.types.length === 0 && <p className="wb-shell-palette-empty">맞는 컴포넌트가 없습니다</p>}
+        {props.types.length === 0 && <EmptyState size="sm" className="wb-shell-palette-empty" title="맞는 컴포넌트가 없습니다" />}
         {props.types.map((type, index) => (
           <div
             key={type.key}
@@ -478,24 +445,24 @@ function PaletteCards(props: {
               type.preset === undefined ? { kind: 'new', type: type.type } : { kind: 'new', type: type.type, preset: type.preset },
             )}
             onClick={(event) => bodyClick(type, event)}
+            // «넣기» 의 키를 카드가 받는다 — 부품 단추에 `onKeyDown` 을 주면 그 단추의 키가 모두 거기서 멈춰 편집기의 단축키에 안 닿는다.
+            onKeyDown={(event) => moveCard(event, index)}
           >
             <span className="wb-shell-palette-window" data-wb-palette-window={type.key} />
             <span className="wb-shell-palette-label">{type.label}</span>
-            <button
+            <IconButton
               ref={(element) => {
                 cardRefs.current[index] = element
               }}
-              type="button"
+              size="sm"
               className="wb-shell-palette-add"
-              aria-label={`${type.label} 넣기`}
-              title={`${type.label} 넣기`}
-              tabIndex={index === focusIndex ? 0 : -1}
+              buttonStyle="outline"
+              label={`${type.label} 넣기`}
+              icon={uiIcon('add')}
+              excludeFromTabOrder={index !== focusIndex}
               onFocus={() => setActive(index)}
-              onKeyDown={(event) => moveCard(event, index)}
-              onClick={(event) => add(type, event)}
-            >
-              {shellIcon('add', 14)}
-            </button>
+              onClick={(event) => add(type, event as MouseEvent<HTMLElement>)}
+            />
           </div>
         ))}
       </div>
@@ -536,16 +503,17 @@ function logTagShown(element: HTMLDivElement | null): void {
 /** 하단 바의 «컴포넌트» 토글. 판이 서는 조건과 같은 조건으로 셸이 그린다. */
 export function PaletteToggle(props: { open: boolean; onToggle: () => void; insertable: boolean }): ReactElement {
   return (
-    <button
-      type="button"
-      className="wb-shell-palette-toggle"
+    <Button
+      size="sm"
+      color={props.open ? 'primary' : 'neutral'}
+      buttonStyle="outline"
+      startIcon={uiIcon('palette')}
       aria-expanded={props.open}
       aria-controls={PALETTE_ID}
       onClick={props.onToggle}
     >
-      {shellIcon('palette', 14, 'wb-shell-icon-lead')}
       {paletteNames(props.insertable).toggle}
-    </button>
+    </Button>
   )
 }
 

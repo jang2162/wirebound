@@ -12,7 +12,7 @@
  * 값으로는 아무것도 증명되지 않는다 — 아웃라인 케이스가 `data-wb-selected-id`만 보는 것과
  * 같은 이유로 여기서도 **어느 노드에 몇 번이 붙었는가**만 본다.
  */
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { WbNode } from '@wirebound/schema'
 import { openPage, pageDoc, waitForNode, canvasQuery } from '../editor-harness'

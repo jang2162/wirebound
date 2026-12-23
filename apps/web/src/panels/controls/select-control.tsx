@@ -11,9 +11,9 @@
  * **값이 없으면 카탈로그 기본값을 고른 채로 보인다**(`fallback`) — 렌더러도 그 값으로 그린다. 빈 `<select>` 가 «폭» 처럼 아무 값도 안 정한
  * 칸으로 읽혔다. 값이 있는데 선택지 밖이면(검증 전 문서) 그대로 빈 칸이다 — 아래 «문서의 값이 선택지에 없으면».
  */
-import { useRef, type KeyboardEvent, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
+import { NativeSelect, Segment, SegmentedControl } from '@develma/ui'
 import type { EditorField } from '@wirebound/schema'
-import { rovingStep } from '../../palette/component-palette'
 import { segmentable } from '../prop-groups'
 import { MIXED_PLACEHOLDER } from './text-control'
 
@@ -54,14 +54,29 @@ export function SelectControl(props: SelectControlProps): ReactElement | null {
   const current = props.mixed !== true && typeof shown === 'string' && options.includes(shown) ? shown : ''
 
   if (segmentable(options)) {
-    return <Segments options={options} current={current} id={id} disabled={disabled} onCommit={onCommit} />
+    return (
+      <SegmentedControl
+        aria-label={field.label}
+        value={current === '' ? undefined : current}
+        isDisabled={disabled}
+        onChange={(option) => {
+          if (option !== current) onCommit(String(option))
+        }}
+      >
+        {options.map((option) => (
+          <Segment key={option} value={option}>
+            {option}
+          </Segment>
+        ))}
+      </SegmentedControl>
+    )
   }
 
   return (
-    <select
+    <NativeSelect
+      className="wb-fill"
       id={id}
       disabled={disabled}
-      className="wb-shell-control"
       value={current}
       onChange={(event) => {
         // **같은 값의 `change` 는 편집이 아니다** — 사람 손은 안 내지만 합성 `change`(자동화 · 보조 도구)는 같은 값으로도 온다. 안 걸러내면 값이 안 바뀌는
@@ -75,60 +90,6 @@ export function SelectControl(props: SelectControlProps): ReactElement | null {
           {option}
         </option>
       ))}
-    </select>
-  )
-}
-
-/** 세그먼트 단추 줄(머리말). 고른 것이 없으면(갈린 일괄 값 · 선택지 밖 값) 첫 단추가 Tab 자리다. */
-function Segments(props: {
-  options: readonly string[]
-  current: string
-  id: string
-  disabled: boolean
-  onCommit: (value: string) => void
-}): ReactElement {
-  const buttons = useRef(new Map<string, HTMLButtonElement>())
-  const stop = props.options.includes(props.current) ? props.current : props.options[0]
-  // 같은 값은 편집이 아니다 — 아래 `<select>` 와 같은 거름.
-  const pick = (option: string): void => {
-    if (option !== props.current) props.onCommit(option)
-  }
-  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    const next = rovingStep(event.key, index, props.options.length)
-    if (next === null) return
-    event.preventDefault()
-    const target = props.options[next]!
-    buttons.current.get(target)?.focus()
-    pick(target)
-  }
-  return (
-    <div
-      id={props.id}
-      className="wb-shell-segments"
-      role="radiogroup"
-      aria-labelledby={`${props.id}-label`}
-      aria-disabled={props.disabled || undefined}
-    >
-      {props.options.map((option, index) => (
-        <button
-          key={option}
-          ref={(element) => {
-            if (element === null) buttons.current.delete(option)
-            else buttons.current.set(option, element)
-          }}
-          type="button"
-          role="radio"
-          className="wb-shell-segment"
-          aria-checked={option === props.current}
-          tabIndex={option === stop ? 0 : -1}
-          disabled={props.disabled}
-          onClick={() => pick(option)}
-          onKeyDown={(event) => move(event, index)}
-        >
-          {option}
-        </button>
-      ))}
-    </div>
+    </NativeSelect>
   )
 }

@@ -15,8 +15,8 @@
  * ## 서는 조건은 CSS 가 갖는다 — 상태를 더하지 않는다
  *
  * 편집할 수 있는 판(`editable`)이면 줄마다 DOM 에 있고, 보이는 것은 줄에 마우스가 올라왔거나 · 줄 안에 포커스가 있거나 · 고른 줄일
- * 때다(`shell.css` 의 `.wb-shell-tree-row`). 그 규칙은 줄이 커스텀 프로퍼티를 켜고 이 상자가 상속받는 꼴이다 — 셸 CSS 는 결합자를
- * 못 쓴다(`shell.css` 머리말 «자손 선택자를 쓰지 않는다»). 안 보이는 동안은 `visibility: hidden` 이라 **Tab 이 그 단추에 서지
+ * 때다(`editor.css` 의 `.wb-shell-tree-row`). 그 규칙은 줄이 커스텀 프로퍼티를 켜고 이 상자가 상속받는 꼴이다 — 셸 CSS 는 결합자를
+ * 못 쓴다(`editor.css` 머리말 «자손 선택자를 쓰지 않는다»). 안 보이는 동안은 `visibility: hidden` 이라 **Tab 이 그 단추에 서지
  * 않는다** — 줄 단추에 포커스가 오면 줄이 보이게 되고 그때 Tab 이 `+` · `…` 에 닿는다.
  *
  * ## 할 수 없는 항목은 끈다 — 늘 못 하는 항목은 뺀다
@@ -73,11 +73,9 @@ export function TreeRowActions(props: {
   return (
     <span className="wb-shell-tree-row-actions">
       {props.add !== undefined && (
-        <ActionMenu label={`${props.name} 추가`} icon={ICONS.add} items={props.add} onOpen={onOpen} openWhile={live} compact />
+        <ActionMenu label={`${props.name} 추가`} icon={ICONS.add} items={props.add} onOpen={onOpen} openWhile={live} />
       )}
-      {props.more !== undefined && (
-        <ActionMenu label={`${props.name} 더 보기`} items={props.more} onOpen={onOpen} openWhile={live} compact />
-      )}
+      {props.more !== undefined && <ActionMenu label={`${props.name} 더 보기`} items={props.more} onOpen={onOpen} openWhile={live} />}
     </span>
   )
 }
@@ -118,7 +116,6 @@ function menuItem(
     label: entry.label,
     onSelect: entry.onSelect,
     disabled: !commands.abilities[ability] || commands.busy,
-    title: reason,
     description: reason,
     danger: entry.danger ?? false,
     icon: entry.icon,
@@ -163,7 +160,6 @@ export function menuRowItems(
               icon: ICONS.exportJson,
               onSelect: exportEntry.run,
               disabled: exportEntry.busy,
-              title: exportEntry.busy ? EXPORT_BUSY_REASON : undefined,
               description: exportEntry.busy ? EXPORT_BUSY_REASON : undefined,
             },
           ]
@@ -264,7 +260,6 @@ export function structureRowItems(
     label,
     onSelect,
     disabled: !commands.abilities[key],
-    title: commands.why[key],
     description: commands.why[key],
     danger,
     icon,
@@ -277,7 +272,6 @@ export function structureRowItems(
         icon: ICONS.rename,
         onSelect: openAlias,
         disabled: commands.aliasLocked,
-        title: commands.why.alias,
         description: commands.why.alias,
       },
       ...(changeKind === undefined
@@ -289,7 +283,6 @@ export function structureRowItems(
               icon: ICONS.changeKind,
               onSelect: changeKind,
               disabled: commands.kindLocked,
-              title: commands.why.kind,
               description: commands.why.kind,
             },
           ]),
@@ -302,7 +295,6 @@ export function structureRowItems(
               icon: ICONS.splitRow,
               onSelect: () => commands.splitRow(gridRow),
               disabled: commands.splitRowLocked,
-              title: commands.why.splitRow,
               description: commands.why.splitRow,
             },
             {
@@ -311,7 +303,6 @@ export function structureRowItems(
               icon: ICONS.buildCells,
               onSelect: () => commands.buildCells(gridRow),
               disabled: commands.buildCellsLocked,
-              title: commands.why.buildCells,
               description: commands.why.buildCells,
             },
           ]),

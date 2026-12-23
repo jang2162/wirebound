@@ -8,6 +8,8 @@
  * 접힌 몸통은 `hidden` 이라 칸이 DOM 에 남는다 — 쓰던 칸의 초안 · 포커스를 접기가 지우지 않는다(위젯이 내려가면 초안은 `useLeftoverCommit` 길로 간다).
  */
 import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react'
+import { Button } from '@develma/ui'
+import { uiIcon } from '../shell/icons'
 import { PROP_GROUPS, type PropGroup } from './prop-groups'
 
 type Folds = readonly [ReadonlySet<PropGroup>, (group: PropGroup) => void]
@@ -46,15 +48,18 @@ export function PropGroups(props: { rows: Record<PropGroup, readonly (ReactEleme
         const bodyId = `wb-prop-group-${group.id}`
         return (
           <div className="wb-shell-prop-group" key={group.id} data-wb-prop-group={group.id}>
-            <button
-              type="button"
+            <Button
+              size="sm"
+              color="neutral"
+              buttonStyle="plain"
               className="wb-shell-prop-group-toggle"
+              startIcon={uiIcon(open ? 'collapse' : 'expand')}
               aria-expanded={open}
               aria-controls={bodyId}
               onClick={() => toggle(group.id)}
             >
               {group.label}
-            </button>
+            </Button>
             <dl className="wb-shell-props" id={bodyId} hidden={!open}>
               {rows}
             </dl>

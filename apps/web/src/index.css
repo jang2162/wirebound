@@ -1,11 +1,11 @@
-/* CSS 진입점. 차례가 뜻이다 — ui → 앱의 색 → 옛 셸 CSS.
+/* CSS 진입점. 차례가 뜻이다 — ui → 앱의 색 → 앱의 배치.
 
-   옛 CSS 는 `legacy` 레이어에 넣는다. `@develma/ui` 의 레이어 차례(`styles.css` 첫 줄)에서 `legacy` 가 `ui` 앞이라, 셸 규칙이 `ui` 부품을 못
-   이긴다. 레이어 밖에 두면 특이도와 상관없이 늘 이긴다.
+   앱의 규칙은 `components` 레이어다 — `@develma/ui` 의 레이어 차례에서 `ui` 뒤라 부품의 `className` 에 준 폭 · 여백이 이긴다. 그래서 놓는 자리만
+   적고 부품의 색 · 높이 · 모서리는 덮지 않는다.
 
    `brand.css` 는 `develma-ui theme --accent '#c93a8e' --mode light` 가 만든 것이다. 손으로 고치지 않고 다시 만든다. */
 @import '@develma/ui/styles.css';
 @import './brand.css';
-@import './shell-focus.css' layer(legacy);
-@import './shell.css' layer(legacy);
+@import './editor.css' layer(components);
 @import './pages.css' layer(components);
+@import './focus.css' layer(components);

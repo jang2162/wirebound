@@ -47,7 +47,7 @@ export function queryRowAction(region: HTMLElement, name: string, row: HTMLEleme
   const listId = toggle.getAttribute('aria-controls')
   const list = listId === null ? null : document.getElementById(listId)
   if (list === null) throw new Error('열었는데 목록이 없다')
-  return within(list).queryByRole('menuitem', { name })
+  return within(list).queryByRole('menuitem', { name, hidden: true })
 }
 
 /** 꺼진 항목이 드는 이유 — 보조 기술이 읽는 설명이다. 켜진 항목이면 `null`이다. */
@@ -74,7 +74,7 @@ export function rowReasons(region: HTMLElement, row: HTMLElement = pickedRow(reg
     if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
     const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
     if (list === null) throw new Error('열었는데 목록이 없다')
-    for (const item of within(list).getAllByRole('menuitem')) reasons[labelOf(item)] = reasonOf(item)
+    for (const item of within(list).getAllByRole('menuitem', { hidden: true })) reasons[labelOf(item)] = reasonOf(item)
     fireEvent.click(toggle)
   }
   return reasons
@@ -108,7 +108,7 @@ export function rootAction(region: HTMLElement, name: string): HTMLElement {
   if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
   const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
   if (list === null) throw new Error('열었는데 목록이 없다')
-  return within(list).getByRole('menuitem', { name })
+  return within(list).getByRole('menuitem', { name, hidden: true })
 }
 
 /**

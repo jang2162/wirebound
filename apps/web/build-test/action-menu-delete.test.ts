@@ -246,15 +246,11 @@ describe.skipIf(!전제.ok)('열린 행동 메뉴의 Delete · Backspace — 실
     })
   })
 
-  it('닫힌 뒤의 Delete 는 지금처럼 고른 노드를 지운다 — Escape 로 닫음 · 캔버스를 눌러 닫음 · 메뉴를 연 채 캔버스로 포커스만 옮김', async () => {
+  it('닫힌 뒤의 Delete 는 지금처럼 고른 노드를 지운다 — Escape 로 닫음 · 캔버스를 눌러 닫음', async () => {
     const results: Record<string, unknown> = {}
     const ways: [string, (page: Page) => Promise<void>][] = [
       ['Escape', (page) => page.keyboard.press('Escape')],
       ['캔버스 누름', (page) => canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()],
-      [
-        '캔버스 포커스',
-        (page) => page.evaluate(() => (document.querySelector('iframe[title="캔버스 문서"]') as HTMLIFrameElement).contentWindow!.focus()),
-      ],
     ]
     for (const [name, leave] of ways) {
       const { P } = await fixture(`menu-del-closed-${Object.keys(results).length}`)
@@ -285,9 +281,8 @@ describe.skipIf(!전제.ok)('열린 행동 메뉴의 Delete · Backspace — 실
     })
     expect(results).toEqual({
       Escape: removed(0, 'menu'),
-      '캔버스 누름': removed(0, 'iframe'),
-      // 메뉴는 포커스가 밖으로 간 순간 닫힌다(`src/shell/action-menu.tsx` 머리말 «포커스가 메뉴 밖의 요소로 옮으면 닫는다»).
-      '캔버스 포커스': removed(0, 'iframe'),
+      // 첫 누름은 메뉴를 닫기만 한다 — 포커스는 연 단추로 돌아온다.
+      '캔버스 누름': removed(0, 'menu'),
     })
   })
 })

@@ -16,6 +16,8 @@
  * **잠금** — `disabled` 면 고르기 · 놓기 · 붙여넣기 · 목록 · 지우기가 다 꺼진다(`./list-control.tsx` 의 «칸뿐 아니라 버튼도 함께 꺼진다»).
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Button, Text } from '@develma/ui'
+import { PropNote, PropWhy } from '../prop-note'
 import type { EditorField } from '@wirebound/schema'
 import { ApiError } from '../../api/client'
 import { projectAssetUrl } from '../../api/asset-url'
@@ -203,31 +205,28 @@ export function ImageControl(props: ImageControlProps): ReactElement {
     >
       <div className="wb-shell-image-current">
         {src === null ? (
-          <span className="wb-shell-image-empty">그림 없음</span>
+          <Text size="sm" color="muted">
+            그림 없음
+          </Text>
         ) : (
           <img className="wb-shell-image-thumb" src={src} alt={info?.name ?? '고른 그림'} />
         )}
         {info !== null && (
-          <span className="wb-shell-image-info">
+          <Text size="sm" color="muted" className="wb-shell-image-info">
             {info.name} · {info.width}×{info.height} · {sizeLabel(info.size)}
-          </span>
+          </Text>
         )}
       </div>
-      <div className="wb-shell-image-actions">
-        <button
-          type="button"
-          className="wb-shell-image-button"
-          disabled={disabled || uploading !== null}
-          onClick={() => picker.current?.click()}
-        >
+      <div className="wb-shell-group">
+        <Button size="sm" color="neutral" disabled={disabled || uploading !== null} onClick={() => picker.current?.click()}>
           그림 고르기…
-        </button>
-        <button type="button" className="wb-shell-image-button" disabled={disabled} aria-expanded={browsing} onClick={browse}>
+        </Button>
+        <Button size="sm" color="neutral" disabled={disabled} aria-expanded={browsing} onClick={browse}>
           올린 그림에서
-        </button>
-        <button type="button" className="wb-shell-image-button" disabled={disabled || value === ''} onClick={() => props.onCommit('')}>
+        </Button>
+        <Button size="sm" color="neutral" disabled={disabled || value === ''} onClick={() => props.onCommit('')}>
           지우기
-        </button>
+        </Button>
         <input
           ref={picker}
           type="file"
@@ -242,33 +241,33 @@ export function ImageControl(props: ImageControlProps): ReactElement {
           }}
         />
       </div>
-      <p className="wb-shell-image-hint">{disabled ? '이 칸은 지금 고칠 수 없습니다' : '여기에 파일을 끌어 놓거나 붙여 넣으세요'}</p>
+      <PropNote>{disabled ? '이 칸은 지금 고칠 수 없습니다' : '여기에 파일을 끌어 놓거나 붙여 넣으세요'}</PropNote>
       {uploading !== null && (
-        <p className="wb-shell-image-progress" role="status">
+        <Text as="p" size="sm" role="status">
           올리는 중 {uploading.percent}%
-          <button type="button" className="wb-shell-image-button" onClick={() => uploading.abort.abort()}>
+          <Button size="sm" color="neutral" onClick={() => uploading.abort.abort()}>
             취소
-          </button>
-        </p>
+          </Button>
+        </Text>
       )}
       {failure !== null && (
-        <p className="wb-shell-prop-why" role="alert">
+        <PropWhy live>
           {failure.text}
           {failure.retry && lastFile !== null && (
-            <button type="button" className="wb-shell-image-button" disabled={disabled} onClick={() => upload(lastFile)}>
+            <Button size="sm" color="neutral" disabled={disabled} onClick={() => upload(lastFile)}>
               다시 시도
-            </button>
+            </Button>
           )}
-        </p>
+        </PropWhy>
       )}
       {browsing && (
         <div className="wb-shell-image-browser" role="listbox" aria-label="올린 그림">
           {list === null ? (
-            <p className="wb-shell-image-hint">읽는 중…</p>
+            <PropNote>읽는 중…</PropNote>
           ) : list === 'failed' ? (
-            <p className="wb-shell-prop-why">{IMAGE_MESSAGES.listFailed}</p>
+            <PropWhy>{IMAGE_MESSAGES.listFailed}</PropWhy>
           ) : list.assets.length === 0 ? (
-            <p className="wb-shell-image-hint">{IMAGE_MESSAGES.noAssets}</p>
+            <PropNote>{IMAGE_MESSAGES.noAssets}</PropNote>
           ) : (
             list.assets.map((asset) => (
               <button
@@ -289,9 +288,9 @@ export function ImageControl(props: ImageControlProps): ReactElement {
             ))
           )}
           {list !== null && list !== 'failed' && (
-            <p className="wb-shell-image-hint">
+            <PropNote>
               그림 공간 {sizeLabel(list.usedBytes)} / {sizeLabel(list.limitBytes)}
-            </p>
+            </PropNote>
           )}
         </div>
       )}

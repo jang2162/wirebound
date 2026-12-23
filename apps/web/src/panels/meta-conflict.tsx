@@ -26,6 +26,7 @@
  * «확인»뿐)과 같은 말이다: 다른 사람이 바꿨다 · 지금 저장된 값 · 확인.
  */
 import type { ReactElement } from 'react'
+import { Alert, Button, Text } from '@develma/ui'
 
 /** 무엇이 바뀌었나 — 문장의 자리 하나. 셋 다 받침으로 끝나 조사가 같다(«…을»). «상태 설명»은 «페이지 정보» 탭의 상태 목록이 쓴다(`./page-states.tsx`). */
 export type MetaWhat = '제목' | '설명' | '상태 설명'
@@ -73,49 +74,52 @@ export function MetaConflict(props: {
     if (!off) run()
   }
   return (
-    <div className="wb-shell-meta-conflict" role="alert">
-      <p className="wb-shell-meta-conflict-lead">
-        {late ? `지금 저장된 ${what}이 앞서 보낸 글과 같습니다` : `다른 사람이 이 ${what}을 바꿨습니다`}
-      </p>
-      <p className="wb-shell-meta-conflict-label">지금 저장된 {what}</p>
-      <p className="wb-shell-meta-conflict-theirs">{shown(what, theirs)}</p>
-      <div className="wb-shell-meta-conflict-actions">
+    <Alert color="warn" live="assertive">
+      <p>{late ? `지금 저장된 ${what}이 앞서 보낸 글과 같습니다` : `다른 사람이 이 ${what}을 바꿨습니다`}</p>
+      <Text as="p" size="sm" color="muted">
+        지금 저장된 {what}
+      </Text>
+      <p className="wb-shell-theirs">{shown(what, theirs)}</p>
+      <div className="wb-shell-group">
         {props.onOverwrite === undefined ? (
-          <button
-            type="button"
-            className="wb-shell-meta-conflict-button"
-            aria-disabled={off || undefined}
+          <Button
+            size="sm"
+            color="neutral"
+            disabled={off}
+            disabledMode="aria"
             title={reason}
             aria-description={reason}
             onClick={unless(props.onDiscard)}
           >
             확인
-          </button>
+          </Button>
         ) : (
           <>
-            <button
-              type="button"
-              className="wb-shell-meta-conflict-button"
-              aria-disabled={off || undefined}
+            <Button
+              size="sm"
+              color="neutral"
+              disabled={off}
+              disabledMode="aria"
               title={reason}
               aria-description={reason}
               onClick={unless(props.onOverwrite)}
             >
               {late ? '지금 글로 덮기' : '내 글로 덮기'}
-            </button>
-            <button
-              type="button"
-              className="wb-shell-meta-conflict-button"
-              aria-disabled={off || undefined}
+            </Button>
+            <Button
+              size="sm"
+              color="neutral"
+              disabled={off}
+              disabledMode="aria"
               title={reason}
               aria-description={reason}
               onClick={unless(props.onDiscard)}
             >
               {late ? '앞서 보낸 글로 두기' : '내 글 버리기'}
-            </button>
+            </Button>
           </>
         )}
       </div>
-    </div>
+    </Alert>
   )
 }

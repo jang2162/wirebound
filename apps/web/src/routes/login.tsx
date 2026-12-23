@@ -99,7 +99,7 @@ export function LoginRoute(): ReactElement {
 
   return (
     // **클래스는 전부 `wb-shell-` 접두어를 쓴다.** 이 화면은 셸 안이 아니지만 스타일이
-    // `src/shell.css` 한 파일에 있고, `test/shell-css.test.ts`가 그 접두어를 기계로
+    // `src/editor.css` 한 파일에 있고, `test/shell-css.test.ts`가 그 접두어를 기계로
     // 지킨다 — 프로젝트 목록·스냅샷·테마 화면이 같은 자리에서 같은 규칙을 따른다.
     <Gate>
       <Text as="p" color="muted">

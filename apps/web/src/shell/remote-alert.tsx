@@ -41,6 +41,7 @@
  * 새어 나가지 않는다.
  */
 import type { ReactElement } from 'react'
+import { Alert, Button } from '@develma/ui'
 import type { RemoteStale } from '../store/editor-store'
 import { useEditorStore, useEditorStoreInstance } from '../store/use-editor-store'
 
@@ -83,16 +84,19 @@ export function RemoteAlert(props: {
   if (stale === null) return null
 
   return (
-    <p className="wb-shell-remote-alert" data-wb-notice="remote" role="status">
-      {stale.own === undefined ? NOTICE[stale.reason] : OWN_RESTORE_NOTICE[stale.own]}
-      {(stale.reason === 'restored' || stale.reason === 'late') && (
-        <>
-          {' '}
-          <button type="button" className="wb-shell-remote-reload" onClick={() => props.onReload(stale)}>
+    <Alert
+      color="warn"
+      live="polite"
+      data-wb-notice="remote"
+      action={
+        (stale.reason === 'restored' || stale.reason === 'late') && (
+          <Button size="sm" color="neutral" onClick={() => props.onReload(stale)}>
             다시 불러오기
-          </button>
-        </>
-      )}
-    </p>
+          </Button>
+        )
+      }
+    >
+      {stale.own === undefined ? NOTICE[stale.reason] : OWN_RESTORE_NOTICE[stale.own]}
+    </Alert>
   )
 }

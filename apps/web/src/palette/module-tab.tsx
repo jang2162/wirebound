@@ -49,6 +49,7 @@
  * 다시 읽고 정보 통지(`copiedNotice`)를 세운다.
  */
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactElement } from 'react'
+import { Button, Heading, IconButton, Text, TextInput } from '@develma/ui'
 import { MODULE_NAME_MAX, matchPageTargets, type PageDocument, type WbNode } from '@wirebound/schema'
 import { ApiError, type ApiClient } from '../api/client'
 import { useApi } from '../api/context'
@@ -69,7 +70,8 @@ import type { Placing, StructureDrop } from '../edit/structure-drop'
 import { useEditCommit } from '../edit/use-edit-commit'
 import { lockedNotice } from '../panels/property-panel'
 import { DOUBLE_CLICK_MS, DOUBLE_CLICK_SLOP } from '../shell/action-menu'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
+import { isolate } from '../shell/isolate'
 import { openDocumentNow, useEditorStoreInstance } from '../store/use-editor-store'
 import { useCardDoubleClick } from './card-double-click'
 import { moduleDroppedNotice, moduleInsertOps } from './module-insert'
@@ -440,9 +442,13 @@ function ModuleCards(props: {
       <div className="wb-shell-module-groups">
         {props.groups.map((group) => (
           <section key={group.label} className="wb-shell-module-group" aria-label={group.label}>
-            <h3 className="wb-shell-module-group-head">{group.label}</h3>
+            <Heading level={3} size="title">
+              {group.label}
+            </Heading>
             {group.cards.length === 0 ? (
-              <p className="wb-shell-module-empty">{group.empty}</p>
+              <Text as="p" size="sm" color="muted">
+                {group.empty}
+              </Text>
             ) : (
               <div className="wb-shell-module-track" role="group" aria-label={`${group.label} 카드`}>
                 {group.cards.map((card) => (
@@ -459,18 +465,13 @@ function ModuleCards(props: {
                     <span className="wb-shell-module-detail">{card.detail}</span>
                     <span className="wb-shell-module-actions">
                       {props.insertable && (
-                        <button
-                          type="button"
-                          className="wb-shell-palette-add wb-shell-module-action"
-                          aria-label={`${card.name} 넣기`}
-                          title={`${card.name} 넣기`}
-                          onKeyDown={(event) => {
-                            if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault()
-                          }}
-                          onClick={(event) => add(card, event)}
-                        >
-                          {shellIcon('add', 14)}
-                        </button>
+                        <IconButton
+                          size="sm"
+                          label={`${card.name} 넣기`}
+                          tooltip={isolate(`${card.name} 넣기`)}
+                          icon={uiIcon('add')}
+                          onClick={(event) => add(card, event as MouseEvent<HTMLElement>)}
+                        />
                       )}
                       <SavedModuleActions
                         projectId={props.projectId}
@@ -618,7 +619,8 @@ function SavedModuleActions(props: {
     return (
       // 칸 안의 누름이 카드의 끌기로 새지 않게 한다(글자를 끌어 고르는 누름 — 카드 몸통이 끌기다).
       <span className="wb-shell-module-edit" data-wb-holds-keys="" onPointerDown={(event) => event.stopPropagation()}>
-        <input
+        <TextInput
+          size="sm"
           className="wb-shell-module-name-input"
           aria-label={`${module.name} 새 이름`}
           value={name}
@@ -640,21 +642,21 @@ function SavedModuleActions(props: {
             }
           }}
         />
-        <button type="button" className="wb-shell-module-text-action" disabled={nameWhy !== undefined || pending} onClick={rename}>
+        <Button size="sm" color="neutral" disabled={nameWhy !== undefined || pending} onClick={rename}>
           저장
-        </button>
+        </Button>
       </span>
     )
   }
   if (mode === 'deleting') {
     return (
       <span className="wb-shell-module-edit">
-        <button type="button" className="wb-shell-module-text-action" disabled={pending} onClick={remove}>
+        <Button size="sm" color="danger" disabled={pending} onClick={remove}>
           삭제 확인
-        </button>
-        <button type="button" className="wb-shell-module-text-action" disabled={pending} onClick={() => setMode('idle')}>
+        </Button>
+        <Button size="sm" color="neutral" disabled={pending} onClick={() => setMode('idle')}>
           취소
-        </button>
+        </Button>
       </span>
     )
   }
@@ -662,40 +664,34 @@ function SavedModuleActions(props: {
     <>
       {props.writable && (
         <>
-          <button
-            type="button"
-            className="wb-shell-palette-add wb-shell-module-action"
-            aria-label={`${module.name} 이름 바꾸기`}
-            title={`${module.name} 이름 바꾸기`}
+          <IconButton
+            size="sm"
+            label={`${module.name} 이름 바꾸기`}
+            tooltip={isolate(`${module.name} 이름 바꾸기`)}
+            icon={uiIcon('rename')}
             onClick={() => {
               setName(module.name)
               setMode('renaming')
             }}
-          >
-            {shellIcon('rename', 14)}
-          </button>
-          <button
-            type="button"
-            className="wb-shell-palette-add wb-shell-module-action"
-            aria-label={`${module.name} 삭제`}
-            title={`${module.name} 삭제`}
+          />
+          <IconButton
+            size="sm"
+            label={`${module.name} 삭제`}
+            tooltip={isolate(`${module.name} 삭제`)}
+            icon={uiIcon('remove')}
             onClick={() => setMode('deleting')}
-          >
-            {shellIcon('remove', 14)}
-          </button>
+          />
         </>
       )}
       {props.copyable && (
-        <button
-          type="button"
-          className="wb-shell-palette-add wb-shell-module-action"
-          aria-label={copyLabel}
-          title={copyLabel}
+        <IconButton
+          size="sm"
+          label={copyLabel}
+          tooltip={isolate(copyLabel)}
+          icon={uiIcon('copyModule')}
           disabled={pending}
           onClick={copy}
-        >
-          {shellIcon('copyModule', 14)}
-        </button>
+        />
       )}
     </>
   )

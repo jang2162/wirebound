@@ -17,9 +17,10 @@
  * - **상태가 없는 페이지에서는 칸 대신 한 줄**(`NO_STATES_NOTICE` — 상태는 우측 «페이지 정보» 탭에서 더한다).
  * - **뿌리에는 서지 않는다** — 뿌리는 숨을 수 없다(검증이 거절한다).
  */
-import { useId, useRef, type KeyboardEvent, type ReactElement } from 'react'
+import { useId, type ReactElement } from 'react'
+import { Button, Segment, SegmentedControl } from '@develma/ui'
+import { PropNote } from './prop-note'
 import { DEFAULT_VIEW_STATE, viewStateName, viewStateOrder, type NodeVisibility, type ViewState } from '@wirebound/schema'
-import { rovingStep } from '../palette/component-palette'
 
 export const VISIBILITY_LABEL = '상태 보임'
 /** 첫 줄의 차례 그대로다 — 기본값 «비활성»이 맨 앞. */
@@ -69,7 +70,6 @@ export function VisibilityField(props: {
     { id: DEFAULT_VIEW_STATE, name: viewStateName(props.viewStates, DEFAULT_VIEW_STATE), depth: 0 },
     ...viewStateOrder(props.viewStates).map(({ state, depth }) => ({ id: state.id, name: state.name, depth })),
   ]
-  const radios = useRef(new Map<Mode, HTMLButtonElement>())
 
   const setMode = (next: Mode): void => {
     if (next === mode) return
@@ -83,17 +83,6 @@ export function VisibilityField(props: {
     if (states.length === 0) return
     props.onCommit({ mode: visibility.mode, states: orderStates(props.viewStates, states) })
   }
-  /** 라디오 줄의 ← → Home End — 옮긴 갈래를 고르고 포커스도 옮긴다(APG 라디오 묶음). */
-  const moveMode = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    const next = rovingStep(event.key, index, MODES.length)
-    if (next === null) return
-    event.preventDefault()
-    const target = MODES[next]!
-    radios.current.get(target)?.focus()
-    setMode(target)
-  }
-
   return (
     <div className="wb-shell-prop" data-wb-node-visibility="">
       <dt className="wb-shell-prop-label">
@@ -101,68 +90,50 @@ export function VisibilityField(props: {
       </dt>
       <dd className="wb-shell-prop-value">
         {props.viewStates.length === 0 ? (
-          <p className="wb-shell-visibility-note">{NO_STATES_NOTICE}</p>
+          <PropNote>{NO_STATES_NOTICE}</PropNote>
         ) : (
           <>
-            <div
-              className="wb-shell-visibility-modes"
-              role="radiogroup"
-              aria-labelledby={labelId}
-              aria-disabled={props.disabled || undefined}
+            <SegmentedControl
+              aria-label={VISIBILITY_LABEL}
+              value={mode}
+              isDisabled={props.disabled}
+              onChange={(key) => setMode(key as typeof mode)}
             >
-              {MODES.map((key, index) => (
-                <button
-                  key={key}
-                  ref={(element) => {
-                    if (element === null) radios.current.delete(key)
-                    else radios.current.set(key, element)
-                  }}
-                  type="button"
-                  role="radio"
-                  className="wb-shell-visibility-mode"
-                  aria-checked={mode === key}
-                  tabIndex={mode === key ? 0 : -1}
-                  disabled={props.disabled}
-                  onClick={() => setMode(key)}
-                  onKeyDown={(event) => moveMode(event, index)}
-                >
+              {MODES.map((key) => (
+                <Segment key={key} value={key}>
                   {VISIBILITY_MODE_LABELS[key]}
-                </button>
+                </Segment>
               ))}
-            </div>
+            </SegmentedControl>
             {visibility !== null && (
-              <div className="wb-shell-visibility-states" role="group" aria-label={mode === 'only' ? '보이는 상태' : '숨는 상태'}>
+              <div className="wb-shell-group" role="group" aria-label={mode === 'only' ? '보이는 상태' : '숨는 상태'}>
                 {rows.map((row) => {
                   const on = picked.has(row.id)
                   const last = on && picked.size === 1
                   return (
-                    <button
+                    <Button
                       key={row.id}
-                      type="button"
-                      className="wb-shell-visibility-state"
+                      size="sm"
+                      color={on ? 'primary' : 'neutral'}
+                      buttonStyle="outline"
                       aria-pressed={on}
-                      disabled={props.disabled}
-                      aria-disabled={last || undefined}
+                      disabled={props.disabled || last}
+                      disabledMode={last && !props.disabled ? 'aria' : undefined}
                       title={last ? LAST_STATE_REASON : undefined}
                       aria-description={last ? LAST_STATE_REASON : undefined}
                       data-depth={row.depth}
-                      // 마지막 하나를 끄는 누름은 `toggle` 이 거른다(빈 목록을 안 보낸다).
                       onClick={() => toggle(row.id)}
                     >
-                      {row.depth > 0 && (
-                        <span className="wb-shell-visibility-depth" aria-hidden="true">
-                          {STATE_DEPTH_MARK.repeat(row.depth)}
-                        </span>
-                      )}
+                      {row.depth > 0 && <span aria-hidden="true">{STATE_DEPTH_MARK.repeat(row.depth)}</span>}
                       {row.name}
-                    </button>
+                    </Button>
                   )
                 })}
               </div>
             )}
           </>
         )}
-        {props.hiddenNow && <p className="wb-shell-visibility-note">{HIDDEN_NOW_NOTICE}</p>}
+        {props.hiddenNow && <PropNote>{HIDDEN_NOW_NOTICE}</PropNote>}
       </dd>
     </div>
   )

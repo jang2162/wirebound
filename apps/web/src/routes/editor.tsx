@@ -21,11 +21,28 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
   type RefObject,
 } from 'react'
+import {
+  Alert,
+  Badge,
+  Divider,
+  EmptyState,
+  Heading,
+  IconButton,
+  NativeSelect,
+  ResizeHandle,
+  Segment,
+  SegmentedControl,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  Text,
+} from '@develma/ui'
+import { LoadFailed, Loading } from '../shell/page-parts'
 import { useParams, useSearchParams } from 'react-router'
 import { findNode } from '@wirebound/schema'
 import { ApiError } from '../api/client'
@@ -58,23 +75,22 @@ import { InfoNotice } from '../shell/info-notice'
 import { EditWarnings } from '../shell/edit-warnings'
 import { RemoteAlert } from '../shell/remote-alert'
 import { EditorKeys } from '../shell/editor-keys'
-import { ICONS, shellIcon } from '../shell/icons'
+import { ICONS, uiIcon } from '../shell/icons'
 import { FirstRowDialog } from '../shell/first-row-dialog'
 import { ShellDialog } from '../shell/shell-dialog'
-import { ComponentPalette, PaletteToggle, rovingStep } from '../palette/component-palette'
+import { ComponentPalette, PaletteToggle } from '../palette/component-palette'
 import { GuidesToggle } from '../canvas/layout-guides'
 import { useViewMenu, ViewMenu, VIEW_MENU_LABEL } from '../shell/view-menu'
 import { ShellFooter } from '../shell/shell-footer'
 import { useHeadFold, type HeadFold } from '../shell/head-fold'
 import { PanelFoldToggle } from '../shell/panel-fold'
-import { ShellResizer } from '../shell/shell-resizer'
-import { useSidebarLayout } from '../shell/sidebar-layout'
+import { PALETTE_HEIGHT_DEFAULT, SIDE_WIDTH_DEFAULT, useSidebarLayout } from '../shell/sidebar-layout'
 import { useNodeLock } from '../realtime/use-node-lock'
 import { useRealtime, type MembershipCause } from '../realtime/use-realtime'
 import { ExportBody } from '../shell/export-panel'
 import { SnapshotsBody } from '../shell/snapshots-panel'
 import { projectAbilities } from '../projects/project-actions'
-import { SessionNotices, useLogout } from '../session/session-menu'
+import { SessionAlerts, useLogout } from '../session/session-menu'
 import { useSessionUser } from '../session/session-context'
 import { ProjectThemeProvider, useProjectTheme } from '../theme/project-theme'
 import { ProjectCodesProvider, useProjectCodes } from '../codes/project-codes'
@@ -376,10 +392,26 @@ const PANEL_BODIES: Record<
 type LoadState = { status: 'loading' } | { status: 'ready'; project: ProjectView } | { status: 'failed'; failure: Failure }
 
 /**
+ * **편집기는 조밀한 크기다** — 나머지 화면은 `index.html` 의 `regular` 다. 메뉴 · 대화 상자가 `document.body` 에 서므로 셸 상자가 아니라 문서에 적는다.
+ */
+function useCompactDensity(): void {
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const before = root.dataset.uiDensity
+    root.dataset.uiDensity = 'compact'
+    return () => {
+      if (before === undefined) delete root.dataset.uiDensity
+      else root.dataset.uiDensity = before
+    }
+  }, [])
+}
+
+/**
  * 라우트가 잡는 컴포넌트. `/projects/:projectId`와 `/projects/:projectId/pages/:pageId`가
  * 같은 이것을 그린다 — 페이지를 연 것은 셸 안의 캔버스가 달라지는 일이지 다른 화면이 아니다.
  */
 export function EditorShellRoute(): ReactElement {
+  useCompactDensity()
   const params = useParams()
   const projectId = params.projectId ?? ''
   const api = useApi()
@@ -505,7 +537,7 @@ export function EditorShellRoute(): ReactElement {
   if (state.status === 'loading') {
     return (
       <main className="wb-shell-notice">
-        <p role="status">불러오는 중…</p>
+        <Loading />
       </main>
     )
   }
@@ -522,8 +554,8 @@ export function EditorShellRoute(): ReactElement {
      */
     return (
       <main className="wb-shell-notice">
-        <h1>{FAILURE_TITLE}</h1>
-        <p role="alert">{state.failure.message}</p>
+        <Heading level={1}>{FAILURE_TITLE}</Heading>
+        <LoadFailed>{state.failure.message}</LoadFailed>
       </main>
     )
   }
@@ -810,8 +842,8 @@ function EditorShell(props: {
    * 그것을 마크업에 얹기만 한다 — 폭은 `.wb-shell-side`의 인라인 `width`, 배분은 두
    * `.wb-shell-region`의 인라인 `flex-grow`다.
    *
-   * **인라인인 것은 `shell.css`가 이 값을 알 수 없기 때문이다**(사람마다 다르고 저장에서
-   * 온다). 둘 다 상속되지 않는 속성이라 `shell.css` 머리말의 «상속되는 속성은 문서를 감싸는 상자에 걸지 않는다»를 건드리지 않는다
+   * **인라인인 것은 `editor.css`가 이 값을 알 수 없기 때문이다**(사람마다 다르고 저장에서
+   * 온다). 둘 다 상속되지 않는 속성이라 `editor.css` 머리말의 «상속되는 속성은 문서를 감싸는 상자에 걸지 않는다»를 건드리지 않는다
    * (`test/shell-css-guard.ts` 머리말의 ㉠ — *"자리·크기를 코드가 계산하는 것"*).
    */
   const layout = useSidebarLayout()
@@ -914,7 +946,6 @@ function EditorShell(props: {
               label: VIEW_MENU_LABEL,
               icon: ICONS.viewRegions,
               disabled: true,
-              title: viewMenu.reason,
               description: viewMenu.reason,
             },
           ]
@@ -936,7 +967,7 @@ function EditorShell(props: {
         {/* «코멘트» 탭이 가리킨 노드 — 코멘트 패널이 쓰고 캔버스가 링을 그린다(`comments/comment-pointing.tsx`). 둘의 공통 조상이 셸이다. */}
         <CommentPointingProvider pageId={props.pageId}>
           <CommentPointingSweep pageId={props.pageId} />
-          {/* 접힌 쪽은 격자에서 트랙째 빠진다(`shell.css` 의 `.wb-shell-fold-side` · `.wb-shell-fold-panel`) — 상자는 DOM 에 남고 손잡이는 안 선다. */}
+          {/* 접힌 쪽은 격자에서 트랙째 빠진다(`editor.css` 의 `.wb-shell-fold-side` · `.wb-shell-fold-panel`) — 상자는 DOM 에 남고 손잡이는 안 선다. */}
           <div
             className={['wb-shell', layout.sideFolded ? 'wb-shell-fold-side' : '', layout.panelFolded ? 'wb-shell-fold-panel' : '']
               .filter(Boolean)
@@ -957,7 +988,9 @@ function EditorShell(props: {
                 <PanelFoldToggle side="side" folded={layout.sideFolded} controls={sideId} onToggle={layout.toggleSide} />
                 {/* 접힌 머리(`short` · `folded`)에서는 로고 글자를 뺀다 — 좌우 접기 토글이 든 머리가 그 폭(78)으로 한 줄에 든다(`shell/head-fold.ts`). */}
                 <BrandLink compact={fold !== 'wide'} />
-                <h1 className="wb-shell-title">{props.project.name}</h1>
+                <Heading level={1} size="title" truncate className="wb-shell-title">
+                  {props.project.name}
+                </Heading>
               </div>
               {/* **가운데 — 설계서와 캔버스를 다루는 도구.** 되돌리기 · 다시 실행 · 배치 선 · 모드(편집/뷰) 다음에 구분선, 그 뒤가 캔버스를
               다루는 도구(뷰포트 폭 · 줌)다. 캔버스 도구는 두 모드 다에 선다 — 보는 폭과 배율은 모드가 아니라 사람의 화면에 대한 값이다. 좁은
@@ -988,7 +1021,7 @@ function EditorShell(props: {
                 {mode === 'edit' && switcherInHead && <ViewMenu pageId={props.pageId} />}
                 <ModeTools />
                 {/* 접힌 머리에서는 구분선도 뺀다 — 뒤에 고르개 하나만 남아 가를 무리가 없고, 그 폭(선 1 + 틈 16)이 창 700 의 여유다(`shell/head-fold.ts`). */}
-                {fold !== 'folded' && <span className="wb-shell-head-divider" aria-hidden="true" />}
+                {fold !== 'folded' && <Divider orientation="vertical" className="wb-shell-head-divider" />}
                 <CanvasTools canvasRef={canvasRef} fold={fold} />
               </div>
               {/* **오른쪽 끝의 `…`** — 이 프로젝트 전체 · 계정을 다루는 일(spec 「`…` 메뉴」). **역할로 감추지 않는다** — 항목 다섯이 모든 역할에게
@@ -1101,20 +1134,18 @@ function EditorShell(props: {
                   {/* **두 영역 사이의 손잡이.** 값은 첫 영역의 **높이(px)**로 주고받고, 비율로
                   바꾸는 것은 `useSidebarLayout`이 한다 — 사람이 잡고 미는 것은 픽셀이고
                   창 높이가 바뀌어도 어긋나지 않아야 하는 것은 비율이다. */}
-                  <ShellResizer
-                    orientation="horizontal"
-                    className="wb-shell-region-resizer"
-                    label="좌측 두 영역의 세로 배분"
-                    ref={layout.regionResizerRef}
-                    value={Math.round(layout.regionRatio * 100)}
-                    min={Math.round(layout.regionRatioMin * 100)}
-                    max={Math.round((1 - layout.regionRatioMin) * 100)}
-                    valueText={`메뉴·페이지 트리 ${Math.round(layout.regionRatio * 100)}%`}
-                    onGrab={layout.grabRegionHeight}
-                    onMove={layout.setRegionHeight}
-                    onEdge={(edge) => layout.setRegionRatio(edge === 'min' ? layout.regionRatioMin : 1 - layout.regionRatioMin)}
-                    onReset={layout.resetRegionRatio}
-                  />
+                  <div className="wb-shell-region-resizer" ref={layout.regionResizerRef}>
+                    <ResizeHandle
+                      orientation="horizontal"
+                      label="좌측 두 영역의 세로 배분"
+                      value={layout.regionHeight}
+                      minValue={layout.regionHeightMin}
+                      maxValue={layout.regionHeightMax}
+                      defaultValue={layout.regionHeightDefault}
+                      formatValue={() => `메뉴·페이지 트리 ${Math.round(layout.regionRatio * 100)}%`}
+                      onChange={layout.setRegionHeight}
+                    />
+                  </div>
                   <ShellRegion
                     className="wb-shell-region"
                     name="구조 트리"
@@ -1133,19 +1164,16 @@ function EditorShell(props: {
             {/* **사이드바와 캔버스 사이의 손잡이.** 편집·뷰 모드 둘 다에 있다 — 폭은 모드가
             아니라 사람의 화면에 대한 값이다. 좌측을 접으면 안 선다 — 끌 폭이 없다. */}
             {!layout.sideFolded && (
-              <ShellResizer
-                orientation="vertical"
-                className="wb-shell-side-resizer"
-                label="사이드바 폭"
-                value={layout.sideWidth}
-                min={layout.sideWidthMin}
-                max={layout.sideWidthMax}
-                valueText={`${Math.round(layout.sideWidth)}px`}
-                onGrab={layout.grabSideWidth}
-                onMove={layout.setSideWidth}
-                onEdge={(edge) => layout.setSideWidth(edge === 'min' ? layout.sideWidthMin : layout.sideWidthMax)}
-                onReset={layout.resetSideWidth}
-              />
+              <div className="wb-shell-side-resizer">
+                <ResizeHandle
+                  label="사이드바 폭"
+                  value={Math.round(layout.sideWidth)}
+                  minValue={Math.round(layout.sideWidthMin)}
+                  maxValue={Math.round(layout.sideWidthMax)}
+                  defaultValue={SIDE_WIDTH_DEFAULT}
+                  onChange={layout.setSideWidth}
+                />
+              </div>
             )}
 
             <main className="wb-shell-canvas" aria-label="캔버스" ref={canvasRef}>
@@ -1170,9 +1198,8 @@ function EditorShell(props: {
                 height={layout.paletteHeight}
                 min={layout.paletteHeightMin}
                 max={layout.paletteHeightMax}
-                onGrab={layout.grabPaletteHeight}
+                defaultHeight={PALETTE_HEIGHT_DEFAULT}
                 onMove={layout.setPaletteHeight}
-                onReset={layout.resetPaletteHeight}
                 insertable={paletteInsertable}
                 projectWritable={canEdit}
               />
@@ -1209,37 +1236,34 @@ function EditorShell(props: {
                   <ThemeAlert />
                   {/* **편집 권한이 바뀌었다**(`ROLE_NOTICE`). 남이 한 일이라 `RemoteAlert`와 같은 꼴이다. */}
                   {roleNotice !== null && (
-                    <p className="wb-shell-remote-alert" role="status">
+                    <Alert color="info" live="polite">
                       {roleNotice}
-                    </p>
+                    </Alert>
                   )}
                   {/* **페이지 JSON — 가져온 결과**(`panels/page-json-notices.tsx`). 닫기를 누를 때까지 남는다(고아 코멘트는 되돌릴
                   수 없다 — 읽기 전에 사라지면 안 된다). */}
                   <PageJsonNoticeList notices={pageJsonNotices} />
-                  {/* **세션 전환 · 로그아웃 실패**(`session/session-menu.tsx`의 `SessionNotices`). */}
-                  <SessionNotices failure={logoutFailure} className="wb-shell-session-alert" />
+                  {/* **세션 전환 · 로그아웃 실패**(`session/session-menu.tsx`의 `SessionAlerts`). */}
+                  <SessionAlerts failure={logoutFailure} />
                 </>
               }
               tools={<PaletteToggle open={layout.paletteOpen} onToggle={layout.togglePalette} insertable={paletteInsertable} />}
             />
 
             {/* **캔버스와 우측 패널 사이의 손잡이**(`shell/sidebar-layout.ts` «두 폭은 한 예산을 나눠 쓴다»). 좌측 손잡이와 같은 부품이고 방향만
-            반대다 — 왼쪽으로 끌면 패널이 넓어진다(`reversed`). 우측을 접으면 안 선다. */}
+            반대다 — 왼쪽으로 끌면 패널이 넓어진다(`panel="end"`). 우측을 접으면 안 선다. */}
             {!layout.panelFolded && (
-              <ShellResizer
-                orientation="vertical"
-                className="wb-shell-panel-resizer"
-                label="우측 패널 폭"
-                reversed
-                value={layout.panelWidth}
-                min={layout.panelWidthMin}
-                max={layout.panelWidthMax}
-                valueText={`${Math.round(layout.panelWidth)}px`}
-                onGrab={layout.grabPanelWidth}
-                onMove={layout.setPanelWidth}
-                onEdge={(edge) => layout.setPanelWidth(edge === 'min' ? layout.panelWidthMin : layout.panelWidthMax)}
-                onReset={layout.resetPanelWidth}
-              />
+              <div className="wb-shell-panel-resizer">
+                <ResizeHandle
+                  label="우측 패널 폭"
+                  panel="end"
+                  value={Math.round(layout.panelWidth)}
+                  minValue={Math.round(layout.panelWidthMin)}
+                  maxValue={Math.round(layout.panelWidthMax)}
+                  defaultValue={layout.panelWidthDefault}
+                  onChange={layout.setPanelWidth}
+                />
+              </div>
             )}
 
             <aside
@@ -1331,52 +1355,21 @@ function RightPanel(props: {
   useEffect(() => {
     if (!pointerShown) point(null)
   }, [pointerShown, point])
-  const tabRefs = useRef(new Map<PanelTab, HTMLButtonElement>())
-  /** 탭 줄의 ← → Home End — 고른 탭을 옮기고 포커스도 따라간다(APG 탭 패턴 · 컴포넌트 판의 갈래 탭과 같다). 끝에서 멈춘다. */
-  const moveTab = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    const next = rovingStep(event.key, index, tabs.length)
-    if (next === null) return
-    event.preventDefault()
-    const target = tabs[next]
-    if (target === undefined) return
-    setChosen(target.id)
-    tabRefs.current.get(target.id)?.focus()
-  }
-
   return (
     <ComponentCommentsOpenProvider>
       {/* 속성 칸 묶음의 접힘도 셸 동안 든다 — 탭 본문은 탭을 옮기면 내려간다(`panels/prop-group-box.tsx`). */}
       <PropGroupFoldsProvider>
         {/* 칸 provider 는 탭 줄까지 품는다 — «코멘트» 탭 이름의 수(`CommentTabLabel`)가 코멘트 목록 칸을 읽는다. 아래 본문 자리의 주석이 provider 의 몫이다. */}
         <PanelDraftsProvider projectId={props.projectId} pageId={props.pageId}>
-          <div className="wb-shell-tabs" role="tablist" aria-label="우측 패널 탭">
-            {tabs.map((item, index) => (
-              <button
-                key={item.id}
-                ref={(element) => {
-                  if (element === null) tabRefs.current.delete(item.id)
-                  else tabRefs.current.set(item.id, element)
-                }}
-                type="button"
-                role="tab"
-                id={`wb-tab-${item.id}`}
-                className="wb-shell-tab"
-                aria-selected={tab === item.id}
-                aria-controls={`wb-tabpanel-${item.id}`}
-                // «코멘트» 탭의 수(`CommentTabLabel`) — 수가 없으면 가리키는 요소가 없어 설명도 없다.
-                aria-describedby={item.id === 'comments' ? COMMENT_TAB_NOTE : undefined}
-                tabIndex={tab === item.id ? 0 : -1}
-                onClick={() => setChosen(item.id)}
-                onKeyDown={(event) => moveTab(event, index)}
-              >
-                {item.id === 'comments' ? <CommentTabLabel label={item.label} /> : item.label}
-              </button>
-            ))}
-          </div>
-          <CommentTabLabel label="" note />
-
-          {/* **보이지 않는 탭은 DOM에서 뺀다** — `hidden`으로 두지 않는다. 코멘트 탭은
+          <Tabs selectedKey={tab} onSelectionChange={(key) => setChosen(key as PanelTab)}>
+            <TabList aria-label="우측 패널 탭" className="wb-shell-panel-tabs">
+              {tabs.map((item) => (
+                <Tab key={item.id} id={item.id}>
+                  {item.id === 'comments' ? <CommentTabLabel label={item.label} /> : item.label}
+                </Tab>
+              ))}
+            </TabList>
+            {/* **보이지 않는 탭은 DOM에서 뺀다** — `hidden`으로 두지 않는다. 코멘트 탭은
           마운트될 때 `listComments`를 부르므로, 감춰 둔 채 살려 두면 보지도 않는 목록을
           위해 페이지를 열 때마다 요청이 나간다. 구조 트리를 뷰 모드에서 DOM에서 빼는 것과
           같은 판단이고, 근거도 같다(그쪽 주석).
@@ -1393,25 +1386,26 @@ function RightPanel(props: {
 
           «페이지 정보»와 코멘트 탭이 **같은 provider**를 쓴다 — 페이지가 바뀌면 버리는 일도
           그 한 자리에서 같은 값으로 한다. */}
-          <div className="wb-shell-tabpanel" role="tabpanel" id={`wb-tabpanel-${tab}`} aria-labelledby={`wb-tab-${tab}`}>
-            {/* **복원하면 본문을 다시 세운다**(`key`). 코멘트 · 설명 본문은 마운트될 때 읽으므로 탭을 다녀오면 맞는데,
+            <TabPanel key={tab} id={tab} className="wb-shell-tabpanel">
+              {/* **복원하면 본문을 다시 세운다**(`key`). 코멘트 · 설명 본문은 마운트될 때 읽으므로 탭을 다녀오면 맞는데,
               복원은 탭을 안 바꾼다. 다시 세우는 것은 탭을 다녀온 것과 같은 길이다 — 친 글자 · 나가 있는 쓰기는 위
               provider 가 들고 있어 살아남고, 지난 쓰기의 통지는 마운트가 지운다(복원 앞의 일이다). 본문마다 신호를 받아
               다시 읽게 하지 않은 것은, 그러면 복원이 바꾸는 것을 읽는 본문이 늘 때마다 그 배선을 잊는 자리가 생기기 때문이다. */}
-            {(() => {
-              const Body = PANEL_BODIES[tab]
-              return (
-                <Body
-                  key={props.restoredToken}
-                  projectId={props.projectId}
-                  pageId={props.pageId}
-                  canEdit={props.canEdit}
-                  editable={mode === 'edit' && props.canEdit}
-                  menuRev={props.menuRev}
-                />
-              )
-            })()}
-          </div>
+              {(() => {
+                const Body = PANEL_BODIES[tab]
+                return (
+                  <Body
+                    key={props.restoredToken}
+                    projectId={props.projectId}
+                    pageId={props.pageId}
+                    canEdit={props.canEdit}
+                    editable={mode === 'edit' && props.canEdit}
+                    menuRev={props.menuRev}
+                  />
+                )
+              })()}
+            </TabPanel>
+          </Tabs>
         </PanelDraftsProvider>
       </PropGroupFoldsProvider>
     </ComponentCommentsOpenProvider>
@@ -1420,25 +1414,20 @@ function RightPanel(props: {
 
 /**
  * «코멘트» 탭 이름 — 하나를 고른 노드에 코멘트가 있으면 그 수를 이름 곁에 단다(목록을 읽은 뒤 · 0 이면 안 단다 — 빈 수가 눈을 끌 까닭이 없다).
- * 수는 눈에만 보이고(`aria-hidden`) 탭의 접근 이름은 «코멘트» 그대로다 — 탭을 이름으로 찾는 자리가 수에 흔들리지 않고, 읽는 사람에게는 탭의
- * 설명(`aria-describedby` → 감춘 글 — 감춘 글은 이름에 안 들고 설명으로는 읽힌다)으로 준다.
+ * 읽는 사람에게는 수 대신 «고른 노드의 코멘트 N개» 를 읽힌다.
  */
-const COMMENT_TAB_NOTE = 'wb-tab-comments-note'
-
-function CommentTabLabel(props: { label: string; note?: boolean }): ReactElement | null {
+function CommentTabLabel(props: { label: string }): ReactElement {
   const store = useEditorStoreInstance()
   const nodeId = useEditorStore(store, (s) => (s.selectedNodeIds.length > 1 ? null : s.selectedNodeId))
   const { count } = useNodeComments(nodeId)
-  const shown = count !== null && count > 0
-  // 설명 글은 탭 단추 밖에 둔다(`note`) — 단추 안이면 단추의 글(`textContent`)에 섞인다.
-  if (props.note === true) return shown ? <span id={COMMENT_TAB_NOTE} hidden>{`고른 노드의 코멘트 ${count}개`}</span> : null
   return (
     <>
       {props.label}
-      {shown && (
-        <span className="wb-shell-tab-badge" aria-hidden="true">
-          {count}
-        </span>
+      {count !== null && count > 0 && (
+        <>
+          <Badge aria-hidden="true">{count}</Badge>
+          <span className="wb-sr">{` — 고른 노드의 코멘트 ${count}개`}</span>
+        </>
       )}
     </>
   )
@@ -1462,14 +1451,9 @@ function UndoTools(props: { projectId: string; pageId: string | undefined }): Re
   })
 
   return (
-    // 아이콘만 남는 단추다 — 이름 · `title` 은 아이콘을 얹기 전의 글 그대로(`shell/icons.ts` 머리말 «이름은 아이콘이 나르지 않는다»).
-    <div className="wb-shell-history" role="group" aria-label="편집 이력">
-      <button type="button" className="wb-shell-history-step" aria-label="되돌리기" title="되돌리기" onClick={undo} disabled={!canUndo}>
-        {shellIcon('undo', 16)}
-      </button>
-      <button type="button" className="wb-shell-history-step" aria-label="다시 실행" title="다시 실행" onClick={redo} disabled={!canRedo}>
-        {shellIcon('redo', 16)}
-      </button>
+    <div className="wb-shell-group" role="group" aria-label="편집 이력">
+      <IconButton label="되돌리기" icon={uiIcon('undo')} onClick={undo} disabled={!canUndo} />
+      <IconButton label="다시 실행" icon={uiIcon('redo')} onClick={redo} disabled={!canRedo} />
     </div>
   )
 }
@@ -1493,7 +1477,9 @@ function ShellRegion(props: {
   return (
     <section className={props.className} aria-label={props.name} style={props.style}>
       <div className="wb-shell-region-head">
-        <h2 className="wb-shell-region-title">{props.name}</h2>
+        <Heading level={2} size="title" className="wb-shell-region-title">
+          {props.name}
+        </Heading>
         {props.actionsRef !== undefined && <div className="wb-shell-region-actions" ref={props.actionsRef} />}
       </div>
       {props.children}
@@ -1559,7 +1545,7 @@ type PageLoadState = { status: 'empty' } | { status: 'loading' } | { status: 're
  * 스토어가 아니라 이 컴포넌트의 `PageLoadState`를 봐야 한다.
  *
  * **프레임 안쪽에는 문서를 겨냥하는 셸의 스타일이 없다** — 그 안은 테마 CSS가
- * 전담한다(`shell.css` 머리말). 그래서 아래 안내 문단들에 클래스가 없고, 스타일도 없다. 셸이
+ * 전담한다(`editor.css` 머리말). 그래서 아래 안내 문단들에 클래스가 없고, 스타일도 없다. 셸이
  * 글꼴·글자색을 걸어 두면 상속으로 프레임 안까지 내려가 테마가 정해야 할 값을 누른다 —
  * 선택자를 겨냥하지 않아도 새는 형태라 선택자만 보는 검사로는 보이지 않는다(그래서 문서를
  * 감싸는 상자에는 **속성 허용 목록**을 따로 건다).
@@ -2117,7 +2103,7 @@ function CanvasFrame(props: {
           // 어떻게 보이는가"라는 뷰포트 프리셋의 뜻이 깨진다.
           style={{ width: `${viewportWidth}px`, transform: `scale(${zoom})` }}
         >
-          {state.status === 'loading' && <p role="status">페이지를 불러오는 중…</p>}
+          {state.status === 'loading' && <Loading>페이지를 불러오는 중…</Loading>}
           {/* 실패한 동안에는 그릴 문서가 없다. 이 상태로 들어오는 길은 조회뿐이고, 그
           조회가 시작될 때 스토어의 문서를 비웠기 때문이다 — 앞 페이지의 문서를 오류 문장
           밑에 그리면 어느 페이지를 보고 있는지 알 수 없다. */}
@@ -2125,18 +2111,13 @@ function CanvasFrame(props: {
             (state.failure.kind === 'signed-out' ? (
               <SignedOut />
             ) : (
-              <>
-                <p role="alert">{state.failure.message}</p>
-                <button type="button" onClick={() => setOpenAttempt((attempt) => attempt + 1)}>
-                  다시 시도
-                </button>
-              </>
+              <LoadFailed onRetry={() => setOpenAttempt((attempt) => attempt + 1)}>{state.failure.message}</LoadFailed>
             ))}
           {/* 테마를 싣는 동안은 문서를 안 그린다 — 기본 뷰로 한 번 그렸다가 테마로 갈아 끼우면 캔버스가 한 번 튄다. 번들의 한도가
           이 기다림을 끝낸다(`theme/bundle-loader.ts` 의 `BUNDLE_DEADLINE_MS`). */}
           {state.status === 'ready' &&
             (themeStatus === 'loading' ? (
-              <p role="status">테마를 불러오는 중…</p>
+              <Loading>테마를 불러오는 중…</Loading>
             ) : (
               <Canvas projectId={projectId} pageId={pageId} editable={props.editable} />
             ))}
@@ -2150,9 +2131,9 @@ function CanvasFrame(props: {
 function EmptyCanvas(): ReactElement {
   return (
     <div className="wb-shell-canvas-empty">
-      {shellIcon('pickPage', 32, 'wb-shell-canvas-empty-icon')}
-      <p className="wb-shell-canvas-empty-title">{NO_PAGE_NOTICE}</p>
-      <p className="wb-shell-canvas-empty-hint">{NO_PAGE_HINT}</p>
+      <EmptyState icon={uiIcon('pickPage')} title={NO_PAGE_NOTICE}>
+        {NO_PAGE_HINT}
+      </EmptyState>
     </div>
   )
 }
@@ -2163,16 +2144,10 @@ function ModeTools(): ReactElement {
   const mode = useEditorStore(store, (s) => s.mode)
 
   return (
-    /* 두 상태 중 하나를 고르는 자리라 `aria-pressed`를 둘 다에 단다. 눌린 쪽만
-       표시하면 보조 기술은 나머지 버튼이 토글인지 알 수 없다. */
-    <div className="wb-shell-modes" role="group" aria-label="모드">
-      <button type="button" className="wb-shell-mode" aria-pressed={mode === 'edit'} onClick={() => store.setMode('edit')}>
-        편집 모드
-      </button>
-      <button type="button" className="wb-shell-mode" aria-pressed={mode === 'view'} onClick={() => store.setMode('view')}>
-        뷰 모드
-      </button>
-    </div>
+    <SegmentedControl aria-label="모드" value={mode} onChange={(next) => store.setMode(next as typeof mode)}>
+      <Segment value="edit">편집 모드</Segment>
+      <Segment value="view">뷰 모드</Segment>
+    </SegmentedControl>
   )
 }
 
@@ -2187,7 +2162,7 @@ function ModeTools(): ReactElement {
  *
  * **상한이 1 인 까닭** — 좁은 문서(390 · 720)를 넓은 칸에 키우면 처음 여는 판이 실제보다 커 보인다. 넓은 칸에 맞춰 키우는 것은 «화면 맞춤» 단추의 몫이다.
  *
- * 칸에 세로 스크롤바가 서고 빠지는 것이 칸 폭을 흔들어 배율이 오가지 않게 칸은 스크롤바 자리를 늘 둔다(`shell.css` 의 `.wb-shell-canvas` 의
+ * 칸에 세로 스크롤바가 서고 빠지는 것이 칸 폭을 흔들어 배율이 오가지 않게 칸은 스크롤바 자리를 늘 둔다(`editor.css` 의 `.wb-shell-canvas` 의
  * `scrollbar-gutter`).
  */
 function useAutoFitZoom(canvasRef: RefObject<HTMLElement | null>): void {
@@ -2269,13 +2244,16 @@ function CanvasTools(props: {
 
   return (
     <>
-      <label className="wb-shell-field">
-        <span className={props.fold === 'wide' ? undefined : 'wb-shell-head-field-hidden'}>뷰포트 폭</span>
-        <select
-          className="wb-shell-select"
+      <div className="wb-shell-group">
+        {props.fold === 'wide' && (
+          <Text size="sm" color="muted" aria-hidden="true">
+            뷰포트 폭
+          </Text>
+        )}
+        {/* 프리셋 밖의 값은 스토어가 무시한다. 여기서 다시 거르면 같은 규칙이 두 곳에 생기고, 둘이 어긋나는 날 어느 쪽이 맞는지 알 수 없다. */}
+        <NativeSelect
+          aria-label="뷰포트 폭"
           value={viewportWidth}
-          // 프리셋 밖의 값은 스토어가 무시한다. 여기서 다시 거르면 같은 규칙이 두 곳에
-          // 생기고, 둘이 어긋나는 날 어느 쪽이 맞는지 알 수 없다.
           onChange={(event) => store.setViewportWidth(Number(event.target.value) as ViewportWidth)}
         >
           {VIEWPORT_PRESETS.map((width) => (
@@ -2283,29 +2261,24 @@ function CanvasTools(props: {
               {width}px
             </option>
           ))}
-        </select>
-      </label>
+        </NativeSelect>
+      </div>
 
       {props.fold !== 'folded' && (
-        <div className="wb-shell-zoom" role="group" aria-label="줌" aria-description={fitted ? ZOOM_FITTED : undefined}>
-          <button type="button" className="wb-shell-zoom-step" aria-label="축소" title="축소" onClick={commands.zoomOut}>
-            {shellIcon('zoomOut', 16)}
-          </button>
+        <div className="wb-shell-group" role="group" aria-label="줌" aria-description={fitted ? ZOOM_FITTED : undefined}>
+          <IconButton label="축소" icon={uiIcon('zoomOut')} onClick={commands.zoomOut} />
           {/* **폭 맞춤인 동안 배율 글이 주색이다** — 글을 더하지 않는다: 머리는 한 줄에 드는 폭으로 접힘 문턱을 정해 두어(`shell/head-fold.ts`) 글
               한 마디가 문턱의 여유를 넘는다. 이름은 묶음의 설명 · `title` 이 «폭 맞춤» 을 싣는다. 접힌 머리의 `…` 배율 줄은 글로 말한다. */}
           <span
-            className={'wb-shell-zoom-value' + (fitted ? ' wb-shell-zoom-value-fitted' : '')}
+            className="wb-shell-zoom-value"
+            data-fitted={fitted || undefined}
             title={fitted ? `${ZOOM_FITTED} — 문서가 캔버스 칸보다 넓어 칸 폭에 맞췄습니다` : undefined}
           >
             {Math.round(zoom * 100)}%
           </span>
-          <button type="button" className="wb-shell-zoom-step" aria-label="확대" title="확대" onClick={commands.zoomIn}>
-            {shellIcon('zoomIn', 16)}
-          </button>
+          <IconButton label="확대" icon={uiIcon('zoomIn')} onClick={commands.zoomIn} />
           {/* 누른 순간의 1회 계산 · 폭 기준(`useZoomCommands` 의 `fit`). */}
-          <button type="button" className="wb-shell-zoom-fit" aria-label="화면 맞춤" title="화면 맞춤" onClick={commands.fit}>
-            {shellIcon('fitWidth', 16)}
-          </button>
+          <IconButton label="화면 맞춤" icon={uiIcon('fitWidth')} onClick={commands.fit} />
         </div>
       )}
     </>

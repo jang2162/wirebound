@@ -14,6 +14,7 @@
  * 서버에 유일성 제약이 없다.
  */
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { Button, Field, NativeSelect } from '@develma/ui'
 
 /** 아무것도 고르지 않은 상태의 값. `<option>`의 `value`와 겹치지 않아야 한다. */
 const NONE = ''
@@ -48,12 +49,10 @@ export function MenuPicker(props: {
         props.onCancel()
       }}
     >
-      <label className="wb-shell-menu-picker-label">
-        소속 메뉴
-        {/* **값을 들지 않는다.** 고르는 순간 요청이 나가고 목록이 닫히므로 중간 상태가
-            없다. */}
-        <select
-          className="wb-shell-menu-picker-select"
+      {/* **값을 들지 않는다.** 고르는 순간 요청이 나가고 목록이 닫히므로 중간 상태가 없다. */}
+      <Field label="소속 메뉴" className="wb-grow">
+        <NativeSelect
+          size="sm"
           value={NONE}
           onChange={(event) => {
             if (event.target.value !== NONE) props.onPick(event.target.value)
@@ -67,11 +66,11 @@ export function MenuPicker(props: {
               {option.path}
             </option>
           ))}
-        </select>
-      </label>
-      <button type="button" className="wb-shell-menu-tool" onClick={props.onCancel}>
+        </NativeSelect>
+      </Field>
+      <Button size="sm" color="neutral" onClick={props.onCancel}>
         취소
-      </button>
+      </Button>
     </div>
   )
 }

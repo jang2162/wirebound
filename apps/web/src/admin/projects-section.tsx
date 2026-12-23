@@ -117,7 +117,6 @@ export function ProjectsSection(): ReactElement {
               <Cell align="end" nowrap>
                 {!project.hasActiveOwner && (
                   <ActionMenu
-                    size="sm"
                     label={`${project.name} 더 보기`}
                     items={[{ key: 'owner', label: 'owner 넘기기', icon: ICONS.transferOwner, onSelect: () => setMoving(project) }]}
                   />

@@ -284,11 +284,7 @@ export function useTokenPicker(options: {
             ))}
           </ul>
         )}
-        {notice !== null && (
-          <p className="wb-shell-panel-notice" role="status">
-            {notice}
-          </p>
-        )}
+        {notice !== null && <p role="status">{notice}</p>}
       </>
     ) : null
 

@@ -17,7 +17,7 @@
  * (`reset`이 목록을 비움 · 한도가 신호를 세움)는 `test/store/restore-own-signal.test.ts`가 잰다. 여기 판 카나리아(`remoteStale` 값)는 그 길에
  * 닿았는지만 본다.
  */
-import { act, render, screen } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { CURRENT_DOCUMENT_VERSION, type PageDocument } from '@wirebound/schema'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RemoteAlert } from '../../src/shell/remote-alert'

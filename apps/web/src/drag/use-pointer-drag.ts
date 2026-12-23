@@ -179,7 +179,7 @@ const inertFrames = new Map<HTMLElement, string>()
 
 /**
  * 호스트 문서의 iframe 이 포인터를 안 받게 한다. 돌려주는 함수가 그 몫을 거둔다(두 번 불러도 한 번만).
- * **인라인 style 로 건다** — `shell.css` 의 누수 검사(`apps/web/test/shell-css.test.ts`)가 결합자 선택자(`.끌기중 .iframe`)를 막는다.
+ * **인라인 style 로 건다** — `editor.css` 의 누수 검사(`apps/web/test/shell-css.test.ts`)가 결합자 선택자(`.끌기중 .iframe`)를 막는다.
  */
 function holdIframesInert(): () => void {
   iframeHolds += 1

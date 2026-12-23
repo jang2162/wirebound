@@ -15,6 +15,7 @@
  * 셸이 사는 동안(노드를 바꿔 골라도 · 탭 · 모드 · 페이지를 오가도) 남는다 — 그 값은 우측 패널이 든다(`ComponentCommentsOpenProvider`).
  */
 import { createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { Button, Heading, Text } from '@develma/ui'
 import { useEditorStore, useEditorStoreInstance } from '../store/use-editor-store'
 import { CommentPanel, useNodeComments } from './comment-panel'
 import { PropertyPanel } from './property-panel'
@@ -38,7 +39,7 @@ export function ComponentPanel(props: { projectId: string; pageId: string | unde
     <>
       <section aria-labelledby="wb-component-part-props">
         {/* «속성» 은 접근 이름으로만 남는다 — 눈에는 머리 카드(`./node-head.tsx`)가 무엇을 고치는지 말한다. */}
-        <h2 id="wb-component-part-props" className="wb-shell-component-part-title wb-shell-component-part-title-hidden">
+        <h2 id="wb-component-part-props" className="wb-sr">
           속성
         </h2>
         <PropertyPanel projectId={props.projectId} pageId={props.pageId} canEdit={props.canEdit} />
@@ -64,13 +65,18 @@ function CommentsPart(props: { projectId: string; pageId: string | undefined; ca
   return (
     <section className="wb-shell-component-comments" aria-labelledby="wb-component-part-comments">
       <div className="wb-shell-component-part-head">
-        <h2 id="wb-component-part-comments" className="wb-shell-component-part-title wb-shell-component-part-title-inline">
+        <Heading level={2} size="title" id="wb-component-part-comments">
           코멘트
-        </h2>
-        {count !== null && <span className="wb-shell-component-part-count">{count}개</span>}
-        <button
-          type="button"
-          className="wb-shell-component-part-toggle"
+        </Heading>
+        {count !== null && (
+          <Text size="sm" color="muted">
+            {count}개
+          </Text>
+        )}
+        <Button
+          size="sm"
+          color="neutral"
+          className="wb-end"
           aria-expanded={open}
           aria-controls="wb-component-comments-body"
           disabled={writing}
@@ -78,7 +84,7 @@ function CommentsPart(props: { projectId: string; pageId: string | undefined; ca
           onClick={() => setUserOpen(!userOpen)}
         >
           {open ? '접기' : '펼치기'}
-        </button>
+        </Button>
       </div>
       <div id="wb-component-comments-body" hidden={!open}>
         <CommentPanel projectId={props.projectId} pageId={props.pageId} canEdit={props.canEdit} scope="node" />

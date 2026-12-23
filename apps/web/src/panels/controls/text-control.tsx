@@ -12,6 +12,7 @@
  * 넘긴다** — 칸을 떠나지 않은 채(blur 없이) 고른 것이 바뀐 판이다(`../property-panel.tsx`의 «떠나기 전에 고른 것이 바뀐 초안»).
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { TextInput, Textarea } from '@develma/ui'
 import type { EditorField } from '@wirebound/schema'
 
 export interface TextControlProps {
@@ -181,7 +182,6 @@ export function TextControl(props: TextControlProps): ReactElement {
   const shared = {
     id,
     disabled,
-    className: 'wb-shell-control',
     ...(props.mixed === true
       ? { placeholder: MIXED_PLACEHOLDER }
       : props.placeholder === undefined
@@ -193,6 +193,7 @@ export function TextControl(props: TextControlProps): ReactElement {
       : props.maxUnits !== undefined
         ? { maxLength: props.maxUnits }
         : {}),
+    className: 'wb-fill',
     value: draft,
     onChange: (event: { target: { value: string } }) => {
       const typed = event.target.value
@@ -211,11 +212,11 @@ export function TextControl(props: TextControlProps): ReactElement {
   if (isTextarea) {
     // **`textarea`에는 Enter를 걸지 않는다.** 걸면 여러 줄을 칠 수 없다 —
     // `textarea에서 Enter는 커밋이 아니라 줄바꿈이다`가 그 자리를 지킨다.
-    return <textarea {...shared} rows={3} />
+    return <Textarea {...shared} rows={3} />
   }
 
   return (
-    <input
+    <TextInput
       {...shared}
       // `number`에도 `type="text"`를 쓴다. `type="number"`면 브라우저가 값을 스스로
       // 걸러서, 위 `수가 아닌 입력은 나가지 않는다` 판정이 브라우저마다 달라진다.

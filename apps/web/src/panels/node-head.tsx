@@ -12,6 +12,8 @@
  * 세울 수 없다.
  */
 import type { ReactElement, ReactNode } from 'react'
+import { Button, Heading, Text } from '@develma/ui'
+import { PanelNotice } from './prop-note'
 import { nodeAlias, nodeRowLabel, nodeSummary, type CodeIndex, type WbNode } from '@wirebound/schema'
 import { walkSafely } from '../edit/safe-walk'
 
@@ -49,8 +51,8 @@ export function NodeHead(props: {
     <div className="wb-shell-node-head">
       <div className="wb-shell-node-head-line">
         {/* 제목 글은 `nodeHeading`(«타입 (별칭)») 그대로다 — 타입을 배지로, 별칭을 곁에 둔다. 별칭은 사람 글이라 방향을 격리한다. */}
-        <h2 className="wb-shell-panel-title wb-shell-node-head-title">
-          <span className="wb-shell-node-head-type">{props.type}</span>
+        <Heading level={2} size="title">
+          {props.type}
           {alias !== null && (
             <span className="wb-shell-node-head-alias">
               {' ('}
@@ -58,11 +60,11 @@ export function NodeHead(props: {
               {')'}
             </span>
           )}
-        </h2>
+        </Heading>
         {summary !== null && (
-          <span className="wb-shell-node-head-summary">
+          <Text size="sm" color="muted" className="wb-shell-node-head-summary">
             <bdi>{summary}</bdi>
-          </span>
+          </Text>
         )}
       </div>
       {props.ancestors.length > 0 && (
@@ -76,23 +78,24 @@ export function NodeHead(props: {
                     ›
                   </span>
                 )}
-                <button
-                  type="button"
-                  className="wb-shell-node-head-crumb"
+                <Button
+                  size="sm"
+                  color="neutral"
+                  buttonStyle="plain"
                   aria-label={pathButtonName(label)}
                   title={label}
                   disabled={props.pickBlocked(ancestor.id)}
                   onClick={() => props.onPick(ancestor.id)}
                 >
-                  <bdi>{label}</bdi>
-                </button>
+                  <bdi className="wb-shell-node-head-crumb">{label}</bdi>
+                </Button>
               </span>
             )
           })}
         </nav>
       )}
       {props.children}
-      {props.notice !== null && <p className="wb-shell-panel-notice wb-shell-node-head-notice">{props.notice}</p>}
+      {props.notice !== null && <PanelNotice>{props.notice}</PanelNotice>}
     </div>
   )
 }

@@ -105,7 +105,6 @@ export function InvitesSection(): ReactElement {
               <Cell align="end" nowrap>
                 {invite.state === 'usable' && (
                   <ActionMenu
-                    size="sm"
                     label={`«${invite.name}» 더 보기`}
                     items={[
                       { key: 'revoke', label: '거두기', icon: ICONS.revokeInvite, danger: true, onSelect: () => setRevoking(invite) },

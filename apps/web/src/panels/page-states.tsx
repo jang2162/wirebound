@@ -27,6 +27,8 @@
  * 화면의 꼴은 같다). 페이지가 바뀌면 provider 가 초안을 버린다(`page-description.tsx` 머리말 «페이지가 바뀌면 초안도 통지도 버린다»).
  */
 import { useEffect, useState, type ReactElement } from 'react'
+import { Button, Heading, Text, Textarea } from '@develma/ui'
+import { PanelNotice } from './prop-note'
 import {
   addViewStateOps,
   createNodeId,
@@ -350,7 +352,6 @@ export function PageStates(props: { projectId: string; pageId: string; canEdit: 
       icon,
       onSelect,
       disabled: why !== undefined,
-      title: why,
       description: why,
       danger,
     })
@@ -408,24 +409,24 @@ export function PageStates(props: { projectId: string; pageId: string; canEdit: 
   }
 
   return (
-    <section className="wb-shell-page-states" aria-labelledby="wb-page-states-heading">
-      <h3 id="wb-page-states-heading" className="wb-shell-page-info-heading">
+    <section className="wb-page-stack" aria-labelledby="wb-page-states-heading">
+      <Heading level={3} size="title" id="wb-page-states-heading">
         상태
-      </h3>
-      {order.length === 0 && <p className="wb-shell-panel-notice">{NO_STATES}</p>}
+      </Heading>
+      {order.length === 0 && <PanelNotice>{NO_STATES}</PanelNotice>}
       {order.length > 0 && (
         <ul className="wb-shell-page-state-list" aria-label="화면 상태">
           {order.map(({ state, depth }) => (
             <li key={state.id} className="wb-shell-page-state" data-state-id={state.id} style={{ paddingLeft: depth * 12 }}>
               <div className="wb-shell-page-state-row">
                 <span className="wb-shell-page-state-name">{state.name}</span>
-                {props.canEdit && <ActionMenu label={`상태 ${state.name} 더 보기`} items={items(state)} compact />}
+                {props.canEdit && <ActionMenu label={`상태 ${state.name} 더 보기`} items={items(state)} />}
               </div>
               {describing(state) ??
                 (state.description !== undefined && (
-                  <p className="wb-shell-page-state-description" data-state-description="">
+                  <Text as="p" size="sm" color="muted" data-state-description="">
                     {state.description}
-                  </p>
+                  </Text>
                 ))}
               {input?.kind === 'rename' && input.stateId === state.id && nameInput(`rename-${state.id}`, state.name)}
               {input?.kind === 'add' && input.parent === state.id && nameInput(`add-${state.id}`, '')}
@@ -434,29 +435,23 @@ export function PageStates(props: { projectId: string; pageId: string; canEdit: 
         </ul>
       )}
       {gone.map(([id, draft]) => (
-        <div key={id} className="wb-shell-page-state-gone" role="group" aria-label={GONE_DRAFT_LABEL}>
-          <p className="wb-shell-panel-notice" role="status">
-            {goneNotice(draft.name)}
-          </p>
+        <div key={id} className="wb-page-stack" role="group" aria-label={GONE_DRAFT_LABEL}>
+          <PanelNotice live>{goneNotice(draft.name)}</PanelNotice>
           {/* 고칠 수 없는 상자 — 글을 골라 복사할 수 있다(포커스 · 선택은 된다). */}
-          <textarea
-            className="wb-shell-control wb-shell-page-description-input"
-            aria-label="쓰던 설명"
-            rows={3}
-            readOnly
-            value={draft.text}
-          />
-          <button type="button" className="wb-shell-panel-action wb-shell-page-state-cancel" onClick={() => dropDraft(id)}>
+          <Textarea aria-label="쓰던 설명" rows={3} readonly value={draft.text} />
+          <Button size="sm" color="neutral" onClick={() => dropDraft(id)}>
             버리기
-          </button>
+          </Button>
         </div>
       ))}
       {input?.kind === 'add' && input.parent === null && nameInput('add-root', '')}
       {props.canEdit && (
-        <button
-          type="button"
-          className="wb-shell-panel-action wb-shell-page-state-add"
-          aria-disabled={addWhy !== undefined || undefined}
+        <Button
+          size="sm"
+          color="neutral"
+          className="wb-start"
+          disabled={addWhy !== undefined}
+          disabledMode="aria"
           title={addWhy}
           aria-description={addWhy}
           onClick={() => {
@@ -464,7 +459,7 @@ export function PageStates(props: { projectId: string; pageId: string; canEdit: 
           }}
         >
           {ADD_STATE_LABEL}
-        </button>
+        </Button>
       )}
       {props.canEdit && (
         <RemoveStateDialog
@@ -494,14 +489,13 @@ function DescriptionInput(props: {
 }): ReactElement {
   return (
     <form
-      className="wb-shell-page-state-describe"
+      className="wb-page-stack"
       onSubmit={(event) => {
         event.preventDefault()
         props.onSubmit()
       }}
     >
-      <textarea
-        className="wb-shell-control wb-shell-page-description-input"
+      <Textarea
         aria-label={STATE_DESCRIPTION_LABEL}
         rows={3}
         maxLength={VIEW_STATE_DESCRIPTION_MAX}
@@ -518,13 +512,13 @@ function DescriptionInput(props: {
         }}
       />
       {props.problem}
-      <div className="wb-shell-page-state-describe-actions">
-        <button type="submit" className="wb-shell-panel-action wb-shell-page-description-save">
+      <div className="wb-shell-group">
+        <Button size="sm" type="submit">
           {SAVE_STATE_DESCRIPTION_LABEL}
-        </button>
-        <button type="button" className="wb-shell-panel-action wb-shell-page-state-cancel" onClick={props.onCancel}>
+        </Button>
+        <Button size="sm" color="neutral" onClick={props.onCancel}>
           취소
-        </button>
+        </Button>
       </div>
     </form>
   )

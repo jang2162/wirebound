@@ -24,6 +24,8 @@
  * 한 겹 더 놓거나다. «페이지 정보» 탭은 처음 고른 탭이 아니라 자기 조회를 열 때만 낸다.
  */
 import { useCallback, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { Button, Heading } from '@develma/ui'
+import { PanelNotice, PropNote, PropWhy } from './prop-note'
 import { NO_THEME, resolveVariant, weightRoom } from '@wirebound/renderer'
 import {
   applyOps,
@@ -324,15 +326,17 @@ export function PropertyPanel(props: {
     if (parent !== undefined) {
       return (
         <>
-          <h2 className="wb-shell-panel-title">{zoneHeading(parent, selectedZone.zone)}</h2>
-          <p className="wb-shell-panel-notice">{props.canEdit ? ZONE_SELECTED_NOTICE : ZONE_SELECTED_READONLY}</p>
+          <Heading level={2} size="title">
+            {zoneHeading(parent, selectedZone.zone)}
+          </Heading>
+          <PanelNotice>{props.canEdit ? ZONE_SELECTED_NOTICE : ZONE_SELECTED_READONLY}</PanelNotice>
         </>
       )
     }
   }
 
   if (node === undefined) {
-    return <p className="wb-shell-panel-notice">{NO_SELECTION}</p>
+    return <PanelNotice>{NO_SELECTION}</PanelNotice>
   }
 
   // **타입부터 모양을 본다.** 검증 전 문서에는 `type`이 문자열이 아닌 노드가 들어올
@@ -344,10 +348,12 @@ export function PropertyPanel(props: {
   if (type === null) {
     return (
       <>
-        <h2 className="wb-shell-panel-title">{BROKEN_TYPE_LABEL}</h2>
+        <Heading level={2} size="title">
+          {BROKEN_TYPE_LABEL}
+        </Heading>
         {/* "카탈로그에 없다"와 갈라 말한다. 카탈로그에 없는 것은 이름을 잘못 적은 문서이고,
             이쪽은 노드의 모양 자체가 깨진 것이라 사용자가 할 일이 다르다. */}
-        <p className="wb-shell-panel-notice">{BROKEN_TYPE_NOTICE}</p>
+        <PanelNotice>{BROKEN_TYPE_NOTICE}</PanelNotice>
       </>
     )
   }
@@ -358,10 +364,12 @@ export function PropertyPanel(props: {
     return (
       <>
         {/* 제목은 다른 판과 같은 이름이다(`nodeHeading` — 별칭을 지었으면 «타입 (별칭)»). 타입만 쓰면 별칭을 지은 사람이 제 노드를 못 찾는다. */}
-        <h2 className="wb-shell-panel-title">{nodeHeading(node)}</h2>
+        <Heading level={2} size="title">
+          {nodeHeading(node)}
+        </Heading>
         {/* 캔버스는 이 노드를 폴백으로 그리고 배너로 알린다. 패널이 잠자코 비어 있으면
             사용자는 "왜 속성이 안 나오지"를 묻게 된다. */}
-        <p className="wb-shell-panel-notice">카탈로그에 없는 컴포넌트입니다: {type}</p>
+        <PanelNotice>카탈로그에 없는 컴포넌트입니다: {type}</PanelNotice>
       </>
     )
   }
@@ -571,9 +579,7 @@ export function PropertyPanel(props: {
               }
             />
             {/* 한도는 칸 밖 안내다 — 빈 칸의 자리표(`placeholder`)로 두면 값처럼 읽혔다. */}
-            <p className="wb-shell-prop-note" data-wb-note="" id={`${controlId(ALIAS_FIELD.prop)}-note`}>
-              {aliasNote()}
-            </p>
+            <PropNote id={`${controlId(ALIAS_FIELD.prop)}-note`}>{aliasNote()}</PropNote>
           </div>
         </div>
         {variantRow}
@@ -581,7 +587,7 @@ export function PropertyPanel(props: {
       {fields.length === 0 && variantField === null && (
         // `Page`처럼 `editor`가 빈 컴포넌트가 있다. 아무것도 그리지 않으면
         // "아직 고르지 않았다"와 구분되지 않는다.
-        <p className="wb-shell-panel-notice">이 컴포넌트에는 편집할 속성이 없습니다</p>
+        <PanelNotice>이 컴포넌트에는 편집할 속성이 없습니다</PanelNotice>
       )}
       {/* **칸은 묶음 넷으로 가른다**(`./prop-groups.ts`) — 내용 · 표시 · 레이아웃 · 상태. 묶음 안은 카탈로그 차례이고, 칸이 아닌 줄은 제 묶음의
           끝에 선다: 공통코드 · 행 내용은 내용의 끝(묶는 대상이 그
@@ -700,11 +706,7 @@ export function aliasNote(): string {
 
 /** 칸 밑의 안내 한 줄(카탈로그 `EditorField.hint`) — 몫 칸의 «쌍 수» 안내와 같은 꼴이다. 없으면 안 그린다. */
 function FieldHint(props: { field: EditorField }): ReactElement | null {
-  return props.field.hint === undefined ? null : (
-    <p className="wb-shell-prop-note" data-wb-note="">
-      {props.field.hint}
-    </p>
-  )
+  return props.field.hint === undefined ? null : <PropNote>{props.field.hint}</PropNote>
 }
 
 /** «몫» 칸 한 줄. 범위 밖을 친 채 떠나면 안 보내고 칸 아래에 까닭을 말한다 — 바른 값을 보내거나 노드가 바뀌면(`key`) 걷힌다. */
@@ -742,16 +744,8 @@ function WeightField(props: {
             if (weight !== undefined) props.onLeave(weight)
           }}
         />
-        {props.pairs && (
-          <p className="wb-shell-prop-note" data-wb-note="">
-            {WEIGHT_PAIRS_NOTE}
-          </p>
-        )}
-        {invalid && (
-          <p className="wb-shell-prop-why" data-wb-why="">
-            {WEIGHT_RANGE_NOTICE}
-          </p>
-        )}
+        {props.pairs && <PropNote>{WEIGHT_PAIRS_NOTE}</PropNote>}
+        {invalid && <PropWhy>{WEIGHT_RANGE_NOTICE}</PropWhy>}
       </dd>
     </div>
   )
@@ -817,19 +811,20 @@ function BulkProperties(props: {
     const removeOps = removeManyOps(document, props.nodeIds)
     return (
       <>
-        <h2 className="wb-shell-panel-title">{props.nodeIds.length}개 고름</h2>
-        <p className="wb-shell-panel-notice">{type === null ? MIXED_TYPES_NOTICE : `카탈로그에 없는 컴포넌트입니다: ${type}`}</p>
-        {notice !== null && <p className="wb-shell-panel-notice">{notice}</p>}
-        <button
-          type="button"
-          className="wb-shell-panel-action"
+        <Heading level={2} size="title">
+          {props.nodeIds.length}개 고름
+        </Heading>
+        <PanelNotice>{type === null ? MIXED_TYPES_NOTICE : `카탈로그에 없는 컴포넌트입니다: ${type}`}</PanelNotice>
+        {notice !== null && <PanelNotice>{notice}</PanelNotice>}
+        <Button
+          color="danger"
           disabled={blocked || removeOps === null}
           onClick={() => {
             if (!blocked && removeOps !== null && props.commit(removeOps)) props.onRemoved()
           }}
         >
           고른 노드 삭제
-        </button>
+        </Button>
       </>
     )
   }
@@ -909,15 +904,13 @@ function BulkProperties(props: {
     <>
       {/* 여럿을 고른 머리도 한 노드의 머리 카드와 같은 상자다 — 타입 배지 · 수 · 꺼진 이유. 위치 · 별칭은 노드마다라 없다. */}
       <div className="wb-shell-node-head">
-        <h2 className="wb-shell-panel-title wb-shell-node-head-title">
+        <Heading level={2} size="title">
           {type} {nodes.length}개
-        </h2>
-        {notice !== null && fields.length + (variantField === null ? 0 : 1) > 0 && (
-          <p className="wb-shell-panel-notice wb-shell-node-head-notice">{notice}</p>
-        )}
+        </Heading>
+        {notice !== null && fields.length + (variantField === null ? 0 : 1) > 0 && <PanelNotice>{notice}</PanelNotice>}
       </div>
       {fields.length === 0 && variantField === null ? (
-        <p className="wb-shell-panel-notice">이 컴포넌트에는 편집할 속성이 없습니다</p>
+        <PanelNotice>이 컴포넌트에는 편집할 속성이 없습니다</PanelNotice>
       ) : (
         <>
           <PropGroups
@@ -936,11 +929,12 @@ function BulkProperties(props: {
 
 /** 입력에 붙는 id. 필드는 한 패널 안에서 `prop`이 유일하므로 그것으로 충분하다. */
 /**
- * 라벨의 `htmlFor` — 세그먼트 단추 무리(`./controls/select-control.tsx`)는 라벨을 받을 수 있는 요소가 아니라 `aria-labelledby` 로 이 라벨을 가리킨다.
+ * 라벨의 `htmlFor` — 세그먼트 단추 무리(`./controls/select-control.tsx`)와 체크는 라벨을 받을 수 있는 요소가 아니라 같은 글을 제 이름으로 든다.
  * 그때 `htmlFor` 를 두면 라벨이 받을 수 없는 상자를 가리킨다(누름이 아무 데도 안 간다).
  */
 function labelTarget(field: EditorField): string | undefined {
-  return field.control === 'select' && field.options !== undefined && segmentable(field.options) ? undefined : controlId(field.prop)
+  const grouped = field.control === 'switch' || (field.control === 'select' && field.options !== undefined && segmentable(field.options))
+  return grouped ? undefined : controlId(field.prop)
 }
 
 function controlId(prop: string): string {

@@ -7,7 +7,9 @@
  *   닿음) 걷지 않고 지금 칸으로 다시 묻는다 — 물은 것과 다른 칸을 걷지 않는다.
  * - 고칠 수 없는 판(남의 잠금 · viewer)은 둘 다 꺼진다 — 까닭은 패널 머리가 이미 말한다.
  */
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { Button, Segment, SegmentedControl, Text } from '@develma/ui'
+import { PropNote } from './prop-note'
 import { BODY_ZONE, zoneList, type PageDocument, type PatchOp } from '@wirebound/schema'
 import { buildCellsOps, buildCellsReads, buildCellsRefusal } from '../edit/grid-row-actions'
 import {
@@ -22,7 +24,6 @@ import {
   type RowContent,
 } from '../edit/row-content'
 import { findNodeSafely } from '../edit/safe-walk'
-import { rovingStep } from '../palette/component-palette'
 
 const CONTENTS: RowContent[] = ['basic', 'custom']
 export const CLEAR_CELLS_CONFIRM = '기본으로 돌리기'
@@ -40,7 +41,7 @@ export function RowContentField(props: {
 }): ReactElement | null {
   const id = useId()
   const labelId = `${id}-label`
-  const radios = useRef(new Map<RowContent, HTMLButtonElement>())
+  const modes = useRef<HTMLDivElement>(null)
   /** 확인 줄 — 물은 때의 칸(글로) · 칸 수. */
   const [asking, setAsking] = useState<{ cells: string; count: number } | null>(null)
   /** 확인 줄이 서면 확인 단추로 포커스를 옮긴다(메뉴 트리의 삭제 확인과 같다 — `./menu-tree.tsx`). Escape 는 취소다. */
@@ -88,73 +89,55 @@ export function RowContentField(props: {
     setAsking(null)
     clear()
   }
-  /** ← → Home End — 옮긴 갈래를 고른다(APG 라디오 묶음). 꺼진 갈래로는 안 간다. */
-  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    const next = rovingStep(event.key, index, CONTENTS.length)
-    if (next === null) return
-    event.preventDefault()
-    const target = CONTENTS[next]!
-    if (target === current || refusal !== null) return
-    radios.current.get(target)?.focus()
-    choose(target)
-  }
-
   return (
     <div className="wb-shell-prop" data-wb-row-content="">
       <dt className="wb-shell-prop-label">
         <span id={labelId}>{ROW_CONTENT_LABEL}</span>
       </dt>
       <dd className="wb-shell-prop-value">
-        <div className="wb-shell-row-content-modes" role="radiogroup" aria-labelledby={labelId} aria-disabled={props.disabled || undefined}>
-          {CONTENTS.map((key, index) => (
-            <button
-              key={key}
-              ref={(element) => {
-                if (element === null) radios.current.delete(key)
-                else radios.current.set(key, element)
-              }}
-              type="button"
-              role="radio"
-              className="wb-shell-row-content-mode"
-              aria-checked={current === key}
-              tabIndex={current === key ? 0 : -1}
-              disabled={props.disabled || (key !== current && refusal !== null)}
-              aria-description={key !== current && refusal !== null ? refusal : undefined}
-              onClick={() => choose(key)}
-              onKeyDown={(event) => move(event, index)}
-            >
-              {ROW_CONTENT_LABELS[key]}
-            </button>
-          ))}
+        <div ref={modes}>
+          <SegmentedControl
+            aria-label={ROW_CONTENT_LABEL}
+            value={current}
+            isDisabled={props.disabled}
+            onChange={(key) => choose(key as typeof current)}
+          >
+            {CONTENTS.map((key) => (
+              <Segment key={key} value={key} isDisabled={key !== current && refusal !== null}>
+                {ROW_CONTENT_LABELS[key]}
+              </Segment>
+            ))}
+          </SegmentedControl>
         </div>
         {!props.disabled && refusal !== null && (
-          <p className="wb-shell-prop-note" data-wb-row-content-why="">
-            {refusal}
-          </p>
+          <div data-wb-row-content-why="">
+            <PropNote>{refusal}</PropNote>
+          </div>
         )}
         {question !== null && (
           <div
-            className="wb-shell-row-content-confirm"
+            className="wb-shell-group"
             role="group"
             aria-label="칸 걷기 확인"
             onKeyDown={(event) => {
               if (event.key !== 'Escape') return
               event.preventDefault()
               setAsking(null)
-              radios.current.get(current)?.focus()
+              modes.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
             }}
           >
-            <p className="wb-shell-row-content-question">{clearCellsQuestion(question.count)}</p>
-            <button type="button" ref={confirmButton} className="wb-shell-menu-tool" disabled={props.disabled} onClick={confirm}>
+            <Text as="p" className="wb-grow">
+              {clearCellsQuestion(question.count)}
+            </Text>
+            <Button ref={confirmButton} size="sm" color="danger" disabled={props.disabled} onClick={confirm}>
               {CLEAR_CELLS_CONFIRM}
-            </button>
-            <button type="button" className="wb-shell-menu-tool" onClick={() => setAsking(null)}>
+            </Button>
+            <Button size="sm" color="neutral" onClick={() => setAsking(null)}>
               {CLEAR_CELLS_CANCEL}
-            </button>
+            </Button>
           </div>
         )}
-        <p className="wb-shell-prop-note">{ROW_CONTENT_HINT}</p>
+        <PropNote>{ROW_CONTENT_HINT}</PropNote>
       </dd>
     </div>
   )

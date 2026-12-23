@@ -1,5 +1,5 @@
 /**
- * **«페이지 정보» 탭의 입력 · 단추가 셸의 꼴이다**(`src/panels/page-description.tsx` · `src/panels/page-states.tsx` · `shell.css` 의 `.wb-shell-page-title-input`
+ * **«페이지 정보» 탭의 입력 · 단추가 셸의 꼴이다**(`src/panels/page-description.tsx` · `src/panels/page-states.tsx` · `editor.css` 의 `.wb-shell-page-title-input`
  * 머리 주석) — Chrome 의 계산된 스타일로 잰다. 칸 · 글 상자는 «컴포넌트» 탭 «속성» 묶음의 칸(`.wb-shell-control` — 글 노드의 «글» 상자)과 같은 값, 단추는 패널의 글 단추
  * (`.wb-shell-panel-action`) 값이다. 둘을 안 달면 브라우저 기본 꼴(테두리 `2px inset` · `Arial 13.3333px` 단추)로 선다.
  *

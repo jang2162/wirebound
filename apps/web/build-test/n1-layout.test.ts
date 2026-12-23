@@ -90,7 +90,8 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
         for (const p of box.querySelectorAll('.wb-test-notice')) p.remove()
         for (let i = 0; i < (n as number); i += 1) {
           const p = document.createElement('p')
-          p.className = 'wb-shell-remote-alert wb-test-notice'
+          p.className = 'wb-test-notice'
+          p.style.cssText = 'flex-basis: 100%; margin: 0; font-size: 13px'
           p.setAttribute('role', 'status')
           p.textContent = (make as string[])[i]!
           box.appendChild(p)
@@ -283,12 +284,14 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
       try {
         await rowButton(page, 'n_save00000001').click()
         await page.getByRole('tab', { name: '상호작용' }).click()
-        const select = page.locator('aside label.wb-shell-field', { hasText: /^대상/ }).locator('select')
+        const select = page.getByRole('combobox', { name: '대상' })
         await select.waitFor()
         await select.selectOption(target)
         lines[name] = await page.evaluate(() => {
-          const label = [...document.querySelectorAll('aside label.wb-shell-field')].find((l) => l.textContent?.trim().startsWith('대상'))!
-          const text = [...label.childNodes].find((n) => n.nodeType === 3 && n.textContent!.includes('대상'))!
+          const label = [...document.querySelectorAll('aside label')].find((l) => l.textContent?.trim().startsWith('대상'))!
+          const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+          let text = walker.nextNode()!
+          while (!text.textContent!.includes('대상')) text = walker.nextNode()!
           const range = document.createRange()
           range.selectNodeContents(text)
           return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
@@ -338,7 +341,8 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
               if (d === '서다') {
                 for (let i = 0; i < 5; i += 1) {
                   const p = document.createElement('p')
-                  p.className = 'wb-shell-remote-alert wb-test-notice'
+                  p.className = 'wb-test-notice'
+                  p.style.cssText = 'flex-basis: 100%; margin: 0; font-size: 13px'
                   p.setAttribute('role', 'status')
                   p.textContent = (texts as string[])[i]!
                   box.appendChild(p)

@@ -168,6 +168,8 @@ import { stateShowingNode, useViewState } from '../shell/use-view-state'
 import { CommentBody } from './comment-body'
 import { useTokenPicker } from './comment-token-picker'
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react'
+import { Badge, Button, Field, Heading, IconButton, Text, Textarea } from '@develma/ui'
+import { PanelNotice, PropWhy } from './prop-note'
 import { COMMENT_BODY_MAX_LENGTH, nodeRowLabel, refreshCommentTokenLabels, type CodeIndex, type PageDocument } from '@wirebound/schema'
 import { useApi } from '../api/context'
 import { refusedBeforeCommit, SignedOut, toFailure, type Failure } from '../api/failure'
@@ -176,7 +178,7 @@ import { isSessionUserChanged } from '../api/known-user'
 import type { WriteConclusion, WriteNote } from './write-ledger'
 import type { Comment, CommentCreated } from '../api/types'
 import { walkSafely } from '../edit/safe-walk'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
 import { useProjectCodes } from '../codes/project-codes'
 import { useRealtimeSetup } from '../realtime/context'
 import { useSessionUser } from '../session/session-context'
@@ -1223,15 +1225,11 @@ export function CommentPanel(props: {
   }
 
   if (pageId === undefined) {
-    return <p className="wb-shell-panel-notice">{NO_PAGE}</p>
+    return <PanelNotice>{NO_PAGE}</PanelNotice>
   }
 
   if (state.status === 'loading') {
-    return (
-      <p className="wb-shell-panel-notice" role="status">
-        코멘트를 불러오는 중…
-      </p>
-    )
+    return <PanelNotice live>코멘트를 불러오는 중…</PanelNotice>
   }
 
   if (state.status === 'failed') {
@@ -1239,11 +1237,7 @@ export function CommentPanel(props: {
     // 캔버스 실패가 같은 판정을 한다. 여기서 문장만 그리면 사용자가 새로고침 말고는
     // 로그인 화면에 갈 길이 없다.
     if (state.failure.kind === 'signed-out') return <SignedOut />
-    return (
-      <p className="wb-shell-panel-notice" role="alert">
-        {state.failure.message}
-      </p>
-    )
+    return <PropWhy live>{state.failure.message}</PropWhy>
   }
 
   const all = groupComments(state.comments, document)
@@ -1281,104 +1275,76 @@ export function CommentPanel(props: {
       {!props.canEdit && <MissedNotice lock={busyLock} />}
       {props.canEdit && (
         <form
-          className="wb-shell-comment-form"
+          className="wb-page-stack"
           onSubmit={(event) => {
             event.preventDefault()
             submit()
           }}
         >
-          <label className="wb-shell-comment-label" htmlFor="wb-comment-draft">
-            새 코멘트
-          </label>
           {/* **어느 노드에 다는가** — 두 모드 다(`targetOf`). 상자의 이름(«새 코멘트»)은 그대로 두고 설명으로 잇는다. */}
           {selectedNodeId !== null && (
             <p id="wb-comment-target" className="wb-shell-comment-target">
               {targetOf(document, selectedNodeId, codes)}
             </p>
           )}
-          <textarea
-            id="wb-comment-draft"
-            className="wb-shell-comment-input"
-            {...(selectedNodeId === null ? {} : { 'aria-describedby': 'wb-comment-target' })}
-            value={draft}
-            rows={3}
-            // **고른 노드가 없으면 아예 쓸 수 없다.** 눌러 봐야 실패할 자리를 열어 두지
-            // 않는다 — 서버도 `nodeId` 없는 본문을 400으로 막는다.
-            disabled={selectedNodeId === null || busy}
-            ref={draftInput}
-            {...draftPicker.inputProps}
-            onChange={(event) => {
-              if (selectedNodeId === null) return
-              const text = event.target.value
-              setDrafts((prev) => withDraft(prev, selectedNodeId, text))
-              draftPicker.sync(text, event.target.selectionStart ?? text.length)
-            }}
-          />
+          <Field label="새 코멘트">
+            <Textarea
+              ref={draftInput}
+              {...(selectedNodeId === null ? {} : { 'aria-describedby': 'wb-comment-target' })}
+              value={draft}
+              rows={3}
+              // **고른 노드가 없으면 아예 쓸 수 없다.** 눌러 봐야 실패할 자리를 열어 두지
+              // 않는다 — 서버도 `nodeId` 없는 본문을 400으로 막는다.
+              disabled={selectedNodeId === null || busy}
+              {...draftPicker.inputProps}
+              onChange={(event) => {
+                if (selectedNodeId === null) return
+                const text = event.target.value
+                setDrafts((prev) => withDraft(prev, selectedNodeId, text))
+                draftPicker.sync(text, event.target.selectionStart ?? text.length)
+              }}
+            />
+          </Field>
           {draftPicker.list}
-          {selectedNodeId === null && <p className="wb-shell-panel-notice">{many ? MANY_TARGETS : NO_TARGET}</p>}
-          <div className="wb-shell-comment-actions">
-            <button type="submit" className="wb-shell-comment-submit" disabled={selectedNodeId === null || busy || draft.trim() === ''}>
-              {shellIcon('comment', 14, 'wb-shell-icon-lead')}
+          {selectedNodeId === null && <PanelNotice>{many ? MANY_TARGETS : NO_TARGET}</PanelNotice>}
+          <div className="wb-shell-group">
+            <Button size="sm" type="submit" startIcon={uiIcon('comment')} disabled={selectedNodeId === null || busy || draft.trim() === ''}>
               코멘트 달기
-            </button>
+            </Button>
             {/* 「설계서 화면 구조」의 *"문서 순서대로 재번호"* 버튼. 표는 안 건드리고 문서만 바꾼다. 페이지 전체의 일이라 «코멘트» 탭에만 있다(`scope`). */}
             {scope === 'page' && (
-              <button type="button" className="wb-shell-comment-renumber" disabled={busy} onClick={renumber}>
-                {shellIcon('renumber', 14, 'wb-shell-icon-lead')}
+              <Button size="sm" color="neutral" startIcon={uiIcon('renumber')} disabled={busy} onClick={renumber}>
                 문서 순서대로 재번호
-              </button>
+              </Button>
             )}
           </div>
-          {writeError !== null &&
-            (writeError.kind === 'signed-out' ? (
-              <SignedOut />
-            ) : (
-              <p className="wb-shell-panel-notice" role="alert">
-                {writeError.message}
-              </p>
-            ))}
+          {writeError !== null && (writeError.kind === 'signed-out' ? <SignedOut /> : <PropWhy live>{writeError.message}</PropWhy>)}
           <PendingNotice lock={busyLock} checking={CHECKING} unknown={UNKNOWN} />
           {/* **쓰기는 끝났고 표시만 아직이다** — 잠금과 따로 말한다(`refresh`). */}
-          {refreshNotice !== null && refreshNotice.failure === null && (
-            <p className="wb-shell-panel-notice" role="status">
-              {REFRESHING}
-            </p>
-          )}
+          {refreshNotice !== null && refreshNotice.failure === null && <PanelNotice live>{REFRESHING}</PanelNotice>}
           {refreshNotice?.failure != null &&
             (refreshNotice.failure.kind === 'signed-out' ? (
               <SignedOut />
             ) : (
-              <p className="wb-shell-panel-notice" role="alert">
+              <PropWhy live>
                 {refreshNotice.failure.message === REFRESH_FAILED ? REFRESH_FAILED : `${REFRESH_FAILED} — ${refreshNotice.failure.message}`}
-              </p>
+              </PropWhy>
             ))}
           {/* **실패가 아니라 어긋남이다** — 코멘트는 저장됐고 번호만 화면에 못 얹었다.
               그래서 `alert`가 아니라 `status`이고 문안도 *"실패했다"*가 아니다. */}
-          {divergedShown(diverged, open?.headSeq ?? 0) && (
-            <p className="wb-shell-panel-notice" role="status">
-              {DIVERGED}
-            </p>
-          )}
+          {divergedShown(diverged, open?.headSeq ?? 0) && <PanelNotice live>{DIVERGED}</PanelNotice>}
           {/* **실패가 아니다** — 게시는 달렸었다(`keyVerdict`). */}
-          {landedSince !== null && (
-            <p className="wb-shell-panel-notice" role="status">
-              {landedSince === 'edited-since' ? EDITED_SINCE : DELETED_SINCE}
-            </p>
-          )}
+          {landedSince !== null && <PanelNotice live>{landedSince === 'edited-since' ? EDITED_SINCE : DELETED_SINCE}</PanelNotice>}
         </form>
       )}
 
       {/* **문서를 못 읽었으면 그렇다고 말한다**(머리말 «무리가 셋이고»). 코멘트는 그대로 보이되 번호
           자리가 비는 이유를 화면이 스스로 설명한다 — 조용히 `–`만 두면 사용자는 번호가
           없는 것으로 읽는다. */}
-      {document === null && groups.length > 0 && (
-        <p className="wb-shell-panel-notice" role="status">
-          {NO_DOCUMENT}
-        </p>
-      )}
+      {document === null && groups.length > 0 && <PanelNotice live>{NO_DOCUMENT}</PanelNotice>}
 
       {groups.length === 0 ? (
-        <p className="wb-shell-panel-notice">{scope === 'page' ? NO_COMMENTS : NO_NODE_COMMENTS}</p>
+        <PanelNotice>{scope === 'page' ? NO_COMMENTS : NO_NODE_COMMENTS}</PanelNotice>
       ) : (
         <ul className="wb-shell-comment-groups">
           {groups.map((group) => {
@@ -1390,7 +1356,7 @@ export function CommentPanel(props: {
             const pointable = scope === 'page' && group.present === 'yes'
             const head = (
               <>
-                <span className="wb-shell-comment-marker">{marker}</span> {name}
+                <Badge>{marker}</Badge> {name}
               </>
             )
             return (
@@ -1426,50 +1392,44 @@ export function CommentPanel(props: {
                 // 뜻하는 표준 자리라 보조 기술도 그대로 읽는다.
                 {...(group.nodeId === selectedNodeId ? { 'aria-current': true as const } : {})}
               >
-                <h3 className="wb-shell-comment-group-title">
+                <Heading level={3} size="title" className="wb-shell-comment-group-title">
                   {/* 머리 단추는 편집 모드에만 — 뷰 모드에는 «컴포넌트» 탭이 없다. */}
                   {pointable && mode === 'edit' ? (
-                    <button type="button" className="wb-shell-comment-group-pick" onClick={() => pickNode(group.nodeId)}>
+                    <Button size="sm" color="neutral" buttonStyle="plain" onClick={() => pickNode(group.nodeId)}>
                       {head}
-                    </button>
+                    </Button>
                   ) : (
                     head
                   )}
-                </h3>
+                </Heading>
                 <ul className="wb-shell-comment-list">
                   {group.comments.map((comment) => (
                     <li key={comment.id} className="wb-shell-comment">
-                      <p className="wb-shell-comment-author">{comment.authorName}</p>
+                      <Text as="p" size="sm" weight="semibold">
+                        {comment.authorName}
+                      </Text>
                       {editing === comment.id ? (
                         <>
-                          <label className="wb-shell-comment-label" htmlFor={`wb-comment-edit-${comment.id}`}>
-                            코멘트 수정
-                          </label>
-                          <textarea
-                            id={`wb-comment-edit-${comment.id}`}
-                            className="wb-shell-comment-input"
-                            value={editDraft}
-                            rows={3}
-                            disabled={busy}
-                            ref={editInput}
-                            {...editPicker.inputProps}
-                            onChange={(event) => {
-                              setEditDraft(event.target.value)
-                              editPicker.sync(event.target.value, event.target.selectionStart ?? event.target.value.length)
-                            }}
-                          />
+                          <Field label="코멘트 수정">
+                            <Textarea
+                              value={editDraft}
+                              rows={3}
+                              disabled={busy}
+                              ref={editInput}
+                              {...editPicker.inputProps}
+                              onChange={(event) => {
+                                setEditDraft(event.target.value)
+                                editPicker.sync(event.target.value, event.target.selectionStart ?? event.target.value.length)
+                              }}
+                            />
+                          </Field>
                           {editPicker.list}
-                          <button
-                            type="button"
-                            className="wb-shell-comment-save"
-                            disabled={busy || editDraft.trim() === ''}
-                            onClick={() => saveEdit(comment.id)}
-                          >
+                          <Button size="sm" disabled={busy || editDraft.trim() === ''} onClick={() => saveEdit(comment.id)}>
                             저장
-                          </button>
-                          <button type="button" className="wb-shell-comment-cancel" disabled={busy} onClick={() => setEditingId(null)}>
+                          </Button>
+                          <Button size="sm" color="neutral" disabled={busy} onClick={() => setEditingId(null)}>
                             취소
-                          </button>
+                          </Button>
                         </>
                       ) : (
                         <>
@@ -1477,33 +1437,25 @@ export function CommentPanel(props: {
                           {/* **수정은 작성자만 부를 수 있다**(남이 부르면 서버가
                             403으로 막는다). 눌러 봐야 실패할 버튼을 두지 않는다. */}
                           {props.canEdit && currentUser !== null && comment.authorId === currentUser.id && (
-                            <button
-                              type="button"
-                              className="wb-shell-comment-edit"
+                            <Button
+                              size="sm"
+                              color="neutral"
+                              buttonStyle="plain"
+                              startIcon={uiIcon('rename')}
                               disabled={busy}
                               onClick={() => {
                                 setEditingId(comment.id)
                                 setEditDraft(comment.body)
                               }}
                             >
-                              {shellIcon('rename', 14, 'wb-shell-icon-lead')}
                               수정
-                            </button>
+                            </Button>
                           )}
                           {/* **삭제는 editor면 누구나 한다** — 수정과 갈린다(서버도 그렇게 가른다). viewer 에게는 없다(`canEdit`) —
                             제 글이어도 그렇다(역할이 깎인 사람의 옛 글). */}
                           {props.canEdit && (
                             // 아이콘만 남는 단추 — 이름 · `title` 은 아이콘을 얹기 전의 글 그대로(`shell/icons.ts` 머리말 «이름은 아이콘이 나르지 않는다»).
-                            <button
-                              type="button"
-                              className="wb-shell-comment-delete"
-                              aria-label="삭제"
-                              title="삭제"
-                              disabled={busy}
-                              onClick={() => remove(comment.id)}
-                            >
-                              {shellIcon('remove', 14)}
-                            </button>
+                            <IconButton size="sm" label="삭제" icon={uiIcon('remove')} disabled={busy} onClick={() => remove(comment.id)} />
                           )}
                         </>
                       )}

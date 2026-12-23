@@ -84,7 +84,7 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
    */
   async function openRow(row: Locator, name: RegExp, block: 'center' | 'end' = 'center'): Promise<Locator> {
     await row.evaluate((element, where) => element.scrollIntoView({ block: where }), block)
-    // 줄 상자는 `visibility: hidden` 이라 그 위가 아니라 늘 보이는 줄 단추(링크) 위에 올린다(`shell.css` 의 `.wb-shell-tree-row`).
+    // 줄 상자는 `visibility: hidden` 이라 그 위가 아니라 늘 보이는 줄 단추(링크) 위에 올린다(`editor.css` 의 `.wb-shell-tree-row`).
     await row.locator(':scope > :first-child').hover()
     const toggle = row.getByRole('button', { name })
     await toggle.click()
@@ -165,7 +165,10 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       // Delete 는 열린 메뉴가 쥐어 메뉴 트리의 삭제 확인도 에디터 단축키도 안 받는다(그 판의 축은 `./action-menu-delete.test.ts` 가 갖는다).
       await page.keyboard.press('?')
       await page.waitForTimeout(200)
-      const help = await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count()
+      const help = await page
+        .locator(':is([role="dialog"], [role="alertdialog"])')
+        .filter({ hasNot: page.getByRole('menu') })
+        .count()
       await page.keyboard.press('Delete')
       await page.waitForTimeout(400)
       const confirm = await page.getByRole('button', { name: '정말 삭제합니까?' }).count()
@@ -207,7 +210,7 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
     }
   })
 
-  it('바깥 누름 — 다른 줄을 한 번 누르면 메뉴가 닫히고 그 줄이 골라진다 · 목록 안의 꺼진 항목을 눌러도 안 닫힌다', async () => {
+  it('바깥 누름 — 첫 누름은 메뉴를 닫기만 하고 그다음 누름이 그 줄을 고른다 · 목록 안의 꺼진 항목을 눌러도 안 닫힌다', async () => {
     const { P } = await fixture('portal-outside')
     const { page, close } = await openEditor(P)
     try {
@@ -219,13 +222,21 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       if (disabledCount > 0) await disabled.first().click({ force: true })
       const afterDisabled = await page.getByRole('menu').count()
       // 위 줄을 누른다 — 목록은 아래로 열려 아래 줄들을 덮는다(덮인 줄은 사람도 못 누른다).
-      await structureRow(page, nodeId(7)).locator('button').first().click()
+      const over = (await structureRow(page, nodeId(7)).locator('button').first().boundingBox())!
+      const press = () => page.mouse.click(over.x + over.width / 2, over.y + over.height / 2)
+      const before = await selectedRow(page)
+      await press()
+      await page.getByRole('menu').waitFor({ state: 'detached' })
+      const firstPress = await selectedRow(page)
+      await press()
       expect({
+        kept: firstPress === before,
         disabledCount: disabledCount > 0,
         afterDisabled,
         menus: await page.getByRole('menu').count(),
         selected: await selectedRow(page),
       }).toEqual({
+        kept: true,
         disabledCount: true,
         afterDisabled: 1,
         menus: 0,
@@ -236,7 +247,7 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
     }
   })
 
-  it('스크롤 · 창 크기 — 목록이 단추를 따라가고, 단추가 칸 밖으로 나가면 닫히며 칸을 되굴리지 않는다 · 창을 좁혀도 창 안이다', async () => {
+  it('스크롤 · 창 크기 — 목록이 단추를 따라가고, 열린 동안 휠이 밑의 칸을 안 굴린다 · 창을 좁혀도 창 안이다', async () => {
     const { P } = await fixture('portal-scroll')
     const { page, close } = await openEditor(P, { width: 1440, height: 700 })
     try {
@@ -262,13 +273,17 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       const gapAfter = await gap()
       const menusAfterSmall = await page.getByRole('menu').count()
 
-      await scroller.evaluate((element) => {
-        ;(element as HTMLElement).scrollTop += 2000
-      })
       const scrolledTo = await scroller.evaluate((element) => (element as HTMLElement).scrollTop)
+      const over = (await scroller.evaluate((element) => {
+        const { x, y, width } = (element as HTMLElement).getBoundingClientRect()
+        return { x: x + width / 2, y: y + 8 }
+      })) as { x: number; y: number }
+      await page.mouse.move(over.x, over.y)
+      await page.mouse.wheel(0, 600)
       await page.waitForTimeout(150)
-      const menusAfterLost = await page.getByRole('menu').count()
       const stayed = await scroller.evaluate((element) => (element as HTMLElement).scrollTop)
+      await page.keyboard.press('Escape')
+      await page.getByRole('menu').waitFor({ state: 'detached' })
 
       // 창 크기 — 셸 `…` 를 연 채 좁힌다.
       await page.locator('.wb-shell-header').getByRole('button', { name: '더 보기', exact: true }).click()
@@ -280,10 +295,9 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       expect({
         gapSame: gapAfter === gapBefore,
         menusAfterSmall,
-        menusAfterLost,
         stayed: stayed === scrolledTo,
         inside: box.x >= 0 && box.x + box.width <= 900 && box.y >= 0 && box.y + box.height <= 700,
-      }).toEqual({ gapSame: true, menusAfterSmall: 1, menusAfterLost: 0, stayed: true, inside: true })
+      }).toEqual({ gapSame: true, menusAfterSmall: 1, stayed: true, inside: true })
     } finally {
       await close()
     }

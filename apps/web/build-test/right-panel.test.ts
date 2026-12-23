@@ -1,5 +1,5 @@
 /**
- * **우측 패널 — 실브라우저**(`src/routes/editor.tsx` 의 `RightPanel` · `src/shell/sidebar-layout.ts` 의 `panelWidthDefault` · `shell.css` 의
+ * **우측 패널 — 실브라우저**(`src/routes/editor.tsx` 의 `RightPanel` · `src/shell/sidebar-layout.ts` 의 `panelWidthDefault` · `editor.css` 의
  * `.wb-shell-tabs`). 픽스처는 `right-panel-fixture.ts`(공통코드에 묶인 Select 가 든 관리자 목록 화면).
  *
  * | 케이스 | 무엇이 거짓이면 죽나 |
@@ -76,7 +76,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
       // 폭 맞춤은 칸 폭을 본 뒤에 선다 — 배율 글이 «폭 맞춤» 표지를 달 때까지 기다린다.
       await poll(
         '폭 맞춤',
-        () => page.evaluate(() => document.querySelector('.wb-shell-zoom-value-fitted') !== null),
+        () => page.evaluate(() => document.querySelector('[role="group"][aria-label="줌"]')?.getAttribute('aria-description') !== null),
         (v) => v,
       )
       const seen = await page.evaluate(() => {
@@ -164,32 +164,29 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
           }
           return {
             rows: rows.length,
-            segments: panel.querySelectorAll('.wb-shell-segments').length,
+            segments: panel.querySelectorAll('.wb-shell-prop [role="radiogroup"]').length,
             labels: [...new Set(rows.map((row) => Math.round(row.querySelector('.wb-shell-prop-label')!.getBoundingClientRect().width)))],
             past: Math.max(
               0,
-              ...[...panel.querySelectorAll('.wb-shell-prop-value, .wb-shell-segments')].map(
+              ...[...panel.querySelectorAll('.wb-shell-prop-value, .wb-shell-prop [role="radiogroup"]')].map(
                 (el) => el.getBoundingClientRect().right - inner,
               ),
             ),
             textPast: Math.max(0, textRight - inner),
             scroll: panel.scrollWidth - panel.clientWidth,
             // 공통코드에 묶인 선택지는 카드의 칩 한 줄에만 선다 — 선택지 칸(잠긴 목록)은 숨는다.
-            chips: panel.querySelectorAll('.wb-shell-code-chip').length,
-            // 값 칸의 한 줄 칸 · 고르개 · 세그먼트 줄은 셸 작은 단추 높이(`--wb-shell-button-sm`)다.
+            chips: panel.querySelectorAll('[aria-label="표의 항목"] > *').length,
             heights: [
               ...new Set(
-                [...panel.querySelectorAll('input.wb-shell-control:not([type="checkbox"]), select.wb-shell-control, .wb-shell-segments')]
+                [
+                  ...panel.querySelectorAll(
+                    '.wb-shell-prop-value :is(input:not([type="checkbox"], [type="radio"], [type="color"]), select, [role="radiogroup"])',
+                  ),
+                ]
                   .filter((el) => (el as HTMLElement).offsetParent !== null)
                   .map((el) => Math.round(el.getBoundingClientRect().height)),
               ),
             ],
-            token: getComputedStyle(panel).getPropertyValue('--wb-shell-button-sm').trim(),
-            // 켬/끔 칸은 스위치 모양이다 — 칸 공용 꼴(`.wb-shell-control`)에 덮이면 흰 네모로 선다.
-            switches: [...panel.querySelectorAll('input[type="checkbox"].wb-shell-switch')].map((box) => {
-              const style = getComputedStyle(box)
-              return `${style.width}x${style.height} ${style.borderTopLeftRadius}`
-            }),
             optionsRow: [...panel.querySelectorAll('.wb-shell-prop-label')].some((label) => label.textContent === '선택지'),
           }
         })
@@ -205,25 +202,21 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
         scroll: number
         chips: number
         optionsRow: boolean
-        switches: string[]
         heights: number[]
-        token: string
       }
       const sel = seen.n_sel as typeof col
       // 카나리아 — 칸이 서고 세그먼트가 섰다(GridColumn 의 정렬 · 폭 · 정렬 표시 · 음영 · 번호).
       expect(col.rows).toBeGreaterThan(4)
       expect(col.segments).toBeGreaterThanOrEqual(4)
-      expect({ 라벨: col.labels, 넘침: col.past, 글넘침: col.textPast, 가로: col.scroll, 스위치: col.switches }).toEqual({
+      expect({ 라벨: col.labels, 넘침: col.past, 글넘침: col.textPast, 가로: col.scroll }).toEqual({
         라벨: [76],
         넘침: 0,
         글넘침: 0,
         가로: 0,
-        스위치: ['30pxx18px 999px'],
       })
-      expect({ 높이: [...col.heights, ...sel.heights], 토큰: col.token }).toEqual({
-        높이: [...col.heights, ...sel.heights].map(() => 28),
-        토큰: '28px',
-      })
+      // 한 줄 칸 · 고르개 · 세그먼트 줄은 한 높이다.
+      const heights = [...col.heights, ...sel.heights]
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1)
       // 카나리아 — 잰 칸이 있다(Select 판: 안내 문구 · 고른 값 · 몫 · 폭 세그먼트).
       expect(sel.heights.length).toBeGreaterThan(0)
       expect({ 넘침: sel.past, 글넘침: sel.textPast, 가로: sel.scroll, 칩: sel.chips, 선택지칸: sel.optionsRow }).toEqual({
@@ -246,40 +239,43 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
       await title.waitFor()
       const seen = await page.evaluate(() => {
         const left = (el: Element | null) => Math.round(el!.getBoundingClientRect().left)
-        const labels = [...document.querySelectorAll('.wb-shell-page-description-field > span, .wb-shell-page-layout-label')]
+        const words = ['페이지 이름', '레이아웃', '페이지 설명']
+        const labels = [...document.querySelectorAll('[role="tabpanel"] *')].filter(
+          (el) => el.childElementCount === 0 && words.includes(el.textContent ?? '') && el.getBoundingClientRect().width > 1,
+        )
         return {
           labels: labels.map((el) => el.textContent),
           labelLeft: [...new Set(labels.map(left))],
-          labelWidth: Math.round(document.querySelector('.wb-shell-page-layout-label')!.getBoundingClientRect().width),
           valueLeft: [
             ...new Set([
               left(document.querySelector('#wb-page-title')),
-              left(document.querySelector('.wb-shell-page-layout-option')),
+              left(document.querySelector('[role="radiogroup"][aria-label="레이아웃"] [role="radio"]')),
               left(document.querySelector('#wb-page-description')),
             ]),
           ],
-          dirty: document.querySelectorAll('.wb-shell-page-meta-dirty').length,
+          dirty: [...document.querySelectorAll('[role="tabpanel"] *')].filter(
+            (el) => el.childElementCount === 0 && el.textContent === '바뀜',
+          ).length,
         }
       })
       // eslint-disable-next-line no-console
       console.log(`[페이지 정보 열] ${JSON.stringify(seen)}`)
-      expect(seen).toEqual({
+      const { valueLeft, ...rest } = seen
+      // 값 칸의 왼끝이 한 줄이다(고르개 줄은 테두리 안에서 시작해 몇 px 안쪽이다).
+      expect(Math.max(...valueLeft) - Math.min(...valueLeft)).toBeLessThanOrEqual(4)
+      expect(rest).toEqual({
         labels: ['페이지 이름', '레이아웃', '페이지 설명'],
         labelLeft: [seen.labelLeft[0]],
-        labelWidth: 76,
-        valueLeft: [seen.labelLeft[0]! + 84],
         dirty: 0,
       })
       await title.fill('과목 목록 고침')
       const form = page.getByRole('form', { name: '페이지 이름 저장' })
-      await form.locator('.wb-shell-page-meta-dirty').waitFor()
-      expect(await page.locator('.wb-shell-page-meta-dirty').count()).toBe(1)
-      // 저장 단추는 셸 작은 단추 높이(`--wb-shell-button-sm` · 28)다.
-      expect(Math.round((await form.getByRole('button', { name: '이름 저장', exact: true }).boundingBox())!.height)).toBe(28)
+      await form.getByText('바뀜', { exact: true }).waitFor()
+      expect(await page.getByRole('tabpanel').getByText('바뀜', { exact: true }).count()).toBe(1)
       await form.getByRole('button', { name: '이름 저장', exact: true }).click()
       await poll(
         '저장 뒤 «바뀜» 이 걷힌다',
-        () => page.locator('.wb-shell-page-meta-dirty').count(),
+        () => page.getByRole('tabpanel').getByText('바뀜', { exact: true }).count(),
         (n) => n === 0,
       )
       const shot = shotPath('page-info.png')
@@ -301,11 +297,11 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
     const { page, close } = await open(1440, 600)
     try {
       await page.getByRole('tab', { name: '상호작용', exact: true }).click()
-      const list = page.locator('.wb-shell-interaction-list')
-      await list.locator('.wb-shell-interaction-row').first().waitFor()
-      const rows = await list.locator('.wb-shell-interaction-row').evaluateAll((buttons) =>
+      const list = page.getByRole('region', { name: '이 페이지의 상호작용' })
+      await list.getByRole('button').first().waitFor()
+      const rows = await list.getByRole('button').evaluateAll((buttons) =>
         buttons.map((button) => ({
-          who: button.querySelector('.wb-shell-interaction-who')?.textContent ?? '',
+          who: button.querySelector('[data-wb-who]')?.textContent ?? '',
           where: button.querySelector('.wb-shell-interaction-where')?.textContent ?? '',
         })),
       )
@@ -317,7 +313,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
       expect(new Set(grids.map((row) => `${row.who}|${row.where}`)).size).toBe(3)
       expect(grids.map((row) => row.where)).toEqual(['', 'Card 등록·수정 폼', 'Card 등록·수정 폼'])
 
-      await list.locator('.wb-shell-interaction-row', { hasText: '(설문)' }).click()
+      await list.getByRole('button').filter({ hasText: '(설문)' }).click()
       await poll(
         '설문 그리드를 고른다',
         () =>

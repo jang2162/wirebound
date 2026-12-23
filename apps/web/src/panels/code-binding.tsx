@@ -13,8 +13,9 @@
  * 고칠 수 없는 판(역할 · 남의 잠금)은 패널의 `blocked` 를 그대로 받는다. 표는 셸의 것(`codes/project-codes.tsx`)이다 — 표를 못 읽었으면 묶을 수 없다고만
  * 말한다(무엇이 끊겼는지 모른다).
  */
-import { useEffect, useId, useState, type ReactElement } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState, type ReactElement } from 'react'
+import { Badge, Button, Card, CardBody, Code, Field, Link as UiLink, NativeSelect, Text, ToggleButton } from '@develma/ui'
+import { PanelNotice } from './prop-note'
 import {
   codeBindingOf,
   getComponent,
@@ -32,7 +33,7 @@ import { useApi } from '../api/context'
 import { useProjectCodes } from '../codes/project-codes'
 import { bindCodeOps, pickCodeOps, unbindCodeOps } from '../edit/code-ops'
 import { isolate } from '../shell/isolate'
-import { shellIcon } from '../shell/icons'
+import { uiIcon } from '../shell/icons'
 
 export const CODES_UNAVAILABLE = '공통코드 표를 읽지 못해 묶을 수 없습니다'
 export const NO_CODE_GROUPS = '이 프로젝트에 공통코드 그룹이 없습니다 — 공통코드 화면에서 만드세요'
@@ -65,7 +66,6 @@ export function CodeBindingField(props: {
   const binding = codeBindingOf(node.type)
   const codes = useProjectCodes()
   const [choosing, setChoosing] = useState(false)
-  const ids = { label: useId(), pick: useId() }
   if (binding === null) return null
 
   const ref = node.code
@@ -76,8 +76,8 @@ export function CodeBindingField(props: {
     if (index === undefined || codes.table === null) {
       return (
         <>
-          {ref !== undefined && <p className="wb-shell-code-line">{refText(ref.group, ref.item)}</p>}
-          <p className="wb-shell-panel-notice">{CODES_UNAVAILABLE}</p>
+          {ref !== undefined && <Text as="p">{refText(ref.group, ref.item)}</Text>}
+          <PanelNotice>{CODES_UNAVAILABLE}</PanelNotice>
         </>
       )
     }
@@ -94,41 +94,41 @@ export function CodeBindingField(props: {
           }}
         />
       ) : (
-        <button
-          className="wb-shell-project-action"
-          type="button"
+        <Button
+          size="sm"
+          color="neutral"
+          startIcon={uiIcon('bindCode')}
           disabled={props.disabled || codes.table.length === 0}
           onClick={() => setChoosing(true)}
         >
-          {shellIcon('bindCode', 14, 'wb-shell-icon-lead')}
           공통코드로 묶기
-        </button>
+        </Button>
       )
     }
     const unbind = (
-      <button
-        className="wb-shell-project-action"
-        type="button"
+      <Button
+        size="sm"
+        color="neutral"
+        startIcon={uiIcon('unbindCode')}
         disabled={props.disabled}
         onClick={() => {
           const ops = unbindCodeOps(props.document, node.id, index)
           if (ops !== null) props.commit(ops)
         }}
       >
-        {shellIcon('unbindCode', 14, 'wb-shell-icon-lead')}
         풀기
-      </button>
+      </Button>
     )
     if (isCodeBroken(node, index)) {
       return (
         <>
-          <p className="wb-shell-code-line wb-shell-code-broken" role="status">
+          <Text as="p" color="danger" role="status">
             {`끊긴 공통코드: ${ref.group}${ref.item === undefined ? '' : ` › ${ref.item}`}`}
-          </p>
-          <div className="wb-shell-code-actions">
-            <button className="wb-shell-project-action" type="button" disabled={props.disabled} onClick={() => setChoosing(true)}>
+          </Text>
+          <div className="wb-shell-group">
+            <Button size="sm" color="neutral" disabled={props.disabled} onClick={() => setChoosing(true)}>
               다시 묶기
-            </button>
+            </Button>
             {unbind}
           </div>
         </>
@@ -139,8 +139,8 @@ export function CodeBindingField(props: {
       const label = resolveLabel(index, ref)!
       return (
         <>
-          <p className="wb-shell-code-line">{`공통코드: ${isolate(group.name)} › ${isolate(label.name)}${label.inactive ? ' (사용 안 함)' : ''}`}</p>
-          <div className="wb-shell-code-actions">
+          <Text as="p">{`공통코드: ${isolate(group.name)} › ${isolate(label.name)}${label.inactive ? ' (사용 안 함)' : ''}`}</Text>
+          <div className="wb-shell-group">
             {unbind}
             <UsageLink projectId={props.projectId} group={ref.group} item={ref.item!} />
           </div>
@@ -157,82 +157,75 @@ export function CodeBindingField(props: {
     }
     const picked = choices.items.filter((item) => selected.has(item.value))
     return (
-      <div className="wb-shell-code-card">
-        {/* 머리 — 그룹 이름 · 키 · 항목 수. 목록은 아래 칩 한 줄에만 선다(선택지 칸은 묶인 동안 숨는다 — `./property-panel.tsx`). */}
-        <p className="wb-shell-code-line">
-          {`공통코드: ${isolate(group.name)}`}
-          <span className="wb-shell-code-card-key">{ref.group}</span>
-          <span className="wb-shell-code-card-count">{`${choices.items.length}개`}</span>
-        </p>
-        {one ? (
-          <>
-            <ul className="wb-shell-code-chips" aria-label="표의 항목">
-              {choices.items.map((item) => (
-                <li
-                  key={item.value}
-                  className={selected.has(item.value) ? 'wb-shell-code-chip wb-shell-code-chip-on' : 'wb-shell-code-chip'}
-                  {...(selected.has(item.value) ? { 'aria-current': 'true' as const } : {})}
-                >
-                  {isolate(item.name)}
-                </li>
-              ))}
-            </ul>
-            <div className="wb-shell-code-pick-one">
-              <label className="wb-shell-prop-label" htmlFor={ids.pick}>
-                고른 값
-              </label>
-              <select
-                id={ids.pick}
-                className="wb-shell-control"
-                value={picked[0]?.value ?? ''}
-                disabled={props.disabled}
-                onChange={(event) => pick(event.target.value === '' ? [] : [event.target.value])}
-              >
-                <option value="">— 없음 —</option>
+      <Card>
+        <CardBody>
+          <div className="wb-lines">
+            {/* 머리 — 그룹 이름 · 키 · 항목 수. 목록은 아래 칩 한 줄에만 선다(선택지 칸은 묶인 동안 숨는다 — `./property-panel.tsx`). */}
+            <Text as="p">
+              {`공통코드: ${isolate(group.name)}`}
+              <Code>{ref.group}</Code> <Text size="sm" color="muted">{`${choices.items.length}개`}</Text>
+            </Text>
+            {one ? (
+              <>
+                <ul className="wb-shell-group" aria-label="표의 항목">
+                  {choices.items.map((item) => (
+                    <li key={item.value} {...(selected.has(item.value) ? { 'aria-current': 'true' as const } : {})}>
+                      <Badge color={selected.has(item.value) ? 'primary' : 'default'}>{isolate(item.name)}</Badge>
+                    </li>
+                  ))}
+                </ul>
+                <Field label="고른 값">
+                  <NativeSelect
+                    value={picked[0]?.value ?? ''}
+                    disabled={props.disabled}
+                    onChange={(event) => pick(event.target.value === '' ? [] : [event.target.value])}
+                  >
+                    <option value="">— 없음 —</option>
+                    {choices.items.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              </>
+            ) : (
+              // 여럿을 고르는 타입(체크박스 무리)은 칩이 곧 켜고 끄는 단추다 — 목록이 한 번만 선다.
+              <div className="wb-shell-group" role="group" aria-label="고른 값">
                 {choices.items.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.name}
-                  </option>
+                  <ToggleButton
+                    key={item.value}
+                    size="sm"
+                    isSelected={selected.has(item.value)}
+                    isDisabled={props.disabled}
+                    onChange={() =>
+                      pick(selected.has(item.value) ? [...selected].filter((value) => value !== item.value) : [...selected, item.value])
+                    }
+                  >
+                    {isolate(item.name)}
+                  </ToggleButton>
                 ))}
-              </select>
+              </div>
+            )}
+            {choices.items.length === 0 && <PanelNotice>사용 중인 항목이 없습니다</PanelNotice>}
+            <div className="wb-shell-group">
+              {unbind}
+              <UsageLink projectId={props.projectId} group={ref.group} />
             </div>
-          </>
-        ) : (
-          // 여럿을 고르는 타입(체크박스 무리)은 칩이 곧 켜고 끄는 단추다 — 목록이 한 번만 선다.
-          <div className="wb-shell-code-chips" role="group" aria-label="고른 값">
-            {choices.items.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                className={selected.has(item.value) ? 'wb-shell-code-chip wb-shell-code-chip-on' : 'wb-shell-code-chip'}
-                aria-pressed={selected.has(item.value)}
-                disabled={props.disabled}
-                onClick={() =>
-                  pick(selected.has(item.value) ? [...selected].filter((value) => value !== item.value) : [...selected, item.value])
-                }
-              >
-                {isolate(item.name)}
-              </button>
-            ))}
+            {choices.brokenSelected.length > 0 && (
+              <Text as="p" color="danger">{`고른 값이 표에 없거나 사용 안 함: ${choices.brokenSelected.join(', ')}`}</Text>
+            )}
+            {choices.truncated && <PanelNotice>사용 중 항목이 30개를 넘어 앞 30개만 그립니다</PanelNotice>}
           </div>
-        )}
-        {choices.items.length === 0 && <p className="wb-shell-panel-notice">사용 중인 항목이 없습니다</p>}
-        <div className="wb-shell-code-actions">
-          {unbind}
-          <UsageLink projectId={props.projectId} group={ref.group} />
-        </div>
-        {choices.brokenSelected.length > 0 && (
-          <p className="wb-shell-code-line wb-shell-code-broken">{`고른 값이 표에 없거나 사용 안 함: ${choices.brokenSelected.join(', ')}`}</p>
-        )}
-        {choices.truncated && <p className="wb-shell-panel-notice">사용 중 항목이 30개를 넘어 앞 30개만 그립니다</p>}
-      </div>
+        </CardBody>
+      </Card>
     )
   })()
 
   return (
     <div className="wb-shell-prop" data-wb-code-field="">
       <dt className="wb-shell-prop-label">공통코드</dt>
-      <dd className="wb-shell-prop-value wb-shell-code-field">{body}</dd>
+      <dd className="wb-shell-prop-value">{body}</dd>
     </div>
   )
 }
@@ -264,9 +257,7 @@ function UsageLink(props: { projectId: string; group: string; item?: string }): 
   }, [api, projectId, group, item])
   const query = new URLSearchParams({ group, ...(item === undefined ? {} : { item }) })
   return (
-    <Link className="wb-shell-code-usage" to={`/projects/${projectId}/codes?${query}`}>
-      {count === null ? '이 코드를 쓰는 곳' : `이 코드를 쓰는 곳 ${count}`}
-    </Link>
+    <UiLink href={`/projects/${projectId}/codes?${query}`}>{count === null ? '이 코드를 쓰는 곳' : `이 코드를 쓰는 곳 ${count}`}</UiLink>
   )
 }
 
@@ -280,54 +271,47 @@ function CodeChooser(props: {
   const [group, setGroup] = useState(props.groups[0]?.key ?? '')
   const items = props.groups.find((entry) => entry.key === group)?.items ?? []
   const [item, setItem] = useState(items[0]?.value ?? '')
-  const ids = { group: useId(), item: useId() }
   const needsItem = props.binding.kind === 'label'
-  if (props.groups.length === 0) return <p className="wb-shell-panel-notice">{NO_CODE_GROUPS}</p>
+  if (props.groups.length === 0) return <PanelNotice>{NO_CODE_GROUPS}</PanelNotice>
   return (
-    <div className="wb-shell-code-chooser">
-      <label className="wb-shell-prop-label" htmlFor={ids.group}>
-        그룹
-      </label>
-      <select
-        id={ids.group}
-        value={group}
-        onChange={(event) => {
-          setGroup(event.target.value)
-          setItem(props.groups.find((entry) => entry.key === event.target.value)?.items[0]?.value ?? '')
-        }}
-      >
-        {props.groups.map((entry) => (
-          <option key={entry.key} value={entry.key}>
-            {`${entry.name} (${entry.key})`}
-          </option>
-        ))}
-      </select>
+    <div className="wb-lines">
+      <Field label="그룹">
+        <NativeSelect
+          value={group}
+          onChange={(event) => {
+            setGroup(event.target.value)
+            setItem(props.groups.find((entry) => entry.key === event.target.value)?.items[0]?.value ?? '')
+          }}
+        >
+          {props.groups.map((entry) => (
+            <option key={entry.key} value={entry.key}>
+              {`${entry.name} (${entry.key})`}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
       {needsItem && (
-        <>
-          <label className="wb-shell-prop-label" htmlFor={ids.item}>
-            항목
-          </label>
-          <select id={ids.item} value={item} onChange={(event) => setItem(event.target.value)}>
+        <Field label="항목">
+          <NativeSelect value={item} onChange={(event) => setItem(event.target.value)}>
             {items.map((entry) => (
               <option key={entry.value} value={entry.value}>
                 {`${entry.name}${entry.active ? '' : ' (사용 안 함)'}`}
               </option>
             ))}
-          </select>
-        </>
+          </NativeSelect>
+        </Field>
       )}
-      <div className="wb-shell-code-actions">
-        <button
-          className="wb-shell-project-submit"
-          type="button"
+      <div className="wb-shell-group">
+        <Button
+          size="sm"
           disabled={group === '' || (needsItem && item === '')}
           onClick={() => props.onChoose(group, needsItem ? item : undefined)}
         >
           묶기
-        </button>
-        <button className="wb-shell-project-action" type="button" onClick={props.onCancel}>
+        </Button>
+        <Button size="sm" color="neutral" onClick={props.onCancel}>
           취소
-        </button>
+        </Button>
       </div>
     </div>
   )

@@ -129,7 +129,7 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
   }
 
   async function tab(page: Page, name: string): Promise<void> {
-    await page.getByRole('tab', { name, exact: true }).click()
+    await page.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
     await poll(
       `${name} 탭`,
       () => selectedTab(page),
@@ -185,7 +185,7 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
       seen['페이지 정보 → 캔버스 n_b'] = await selectedTab(page)
       expect(seen).toEqual({ '코멘트 → 캔버스 n_a': '컴포넌트', '페이지 정보 → 캔버스 n_b': '컴포넌트' })
       // 그 탭이 고른 노드의 속성 판이다 — 머리가 그 노드의 타입이다.
-      expect(await page.locator('[role="tabpanel"] .wb-shell-panel-title').first().textContent()).toBe('Text')
+      expect(await page.locator('[role="tabpanel"] .wb-shell-node-head h2').textContent()).toBe('Text')
     } finally {
       await close()
     }

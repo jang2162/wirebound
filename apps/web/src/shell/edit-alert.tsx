@@ -16,8 +16,8 @@
  * viewer)에서는 새 편집이 덮을 일도 없어 셸이 사는 동안 남는다. 단추는 문장(`role="alert"`) **밖**에 둔다 — 문장의 글자가 곧 통지다.
  */
 import type { ReactElement } from 'react'
+import { Alert } from '@develma/ui'
 import { SignedOut } from '../api/failure'
-import { shellIcon } from './icons'
 import { useEditorStore, useEditorStoreInstance } from '../store/use-editor-store'
 
 export function EditAlert(): ReactElement | null {
@@ -27,18 +27,14 @@ export function EditAlert(): ReactElement | null {
   if (failure === null) return null
   if (failure.kind === 'signed-out') return <SignedOut />
 
-  const alert = (
-    <p className="wb-shell-edit-alert" data-wb-notice="edit" role="alert">
-      {failure.message}
-    </p>
-  )
-  if (!store.isLeaveNotice(failure)) return alert
   return (
-    <div className="wb-shell-edit-alert-row">
-      {alert}
-      <button type="button" className="wb-shell-edit-alert-close" aria-label="통지 닫기" title="통지 닫기" onClick={store.closeLeaveNotice}>
-        {shellIcon('close', 14)}
-      </button>
-    </div>
+    <Alert
+      color="danger"
+      live="assertive"
+      data-wb-notice="edit"
+      {...(store.isLeaveNotice(failure) ? { onClose: store.closeLeaveNotice, closeLabel: '통지 닫기' } : {})}
+    >
+      {failure.message}
+    </Alert>
   )
 }

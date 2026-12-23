@@ -157,6 +157,9 @@
   flex: 1 1 160px;
   min-width: 0;
 }
+.wb-fill {
+  width: 100%;
+}
 .wb-short {
   max-width: 160px;
 }
@@ -367,6 +370,7 @@
 .wb-preview {
   min-height: 0;
   overflow: auto;
+  padding: 12px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
   background: #fff;
@@ -459,4 +463,12 @@
 .wb-drop:focus-within {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
+}
+
+/* ── 메뉴 단추 ── */
+/* 고른 값을 보이는 메뉴 단추(머리의 상태 전환기) — 긴 상태 이름은 줄임표로 준다. */
+.wb-menu-value {
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

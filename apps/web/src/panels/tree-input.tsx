@@ -24,6 +24,7 @@
  * 「조작이 나가 있는 동안에는 입력이 열리지 않는다」다.
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { TextInput } from '@develma/ui'
 
 export function TreeInput(props: {
   label: string
@@ -53,10 +54,10 @@ export function TreeInput(props: {
   }, [])
 
   return (
-    <input
+    <TextInput
       ref={box}
+      size="sm"
       className="wb-shell-tree-input"
-      type="text"
       aria-label={props.label}
       value={value}
       onChange={(event) => {

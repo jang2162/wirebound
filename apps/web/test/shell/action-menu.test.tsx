@@ -6,16 +6,22 @@
  *
  * # 이 자가 못 보는 것
  *
- * - **jsdom 의 `fireEvent.mouseDown` 은 포커스를 안 옮긴다.** 실브라우저의 바깥 누름은 누른 자리가 포커스를 받는다 — «포커스가 단추로
- *   돌아온다»는 메뉴 안에 있던 포커스를 떠돌게 두지 않는다는 것까지다(누른 자리가 포커스를 받는 판은 그 누름이 가져간다).
- * - **자리(`usePopoverSide`)는 안 잰다** — jsdom 은 레이아웃이 없다. 그 판정은 `popover-side.test.tsx` 가 잰다.
+ * **자리와 바깥 누름** — jsdom 은 레이아웃이 없다. `build-test/action-menu-place.test.ts` · `action-menu-portal.test.ts` 가 잰다.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import type { ReactElement } from 'react'
-import { MemoryRouter, useLocation } from 'react-router'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
+import { UIProvider } from '@develma/ui'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ActionMenu, DOUBLE_CLICK_MS, DOUBLE_CLICK_SLOP, type ActionMenuItem } from '../../src/shell/action-menu'
-import { keyHeldByWidget } from '../../src/edit/editor-shortcuts'
+import { keyHeldByWidget, shortcutsBlocked } from '../../src/edit/editor-shortcuts'
+import { descriptionOf, escapeFrom, isOff, labelOf, pressKey, pressMouse } from '../shell-ui'
+
+/** 앱의 뿌리가 하는 이음 — 링크 항목이 라우터로 옮긴다(`src/app.tsx`). */
+function Linked(props: { children: ReactNode }): ReactElement {
+  const navigate = useNavigate()
+  return <UIProvider navigate={(to) => void navigate(to)}>{props.children}</UIProvider>
+}
 
 function Where(): ReactElement {
   return <span data-testid="where">{useLocation().pathname}</span>
@@ -36,71 +42,78 @@ function items(onSelect: (key: string) => void): ActionMenuItem[] {
 function host(onSelect = vi.fn<(key: string) => void>(), heading?: string): typeof onSelect {
   render(
     <MemoryRouter initialEntries={['/here']}>
-      <ActionMenu label="더 보기" heading={heading} items={items(onSelect)} />
-      <button type="button">바깥</button>
-      <Where />
+      <Linked>
+        <ActionMenu label="더 보기" heading={heading} items={items(onSelect)} />
+        <Where />
+      </Linked>
     </MemoryRouter>,
   )
   return onSelect
 }
 
 function toggle(): HTMLElement {
-  return screen.getByRole('button', { name: '더 보기' })
+  return screen.getByRole('button', { name: '더 보기', hidden: true })
 }
 
 function menu(): HTMLElement {
   return screen.getByRole('menu')
 }
 
+/** 포커스가 선 항목 · 단추의 이름 — 목록 상자(`role="menu"`) 자신이면 «목록». */
 function focused(): string {
-  return document.activeElement?.textContent ?? ''
+  const active = document.activeElement
+  if (active === null || active === document.body) return ''
+  return active.getAttribute('role') === 'menu' ? '목록' : labelOf(active)
 }
 
 function key(name: string): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key: name })
+  pressKey(document.activeElement ?? document.body, name)
+}
+
+/** 단추에 포커스를 두고 키로 연다 — 첫 항목에 포커스가 설 때까지 기다린다. */
+async function openByKey(name = 'Enter'): Promise<void> {
+  act(() => toggle().focus())
+  key(name)
+  await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('menuitem'))
 }
 
 describe('여닫기', () => {
-  it('단추를 누르면 메뉴가 열리고 첫 항목에 포커스가 간다 — 끈 항목이어도', () => {
+  it('단추를 누르면 메뉴가 열리고 항목이 차례대로 선다 — 끈 항목도 까닭과 함께 남는다', () => {
     host()
-    expect(toggle().getAttribute('aria-haspopup')).toBe('menu')
+    expect(toggle().getAttribute('aria-haspopup')).toMatch(/^(menu|true)$/)
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('menu')).toBeNull()
 
     fireEvent.click(toggle())
 
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
-    expect(menu()).toBeTruthy()
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      '맨 앞 끔',
-      '가',
-      '가운데 끔',
-      '다',
-      '가기',
-      '맨 끝 끔',
+    const drawn = screen.getAllByRole('menuitem')
+    expect(drawn.map((item) => [labelOf(item), isOff(item)])).toEqual([
+      ['맨 앞 끔', true],
+      ['가', false],
+      ['가운데 끔', true],
+      ['다', false],
+      ['가기', false],
+      ['맨 끝 끔', true],
     ])
-    expect(focused()).toBe('맨 앞 끔')
+    expect(descriptionOf(drawn[2]!)).toBe('가운데가 꺼진 이유')
+    expect(screen.getByText('가운데가 꺼진 이유')).toBeTruthy()
   })
 
-  it('단추에서 ↓ · ↑ 로도 열리고 첫 · 끝 항목에 포커스가 간다', () => {
+  it('단추에서 Enter · ↓ 는 첫 항목, ↑ 는 끝 항목에 포커스를 준다 — 끈 항목은 건너뛴다', async () => {
     host()
-    toggle().focus()
-    key('ArrowDown')
-    expect(toggle().getAttribute('aria-expanded')).toBe('true')
-    expect(focused()).toBe('맨 앞 끔')
-    key('Escape')
-    key('ArrowUp')
-    expect(focused()).toBe('맨 끝 끔')
+    for (const [name, at] of [
+      ['Enter', '가'],
+      ['ArrowDown', '가'],
+      ['ArrowUp', '가기'],
+    ] as const) {
+      await openByKey(name)
+      expect({ name, at: focused() }).toEqual({ name, at })
+      await escapeFrom(menu())
+    }
   })
 
-  it('열린 채 단추를 다시 누르면 닫힌다', () => {
-    host()
-    fireEvent.click(toggle())
-    fireEvent.click(toggle())
-    expect(screen.queryByRole('menu')).toBeNull()
-  })
-
-  it('열린 동안 `openWhile` 이 거짓이 되면 닫고 포커스를 단추로 돌려준다 — 참인 채 다시 그리면 그대로다', () => {
+  it('열린 동안 `openWhile` 이 거짓이 되면 닫는다 — 참인 채 다시 그리면 그대로다', async () => {
     const view = (openWhile: boolean) => (
       <MemoryRouter>
         <ActionMenu label="더 보기" items={items(vi.fn())} openWhile={openWhile} />
@@ -109,164 +122,99 @@ describe('여닫기', () => {
     const { rerender } = render(view(true))
     fireEvent.click(toggle())
     rerender(view(true))
-    expect({ menus: screen.queryAllByRole('menu').length, focus: focused() }).toEqual({ menus: 1, focus: '맨 앞 끔' })
+    expect(screen.queryAllByRole('menu')).toHaveLength(1)
     rerender(view(false))
-    expect({ menus: screen.queryAllByRole('menu').length, focus: document.activeElement === toggle() }).toEqual({ menus: 0, focus: true })
+    await waitFor(() => expect(screen.queryAllByRole('menu')).toHaveLength(0))
   })
 
-  /**
-   * 목록은 `document.body` 로 portal 되어 단추 상자 밖이다(`src/shell/action-menu.tsx` 머리말 «목록은 문서 맨 위 겹에 선다») — 목록에도 같은
-   * 표지를 단다. 둘 다 에디터 단축키의 판정(`keyHeldByWidget`)으로 잰다.
-   */
-  it('열린 동안만 단추까지 감싼 상자와 목록에 `data-wb-holds-keys="menu"` 를 단다 — 단추와 목록의 키(Delete · Backspace 포함)가 메뉴의 것이다', () => {
+  /** 편집기 단축키의 두 판정(`shortcutsBlocked` · `keyHeldByWidget`)으로 잰다. */
+  it('열린 목록 안의 키(Delete · Backspace · 화살표 · 글자)는 메뉴의 것이고 명령 키 조합은 단축키로 간다 — 메뉴는 모달이 아니다', async () => {
     host()
-    const held = (element: Element, name = 'ArrowDown') => keyHeldByWidget({ key: name, target: element })
-    expect([held(toggle()), held(toggle(), 'Delete')]).toEqual([false, false])
-    fireEvent.click(toggle())
-    expect([held(toggle()), held(document.activeElement!), held(toggle(), 'Delete'), held(document.activeElement!, 'Backspace')]).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ])
-    key('Escape')
-    expect([held(toggle()), held(toggle(), 'Delete')]).toEqual([false, false])
-  })
-})
-
-describe('포커스가 밖으로 가면', () => {
-  /** 한 틱 뒤에 본다 — `focusout` 때의 `activeElement` 는 옮겨 가는 중이다(`closeWhenFocusLeaves`). */
-  const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
-
-  it('밖의 요소가 포커스를 받으면 닫는다 — 단추로 되돌리지 않는다', async () => {
-    host()
-    fireEvent.click(toggle())
-    screen.getByRole('button', { name: '바깥' }).focus()
-    await tick()
-    expect({ menus: screen.queryAllByRole('menu').length, focus: focused() }).toEqual({ menus: 0, focus: '바깥' })
-  })
-
-  it('항목 사이 · 단추로 옮기거나 포커스가 `body` 로 떨어지면(빈 자리 누름) 열린 채다', async () => {
-    host()
-    fireEvent.click(toggle())
-    const open: number[] = []
-    // 걸음마다 한 틱을 기다린다 — 타이머가 끝에 몰려 돌면 그때의 포커스(`body`)만 본다.
-    for (const step of [() => key('ArrowDown'), () => toggle().focus(), () => (document.activeElement as HTMLElement).blur()]) {
-      step()
-      await tick()
-      open.push(screen.queryAllByRole('menu').length)
-    }
-    expect(open).toEqual([1, 1, 1])
+    const held = (element: Element, name: string, ctrlKey = false) => keyHeldByWidget({ key: name, target: element, ctrlKey })
+    expect(held(toggle(), 'Delete')).toBe(false)
+    await openByKey()
+    const inside = document.activeElement!
+    expect(['ArrowDown', 'Delete', 'Backspace', 'Escape', '?'].map((name) => held(inside, name))).toEqual([true, true, true, true, true])
+    expect(held(inside, 'v', true)).toBe(false)
+    expect(shortcutsBlocked(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true }))).toBe(false)
   })
 })
 
 describe('키보드', () => {
-  it('↓ ↑ Home End 는 끈 항목에도 서고 끝에서 돈다', () => {
+  it('↓ ↑ Home End 는 켠 항목 사이를 옮기고 끝에서 돈다', async () => {
     host()
-    fireEvent.click(toggle())
+    await openByKey()
     const seen: string[] = []
-    for (const name of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'End', 'ArrowDown', 'ArrowUp', 'Home', 'ArrowUp']) {
+    for (const name of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'Home', 'End']) {
       key(name)
       seen.push(focused())
     }
-    expect(seen).toEqual(['가', '가운데 끔', '다', '가운데 끔', '가', '맨 끝 끔', '맨 앞 끔', '맨 끝 끔', '맨 앞 끔', '맨 끝 끔'])
+    expect(seen).toEqual(['다', '가기', '가', '가기', '가', '가기'])
   })
 
-  it('끈 항목에 선 포커스는 그 이유(`aria-description`)를 든다 — 키보드로 이유에 닿는 자리', () => {
-    host()
-    fireEvent.click(toggle())
-    key('ArrowDown')
-    key('ArrowDown')
-    expect(document.activeElement?.getAttribute('role')).toBe('menuitem')
-    expect(document.activeElement?.getAttribute('aria-disabled')).toBe('true')
-    expect(document.activeElement?.getAttribute('aria-description')).toBe('가운데가 꺼진 이유')
-  })
-
-  it('끈 항목의 Enter · Space 는 아무것도 안 부르고 메뉴는 열린 채 · 포커스도 그 자리다', () => {
+  it.each(['Enter', ' '])('«%s» 는 그 항목을 한 번 부르고 닫고 포커스를 단추로 돌려준다', async (name) => {
     const onSelect = host()
-    fireEvent.click(toggle())
-    for (const name of ['Enter', ' ']) {
-      key(name)
-      expect({ name, menus: screen.queryAllByRole('menu').length, focus: focused() }).toEqual({ name, menus: 1, focus: '맨 앞 끔' })
-    }
-    key('End')
-    key('Enter')
-    expect({ menus: screen.queryAllByRole('menu').length, focus: focused() }).toEqual({ menus: 1, focus: '맨 끝 끔' })
-    expect(onSelect).not.toHaveBeenCalled()
-  })
-
-  it('Enter 는 그 항목을 한 번 부르고 닫고 포커스를 단추로 돌려준다', () => {
-    const onSelect = host()
-    fireEvent.click(toggle())
+    await openByKey()
     key('ArrowDown')
-    key('ArrowDown')
-    key('ArrowDown')
-    key('Enter')
+    key(name)
     expect(onSelect.mock.calls).toEqual([['c']])
-    expect(screen.queryByRole('menu')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     expect(document.activeElement).toBe(toggle())
   })
 
-  it('Space 도 Enter 와 같다', () => {
-    const onSelect = host()
-    fireEvent.click(toggle())
-    key('ArrowDown')
-    key(' ')
-    expect(onSelect.mock.calls).toEqual([['a']])
-    expect(screen.queryByRole('menu')).toBeNull()
-  })
-
-  it.each(['Enter', ' '])('누른 채인 «%s» 의 반복(`repeat`)은 항목을 안 고르고 메뉴는 열린 채다', (name) => {
-    const onSelect = host()
-    fireEvent.click(toggle())
-    key('ArrowDown')
-    const kept = fireEvent.keyDown(document.activeElement!, { key: name, repeat: true })
-    expect({ select: onSelect.mock.calls, menu: screen.queryByRole('menu') !== null, defaulted: kept }).toEqual({
-      select: [],
-      menu: true,
-      defaulted: false,
-    })
-  })
-
-  it.each(['Enter', ' '])('닫힌 단추에 온 «%s» 의 반복은 기본 동작(클릭)을 막는다 — 첫 누름은 막지 않는다', (name) => {
-    host()
-    toggle().focus()
-    expect({
-      first: fireEvent.keyDown(toggle(), { key: name }),
-      repeat: fireEvent.keyDown(toggle(), { key: name, repeat: true }),
-    }).toEqual({ first: true, repeat: false })
-  })
-
-  it('링크 항목의 Enter 는 그 주소로 옮긴다', () => {
-    const onSelect = host()
-    fireEvent.click(toggle())
-    key('End')
-    key('ArrowUp')
-    expect(focused()).toBe('가기')
+  it('부르기 전에 단추로 돌려준다 — 항목이 여는 칸이 «연 자리» 로 단추를 기억한다', async () => {
+    let opener: Element | null = null
+    host(vi.fn(() => (opener = document.activeElement)))
+    await openByKey()
     key('Enter')
-    expect(screen.getByTestId('where').textContent).toBe('/elsewhere')
-    expect(onSelect).not.toHaveBeenCalled()
-    expect(screen.queryByRole('menu')).toBeNull()
+    expect(opener).toBe(toggle())
   })
 
-  it('Escape 는 아무것도 안 부르고 닫고 포커스를 단추로 돌려준다', () => {
+  it.each(['Enter', ' '])('누른 채인 «%s» 의 반복(`repeat`)은 항목을 안 고른다', async (name) => {
     const onSelect = host()
-    fireEvent.click(toggle())
-    key('ArrowDown')
-    key('Escape')
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(document.activeElement).toBe(toggle())
+    await openByKey()
+    fireEvent.keyDown(document.activeElement!, { key: name, repeat: true })
     expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('링크 항목은 진짜 링크이고, 고르면 새로 고치지 않고 그 주소로 옮긴다', async () => {
+    const onSelect = host()
+    await openByKey()
+    key('End')
+    expect(focused()).toBe('가기')
+    expect(document.activeElement?.getAttribute('href')).toBe('/elsewhere')
+    // 링크의 Enter 는 브라우저가 `click` 으로 바꾼다 — jsdom 은 안 한다.
+    fireEvent.click(document.activeElement!)
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/elsewhere'))
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('Escape 는 아무것도 안 부르고 닫고 포커스를 단추로 돌려준다', async () => {
+    const onSelect = host()
+    await openByKey()
+    await escapeFrom(menu())
+    await waitFor(() => expect(document.activeElement).toBe(toggle()))
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('목록 안의 Tab 은 닫고 단추로 온다 — Shift+Tab 만 그 자리에 붙든다(Tab 은 브라우저가 다음 자리로 옮긴다)', async () => {
+    host()
+    for (const shiftKey of [false, true]) {
+      await openByKey()
+      const passed = fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey })
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+      expect({ shiftKey, at: document.activeElement === toggle(), passed }).toEqual({ shiftKey, at: true, passed: !shiftKey })
+    }
   })
 })
 
 describe('누름', () => {
-  it('항목을 누르면 한 번 부르고 닫고 포커스를 단추로 돌려준다', () => {
+  it('항목을 누르면 한 번 부르고 닫고 포커스를 단추로 돌려준다', async () => {
     const onSelect = host()
     fireEvent.click(toggle())
     fireEvent.click(screen.getByRole('menuitem', { name: '다' }))
     expect(onSelect.mock.calls).toEqual([['c']])
-    expect(screen.queryByRole('menu')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     expect(document.activeElement).toBe(toggle())
   })
 
@@ -274,20 +222,10 @@ describe('누름', () => {
     const onSelect = host()
     fireEvent.click(toggle())
     const off = screen.getByRole('menuitem', { name: '가운데 끔' })
-    expect(off.getAttribute('aria-disabled')).toBe('true')
+    expect(isOff(off)).toBe(true)
     fireEvent.click(off)
     expect(onSelect).not.toHaveBeenCalled()
     expect(menu()).toBeTruthy()
-  })
-
-  it('바깥을 누르면 아무것도 안 부르고 닫고 포커스를 단추로 돌려준다', () => {
-    const onSelect = host()
-    fireEvent.click(toggle())
-    expect(focused()).toBe('맨 앞 끔')
-    fireEvent.mouseDown(screen.getByRole('button', { name: '바깥' }))
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(document.activeElement).toBe(toggle())
-    expect(onSelect).not.toHaveBeenCalled()
   })
 })
 
@@ -296,15 +234,32 @@ describe('머리', () => {
     host(vi.fn(), '홍길동')
     fireEvent.click(toggle())
     const heading = screen.getByText('홍길동')
-    expect(heading.compareDocumentPosition(menu()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const first = screen.getAllByRole('menuitem')[0]!
+    expect(heading.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // 머리는 항목이 아니다 — 화살표가 거기 서지 않는다.
-    expect(heading.closest('[role="menu"]')).toBeNull()
+    expect(heading.closest('[role="menuitem"]')).toBeNull()
   })
 
-  it('머리가 없으면 그리지 않는다', () => {
-    host()
+  it('머리가 있어도 고르는 항목은 고른 표시를 갖는다', () => {
+    render(
+      <MemoryRouter>
+        <ActionMenu
+          label="더 보기"
+          heading="홍길동"
+          items={[
+            { key: 'a', label: '기본', checked: true },
+            { key: 'b', label: '로그인', checked: false },
+            { key: 'c', label: '설정' },
+          ]}
+        />
+      </MemoryRouter>,
+    )
     fireEvent.click(toggle())
-    expect(menu().previousElementSibling).toBeNull()
+    expect(screen.getAllByRole('menuitemradio').map((item) => [labelOf(item), item.getAttribute('aria-checked')])).toEqual([
+      ['기본', 'true'],
+      ['로그인', 'false'],
+    ])
+    expect(screen.getByRole('menuitem', { name: '설정' })).toBeTruthy()
   })
 })
 
@@ -333,12 +288,12 @@ describe('고른 뒤의 둘째 누름', () => {
     try {
       const { onSelect, outside } = hostWithOutside()
       fireEvent.click(toggle())
-      fireEvent.click(screen.getByRole('menuitem', { name: '가' }), { detail: 1, clientX: 40, clientY: 60 })
+      pressMouse(screen.getByRole('menuitem', { name: '가' }), { detail: 1, clientX: 40, clientY: 60 })
       // 더블클릭의 둘째 누름 — 첫 누름 자리에서 손 떨림만큼.
-      fireEvent.click(screen.getByRole('button', { name: '밑' }), { detail: 2, clientX: 43, clientY: 64 })
+      pressMouse(screen.getByRole('button', { name: '밑', hidden: true }), { detail: 2, clientX: 43, clientY: 64 })
       expect({ select: onSelect.mock.calls, outside: outside.mock.calls.length }).toEqual({ select: [['a']], outside: 0 })
 
-      fireEvent.click(screen.getByRole('button', { name: '밑' }), { detail: 1 })
+      pressMouse(screen.getByRole('button', { name: '밑', hidden: true }), { detail: 1 })
       expect(outside).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
@@ -350,8 +305,8 @@ describe('고른 뒤의 둘째 누름', () => {
     try {
       const { outside } = hostWithOutside()
       fireEvent.click(toggle())
-      fireEvent.click(screen.getByRole('menuitem', { name: '가' }), { detail: 1, clientX: 40, clientY: 60 })
-      fireEvent.click(screen.getByRole('button', { name: '밑' }), { detail: 1, clientX: 40, clientY: 60 + DOUBLE_CLICK_SLOP + 1 })
+      pressMouse(screen.getByRole('menuitem', { name: '가' }), { detail: 1, clientX: 40, clientY: 60 })
+      pressMouse(screen.getByRole('button', { name: '밑', hidden: true }), { detail: 1, clientX: 40, clientY: 60 + DOUBLE_CLICK_SLOP + 1 })
       expect(outside).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
@@ -363,21 +318,20 @@ describe('고른 뒤의 둘째 누름', () => {
     try {
       const { outside } = hostWithOutside()
       fireEvent.click(toggle())
-      fireEvent.click(screen.getByRole('menuitem', { name: '가' }), { detail: 1 })
+      pressMouse(screen.getByRole('menuitem', { name: '가' }), { detail: 1 })
       vi.advanceTimersByTime(DOUBLE_CLICK_MS)
-      fireEvent.click(screen.getByRole('button', { name: '밑' }), { detail: 1 })
+      pressMouse(screen.getByRole('button', { name: '밑', hidden: true }), { detail: 1 })
       expect(outside).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('키보드로 고르면(Enter — `detail` 0) 삼키지 않는다', () => {
+  it('키보드로 고르면(Enter — `detail` 0) 삼키지 않는다', async () => {
     const { onSelect, outside } = hostWithOutside()
-    fireEvent.click(toggle())
-    key('ArrowDown')
+    await openByKey()
     key('Enter')
-    fireEvent.click(screen.getByRole('button', { name: '밑' }), { detail: 1 })
+    pressMouse(screen.getByRole('button', { name: '밑', hidden: true }), { detail: 1 })
     expect({ select: onSelect.mock.calls, outside: outside.mock.calls.length }).toEqual({ select: [['a']], outside: 1 })
   })
 })

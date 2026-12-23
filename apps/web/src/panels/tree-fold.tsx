@@ -13,12 +13,13 @@
  *
  * ## DOM 에서는 줄 단추 뒤다 — 앞에 보이는 것은 CSS 다
  *
- * 줄 상자의 첫 자식은 줄 단추로 남는다 — 펼침 단추 · 빈 자리는 그 뒤에 그리고 `order: -1`(`shell.css` 의 `.wb-shell-tree-toggle`)로 앞에
+ * 줄 상자의 첫 자식은 줄 단추로 남는다 — 펼침 단추 · 빈 자리는 그 뒤에 그리고 `order: -1`(`editor.css` 의 `.wb-shell-tree-toggle`)로 앞에
  * 세운다. 줄 상자의 첫 자식 · 첫 단추를 줄 단추로 읽는 자리(케이스의 `firstElementChild` · `querySelector('button')`)가 여럿이고, 펼침
  * 단추는 Tab 정지점도 접근성 트리의 항목도 아니라 DOM 차례와 보이는 차례가 갈려도 읽는 차례가 바뀌지 않는다.
  */
 import type { ReactElement } from 'react'
-import { shellIcon } from '../shell/icons'
+import { IconButton } from '@develma/ui'
+import { shellIcon, uiIcon } from '../shell/icons'
 
 export function TreeToggle(props: { foldable: boolean; folded: boolean; onToggle?: () => void }): ReactElement {
   if (!props.foldable) return <span className="wb-shell-tree-toggle-space" aria-hidden="true" />
@@ -43,12 +44,8 @@ export function TreeToggle(props: { foldable: boolean; folded: boolean; onToggle
 export function TreeFoldButtons(props: { onCollapse: () => void; onExpand: () => void }): ReactElement {
   return (
     <>
-      <button type="button" className="wb-shell-tree-fold" aria-label="모두 접기" title="모두 접기" onClick={props.onCollapse}>
-        {shellIcon('collapseAll', 14)}
-      </button>
-      <button type="button" className="wb-shell-tree-fold" aria-label="모두 펴기" title="모두 펴기" onClick={props.onExpand}>
-        {shellIcon('expandAll', 14)}
-      </button>
+      <IconButton size="sm" label="모두 접기" icon={uiIcon('collapseAll')} onClick={props.onCollapse} />
+      <IconButton size="sm" label="모두 펴기" icon={uiIcon('expandAll')} onClick={props.onExpand} />
     </>
   )
 }
