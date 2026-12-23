@@ -128,6 +128,7 @@
    테마가 어두운 스킴을 실어도 그 안의 `<input>`·`<select>`·스크롤바만 UA가 밝은
    스킴으로 그린다. 그래서 셸이 그 컨트롤을 실제로 그리는 조각에만 각각 건다(위 4번). */
 .wb-shell-header {
+  font-family: var(--ui-font);
   grid-area: head;
   display: flex;
   align-items: center;
@@ -209,6 +210,7 @@
    빈 바는 12 로 줄어(Chrome · 창 1440), 모드를 바꿀 때마다 캔버스 칸의 높이가 튄다. 40 은 도구가 한 줄로 서던 때의 높이다
    (`build-test/editor-head-tools.test.ts` 가 두 모드에서 잰다). */
 .wb-shell-footer {
+  font-family: var(--ui-font);
   grid-area: footer;
   display: flex;
   flex-wrap: wrap;
@@ -261,6 +263,7 @@
    캔버스와 하단 바 사이의 판. 셸이 그리는 조각이라 글꼴 · 스킴을 여기 건다(하단 바와 같은 값 — 문서를 감싸지 않는다). 높이는 인라인이다.
    위쪽 손잡이 · 머리 줄 · 카드 줄이 세로로 선다 — `min-height: 0` 이 없으면 카드 줄이 판보다 커질 때 판이 넘친다. */
 .wb-shell-palette {
+  font-family: var(--ui-font);
   grid-area: palette;
   display: flex;
   flex-direction: column;
@@ -537,6 +540,7 @@
 }
 
 .wb-shell-side {
+  font-family: var(--ui-font);
   grid-area: side;
   display: flex;
   flex-direction: column;
@@ -1160,6 +1164,7 @@
    아니다(글꼴 · 색을 걸어도 문서에 안 닿는다). 칸의 안쪽 높이를 다 쓰고 가운데에 그림 · 제목 · 보조 글을 세운다. 재는 자:
    `build-test/v4-settings-ui.test.ts` 의 «빈 캔버스». */
 .wb-shell-canvas-empty {
+  font-family: var(--ui-font);
   display: grid;
   place-items: center;
   min-height: 100%;
@@ -1210,6 +1215,7 @@
 /* 점선 상자 **바깥 위**에 붙는다 — 안에 두면 노드의 첫 글(«저장» 단추 · «Grid 칸 1»)을 덮는다. 영역 꼬리표(`.wb-shell-region-tag`)와 같은 자리다. 위
    형제의 아랫끝을 덮는 값은 간격이 꼬리표 높이(16)보다 좁을 때다. */
 .wb-shell-guide-tag {
+  font-family: var(--ui-font);
   position: absolute;
   bottom: 100%;
   left: 0;
@@ -1441,6 +1447,7 @@
 /* 그리지 못한 노드를 알리는 배너. 프레임 안(문서 위)에 둔 것은 어느 문서의 이야기인지가
    자리로 보이기 때문이다. 문서의 형제라 아래 글꼴·글자색이 문서로 새지 않는다. */
 .wb-shell-canvas-error {
+  font-family: var(--ui-font);
   padding: 8px 10px;
   border-bottom: 1px solid var(--ui-danger-text);
   background: var(--ui-danger-soft);
@@ -1475,6 +1482,7 @@
 }
 
 .wb-shell-panel {
+  font-family: var(--ui-font);
   grid-area: panel;
   /* 폭은 인라인 `width`다(`shell/sidebar-layout.ts` — 좌측과 같은 장치). 격자 트랙이 `auto`라 그 값을 그대로 받는다. **`border-box`다** —
      아래 좌우 여백(24)이 폭 밖에 붙으면 트랙이 인라인 폭 + 24 가 되어 캔버스 몫이 그만큼 준다(Chrome · 창 1440: 두 폭 최대에서 캔버스가
@@ -1817,6 +1825,7 @@
 
 /* 셸에 이르지 못한 화면(조회 중·조회 실패). 레이아웃이 아직 없으므로 문서 흐름 그대로 둔다. */
 .wb-shell-notice {
+  font-family: var(--ui-font);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1849,6 +1858,7 @@
    `role="alert"`인 실패이고 이쪽은 `role="status"`다. 문서의 형제라 글꼴·글자색이
    문서로 새지 않는다(머리말의 규칙). */
 .wb-shell-canvas-runtime {
+  font-family: var(--ui-font);
   padding: 8px 10px;
   border-bottom: 1px solid var(--ui-info-text);
   background: var(--ui-info-soft);

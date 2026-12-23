@@ -11,6 +11,8 @@
  */
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
+import { Heading } from '@develma/ui'
+import { Gate, GateFailure } from '../account/gate'
 import { UNKNOWN_SESSION_FAILURE, useSessionState, useSessionUser } from '../session/session-context'
 
 /**
@@ -22,10 +24,12 @@ import { UNKNOWN_SESSION_FAILURE, useSessionState, useSessionUser } from '../ses
  */
 function SessionFailure(props: { message: string }): ReactElement {
   return (
-    <main>
-      <h1>{UNKNOWN_SESSION_FAILURE}</h1>
-      <p role="alert">{props.message}</p>
-    </main>
+    <Gate>
+      <Heading level={2} size="title">
+        {UNKNOWN_SESSION_FAILURE}
+      </Heading>
+      <GateFailure message={props.message} />
+    </Gate>
   )
 }
 
