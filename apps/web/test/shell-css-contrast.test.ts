@@ -42,6 +42,13 @@ describe('앱 색의 대비', () => {
     ['muted', 'card'],
     ['muted', 'bg'],
     ['muted', 'sunken'],
+    ['fg', 'bg'],
+    ['fg', 'sunken'],
+    ['accent-text', 'sunken'],
+    ['danger-text', 'danger-soft'],
+    ['warn-text', 'warn-soft'],
+    ['success-text', 'success-soft'],
+    ['info-text', 'info-soft'],
     ['muted', 'accent-soft'],
     ['fg', 'accent-soft'],
   ])('글자 %s / 바탕 %s — 4.5:1 이상', (text, ground) => {
@@ -55,6 +62,9 @@ describe('앱 색의 대비', () => {
     ['accent', 'card'],
     ['accent', 'bg'],
     ['control', 'card'],
+    ['control', 'bg'],
+    ['control', 'sunken'],
+    ['focus', 'sunken'],
   ])('초점 · 테두리 %s / 바탕 %s — 3:1 이상', (line, ground) => {
     expect(contrast(token(line), token(ground))).toBeGreaterThanOrEqual(3)
   })

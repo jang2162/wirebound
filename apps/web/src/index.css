@@ -3,7 +3,7 @@
    앱의 규칙은 `components` 레이어다 — `@develma/ui` 의 레이어 차례에서 `ui` 뒤라 부품의 `className` 에 준 폭 · 여백이 이긴다. 그래서 놓는 자리만
    적고 부품의 색 · 높이 · 모서리는 덮지 않는다.
 
-   `brand.css` 는 `develma-ui theme --accent '#c93a8e' --mode light` 가 만든 것이다. 손으로 고치지 않고 다시 만든다. */
+   `brand.css` 는 `develma-ui theme --accent '#c93a8e' --surface '#fdfeff' --mode light` 가 만든 것이다. 손으로 고치지 않고 다시 만든다. */
 @import '@develma/ui/styles.css';
 @import './brand.css';
 @import './editor.css' layer(components);
