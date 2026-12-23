@@ -13,7 +13,7 @@
  * «마지막 활성 owner 인 프로젝트 수» 는 상자를 열 때 관리자 › 프로젝트 목록(`listAdminProjects`)에서 센다 — 활성 owner 가 그 사람 하나인 프로젝트.
  * 서버가 비활성화 뒤에 센 값(`ownerlessProjects`)이 정본이고, 상자의 수는 묻는 순간의 미리보기다.
  */
-import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import { Badge, Button, Cell, EmptyState, Field, NativeSelect, Row, SearchInput, Text } from '@develma/ui'
 import { PageTable } from '../shell/page-table'
 import { useApi } from '../api/context'
@@ -23,8 +23,8 @@ import { useSessionUser } from '../session/session-context'
 import { ActionMenu, type ActionMenuItem } from '../shell/action-menu'
 import { ICONS, uiIcon } from '../shell/icons'
 import { isolate } from '../shell/isolate'
-import { ShellDialog } from '../shell/shell-dialog'
-import { confirmClick, matchesText, Outcome, useAdminList, When } from './admin-screen'
+import { AskDialog } from '../shell/ask-dialog'
+import { matchesText, Outcome, useAdminList, When } from './admin-screen'
 import { InviteCreateDialog } from './invites-section'
 import { LinkReveal, linkUrl } from './link-reveal'
 import { LoadFailed, Loading } from '../shell/page-parts'
@@ -230,7 +230,7 @@ export function UsersSection(): ReactElement {
         }}
       />
       {asking !== null && (
-        <AskDialog
+        <AskUser
           asking={asking}
           busy={busy}
           onClose={() => setAsking(null)}
@@ -258,32 +258,32 @@ export function UsersSection(): ReactElement {
 }
 
 /** 비활성화 · 관리자 해제의 확인 상자(머리말 «되돌리기 어려운 둘은 확인 상자를 거친다»). */
-function AskDialog(props: { asking: Asking; busy: boolean; onClose: () => void; onConfirm: () => void }): ReactElement {
+function AskUser(props: { asking: Asking; busy: boolean; onClose: () => void; onConfirm: () => void }): ReactElement {
   const { kind, user } = props.asking
-  const sentence = useId()
+  const label = kind === 'deactivate' ? '비활성화' : '관리자 해제'
   return (
-    <ShellDialog open title={kind === 'deactivate' ? '비활성화' : '관리자 해제'} onClose={props.onClose} describedBy={sentence}>
-      <div className="wb-page-stack">
-        <Text as="p" id={sentence}>
-          {kind === 'deactivate'
-            ? `${isolate(user.name)}(${isolate(user.email)}) 계정을 비활성화합니다. ${CUT_NOW}`
-            : `${isolate(user.name)}(${isolate(user.email)})의 관리자 권한을 해제합니다.`}
-        </Text>
-        <Text as="p">이 사람이 만든 아직 쓸 수 있는 초대 · 재설정 링크를 함께 거둡니다.</Text>
-        {kind === 'deactivate' && user.isInstanceAdmin && (
-          <Text as="p">관리자 권한도 지웁니다 — 다시 활성화하면 일반 사용자로 돌아옵니다.</Text>
-        )}
-        {kind === 'deactivate' && <LastOwnerCount userId={user.id} />}
-        <div className="wb-page-actions wb-page-end">
-          <Button color="neutral" onClick={props.onClose}>
-            취소
-          </Button>
-          <Button color="danger" disabled={props.busy} onClick={confirmClick(props.onConfirm)}>
-            {kind === 'deactivate' ? '비활성화' : '관리자 해제'}
-          </Button>
-        </div>
-      </div>
-    </ShellDialog>
+    <AskDialog
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) props.onClose()
+      }}
+      tone="danger"
+      title={label}
+      description={
+        kind === 'deactivate'
+          ? `${isolate(user.name)}(${isolate(user.email)}) 계정을 비활성화합니다. ${CUT_NOW}`
+          : `${isolate(user.name)}(${isolate(user.email)})의 관리자 권한을 해제합니다.`
+      }
+      confirmLabel={label}
+      isConfirmDisabled={props.busy}
+      onConfirm={props.onConfirm}
+    >
+      <Text as="p">이 사람이 만든 아직 쓸 수 있는 초대 · 재설정 링크를 함께 거둡니다.</Text>
+      {kind === 'deactivate' && user.isInstanceAdmin && (
+        <Text as="p">관리자 권한도 지웁니다 — 다시 활성화하면 일반 사용자로 돌아옵니다.</Text>
+      )}
+      {kind === 'deactivate' && <LastOwnerCount userId={user.id} />}
+    </AskDialog>
   )
 }
 

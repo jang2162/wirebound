@@ -29,7 +29,7 @@
  * 확인으로 버블되지 않게(`shell/shell-dialog.tsx` 머리말 «상자 안의 키는 React 트리를 따라 버블된다»).
  */
 import { useId, type ReactElement } from 'react'
-import { shellIcon } from '../shell/icons'
+import { Alert, Button, Text } from '@develma/ui'
 import { ShellDialog } from '../shell/shell-dialog'
 import { cascadeShown, type RemoveTarget, type TreeCommands } from '../tree/use-tree-commands'
 
@@ -96,41 +96,43 @@ function OpenMenuDeleteDialog(props: {
       describedBy={describedBy}
       focusFallback={props.focusFallback}
     >
-      <div className="wb-shell-menu-delete-body">
+      <div className="wb-page-stack">
         {target.changed && (
-          <p className="wb-shell-menu-delete-changed" role="status">
+          <Alert color="warn" live="polite">
             {CASCADE_CHANGED}
-          </p>
+          </Alert>
         )}
-        <p id={sentenceId} className="wb-shell-menu-delete-sentence" data-wb-sentence="">
+        <Text as="p" data-wb-sentence="" id={sentenceId}>
           {subtree === null ? CASCADE_GONE : cascadeSentence(subtree.title, subtree.menus.length, pages.length)}
-        </p>
+        </Text>
         {pages.length > 0 && (
-          <div id={warningId} className="wb-shell-menu-delete-warning">
-            <p className="wb-shell-menu-delete-warning-head">
-              {shellIcon('warning', 16, 'wb-shell-menu-delete-warning-icon')}
-              <span>{cascadeWarning(pages.length)}</span>
-            </p>
-            <ul className="wb-shell-menu-delete-pages">
+          <Alert id={warningId} color="danger" title={cascadeWarning(pages.length)}>
+            <ul className="wb-dialog-list" aria-label="함께 사라지는 페이지">
               {shown.map((page) => (
-                <li key={page.id} className="wb-shell-menu-delete-page">
-                  {page.title}
-                </li>
+                <li key={page.id}>{page.title}</li>
               ))}
-              {rest > 0 && <li className="wb-shell-menu-delete-rest">외 {rest}개</li>}
+              {rest > 0 && <li>외 {rest}개</li>}
             </ul>
-          </div>
+          </Alert>
         )}
-        {subtree !== null && <p className="wb-shell-menu-delete-note">{CASCADE_SAFETY_NOTE}</p>}
-        {subtree !== null && pages.length > 0 && <p className="wb-shell-menu-delete-note">{CASCADE_LINK_NOTE}</p>}
-        <div className="wb-shell-menu-delete-foot">
-          <button type="button" className="wb-shell-menu-delete-cancel" onClick={commands.closeRemoving}>
+        {subtree !== null && (
+          <Text as="p" color="muted">
+            {CASCADE_SAFETY_NOTE}
+          </Text>
+        )}
+        {subtree !== null && pages.length > 0 && (
+          <Text as="p" color="muted">
+            {CASCADE_LINK_NOTE}
+          </Text>
+        )}
+        <div className="wb-page-actions wb-page-end">
+          <Button color="neutral" onClick={commands.closeRemoving}>
             취소
-          </button>
-          <button
-            type="button"
-            className="wb-shell-menu-delete-confirm"
-            aria-disabled={why !== null || undefined}
+          </Button>
+          <Button
+            color="danger"
+            disabled={why !== null}
+            disabledMode="aria"
             title={why ?? undefined}
             aria-description={why ?? undefined}
             onClick={(event) => {
@@ -139,7 +141,7 @@ function OpenMenuDeleteDialog(props: {
             }}
           >
             {target.recheck && subtree !== null ? CASCADE_RECHECK : MENU_DELETE_CONFIRM}
-          </button>
+          </Button>
         </div>
       </div>
     </ShellDialog>

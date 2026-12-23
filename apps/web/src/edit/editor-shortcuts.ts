@@ -268,7 +268,7 @@ export const CLIPBOARD_SHORTCUT_LINES: readonly ShortcutLine[] = [
  * | 이미 누가 받았다(`defaultPrevented`) | 열린 행동 메뉴의 Escape · 트리 상자의 패턴 단축키처럼 더 가까운 받는 쪽이 있다 |
  * | 글 입력 표면(`isTypingSurface`) | 입력 칸의 Delete · Cmd+Z · Cmd+C 는 그 칸의 것이다 |
  * | 제 단축키를 받는 상자 안(`[data-wb-own-shortcuts]`) | 메뉴 트리 상자 — 그 상자의 단축키가 받는다 |
- * | 모달이 열렸다(호스트 문서의 `dialog[open]`) | 상자 안 단추에서 친 Delete 가 뒤 화면의 노드를 지우면 안 된다 |
+ * | 모달이 열렸다(호스트 문서의 대화 상자 역할) | 상자 안 단추에서 친 Delete 가 뒤 화면의 노드를 지우면 안 된다 |
  * | 캔버스 문서에서 포커스 받은 요소가 문서 자체(`body` · `html`) · 글을 안 받는 기본 컨트롤(`button` · `a[href]`)이 아니다 | 아래 «캔버스 문서는 서는 대상을 센다» |
  *
  * **대상은 `nodeType` 으로 본다** — 캔버스 iframe 에서 난 이벤트의 대상은 그 창의 `Element` 라 호스트의 `instanceof` 가 거짓이다
@@ -294,7 +294,7 @@ export function shortcutsBlocked(event: Event & { isComposing?: boolean }, host:
   const canvas = target === null ? null : target.ownerDocument
   if (canvas !== null && canvas !== host && canvas.activeElement !== null && !canvasKeyTarget(canvas.activeElement)) return true
   if (target !== null && target.nodeType === 1 && (target as Element).closest('[data-wb-own-shortcuts]') !== null) return true
-  return host.querySelector('dialog[open]') !== null
+  return host.querySelector('[role="dialog"], [role="alertdialog"]') !== null
 }
 
 /** 캔버스 문서에서 단축키가 서는 대상(`shortcutsBlocked` 의 «캔버스 문서는 서는 대상을 센다»). */

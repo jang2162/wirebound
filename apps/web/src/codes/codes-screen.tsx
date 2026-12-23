@@ -39,10 +39,11 @@ import { CODE_NAME_MAX, CODE_VALUE_MAX, type CodeGroup, type CodeItem, type Usag
 import { useApi } from '../api/context'
 import type { CodeUsageCounts } from '../api/client'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
-import { confirmClick, Outcome, useAdminList } from '../admin/admin-screen'
+import { Outcome, useAdminList } from '../admin/admin-screen'
 import { ActionMenu } from '../shell/action-menu'
 import { ICONS, uiIcon } from '../shell/icons'
 import { isolate } from '../shell/isolate'
+import { AskDialog } from '../shell/ask-dialog'
 import { PageTable } from '../shell/page-table'
 import { ShellDialog } from '../shell/shell-dialog'
 import { LoadFailed, Loading } from '../shell/page-parts'
@@ -425,35 +426,29 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
         />
       )}
 
-      <ShellDialog
-        open={deleting !== null}
+      <AskDialog
+        isOpen={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
+        tone="danger"
         title={deleting?.item === undefined ? '공통코드 그룹 삭제' : '공통코드 항목 삭제'}
-        onClose={() => setDeleting(null)}
+        description={`«${isolate(deleting?.item?.name ?? deleting?.group.name ?? '')}» 을(를) ${deleting?.uses ?? 0}곳에서 씁니다. ${BREAKS_REFERENCES}`}
+        confirmLabel="삭제"
+        isConfirmDisabled={busy}
+        onConfirm={() => {
+          if (deleting !== null) void remove(deleting.group, deleting.item)
+        }}
       >
-        {deleting !== null && (
-          <div className="wb-page-stack">
-            <Text as="p">
-              {`«${isolate(deleting.item?.name ?? deleting.group.name)}» 을(를) ${deleting.uses}곳에서 씁니다. ${BREAKS_REFERENCES}`}
-            </Text>
-            <ul className="wb-lines" aria-label="지우면 끊길 곳">
-              {deleting.hits
-                .flatMap((hit) => hit.nodes.map((node) => ({ hit, node })))
-                .slice(0, DELETE_PREVIEW)
-                .map(({ hit, node }) => (
-                  <li key={`${hit.id}\n${node.nodeId}`}>{`${KIND_TEXT[hit.kind]} ${isolate(hit.title)} › ${isolate(node.name)}`}</li>
-                ))}
-            </ul>
-            <div className="wb-page-actions wb-page-end">
-              <Button color="neutral" onClick={() => setDeleting(null)}>
-                취소
-              </Button>
-              <Button color="danger" disabled={busy} onClick={confirmClick(() => void remove(deleting.group, deleting.item))}>
-                삭제
-              </Button>
-            </div>
-          </div>
-        )}
-      </ShellDialog>
+        <ul className="wb-dialog-list" aria-label="지우면 끊길 곳">
+          {(deleting?.hits ?? [])
+            .flatMap((hit) => hit.nodes.map((node) => ({ hit, node })))
+            .slice(0, DELETE_PREVIEW)
+            .map(({ hit, node }) => (
+              <li key={`${hit.id}\n${node.nodeId}`}>{`${KIND_TEXT[hit.kind]} ${isolate(hit.title)} › ${isolate(node.name)}`}</li>
+            ))}
+        </ul>
+      </AskDialog>
     </>
   )
 }

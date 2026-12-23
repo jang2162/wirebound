@@ -113,6 +113,9 @@
  * > 같은 `onSaved`·`reloadFailure` 경로를 타므로 분기를 새로 만들지 않는다.
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
+import { Alert, Button, EmptyState, Field, List, ListItem, Text, TextInput } from '@develma/ui'
+import { AskDialog } from './ask-dialog'
+import { Loading } from './page-parts'
 import { useApi } from '../api/context'
 import { ApiError } from '../api/client'
 import { SignedOut, refusedBeforeCommit, toFailure, type Failure } from '../api/failure'
@@ -266,19 +269,17 @@ export function SnapshotsBody(props: {
    * **`<main>`도 `<h1>`도 아니다.** 문서에 랜드마크가 둘이 되고 제목이 셸의 프로젝트 이름과 경쟁한다. 제목은 대화 상자의 `<h2>`가 나른다.
    */
   return (
-    <div className="wb-shell-snapshots-body" role="group" aria-label="스냅샷">
-      {state.status === 'loading' && <p role="status">불러오는 중…</p>}
+    <div className="wb-page-stack" role="group" aria-label="스냅샷">
+      {state.status === 'loading' && <Loading />}
       {state.status === 'failed' &&
         // 세션이 끊겼으면 오류가 아니라 로그인이다(`api/failure.tsx`). 셸·테마 화면과 같은 판정이다.
         (state.failure.kind === 'signed-out' ? (
           <SignedOut />
         ) : (
-          <>
-            {/* **제목을 남긴다.** *"목록을 통째로 못 받았다"*와 *"저장이 실패했다"*는 다른
-                사실인데, 서버 문장만 있으면 둘이 같은 모양으로 보인다. */}
-            <p className="wb-shell-snapshots-failure">{FAILURE_TITLE}</p>
-            <p role="alert">{state.failure.message}</p>
-          </>
+          // **제목을 남긴다.** *"목록을 통째로 못 받았다"*와 *"저장이 실패했다"*는 다른 사실인데, 서버 문장만 있으면 둘이 같은 모양으로 보인다.
+          <Alert color="danger" title={FAILURE_TITLE}>
+            <span role="alert">{state.failure.message}</span>
+          </Alert>
         ))}
       {state.status === 'ready' && (
         <SnapshotsScreen
@@ -310,13 +311,13 @@ function RestoreNotice(props: { tag: string; result: RestoreResult }): ReactElem
   const { pages } = props.result.summary
 
   return (
-    <div className="wb-shell-snapshots-restored" role="status">
-      <p className="wb-shell-snapshots-restored-line">
+    <Alert color="success" live="polite">
+      <p>
         {props.tag}(으)로 되돌렸습니다. 페이지 {pages.schemaChanged}개가 바뀌고 {pages.schemaUnchanged}개는 그대로입니다.
       </p>
       {/* **되돌리려면 이것** — 서버가 복원 직전 상태를 자동으로 얼려 준다. */}
-      <p className="wb-shell-snapshots-restored-line">되돌리기 전 상태는 “{props.result.safetySnapshot.tag}”에 저장했습니다.</p>
-    </div>
+      <p>되돌리기 전 상태는 “{props.result.safetySnapshot.tag}”에 저장했습니다.</p>
+    </Alert>
   )
 }
 
@@ -346,7 +347,7 @@ function SnapshotsScreen(props: {
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   /** 확인을 기다리는 스냅샷의 id. `null`이면 아무것도 안 물어보고 있다(머리말 «복원»의 확인 단계). */
-  const [confirming, setConfirming] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState<SnapshotSummary | null>(null)
   /** 지금 되돌리는 중인 스냅샷의 id. 두 번 눌리는 것을 막는다 — 스냅샷은 지울 수 없다(「스냅샷」). */
   const [restoring, setRestoring] = useState<string | null>(null)
 
@@ -430,123 +431,95 @@ function SnapshotsScreen(props: {
 
   return (
     <>
-      <section className="wb-shell-snapshots-form" aria-label="스냅샷 저장">
+      <section className="wb-page-stack" aria-label="스냅샷 저장">
         {abilities.createSnapshot ? (
-          /* **`<form>`·`<input>`·제출 버튼에 클래스가 붙어 있다.** `shell.css` 머리말의 규칙이 요소 선택자와 자손
-             선택자를 막으므로 클래스가 없으면 이 셋의 폭을 정할 길이 아예 없다 — 좁은
-             상자에서 셋이 한 줄로 눌려 `태그` 입력과 `설명` 라벨이 붙는다. */
-          <form className="wb-shell-snapshots-fields" onSubmit={(event) => void save(event)}>
-            <label className="wb-shell-snapshots-field">
-              <span>태그</span>
-              <input
-                className="wb-shell-snapshots-input"
-                name="tag"
-                value={tag}
-                maxLength={60}
-                required
-                onChange={(event) => setTag(event.target.value)}
-              />
-            </label>
-            <label className="wb-shell-snapshots-field">
-              <span>설명</span>
-              <input
-                className="wb-shell-snapshots-input"
-                name="description"
-                value={description}
-                maxLength={2000}
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </label>
-            <button type="submit" className="wb-shell-snapshots-save" disabled={saving}>
+          <form className="wb-page-bar" onSubmit={(event) => void save(event)}>
+            <Field label="태그" className="wb-grow">
+              <TextInput name="tag" value={tag} maxLength={60} required onChange={(event) => setTag(event.target.value)} />
+            </Field>
+            <Field label="설명" className="wb-grow">
+              <TextInput name="description" value={description} maxLength={2000} onChange={(event) => setDescription(event.target.value)} />
+            </Field>
+            <Button type="submit" disabled={saving}>
               지금 상태를 태그로 저장
-            </button>
+            </Button>
           </form>
         ) : (
           // **폼 자리에 이유를 적는다.** 빈자리로 두면 화면이 왜 다른지 말해 주지 않는다.
-          <p className="wb-shell-snapshots-readonly">스냅샷을 만들 권한이 없습니다. 목록은 볼 수 있습니다.</p>
+          <Text as="p" color="muted">
+            스냅샷을 만들 권한이 없습니다. 목록은 볼 수 있습니다.
+          </Text>
         )}
 
         {notice === null ? null : notice.kind === 'saved' ? (
-          <p className="wb-shell-snapshots-saved" role="status">
+          <Alert color="success" live="polite">
             {notice.tag} 저장됨
-          </p>
+          </Alert>
         ) : notice.kind === 'restored' ? (
           <RestoreNotice tag={notice.tag} result={notice.result} />
         ) : (
-          <p className="wb-shell-snapshots-error" role="alert">
+          <Alert color="danger" live="assertive">
             {notice.message}
-          </p>
+          </Alert>
         )}
 
         {/* **`notice`와 나란히 선다 — 대신하지 않는다**(머리말의 일곱째). 저장 성공과 목록
             갱신 실패는 **서로 다른 사실**이고, 하나로 접으면 둘 중 하나가 사라진다. */}
         {props.reloadFailure === null ? null : (
-          <p className="wb-shell-snapshots-error" role="alert">
+          <Alert color="danger" live="assertive">
             {RELOAD_FAILURE_PREFIXES[props.reloadCause]}: {props.reloadFailure}
-          </p>
+          </Alert>
         )}
       </section>
 
-      <section className="wb-shell-snapshots-list" aria-label="스냅샷 목록">
+      <section aria-label="스냅샷 목록">
         {props.snapshots.length === 0 ? (
-          <p className="wb-shell-snapshots-empty">아직 스냅샷이 없습니다.</p>
+          <EmptyState title="아직 스냅샷이 없습니다." size="sm" />
         ) : (
-          // **`<ul>`에도 클래스가 필요하다.** `shell.css` 머리말의 규칙이 자손 선택자를 막으므로
-          // `.wb-shell-snapshots-list`에서 안쪽 `<ul>`을 겨냥할 수 없다 — 클래스가 없으면
-          // `•`와 UA 기본 여백이 그대로 보인다.
-          <ul className="wb-shell-snapshots-rows">
+          <List wrap divider>
             {props.snapshots.map((snapshot) => (
-              /* **칸 순서가 곧 레이아웃이다 — 설명이 맨 뒤다.**
-                 줄은 `flex-wrap: wrap`이고 설명만 `flex-basis: 100%`라 **자기 줄을 통째로
-                 쓴다**(`shell.css`). 설명을 앞으로 되돌리면 그 100%가 태그 **바로 뒤**에서
-                 줄을 끊어, 태그 혼자 첫 줄에 남고 나머지가 셋째 줄로 밀린다.
-                 읽는 순서로도 이쪽이 맞다 — 태그·만든 사람·시각·크기가 한 줄, 긴 설명이 그 아래다. */
-              <li key={snapshot.id} className="wb-shell-snapshots-row">
-                <span className="wb-shell-snapshots-tag">{snapshot.tag}</span>
-                <span className="wb-shell-snapshots-author">{snapshot.createdByName}</span>
-                <span className="wb-shell-snapshots-time">{snapshot.createdAt}</span>
+              <ListItem
+                key={snapshot.id}
+                title={snapshot.tag}
+                // **owner가 아니면 이 자리가 아예 비어 있다** — 회색 버튼을 두지 않는다(머리말 «권한»).
+                action={
+                  abilities.restoreSnapshot ? (
+                    <Button size="sm" color="danger" disabled={restoring !== null} onClick={() => setConfirming(snapshot)}>
+                      이 상태로 되돌리기
+                    </Button>
+                  ) : undefined
+                }
+              >
+                <span data-wb-author="">{snapshot.createdByName}</span> · <span data-wb-time="">{snapshot.createdAt}</span> ·{' '}
                 {/* **`payloadBytes`를 그대로 그린다**(설계서 「열린 질문」의 스냅샷 보관 정책을 닫을 관측이다).
                     `toLocaleString`은 자릿수 구분만 하고 단위를 바꾸지 않는다 — KB로 접으면
                     작은 스냅샷들이 전부 `0KB`가 되어 관측이 사라진다. */}
-                <span className="wb-shell-snapshots-bytes">{snapshot.payloadBytes.toLocaleString()}B</span>
-                {/* **owner가 아니면 이 자리가 아예 비어 있다** — 회색 버튼을 두지 않는다(머리말 «권한»). */}
-                {abilities.restoreSnapshot ? (
-                  confirming === snapshot.id ? (
-                    <span className="wb-shell-snapshots-confirm">
-                      {/* **무엇을 되돌리는지 문장에 태그가 들어간다.** 줄이 여럿인 목록에서
-                          "정말 되돌립니까?"만으로는 어느 줄에 답하는지 알 수 없다. */}
-                      {/* 공통코드 표는 표를 담은 스냅샷(payload 판 4 이상)에서만 덮인다 — 목록 응답에 판이 없어 조건으로 말한다. */}
-                      <span role="alert">
-                        {snapshot.tag}(으)로 되돌립니다. 프로젝트 전체가 바뀝니다. 공통코드 표를 담은 스냅샷이면 공통코드 표도 그 시점으로
-                        돌아갑니다.
-                      </span>
-                      <button type="button" disabled={restoring !== null} onClick={() => void runRestore(snapshot)}>
-                        되돌린다
-                      </button>
-                      <button type="button" onClick={() => setConfirming(null)}>
-                        취소
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="wb-shell-snapshots-restore"
-                      disabled={restoring !== null}
-                      onClick={() => setConfirming(snapshot.id)}
-                    >
-                      이 상태로 되돌리기
-                    </button>
-                  )
-                ) : null}
-                {/* **맨 뒤다**(위 주석). 안전망 스냅샷의 설명은 서버가 복원마다 만드는 긴
-                    문자열이라(`"…"(으)로 복원하기 직전 상태 — 스냅샷 <uuid>`) 이 줄에서
-                    가장 긴 칸이 되는 것이 예외가 아니라 보통이다. */}
-                <span className="wb-shell-snapshots-desc">{snapshot.description}</span>
-              </li>
+                <span data-wb-bytes="">{snapshot.payloadBytes.toLocaleString()}B</span>
+                {/* 안전망 스냅샷의 설명은 서버가 복원마다 만드는 긴 문자열이라 제 줄을 쓴다. */}
+                <span className="wb-snapshot-desc" data-wb-desc="">
+                  {snapshot.description}
+                </span>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         )}
       </section>
+      {/* **무엇을 되돌리는지 제목에 태그가 들어간다.** 공통코드 표는 표를 담은 스냅샷(payload 판 4 이상)에서만 덮인다 — 목록 응답에 판이 없어
+          조건으로 말한다. */}
+      <AskDialog
+        isOpen={confirming !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(null)
+        }}
+        tone="danger"
+        title={`${confirming?.tag ?? ''}(으)로 되돌립니다`}
+        description="프로젝트 전체가 바뀝니다. 공통코드 표를 담은 스냅샷이면 공통코드 표도 그 시점으로 돌아갑니다."
+        confirmLabel="되돌린다"
+        isConfirmDisabled={restoring !== null}
+        onConfirm={() => {
+          if (confirming !== null) void runRestore(confirming)
+        }}
+      />
     </>
   )
 }

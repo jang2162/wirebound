@@ -7,7 +7,7 @@
  * - **만들기 상자(`InviteCreateDialog`)는 «사용자» 칸의 «초대 링크 만들기» 도 연다** — 같은 상자 · 같은 검사다.
  */
 import { useCallback, useState, type ReactElement } from 'react'
-import { Alert, Button, Cell, EmptyState, Field, Radio, RadioGroup, Row, Text, TextInput } from '@develma/ui'
+import { Alert, Button, Cell, EmptyState, Field, Radio, RadioGroup, Row, TextInput } from '@develma/ui'
 import { PageTable } from '../shell/page-table'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
@@ -15,8 +15,9 @@ import type { AdminInvite, CreatedInvite, InviteKind, InviteState } from '../api
 import { ActionMenu } from '../shell/action-menu'
 import { ICONS, uiIcon } from '../shell/icons'
 import { isolate } from '../shell/isolate'
+import { AskDialog } from '../shell/ask-dialog'
 import { ShellDialog } from '../shell/shell-dialog'
-import { confirmClick, Outcome, useAdminList, When } from './admin-screen'
+import { Outcome, useAdminList, When } from './admin-screen'
 import { LinkReveal, linkUrl } from './link-reveal'
 import { LoadFailed, Loading } from '../shell/page-parts'
 
@@ -128,22 +129,20 @@ export function InvitesSection(): ReactElement {
           void reload()
         }}
       />
-      <ShellDialog open={revoking !== null} title="초대 링크 거두기" onClose={() => setRevoking(null)}>
-        {revoking !== null && (
-          <div className="wb-page-stack">
-            <Text as="p">{`«${isolate(revoking.name)}» 링크를 거둡니다. 거둔 링크로는 가입할 수 없습니다.`}</Text>
-            <Text as="p">이 링크로 이미 만든 계정에는 아무 일도 없습니다.</Text>
-            <div className="wb-page-actions wb-page-end">
-              <Button color="neutral" onClick={() => setRevoking(null)}>
-                취소
-              </Button>
-              <Button color="danger" disabled={busy} onClick={confirmClick(() => void revoke(revoking))}>
-                거두기
-              </Button>
-            </div>
-          </div>
-        )}
-      </ShellDialog>
+      <AskDialog
+        isOpen={revoking !== null}
+        onOpenChange={(open) => {
+          if (!open) setRevoking(null)
+        }}
+        tone="danger"
+        title="초대 링크 거두기"
+        description={`«${isolate(revoking?.name ?? '')}» 링크를 거둡니다. 거둔 링크로는 가입할 수 없습니다. 이 링크로 이미 만든 계정에는 아무 일도 없습니다.`}
+        confirmLabel="거두기"
+        isConfirmDisabled={busy}
+        onConfirm={() => {
+          if (revoking !== null) void revoke(revoking)
+        }}
+      />
     </>
   )
 }

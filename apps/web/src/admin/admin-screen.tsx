@@ -59,14 +59,6 @@ export function When(props: { iso: string }): ReactElement {
   )
 }
 
-/** 확정 단추의 `onClick` — 연타의 둘째 누름을 버린다(`settings/members-section.tsx` 의 `confirmClick` 과 같은 겹). */
-export function confirmClick(action: () => void): (event: { detail: number }) => void {
-  return (event) => {
-    if (event.detail > 1) return
-    action()
-  }
-}
-
 /** 이름 · 이메일 등 글 칸 여럿에서 `text` 를 찾는다 — 대소문자를 가리지 않는 부분 일치(프로젝트 목록 `projects/project-filter.ts` 와 같은 뜻). */
 export function matchesText(text: string, fields: readonly string[]): boolean {
   const needle = text.trim().toLocaleLowerCase()

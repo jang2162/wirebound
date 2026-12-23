@@ -21,6 +21,7 @@
  * **상자는 구조 트리의 키 상자 밖에 선다**(`shell/shell-dialog.tsx` 머리말 «상자 안의 키는 React 트리를 따라 버블된다» — 상자 단추의 키가 뒤 트리의 단축키로 버블되지 않게).
  */
 import { useId, useState, type ReactElement } from 'react'
+import { Alert, Button, Field, Radio, RadioGroup, Text, TextInput } from '@develma/ui'
 import { MODULE_NAME_MAX, moduleNodesForSave, type PageDocument, type WbNode } from '@wirebound/schema'
 import { useApi } from '../api/context'
 import { toFailure } from '../api/failure'
@@ -96,7 +97,6 @@ function OpenSaveModule(props: {
 }): ReactElement {
   const api = useApi()
   const sentenceId = useId()
-  const inputId = useId()
   const [name, setName] = useState('')
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -141,57 +141,39 @@ function OpenSaveModule(props: {
   return (
     <ShellDialog open title={SAVE_MODULE_LABEL} onClose={props.onClose} describedBy={sentenceId}>
       <form
-        className="wb-shell-module-dialog"
+        className="wb-page-stack"
         onSubmit={(event) => {
           event.preventDefault()
           save()
         }}
       >
-        <p id={sentenceId} className="wb-shell-module-dialog-sentence">
+        <Text as="p" id={sentenceId}>
           {saveModuleSentence(count, prepared.droppedActions)}
-        </p>
-        <fieldset className="wb-shell-module-dialog-targets" disabled={pending}>
-          <legend className="wb-shell-module-dialog-label">저장할 곳</legend>
-          {targets.map((entry) => (
-            <label key={entry} className="wb-shell-module-dialog-target">
-              <input
-                className="wb-shell-native-pick"
-                type="radio"
-                name={`${inputId}-target`}
-                value={entry}
-                checked={to === entry}
-                onChange={() => setTarget(entry)}
-              />
-              {TARGET_LABEL[entry]}
-            </label>
-          ))}
-        </fieldset>
-        <label className="wb-shell-module-dialog-label" htmlFor={inputId}>
-          모듈 이름
-        </label>
-        <input
-          id={inputId}
-          className="wb-shell-module-name-input wb-shell-module-dialog-input"
-          value={name}
-          autoFocus
-          disabled={pending}
-          aria-invalid={name !== '' && why !== undefined}
-          aria-description={name === '' ? undefined : why}
-          onChange={(event) => setName(event.target.value)}
-        />
-        {name !== '' && why !== undefined && <p className="wb-shell-module-dialog-why">{why}</p>}
+        </Text>
+        <Field label="저장할 곳">
+          <RadioGroup value={to} isDisabled={pending} onChange={(value) => setTarget(value as typeof to)}>
+            {targets.map((entry) => (
+              <Radio key={entry} value={entry}>
+                {TARGET_LABEL[entry]}
+              </Radio>
+            ))}
+          </RadioGroup>
+        </Field>
+        <Field label="모듈 이름" isInvalid={name !== '' && why !== undefined} errorMessage={name === '' ? undefined : why}>
+          <TextInput value={name} autoFocus disabled={pending} onChange={(event) => setName(event.target.value)} />
+        </Field>
         {failure !== null && (
-          <p className="wb-shell-module-dialog-why" role="alert">
+          <Alert color="danger" live="assertive">
             {failure}
-          </p>
+          </Alert>
         )}
-        <div className="wb-shell-module-dialog-foot">
-          <button type="button" className="wb-shell-module-text-action" onClick={props.onClose}>
+        <div className="wb-page-actions wb-page-end">
+          <Button color="neutral" onClick={props.onClose}>
             취소
-          </button>
-          <button type="submit" className="wb-shell-module-text-action" aria-disabled={why !== undefined || pending || undefined}>
+          </Button>
+          <Button type="submit" disabled={why !== undefined || pending} disabledMode="aria">
             저장
-          </button>
+          </Button>
         </div>
       </form>
     </ShellDialog>

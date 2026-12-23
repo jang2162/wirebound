@@ -90,6 +90,8 @@
  * `<button>`·`URL.createObjectURL`·`useState`·`useRef`뿐이다.
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Alert, Button, Code, Heading, Segment, SegmentedControl, Text } from '@develma/ui'
+import { LoadFailed, Loading } from './page-parts'
 import { useApi } from '../api/context'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { ExportFormat, ExportPreview, HtmlExportPreview, PptxExportPreview } from '../api/types'
@@ -169,23 +171,20 @@ export function ExportBody(props: { projectId: string }): ReactElement {
   }
 
   return (
-    <div className="wb-shell-export-body" role="group" aria-label="내보내기">
+    <div className="wb-page-stack" role="group" aria-label="내보내기">
       {/* **맨 위다.** 아래의 모든 문장이 이 고름에 매여 있으므로, 읽기 전에 무엇을 읽는
           중인지 알아야 한다. 눌림은 **고른 것**을 따른다 — 응답을 기다리는 동안에도
           고름은 이미 정해져 있다. */}
-      <div className="wb-shell-export-formats" role="group" aria-label="내보내기 형식">
-        <button type="button" className="wb-shell-export-format" aria-pressed={format === 'html'} onClick={() => choose('html')}>
-          HTML 번들
-        </button>
-        <button type="button" className="wb-shell-export-format" aria-pressed={format === 'pptx'} onClick={() => choose('pptx')}>
-          PPTX
-        </button>
-      </div>
+      <SegmentedControl className="wb-start" aria-label="내보내기 형식" value={format} onChange={(next) => choose(next as ExportFormat)}>
+        <Segment value="html">HTML 번들</Segment>
+        <Segment value="pptx">PPTX</Segment>
+      </SegmentedControl>
 
-      {state.status === 'loading' && <p role="status">내보낼 것을 확인하는 중…</p>}
+      {state.status === 'loading' && <Loading>내보낼 것을 확인하는 중…</Loading>}
       {/* 세션이 끊겼으면 문장이 아니라 로그인이다(`api/failure.tsx` 머리말) — 이
           화면만 다르게 굴면 사용자는 *"내보내기가 고장 났다"*로 읽는다. */}
-      {state.status === 'failed' && (state.failure.kind === 'signed-out' ? <SignedOut /> : <p role="alert">{state.failure.message}</p>)}
+      {state.status === 'failed' &&
+        (state.failure.kind === 'signed-out' ? <SignedOut /> : <LoadFailed>{state.failure.message}</LoadFailed>)}
       {/* **`preview.format`으로 가른다 — 고른 형식이 아니라.** 그려지는 값과 그 값이
           나온 응답이 같은 것이어야 한다. */}
       {state.status === 'ready' &&
@@ -204,70 +203,78 @@ function HtmlSummary(props: { preview: HtmlExportPreview; projectId: string }): 
 
   return (
     <>
-      <p className="wb-shell-export-count">페이지 {preview.pages.length}장을 내보냅니다</p>
+      <Text as="p" weight="semibold">
+        페이지 {preview.pages.length}장을 내보냅니다
+      </Text>
 
       {/* **경고가 먼저다.** 내려받기 링크 아래 두면 사람이 누르고 나서 본다. */}
       {/* 테마를 못 실으면 번들 전체가 기본 뷰다 — 그것이 나머지 경고보다 크다. */}
       {preview.themeWarning !== null && (
-        <section className="wb-shell-export-warning" aria-label="테마 경고">
-          <h3 className="wb-shell-export-heading">프로젝트 테마를 싣지 못했습니다</h3>
-          <p>{preview.themeWarning}</p>
+        <section aria-label="테마 경고">
+          <Alert color="warn" title="프로젝트 테마를 싣지 못했습니다">
+            <p>{preview.themeWarning}</p>
+          </Alert>
         </section>
       )}
       {preview.errors.length > 0 && (
-        <section className="wb-shell-export-warning" aria-label="그리지 못한 노드">
-          <h3 className="wb-shell-export-heading">그리지 못한 노드가 있습니다</h3>
-          {/* **파일 경로가 아니라 페이지 제목으로 말한다.** `errors[].path`는 번들 안의
+        <section aria-label="그리지 못한 노드">
+          <Alert color="warn" title="그리지 못한 노드가 있습니다">
+            {/* **파일 경로가 아니라 페이지 제목으로 말한다.** `errors[].path`는 번들 안의
               파일 이름이고 `index.html`이 담는 첫 페이지의 오류에도 `pages/….html`이
               붙는다 — 아직 압축을 풀지 않은 사람에게 뜻이 없다. */}
-          <ul className="wb-shell-export-list">
-            {preview.errors.map((error, index) => (
-              <li key={`${error.title}-${index}`}>
-                {error.title} — {error.error.message ?? '알 수 없는 오류'}
-              </li>
-            ))}
-          </ul>
+            <ul className="wb-dialog-list">
+              {preview.errors.map((error, index) => (
+                <li key={`${error.title}-${index}`}>
+                  {error.title} — {error.error.message ?? '알 수 없는 오류'}
+                </li>
+              ))}
+            </ul>
+          </Alert>
         </section>
       )}
 
       {preview.duplicateTargets.length > 0 && (
-        <section className="wb-shell-export-warning" aria-label="겹친 페이지 경로">
-          <h3 className="wb-shell-export-heading">페이지 경로가 겹칩니다</h3>
-          {/* 겹치면 **둘 다** 링크를 잃는다. 먼저 온 것을 이기게 두면 조용히 첫 페이지로
+        <section aria-label="겹친 페이지 경로">
+          <Alert color="warn" title="페이지 경로가 겹칩니다">
+            {/* 겹치면 **둘 다** 링크를 잃는다. 먼저 온 것을 이기게 두면 조용히 첫 페이지로
               가는데, 읽는 사람이 그것을 알아챌 방법이 없다. */}
-          <p>같은 경로를 가리키는 페이지가 둘 이상이라 그 경로로 가는 링크가 생기지 않습니다.</p>
-          <ul className="wb-shell-export-list">
-            {preview.duplicateTargets.map((target) => (
-              <li key={target}>
-                <code className="wb-shell-export-path">{target}</code>
-              </li>
-            ))}
-          </ul>
+            <p>같은 경로를 가리키는 페이지가 둘 이상이라 그 경로로 가는 링크가 생기지 않습니다.</p>
+            <ul className="wb-dialog-list">
+              {preview.duplicateTargets.map((target) => (
+                <li key={target}>
+                  <Code>{target}</Code>
+                </li>
+              ))}
+            </ul>
+          </Alert>
         </section>
       )}
 
       {preview.brokenLinks.length > 0 && (
-        <section className="wb-shell-export-warning" aria-label="이어지지 않는 링크">
-          <h3 className="wb-shell-export-heading">이어지지 않는 링크가 있습니다</h3>
-          <ul className="wb-shell-export-list">
-            {preview.brokenLinks.map((link) => (
-              <li key={link.target}>
-                <code className="wb-shell-export-path">{link.target}</code> — {link.from.join(', ')}에서 가리키는데{' '}
-                {link.reason === 'missing' ? '그 경로의 페이지가 없습니다' : '그 경로의 페이지가 둘 이상입니다'}
-              </li>
-            ))}
-          </ul>
+        <section aria-label="이어지지 않는 링크">
+          <Alert color="warn" title="이어지지 않는 링크가 있습니다">
+            <ul className="wb-dialog-list">
+              {preview.brokenLinks.map((link) => (
+                <li key={link.target}>
+                  <Code>{link.target}</Code> — {link.from.join(', ')}에서 가리키는데{' '}
+                  {link.reason === 'missing' ? '그 경로의 페이지가 없습니다' : '그 경로의 페이지가 둘 이상입니다'}
+                </li>
+              ))}
+            </ul>
+          </Alert>
         </section>
       )}
 
       {/* **페이지마다의 경로.** 상호작용 탭의 페이지 고르개가 짓는 문자열이다(목록 밖이면 `페이지 경로` 칸에 적는다). 팝업 페이지는 이름 뒤에 표지. */}
-      <section className="wb-shell-export-targets" aria-label="페이지 경로">
-        <h3 className="wb-shell-export-heading">페이지 경로</h3>
-        <ul className="wb-shell-export-list">
+      <section className="wb-lines" aria-label="페이지 경로">
+        <Heading level={3} size="title">
+          페이지 경로
+        </Heading>
+        <ul className="wb-dialog-list">
           {preview.pages.map((page) => (
             <li key={page.id}>
               {page.title}
-              {page.kind === 'popup' ? ' (팝업)' : ''} — <code className="wb-shell-export-path">{page.target}</code>
+              {page.kind === 'popup' ? ' (팝업)' : ''} — <Code>{page.target}</Code>
             </li>
           ))}
         </ul>
@@ -295,50 +302,57 @@ function PptxSummary(props: { preview: PptxExportPreview; projectId: string }): 
 
   return (
     <>
-      <p className="wb-shell-export-count">페이지 {preview.pages.length}장을 내보냅니다</p>
+      <Text as="p" weight="semibold">
+        페이지 {preview.pages.length}장을 내보냅니다
+      </Text>
 
       {preview.fontWarning !== null && (
-        <section className="wb-shell-export-warning" aria-label="글꼴 경고">
-          <h3 className="wb-shell-export-heading">화면 이미지를 그리지 못한 이유가 있습니다</h3>
-          {/* **서버가 준 문장을 그대로 쓴다** — 글자를 한 자리에만 둔다(서버의
+        <section aria-label="글꼴 경고">
+          <Alert color="warn" title="화면 이미지를 그리지 못한 이유가 있습니다">
+            {/* **서버가 준 문장을 그대로 쓴다** — 글자를 한 자리에만 둔다(서버의
               `NO_KOREAN_FONT`). 화면이 다시 지으면 미리보기와 파일이 다른 말을 한다. */}
-          <p>{preview.fontWarning}</p>
+            <p>{preview.fontWarning}</p>
+          </Alert>
         </section>
       )}
 
       {preview.screenless.length > 0 && (
-        <section className="wb-shell-export-warning" aria-label="화면 이미지가 없는 페이지">
-          <h3 className="wb-shell-export-heading">화면 이미지 없이 실리는 페이지가 있습니다</h3>
-          <p>아래 페이지의 슬라이드에는 글자만 실립니다.</p>
-          <ul className="wb-shell-export-list">
-            {preview.screenless.map((title, index) => (
-              <li key={`${title}-${index}`}>{title}</li>
-            ))}
-          </ul>
+        <section aria-label="화면 이미지가 없는 페이지">
+          <Alert color="warn" title="화면 이미지 없이 실리는 페이지가 있습니다">
+            <p>아래 페이지의 슬라이드에는 글자만 실립니다.</p>
+            <ul className="wb-dialog-list">
+              {preview.screenless.map((title, index) => (
+                <li key={`${title}-${index}`}>{title}</li>
+              ))}
+            </ul>
+          </Alert>
         </section>
       )}
 
       {preview.screenFailures.length > 0 && (
-        <section className="wb-shell-export-warning" aria-label="화면 이미지를 그리다 실패한 페이지">
-          <h3 className="wb-shell-export-heading">화면 이미지를 그리다 실패했습니다</h3>
-          {/* **이유를 페이지마다 그대로 보인다.** 브라우저가 낸 말이거나 서버가 정한
+        <section aria-label="화면 이미지를 그리다 실패한 페이지">
+          <Alert color="warn" title="화면 이미지를 그리다 실패했습니다">
+            {/* **이유를 페이지마다 그대로 보인다.** 브라우저가 낸 말이거나 서버가 정한
               말이고(`services/screen-render.ts`), 화면이 그것을 뭉뚱그리면 왜 실패했는지
               아는 길이 다시 사라진다. */}
-          <ul className="wb-shell-export-list">
-            {preview.screenFailures.map((failure, index) => (
-              <li key={`${failure.title}-${index}`}>
-                {failure.title} — {failure.reason}
-              </li>
-            ))}
-          </ul>
+            <ul className="wb-dialog-list">
+              {preview.screenFailures.map((failure, index) => (
+                <li key={`${failure.title}-${index}`}>
+                  {failure.title} — {failure.reason}
+                </li>
+              ))}
+            </ul>
+          </Alert>
         </section>
       )}
 
       {/* **제목만이다 — 경로가 아니다.** 슬라이드 사이에는 링크가 생기지 않으므로 그 경로가
           pptx 안에서 아무것도 가리키지 않는다(위 머리말). */}
-      <section className="wb-shell-export-pages" aria-label="슬라이드에 실릴 페이지">
-        <h3 className="wb-shell-export-heading">슬라이드에 실릴 페이지</h3>
-        <ul className="wb-shell-export-list">
+      <section className="wb-lines" aria-label="슬라이드에 실릴 페이지">
+        <Heading level={3} size="title">
+          슬라이드에 실릴 페이지
+        </Heading>
+        <ul className="wb-dialog-list">
           {preview.pages.map((page) => (
             <li key={page.id}>{page.title}</li>
           ))}
@@ -405,19 +419,22 @@ function DownloadButton(props: { preview: ExportPreview; projectId: string }): R
 
   return (
     <>
-      <button type="button" className="wb-shell-export-download" disabled={state.status === 'running'} onClick={() => void save()}>
-        {preview.fileName} 내려받기
-      </button>
-      {state.status === 'running' && (
-        <p role="status">
-          파일을 만드는 중…{' '}
-          <button type="button" className="wb-shell-export-cancel" onClick={() => cancelRef.current?.abort()}>
-            받기 취소
-          </button>
-        </p>
-      )}
+      <div className="wb-page-actions wb-page-end">
+        {state.status === 'running' && (
+          <>
+            <Loading>파일을 만드는 중…</Loading>
+            <Button color="neutral" onClick={() => cancelRef.current?.abort()}>
+              받기 취소
+            </Button>
+          </>
+        )}
+        <Button disabled={state.status === 'running'} onClick={() => void save()}>
+          {preview.fileName} 내려받기
+        </Button>
+      </div>
       {/* 세션이 끊겼으면 문장이 아니라 로그인이다 — 미리보기의 실패와 같은 규칙(위 `ExportPanel`). */}
-      {state.status === 'failed' && (state.failure.kind === 'signed-out' ? <SignedOut /> : <p role="alert">{state.failure.message}</p>)}
+      {state.status === 'failed' &&
+        (state.failure.kind === 'signed-out' ? <SignedOut /> : <LoadFailed>{state.failure.message}</LoadFailed>)}
     </>
   )
 }

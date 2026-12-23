@@ -10,6 +10,7 @@
  * 트리의 삭제로 버블되지 않게).
  */
 import { useId, type ReactElement } from 'react'
+import { Button, Text } from '@develma/ui'
 import { getComponent } from '@wirebound/schema'
 import { ShellDialog } from '../shell/shell-dialog'
 
@@ -33,22 +34,22 @@ export function ChangeKindDialog(props: {
   if (props.from === null) return null
   return (
     <ShellDialog open title={CHANGE_KIND_LABEL} onClose={props.onClose} describedBy={sentenceId}>
-      <div className="wb-shell-module-dialog">
-        <p id={sentenceId} className="wb-shell-module-dialog-sentence">
+      <div className="wb-page-stack">
+        <Text as="p" id={sentenceId}>
           지금 종류는 «{labelOf(props.from)}» 입니다. 바꾸면 같은 이름의 값(안내 문구 · 비활성 · 선택지 …)은 옮기고 새 종류에 없는 값은
           버립니다.
-        </p>
-        <div className="wb-shell-module-dialog-targets" role="group" aria-label="바꿀 종류">
+        </Text>
+        <div className="wb-page-actions" role="group" aria-label="바꿀 종류">
           {props.targets.map((type) => (
-            <button key={type} type="button" className="wb-shell-module-text-action" onClick={() => props.onPick(type)}>
+            <Button color="neutral" key={type} onClick={() => props.onPick(type)}>
               {labelOf(type)}
-            </button>
+            </Button>
           ))}
         </div>
-        <div className="wb-shell-module-dialog-foot">
-          <button type="button" className="wb-shell-module-text-action" onClick={props.onClose}>
+        <div className="wb-page-actions wb-page-end">
+          <Button color="neutral" onClick={props.onClose}>
             취소
-          </button>
+          </Button>
         </div>
       </div>
     </ShellDialog>

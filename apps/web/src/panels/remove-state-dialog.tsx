@@ -21,6 +21,7 @@
  * 서버도 423 으로 막는다).
  */
 import { useId, useState, type ReactElement } from 'react'
+import { Alert, Button, Text } from '@develma/ui'
 import {
   isViewStateAction,
   nodeRowLabel,
@@ -183,44 +184,48 @@ function OpenRemoveStateDialog(props: {
       describedBy={sentenceId}
       {...(props.focusFallback === undefined ? {} : { focusFallback: props.focusFallback })}
     >
-      <div className="wb-shell-view-states-body">
+      <div className="wb-page-stack">
         {asking.changed && (
-          <p className="wb-shell-view-states-changed" role="status">
+          <Alert color="warn" live="polite">
             {STATES_CHANGED}
-          </p>
+          </Alert>
         )}
-        <p id={sentenceId} className="wb-shell-view-states-sentence" data-wb-sentence="">
+        <Text as="p" data-wb-sentence="" id={sentenceId}>
           {pending === null ? why : removeStateSentence(pending.stateNames)}
-        </p>
+        </Text>
         {pending !== null && (
-          <p className="wb-shell-view-states-sentence" data-wb-sentence="">
+          <Text as="p" data-wb-sentence="">
             {removeStateCounts({ removed: pending.removed.length, cleared: pending.cleared, trimmed: pending.trimmed })}
-          </p>
+          </Text>
         )}
         {pending !== null && pending.broken > 0 && (
-          <p className="wb-shell-view-states-sentence" data-wb-sentence="">
+          <Text as="p" data-wb-sentence="">
             {brokenInteractionsSentence(pending.broken)}
-          </p>
+          </Text>
         )}
         {shown.length > 0 && (
-          <ul className="wb-shell-view-states-removed" aria-label="함께 지워지는 노드">
+          <ul className="wb-dialog-list" aria-label="함께 지워지는 노드">
             {shown.map((entry) => (
               <li key={entry.id} data-node-id={entry.id}>
                 {entry.label}
               </li>
             ))}
-            {rest > 0 && <li className="wb-shell-view-states-rest">외 {rest}개</li>}
+            {rest > 0 && <li>외 {rest}개</li>}
           </ul>
         )}
-        {pending !== null && <p className="wb-shell-view-states-note">{REMOVE_UNDO_NOTE}</p>}
-        <div className="wb-shell-view-states-foot">
-          <button type="button" className="wb-shell-view-states-button" onClick={props.onClose}>
+        {pending !== null && (
+          <Text as="p" color="muted">
+            {REMOVE_UNDO_NOTE}
+          </Text>
+        )}
+        <div className="wb-page-actions wb-page-end">
+          <Button color="neutral" onClick={props.onClose}>
             취소
-          </button>
-          <button
-            type="button"
-            className="wb-shell-view-states-danger"
-            aria-disabled={why !== null || undefined}
+          </Button>
+          <Button
+            color="danger"
+            disabled={why !== null}
+            disabledMode="aria"
             title={why ?? undefined}
             aria-description={why ?? undefined}
             onClick={(event) => {
@@ -230,7 +235,7 @@ function OpenRemoveStateDialog(props: {
             }}
           >
             {asking.recheck && pending !== null ? STATES_RECHECK : '삭제'}
-          </button>
+          </Button>
         </div>
       </div>
     </ShellDialog>

@@ -16,8 +16,10 @@
  * 글을 골라 직접 복사하세요» 를 말하고 **글 상자 전체를 골라 포커스를 둔다** — 곧바로 Cmd+C 로 이어 간다. 성공 · 실패 문장은 다음 누름이 고쳐 쓴다.
  */
 import { useRef, useState, type ReactElement } from 'react'
+import { Alert, Button, Code, Text, Textarea } from '@develma/ui'
 import { SignedOut } from '../api/failure'
 import { downloadTextFile } from '../files/file-io'
+import { Loading } from '../shell/page-parts'
 import { ShellDialog } from '../shell/shell-dialog'
 import type { PageJsonExport } from './page-json-export'
 
@@ -33,7 +35,7 @@ export function PageJsonExportDialog(props: { exporter: PageJsonExport; focusFal
   const { view, close } = props.exporter
   if (view === null) return null
   return (
-    <ShellDialog open title={exportDialogTitle(view.title)} onClose={close} focusFallback={props.focusFallback}>
+    <ShellDialog open size="lg" title={exportDialogTitle(view.title)} onClose={close} focusFallback={props.focusFallback}>
       {/* 열 때마다 새 몸체 — 복사 문장이 앞 내보내기의 것으로 남지 않는다. */}
       <ExportBody key={`${view.pageId}:${view.status}`} view={view} />
     </ShellDialog>
@@ -47,20 +49,18 @@ function ExportBody(props: { view: NonNullable<PageJsonExport['view']> }): React
 
   if (view.status === 'loading') {
     return (
-      <div className="wb-shell-pagejson-body">
-        <p className="wb-shell-pagejson-empty" role="status">
-          불러오는 중…
-        </p>
+      <div className="wb-page-stack">
+        <Loading />
       </div>
     )
   }
   if (view.status === 'failed') {
     if (view.failure.kind === 'signed-out') return <SignedOut />
     return (
-      <div className="wb-shell-pagejson-body">
-        <p className="wb-shell-pagejson-refused" role="alert">
+      <div className="wb-page-stack">
+        <Alert color="danger" live="assertive">
           {view.failure.message}
-        </p>
+        </Alert>
       </div>
     )
   }
@@ -79,30 +79,26 @@ function ExportBody(props: { view: NonNullable<PageJsonExport['view']> }): React
   }
 
   return (
-    <div className="wb-shell-pagejson-body">
-      <label className="wb-shell-pagejson-field">
-        <span>
-          파일 <code>{fileName}</code>
-        </span>
-        <textarea ref={box} className="wb-shell-pagejson-text" aria-label="내보낸 JSON" rows={16} readOnly value={text} />
-      </label>
+    <div className="wb-page-stack">
+      <Text as="p">
+        파일 <Code>{fileName}</Code>
+      </Text>
+      <Textarea ref={box} className="wb-json" aria-label="내보낸 JSON" rows={16} readOnly value={text} />
       {copied === 'ok' && (
-        <p className="wb-shell-pagejson-copied" role="status">
+        <Alert color="success" live="polite">
           {EXPORT_COPIED}
-        </p>
+        </Alert>
       )}
       {copied === 'failed' && (
-        <p className="wb-shell-pagejson-refused" role="alert">
+        <Alert color="danger" live="assertive">
           {EXPORT_COPY_FAILED}
-        </p>
+        </Alert>
       )}
-      <div className="wb-shell-pagejson-foot">
-        <button type="button" className="wb-shell-pagejson-cancel" onClick={() => void copy()}>
+      <div className="wb-page-actions wb-page-end">
+        <Button color="neutral" onClick={() => void copy()}>
           클립보드에 복사
-        </button>
-        <button type="button" className="wb-shell-pagejson-submit" onClick={() => downloadTextFile(fileName, text)}>
-          파일로 받기
-        </button>
+        </Button>
+        <Button onClick={() => downloadTextFile(fileName, text)}>파일로 받기</Button>
       </div>
     </div>
   )

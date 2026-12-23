@@ -50,9 +50,10 @@
  * 받는다.
  */
 import { useRef, useState, type DragEvent, type FormEvent, type ReactElement } from 'react'
+import { Alert, Button, Field, Text, TextInput, Textarea } from '@develma/ui'
 import { SignedOut, toFailure, type Failure } from '../api/failure'
 import { readTextFile } from '../files/file-io'
-import { ICONS, shellIcon } from '../shell/icons'
+import { ICONS, uiIcon } from '../shell/icons'
 import { ShellDialog } from '../shell/shell-dialog'
 import type { ImportTarget, TreeCommands } from '../tree/use-tree-commands'
 import { previewPageJson, SERVER_ONLY, type Preview, type PreviewIssue } from './page-json-preview'
@@ -72,7 +73,7 @@ export function PageImportDialog(props: { commands: TreeCommands; focusFallback?
   const target = commands.importing
   if (target === null) return null
   return (
-    <ShellDialog open title={importDialogTitle(target)} onClose={commands.closeImport} focusFallback={props.focusFallback}>
+    <ShellDialog open size="lg" title={importDialogTitle(target)} onClose={commands.closeImport} focusFallback={props.focusFallback}>
       <PageImportBody commands={commands} />
     </ShellDialog>
   )
@@ -133,7 +134,7 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
 
   return (
     <form
-      className="wb-shell-pagejson-body"
+      className="wb-page-stack"
       onSubmit={submit}
       onDragEnter={(event) => {
         if (!carriesFiles(event)) return
@@ -157,17 +158,14 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
         pickFile(event.dataTransfer.files[0])
       }}
     >
-      <label
-        className={dragDepth > 0 ? 'wb-shell-pagejson-drop wb-shell-pagejson-drop-over' : 'wb-shell-pagejson-drop'}
-        data-over={dragDepth > 0 || undefined}
-      >
-        <ICONS.importJson className="wb-shell-pagejson-drop-icon" size={24} strokeWidth={1.75} aria-hidden="true" />
-        <span className="wb-shell-pagejson-drop-lead">JSON 파일을 여기 끌어 놓거나 눌러서 고르세요</span>
-        <span className="wb-shell-pagejson-drop-hint">
+      <label className="wb-drop" data-over={dragDepth > 0 || undefined}>
+        <ICONS.importJson size={24} strokeWidth={1.75} aria-hidden="true" />
+        <Text weight="semibold">JSON 파일을 여기 끌어 놓거나 눌러서 고르세요</Text>
+        <Text size="sm" color="muted">
           {fileName === null ? '.wirebound-page.json — 페이지 «JSON 내보내기»로 받은 파일' : `고른 파일: ${fileName}`}
-        </span>
+        </Text>
         <input
-          className="wb-shell-pagejson-file"
+          className="wb-sr"
           type="file"
           accept="application/json,.json"
           aria-label="페이지 파일"
@@ -179,20 +177,21 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
         />
       </label>
 
-      <div className="wb-shell-pagejson-paste">
-        <button
-          type="button"
-          className="wb-shell-pagejson-disclosure"
+      <div className="wb-page-stack">
+        <Button
+          size="sm"
+          color="neutral"
+          buttonStyle="plain"
+          className="wb-start"
+          startIcon={uiIcon(pasteOpen ? 'collapse' : 'expand')}
           aria-expanded={pasteOpen}
           onClick={() => setPasteOpen((was) => !was)}
         >
-          {/* 펼침 표시는 글자가 아니다 — 이름은 «JSON 직접 붙여 넣기»이고 상태는 `aria-expanded`가 말한다. */}
-          {shellIcon(pasteOpen ? 'collapse' : 'expand', 14)}
           JSON 직접 붙여 넣기
-        </button>
+        </Button>
         {pasteOpen && (
-          <textarea
-            className="wb-shell-pagejson-text"
+          <Textarea
+            className="wb-json"
             aria-label="페이지 JSON"
             value={text}
             rows={6}
@@ -216,36 +215,31 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
         />
       )}
 
-      <label className="wb-shell-pagejson-field">
-        가져올 페이지 제목
-        <input
-          className="wb-shell-pagejson-input"
+      <Field label="가져올 페이지 제목">
+        <TextInput
           value={title}
-          // **파일의 제목을 자리표로 보인다** — 비우면 서버가 그 제목을 쓴다(`importJson`이 키를 안 싣는다).
           placeholder={ready && preview.kind === 'ready' ? preview.file.page.title : '비우면 파일의 제목을 씁니다'}
           onChange={(event) => setTitle(event.target.value)}
         />
-      </label>
+      </Field>
 
       {/* **서버 거절은 상자 안에 선다**(머리말의 표) — 상자를 닫지 않고 고른 것을 그대로 둔다. */}
       {commands.importFailure !== null &&
         (commands.importFailure.kind === 'signed-out' ? (
           <SignedOut />
         ) : (
-          <p className="wb-shell-pagejson-refused" role="alert">
+          <Alert color="danger" live="assertive">
             가져오지 못했습니다 — {commands.importFailure.message}
-          </p>
+          </Alert>
         ))}
 
-      <div className="wb-shell-pagejson-foot">
-        {/* **보내는 동안 꺼진다** — 보낸 요청은 멈출 수 없어 «취소»라는 낱말이 거짓이 된다. 닫는 길은 머리 «닫기» · Escape 로 남는다
-            (머리말의 표 «보낸 뒤 상자를 닫았으면»). */}
-        <button type="button" className="wb-shell-pagejson-cancel" disabled={sending} onClick={commands.closeImport}>
+      <div className="wb-page-actions wb-page-end">
+        <Button color="neutral" disabled={sending} onClick={commands.closeImport}>
           취소
-        </button>
-        <button type="submit" className="wb-shell-pagejson-submit" disabled={!ready || sending} aria-busy={sending}>
+        </Button>
+        <Button type="submit" disabled={!ready || sending} aria-busy={sending}>
           {sending ? '가져오는 중…' : '가져오기'}
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -256,7 +250,11 @@ function PreviewCard(props: { preview: Preview; warningsOpen: boolean; onToggleW
   const { preview } = props
 
   if (preview.kind === 'none') {
-    return <p className="wb-shell-pagejson-empty">{NO_TEXT}</p>
+    return (
+      <Text as="p" color="muted">
+        {NO_TEXT}
+      </Text>
+    )
   }
 
   if (preview.kind === 'failed') {
@@ -264,47 +262,47 @@ function PreviewCard(props: { preview: Preview; warningsOpen: boolean; onToggleW
   }
 
   return (
-    <div className="wb-shell-pagejson-card wb-shell-pagejson-card-ready">
+    <div className="wb-page-stack">
       {/* **`role="status"`이지 `alert`이 아니다** — 읽은 것을 말하는 자리이지 실패 통지가 아니다. */}
-      <p className="wb-shell-pagejson-card-head" role="status">
-        <ICONS.succeeded className="wb-shell-pagejson-icon-ok" size={16} strokeWidth={2} aria-hidden="true" />
-        <span>
-          <strong>{preview.file.page.title}</strong> — 노드 {preview.nodes}개, 코멘트 {preview.comments}개
-        </span>
-      </p>
+      <Alert color="success" live="polite">
+        <strong>{preview.file.page.title}</strong> — 노드 {preview.nodes}개, 코멘트 {preview.comments}개
+      </Alert>
       {/* **경고는 막지 않는다** — 서버도 막지 않으므로 여기서 막으면 화면만 엄격해진다. 대신 보인다: 들어간 뒤에야 알면 고칠 자리를
           다시 찾아야 한다. 수만 먼저 말하고 목록은 접어 둔다(`<details>`가 아닌 까닭은 `menu-tree.tsx` 머리말 «이 저장소의 "접힘"은 …»과
           같다 — 닫힌 `<details>`의 자식을 jsdom 이 숨기지 않아 접힘을 재는 케이스를 못 쓴다). */}
       {preview.warnings.length > 0 && (
-        <div className="wb-shell-pagejson-card-line">
-          <button
-            type="button"
-            className="wb-shell-pagejson-disclosure"
+        <div>
+          <Button
+            size="sm"
+            color="neutral"
+            buttonStyle="plain"
+            startIcon={uiIcon('warning')}
             aria-expanded={props.warningsOpen}
             onClick={props.onToggleWarnings}
           >
-            <ICONS.warning className="wb-shell-pagejson-icon-warn" size={14} strokeWidth={2} aria-hidden="true" />
             경고 {preview.warnings.length}개(저장은 됩니다)
-          </button>
+          </Button>
           {props.warningsOpen && <IssueList issues={preview.warnings} />}
         </div>
       )}
       {preview.dangling > 0 && (
-        <p className="wb-shell-pagejson-card-line">
+        <Text as="p">
           코멘트 {preview.dangling}개는 이 파일의 트리에 없는 노드를 가리킵니다 — 들어가되 <strong>&ldquo;사라진 노드&rdquo;</strong>로
           남습니다.
-        </p>
+        </Text>
       )}
       {/* **쓰지 않는다고 미리 말한다.** 서버도 응답에서 같은 것을 말하지만, 누르기 전에 아는 편이 낫다. */}
       {preview.file.page.layoutRef !== undefined && (
-        <p className="wb-shell-pagejson-card-line">
+        <Text as="p">
           이 파일은 레이아웃 <code>{preview.file.page.layoutRef}</code>을 가리키지만, 레이아웃은 파일의 문서(<code>schema.layout</code>)에서
           옵니다 — <code>layoutRef</code> 는 <strong>쓰지 않습니다.</strong>
-        </p>
+        </Text>
       )}
       {/* **미리보기가 다 걸러 준다고 말하지 않는다.** `previewPageJson`의 표가 무엇을 못 보는지 적어 뒀고, 이 줄이 그것을 사용자에게
           옮긴다 — 없으면 화면이 다시 *"괜찮다"*고 단언하게 된다. */}
-      <p className="wb-shell-pagejson-footnote">{SERVER_ONLY}</p>
+      <Text as="p" size="sm" color="muted">
+        {SERVER_ONLY}
+      </Text>
     </div>
   )
 }
@@ -315,13 +313,10 @@ function PreviewCard(props: { preview: Preview; warningsOpen: boolean; onToggleW
  */
 function FailedCard(props: { message: string; issues: readonly PreviewIssue[] }): ReactElement {
   return (
-    <div className="wb-shell-pagejson-card wb-shell-pagejson-card-failed">
-      <p className="wb-shell-pagejson-card-head" role="alert">
-        <ICONS.failed className="wb-shell-pagejson-icon-fail" size={16} strokeWidth={2} aria-hidden="true" />
-        <span>{props.message}</span>
-      </p>
+    <Alert color="danger">
+      <span role="alert">{props.message}</span>
       {props.issues.length > 0 && <IssueList issues={props.issues} />}
-    </div>
+    </Alert>
   )
 }
 
@@ -333,7 +328,7 @@ function FailedCard(props: { message: string; issues: readonly PreviewIssue[] })
  */
 function IssueList(props: { issues: readonly PreviewIssue[] }): ReactElement {
   return (
-    <ul className="wb-shell-pagejson-issues">
+    <ul className="wb-dialog-list">
       {props.issues.map((issue) => (
         <li key={`${issue.path}:${issue.nodeId ?? ''}:${issue.message}`}>
           <code>{issue.path === '' ? '(파일 전체)' : issue.path}</code> {issue.nodeId != null && <code>{issue.nodeId}</code>}{' '}
