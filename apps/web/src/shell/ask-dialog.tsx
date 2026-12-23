@@ -38,8 +38,8 @@ export function AskDialog({
     if (!isOpen) return
     const opened = performance.now()
     const guard = (event: MouseEvent) => dropRepeat(event, opened)
-    window.addEventListener('click', guard, true)
-    return () => window.removeEventListener('click', guard, true)
+    document.addEventListener('click', guard, true)
+    return () => document.removeEventListener('click', guard, true)
   }, [isOpen])
   return (
     <ConfirmDialog
@@ -60,10 +60,16 @@ export function AskDialog({
   )
 }
 
-/** 창 안의 단추에 떨어진 연타의 둘째 누름을 부품에 닿기 전에 버린다. */
+/**
+ * 창 안의 단추에 떨어진 연타의 둘째 누름을 부품에 닿기 전에 버린다.
+ *
+ * **`document` 에서 `stopPropagation` 으로 막는다.** 부품(react-aria)은 뗀 뒤 80ms 안에 `document` 에서 `click` 을 못 보면 스스로 `click()` 을
+ * 부른다. 창(`window`)에서 끊거나 `stopImmediatePropagation` 을 쓰면 부품이 못 보아, 버린 누름이 잠시 뒤 확정된다
+ * (`build-test/members-confirm.test.ts` «창이 선 직후 …»). 클릭을 삼키는 다른 자리(`./action-menu.tsx` · `../drag/use-pointer-drag.ts`)도 같다.
+ */
 function dropRepeat(event: MouseEvent, opened: number): void {
   if (event.detail === 0 || (event.detail === 1 && performance.now() - opened > SETTLE_MS) || !(event.target instanceof Element)) return
   if (event.target.closest('[role="alertdialog"] button, [role="dialog"] button') === null) return
   event.preventDefault()
-  event.stopImmediatePropagation()
+  event.stopPropagation()
 }

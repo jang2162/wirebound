@@ -131,7 +131,7 @@ describe.skipIf(!전제.ok)('토큰 폐기 확인', () => {
           const deletes = await load()
           await page.getByRole('button', { name: target.ask, exact: true }).click()
           await page.getByRole('button', { name: /폐기 확정$/ }).waitFor()
-          await page.waitForTimeout(300)
+          await page.waitForTimeout(400) // 창이 선 직후의 누름은 버린다(`SETTLE_MS`).
           await page.getByRole('button', { name: /폐기 확정$/ }).click()
           await settle(page)
           expect({ 대상: target.key, DELETE: deletes.length, 남은: await count() }).toEqual({

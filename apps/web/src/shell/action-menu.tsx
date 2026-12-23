@@ -13,7 +13,7 @@
  *
  * **항목의 갈래.** `checked` 는 하나를 고르는 무리, `toggled` 는 켜고 끄는 항목이다(골라도 안 닫힌다). 이어진 같은 갈래가 한 묶음이 된다.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, Icon, IconButton, Menu, MenuItem, MenuSection, SystemIcon } from '@develma/ui'
 import type { LucideIcon } from 'lucide-react'
@@ -105,8 +105,9 @@ export function ActionMenu(props: {
   }, [open])
 
   // 부품은 사라지는 움직임이 끝나야 포커스를 돌려준다 — 그 사이의 키가 `body` 로 가 편집기의 단축키가 된다. 닫힌 그 커밋에서 단추에 준다.
+  // layout effect 로 하지 않는다 — 부품이 열린 동안 바깥에 건 `inert` 를 effect 의 정리에서 풀어, 그 앞에서 준 포커스는 버려진다.
   const wasOpen = useRef(false)
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (wasOpen.current && !open) boxRef.current?.querySelector('button')?.focus({ preventScroll: true })
     wasOpen.current = open
   }, [open])
@@ -119,7 +120,7 @@ export function ActionMenu(props: {
 
   function choose(item: ActionMenuItem): void {
     if (item.toggled === undefined && pressed.current !== null)
-      swallowFollowingClick(canvasDocument === null ? [window] : [window, canvasDocument], pressed.current)
+      swallowFollowingClick(canvasDocument === null ? [document] : [document, canvasDocument], pressed.current)
     // 링크는 부품이 옮긴다 — 먼저 닫으면 누른 `<a>` 가 사라져 이동이 안 난다.
     if (item.toggled === undefined && item.to === undefined) {
       // 먼저 닫고 단추로 돌려준다 — 항목이 여는 것(이름 칸 · 고르개)이 «연 자리» 로 단추를 기억해야 닫을 때 돌아올 곳이 있다.
@@ -264,7 +265,8 @@ function keepMenuKeys(event: KeyboardEvent, all: boolean): boolean {
 
 /**
  * `targets` 에서 다음 `DOUBLE_CLICK_MS` 안에 `at`(호스트 창 좌표)에서 `DOUBLE_CLICK_SLOP` 안에 오는 클릭을 붙잡는 단계에서 막는다 — 둘째
- * 누름(`detail` ≥ 2)을 막으면 모두에서 걷는다. 시간이 지나면 걷는다. 다른 자리의 클릭은 막지도 걷지도 않는다.
+ * 누름(`detail` ≥ 2)을 막으면 모두에서 걷는다. 시간이 지나면 걷는다. 다른 자리의 클릭은 막지도 걷지도 않는다. 창이 아니라
+ * 문서에 건다 — 부품이 `click` 을 못 보면 스스로 누른다(`./ask-dialog.tsx` 의 `dropRepeat`).
  */
 function swallowFollowingClick(targets: readonly EventTarget[], at: { x: number; y: number }): void {
   const swallow = (raw: Event): void => {

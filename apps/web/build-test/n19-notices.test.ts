@@ -109,7 +109,7 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
       await row.locator('> button, > a').first().hover()
       await row.getByRole('button', { name: '가 더 보기', exact: true }).click()
       await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
-      await page.getByRole('dialog', { name: '메뉴 삭제', exact: true }).waitFor()
+      await page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true }).waitFor()
       const tree = (await call('GET', `${P}/tree`)).body
       const sub = tree.menu.find((m: { id: string }) => m.id === m1)
       const del = await call('DELETE', `${P}/menu/${m1}`, {
@@ -126,7 +126,7 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
         5_000,
       )
       await page.waitForTimeout(3_000)
-      expect({ dialog: await page.getByRole('dialog').count(), alerts: await page.getByRole('alert').allTextContents() }).toEqual({
+      expect({ dialog: await page.getByRole('alertdialog').count(), alerts: await page.getByRole('alert').allTextContents() }).toEqual({
         dialog: 0,
         alerts: want,
       })
@@ -446,7 +446,7 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
         await row.locator('> button, > a').first().hover()
         await row.getByRole('button', { name: '가 더 보기', exact: true }).click()
         await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
-        const dialog = page.getByRole('dialog', { name: '메뉴 삭제', exact: true })
+        const dialog = page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
         await dialog.waitFor()
         const listed = () => dialog.locator('li').allTextContents()
         if (variant === 'afterListChange') {

@@ -140,6 +140,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       await chooseRowItem(page, fx.member, '회원관리', '삭제')
       const dialog = page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
       await dialog.waitFor()
+      await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await shot(page, '3-cascade-dialog')
 
       const measured = await page.evaluate(() => {
@@ -275,6 +276,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       await chooseRowItem(page, member.id, '회원관리', '삭제')
       const dialog = page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
       await dialog.waitFor()
+      await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       const before = await dialog.locator('li').allTextContents()
       await dialog.getByRole('button', { name: '모두 삭제', exact: true }).click()
       // 첫 누름의 답 — 상자가 «바뀌었다»로 다시 서거나(고친 판) 서버에서 서브트리가 사라진다(지운 판). 상자는 누르는 순간 닫혔다 답 뒤에

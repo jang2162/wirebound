@@ -159,6 +159,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
         .locator('section[aria-label="스냅샷 목록"] li', { hasText: 'v1' })
         .getByRole('button', { name: '이 상태로 되돌리기' })
         .click()
+      await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await page.getByRole('button', { name: '되돌린다' }).click()
       await hold.waitForWaiters(1)
       // 확인 창이 사라지는 움직임 동안의 Escape 는 그 창이 받는다.

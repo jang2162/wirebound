@@ -484,6 +484,7 @@ describe.skipIf(!전제.ok)('내 복원의 신호와 답의 차례', () => {
         .locator('section[aria-label="스냅샷 목록"] li', { hasText: 'v1' })
         .getByRole('button', { name: '이 상태로 되돌리기' })
         .click()
+      await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await page.getByRole('button', { name: '되돌린다' }).click()
       await poll(
         '앨리스 복원이 서버에서 끝남',
@@ -716,6 +717,7 @@ async function restore(page: Page): Promise<void> {
   await page.getByRole('button', { name: '더 보기', exact: true }).click()
   await page.getByRole('menuitem', { name: '스냅샷' }).click()
   await page.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+  await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
   await page.getByRole('button', { name: '되돌린다' }).click()
 }
 

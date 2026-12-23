@@ -137,6 +137,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       await page.getByRole('menuitem', { name: '비활성화' }).click()
       const ask = page.getByRole('dialog', { name: '비활성화' }).or(page.getByRole('alertdialog', { name: '비활성화' }))
       await ask.getByText('이 사람이 마지막 활성 owner 인 프로젝트는 없습니다.').waitFor()
+      await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await ask.getByRole('button', { name: '비활성화' }).click()
       await page
         .getByText(new RegExp(`^${isolate('이브')} — 비활성화했습니다\\. 거둔 링크 0개 · 활성 owner 가 없어진 프로젝트 0개\\.`))

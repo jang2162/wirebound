@@ -160,6 +160,29 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
     expect(rows.filter((row) => row.endsWith('확정'))).toEqual([])
   })
 
+  /**
+   * 확정이 선 자리를 곧바로 누른다 — 줄에 따라 묻던 자리와 겹칠 수 있는 판이다. 부품은 못 본 누름을 80ms 뒤 스스로 누르므로
+   * (`src/shell/ask-dialog.tsx` 의 `dropRepeat`) 그 뒤까지 기다려 센다. 그 뒤의 누름은 산다.
+   */
+  it('창이 선 직후 확정 자리에 떨어진 누름은 나중에도 안 뺀다 — 그다음 누름은 뺀다', async () => {
+    const { page, load, close } = await tab(1280)
+    try {
+      const name = Object.values(NAMES)[0]!
+      const deletes = await load(name)
+      await page.getByRole('button', { name: `${isolate(name)} 제외`, exact: true }).click()
+      const confirm = page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true })
+      const box = (await confirm.boundingBox())!
+      await page.mouse.click(box.x + 8, box.y + 8)
+      await settle(page)
+      const dropped = { DELETE: deletes.length, 창: await confirm.count() }
+      await confirm.click()
+      await settle(page)
+      expect({ dropped, after: deletes.length }).toEqual({ dropped: { DELETE: 0, 창: 1 }, after: 1 })
+    } finally {
+      await close()
+    }
+  })
+
   it.each([360, 390, 1280])('폭 %i — 연타 · 따로 두 번이 어느 점에서도 안 뺀다', async (width) => {
     const rows: string[] = []
     const { page, load, close } = await tab(width)
@@ -170,7 +193,7 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
           const deletes = await load(name)
           await page.getByRole('button', { name: `${isolate(name)} 제외`, exact: true }).click()
           await page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true }).waitFor()
-          await page.waitForTimeout(300)
+          await page.waitForTimeout(400) // 창이 선 직후의 누름은 버린다(`SETTLE_MS`).
           await page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true }).click()
           await settle(page)
           expect({ 이름: key, DELETE: deletes.length, 멤버: await isMember() }).toEqual({ 이름: key, DELETE: 1, 멤버: false })

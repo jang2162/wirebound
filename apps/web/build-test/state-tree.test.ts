@@ -699,6 +699,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       await stateItem(alicePage.page, '로그인', '삭제')
       const dialog = alicePage.page.getByRole('alertdialog', { name: '상태 삭제' })
       await dialog.waitFor()
+      await alicePage.page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       const danger = dialog.getByRole('button').last()
       /** 상자의 설명 가운데 문장 뒤의 것 — 꺼진 까닭. 없으면 `null`. */
       const described = () =>
@@ -779,6 +780,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       await stateItem(tab.page, '손님', '삭제')
       const dialog = tab.page.getByRole('alertdialog', { name: '상태 삭제' })
       await dialog.waitFor()
+      await tab.page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       const removed = () => dialog.locator('[data-node-id]').evaluateAll((els) => els.map((el) => el.getAttribute('data-node-id')))
       expect(await removed()).toEqual([])
 

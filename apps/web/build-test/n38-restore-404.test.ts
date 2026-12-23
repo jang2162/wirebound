@@ -47,6 +47,7 @@ describe.skipIf(!전제.ok)('복원 404 가르기', () => {
     await after()
 
     await row.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+    await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
     await page.getByRole('button', { name: '되돌린다' }).click()
     await poll(
       '복원의 답이 화면에 선다',

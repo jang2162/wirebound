@@ -541,13 +541,15 @@ export function edgeScrollBy(box: HTMLElement, delta: DragPoint): boolean {
  * 라우터까지 안 간다. 클릭이 서는 창을 준다 — 캔버스 사각형은 그 iframe 의 창이다(`canvas/use-canvas-marquee.ts`).
  */
 export function swallowNextClick(target: Window = window): void {
+  // 창이 아니라 문서에서 막는다 — 부품이 `click` 을 못 보면 스스로 누른다(`shell/ask-dialog.tsx` 의 `dropRepeat`).
+  const doc = target.document
   const swallow = (event: MouseEvent): void => {
     event.preventDefault()
     event.stopPropagation()
-    target.removeEventListener('click', swallow, true)
+    doc.removeEventListener('click', swallow, true)
   }
-  target.addEventListener('click', swallow, true)
-  setTimeout(() => target.removeEventListener('click', swallow, true), 0)
+  doc.addEventListener('click', swallow, true)
+  setTimeout(() => doc.removeEventListener('click', swallow, true), 0)
 }
 
 /**

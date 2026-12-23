@@ -81,6 +81,7 @@ describe.skipIf(!전제.ok)('연결 id 없이 나간 내 복원', () => {
       const hold = await stack.holdRow('pages', target.id)
       try {
         expect(cut.reset(/\/ws[ ?]/)).toBeGreaterThanOrEqual(1)
+        await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
         await page.getByRole('button', { name: '되돌린다' }).click()
         await hold.waitForWaiters(1)
         // 다시 붙은 소켓이 룸에 들 때까지 복원을 세워 둔다 — 그래야 방송이 이 탭에 온다.
