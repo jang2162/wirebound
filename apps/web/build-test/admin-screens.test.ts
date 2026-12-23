@@ -76,7 +76,8 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       await page.getByRole('button', { name: '초대 링크 만들기' }).click()
       const dialog = page.getByRole('dialog', { name: '초대 링크 만들기' })
       await dialog.getByLabel('이름(메모)').fill('디자인팀')
-      await dialog.getByRole('radio', { name: /^여러 명/ }).check()
+      await dialog.getByText(/^여러 명/).click()
+      expect(await dialog.getByRole('radio', { name: /^여러 명/ }).isChecked()).toBe(true)
       await dialog.getByRole('button', { name: '만들기' }).click()
       const reveal = page.getByRole('region', { name: `초대 링크 «${isolate('디자인팀')}»` })
       const url = await reveal.getByLabel('링크').inputValue()
@@ -134,7 +135,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
 
       await eve.getByRole('button', { name: '이브 더 보기' }).click()
       await page.getByRole('menuitem', { name: '비활성화' }).click()
-      const ask = page.getByRole('dialog', { name: '비활성화' })
+      const ask = page.getByRole('dialog', { name: '비활성화' }).or(page.getByRole('alertdialog', { name: '비활성화' }))
       await ask.getByText('이 사람이 마지막 활성 owner 인 프로젝트는 없습니다.').waitFor()
       await ask.getByRole('button', { name: '비활성화' }).click()
       await page
@@ -206,7 +207,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       await page.goto('/admin/users')
       await userRow(page, '지나').getByRole('button', { name: '지나 더 보기' }).click()
       await page.getByRole('menuitem', { name: '비활성화' }).dblclick()
-      const ask = page.getByRole('dialog', { name: '비활성화' })
+      const ask = page.getByRole('dialog', { name: '비활성화' }).or(page.getByRole('alertdialog', { name: '비활성화' }))
       await ask.waitFor()
       await page.waitForTimeout(600)
       const active = async () =>
@@ -299,6 +300,9 @@ function measure(
       if (rects.length === 0) continue
       counted += 1
       const right = Math.max(...rects.map((r) => r.right))
+      // 옆으로 구르는 상자 안의 글은 굴려서 읽는다 — 상자째 창 안이면 넘침이 아니다.
+      const scroller = n.parentElement!.closest('table')?.parentElement
+      if (scroller && scroller.getBoundingClientRect().right <= width + 0.5 && getComputedStyle(scroller).overflowX === 'auto') continue
       if (right > width + 0.5) texts.push(`${n.textContent.trim().slice(0, 24)} +${Math.round(right - width)}px`)
     }
     let whenLines = 0

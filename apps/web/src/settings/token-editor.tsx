@@ -210,6 +210,17 @@ export function TokenEditor(props: {
   // 고른 탭이 새 선언에 없으면(판을 옮김) 첫 탭이다.
   const shown = groups.find((group) => group.id === tab) ?? groups[0]
   const tabKey = (id: string) => id || OTHER_GROUP
+  /** 탭 줄 바로 뒤에 선다 — 저장이 막히면 Shift+Tab 한 번으로 표지가 선 탭에 닿는다. */
+  const actions = canEdit && (
+    <div className="wb-page-actions" data-wb-token-actions="">
+      <Button size="sm" color="neutral" disabled={busy} onClick={() => setDraft(draftOf(manifest, {}))}>
+        전부 기본값으로
+      </Button>
+      <Button size="sm" disabled={busy || !changed || troubled.length > 0 || conflict !== null} onClick={() => void send(body, view.rev)}>
+        토큰 저장
+      </Button>
+    </div>
+  )
 
   return (
     <div className="wb-tokens" role="group" aria-labelledby={heading}>
@@ -222,26 +233,13 @@ export function TokenEditor(props: {
             {dropped}
           </Alert>
         )}
-        {canEdit && (
-          <div className="wb-page-actions" data-wb-token-actions="">
-            <Button size="sm" color="neutral" disabled={busy} onClick={() => setDraft(draftOf(manifest, {}))}>
-              전부 기본값으로
-            </Button>
-            <Button
-              size="sm"
-              disabled={busy || !changed || troubled.length > 0 || conflict !== null}
-              onClick={() => void send(body, view.rev)}
-            >
-              토큰 저장
-            </Button>
-          </div>
-        )}
+        {shown === undefined && actions}
         {shown !== undefined && (
           <Tabs
             selectedKey={tabKey(shown.id)}
             onSelectionChange={(key) => setTab(groups.find((group) => tabKey(group.id) === key)?.id ?? null)}
           >
-            <TabList aria-label="토큰 무리">
+            <TabList aria-label="토큰 무리" className="wb-tabs-scroll">
               {groups.map((group) => (
                 <Tab key={tabKey(group.id)} id={tabKey(group.id)}>
                   {group.label}
@@ -254,6 +252,7 @@ export function TokenEditor(props: {
                 </Tab>
               ))}
             </TabList>
+            {actions}
             {groups.map((group) => (
               // 안 고른 무리도 남긴다 — 칸이 그 자리에 있어야 고른 탭을 옮겨도 고치던 것이 남는다.
               <TabPanel key={tabKey(group.id)} id={tabKey(group.id)} shouldForceMount className={group === shown ? undefined : 'wb-off'}>

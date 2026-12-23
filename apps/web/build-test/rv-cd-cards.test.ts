@@ -44,7 +44,8 @@ function focusOf(page: Page): Promise<string> {
   return page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null
     if (el === null || el === document.body) return 'body'
-    const label = el.getAttribute('aria-label') ?? el.closest('label')?.firstChild?.textContent?.trim() ?? el.textContent?.trim() ?? ''
+    const label =
+      el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.firstChild?.textContent?.trim() ?? el.textContent?.trim() ?? ''
     return `${el.tagName.toLowerCase()}:${label}`
   })
 }

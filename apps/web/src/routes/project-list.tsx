@@ -304,7 +304,6 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
             이고 카드마다 갈리는 이름(«<이름> 공통코드» · «<이름> 설정» — 보이는 글을 품는다)은 `aria-label` 과 `title` 이 든다. 둘 다 모든 멤버에게
             있다 — owner 가 아니면 그 화면이 읽기로만 보인다. */}
           <Button
-            size="sm"
             color="neutral"
             className="wb-card-action"
             href={`/projects/${project.id}/codes`}
@@ -315,7 +314,6 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
             공통코드
           </Button>
           <Button
-            size="sm"
             color="neutral"
             className="wb-card-action"
             href={`/projects/${project.id}/settings`}

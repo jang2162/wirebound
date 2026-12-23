@@ -150,12 +150,20 @@ describe.skipIf(!전제.ok)('로그인 화면 — 실브라우저', () => {
       const page = await context.newPage()
       await page.goto(`${stack.webUrl}/login`)
       await page.getByLabel('이메일', { exact: true }).focus()
+      await page.waitForTimeout(300)
       const rings: Record<string, { color: string; drawn: boolean }> = {}
       for (let i = 0; i < 4; i += 1) {
         const at = await page.evaluate(() => {
           const el = document.activeElement as HTMLElement
-          const style = getComputedStyle(el)
-          const drawn = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+          const ring = (at: Element) => {
+            const style = getComputedStyle(at)
+            return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+          }
+          // 칸은 테두리를 그리는 바깥 상자가 초점을 보인다 — 입력을 감싼 상자 몇 겹까지 본다.
+          let box: Element = el
+          for (let i = 0; i < 3 && !ring(box) && el.tagName === 'INPUT' && box.parentElement !== null; i += 1) box = box.parentElement
+          const style = getComputedStyle(box)
+          const drawn = ring(box)
           return {
             name: (el as HTMLInputElement).labels?.[0]?.textContent ?? el.getAttribute('aria-label') ?? el.textContent ?? '',
             color: style.outlineColor,
@@ -164,6 +172,8 @@ describe.skipIf(!전제.ok)('로그인 화면 — 실브라우저', () => {
         })
         rings[at.name] = { color: at.color, drawn: at.drawn }
         await page.keyboard.press('Tab')
+        // 초점 테두리는 짧게 움직이며 선다.
+        await page.waitForTimeout(300)
       }
       const accent = {
         color: await page.evaluate(() => {

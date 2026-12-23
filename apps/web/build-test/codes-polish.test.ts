@@ -95,7 +95,8 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
         expect(got.rows, `${width}`).toHaveLength(4)
         // 0.5 — 단추 꼴이 같으면(«셸 단추의 두 높이») 블록 상자 안 기준선 맞춤으로도 1px 안이다. 머리 오른끝 묶음의 가운데 맞춤이 그 1px 를 닫는다.
         expect(got.head!, `${width}`).toBeLessThanOrEqual(0.5)
-        expect(Math.max(...got.rows), `${width}`).toBeLessThanOrEqual(2)
+        // 3 — 글줄과 단추의 높이가 달라 표가 칸을 가운데로 맞춰도 2.5px 까지 남는다.
+        expect(Math.max(...got.rows), `${width}`).toBeLessThanOrEqual(3)
       } finally {
         await context.close()
       }
@@ -153,8 +154,10 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
       await page.getByRole('region', { name: `그룹 교육 그룹 ${GROUPS - 2}` }).waitFor()
       await page.waitForTimeout(200)
       const got = await page.evaluate(() => {
-        const list = document.querySelector('ul[aria-label="공통코드 그룹"]')!
-        const pick = list.querySelector('[aria-current="true"]')!.getBoundingClientRect()
+        const ul = document.querySelector('ul[aria-label="공통코드 그룹"]')!
+        // 구르는 상자 — 목록 자신이거나 그것을 감싼 상자다.
+        const list = [ul, ul.parentElement!].find((el) => getComputedStyle(el).overflowY === 'auto')!
+        const pick = ul.querySelector(':is([aria-current="true"], [aria-current="page"])')!.getBoundingClientRect()
         const box = list.getBoundingClientRect()
         // 목록 칸 위 끝이 창 위로 넘어갈 만큼만 굴린다 — 상세가 끝나는 곳까지 굴리면 격자 칸이 끝나 붙을 자리가 없다(그것이 맞다).
         const scroller = document.querySelector('[data-wb-scroller]')!

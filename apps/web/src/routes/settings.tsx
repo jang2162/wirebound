@@ -154,7 +154,7 @@ function SettingsTabs(props: { danger: boolean; children: Record<SectionKey, Rea
   }
   return (
     <Tabs selectedKey={selected} onSelectionChange={(key) => choose(key as SectionKey)}>
-      <TabList aria-label="설정 절">
+      <TabList aria-label="설정 절" className="wb-tabs-scroll">
         {sections.map((section) => (
           <Tab key={section.key} id={section.key}>
             {uiIcon(section.icon)}

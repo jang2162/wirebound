@@ -348,11 +348,11 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
       try {
         await page.goto('/admin/users')
         const toggle = userRow(page, carol.email).getByRole('button', { name: '반복캐럴 더 보기' })
-        await toggle.focus()
-        await page.keyboard.press('ArrowDown')
+        await toggle.click()
         await page.getByRole('menuitem', { name: '재설정 링크 만들기' }).waitFor()
-        await page.keyboard.press('ArrowDown')
-        expect(await page.evaluate(() => document.activeElement?.textContent ?? '')).toContain('관리자로 지정')
+        const at = () => page.evaluate(() => document.activeElement?.textContent ?? '')
+        for (let i = 0; i < 4 && !(await at()).startsWith('관리자로 지정'); i += 1) await page.keyboard.press('ArrowDown')
+        expect(await at()).toContain('관리자로 지정')
         await page.keyboard.down('Enter')
         for (let i = 0; i < 20; i += 1) {
           await page.waitForTimeout(35)
@@ -449,7 +449,10 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
           .getByRole('button', { name: /더 보기$/ })
           .click()
         await page.getByRole('menuitem', { name: '비활성화' }).click()
-        const sentence = page.getByRole('dialog', { name: '비활성화' }).getByText(/계정을 비활성화합니다/)
+        const sentence = page
+          .getByRole('dialog', { name: '비활성화' })
+          .or(page.getByRole('alertdialog', { name: '비활성화' }))
+          .getByText(/계정을 비활성화합니다/)
         const visual = await sentence.evaluate(new Function(`return ${VISUAL}`)() as (el: Element) => string)
         log('M1 상자', visual)
         expect(visual).toContain(`(${spoof.email}) 계정을 비활성화합니다. 로그인 · 세션 · API 토큰이 바로 끊깁니다.`)
@@ -529,6 +532,14 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
             if ((node as Text).data.trim() === '') continue
             const range = document.createRange()
             range.selectNodeContents(node)
+            // 옆으로 구르는 상자 안의 글은 굴려서 읽는다 — 상자째 창 안이면 넘침이 아니다.
+            const scroller = node.parentElement!.closest('table')?.parentElement
+            if (
+              scroller &&
+              scroller.getBoundingClientRect().right <= root.clientWidth + 0.5 &&
+              getComputedStyle(scroller).overflowX === 'auto'
+            )
+              continue
             for (const rect of range.getClientRects()) if (rect.right > root.clientWidth + 0.5) past += 1
           }
           return { doc: root.scrollWidth - root.clientWidth, past }

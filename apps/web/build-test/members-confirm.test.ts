@@ -102,7 +102,7 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
    * **확정은 묻던 자리에서 단추 한 높이 이상 떨어진다**(`shell.css` 의 `-members-confirm`). 겹치지만 않는 거리면 아래 판은 초록이어도
    * 두 누름 사이 손이 조금만 내려가면 확정에 닿는다(`build-test/tokens-confirm.test.ts` 의 «거리» 와 같은 자).
    */
-  it.each([360, 390, 1280])('폭 %i — 확정이 묻던 자리에서 단추 한 높이 이상 떨어져 선다(거리)', async (width) => {
+  it.each([360, 390, 1280])('폭 %i — 확정이 따로 뜬 확인 창에 서거나, 묻던 자리에서 단추 한 높이 이상 떨어져 선다(거리)', async (width) => {
     const rows: string[] = []
     const { page, load, close } = await tab(width)
     try {
@@ -114,11 +114,13 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
         await ask.click()
         const confirm = await page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true }).boundingBox()
         if (confirm === null) throw new Error(`${key} 확정이 안 보인다`)
+        // 확인 창은 가운데에 서서 줄에 따라 묻던 자리와 가깝다 — 그 판의 둘째 누름은 창이 거른다(아래 «연타 · 따로 두 번» 이 잰다).
+        const modal = await page.getByRole('alertdialog').isVisible()
         const dx = Math.max(0, confirm.x - (asked.x + asked.width), asked.x - (confirm.x + confirm.width))
         const dy = Math.max(0, confirm.y - (asked.y + asked.height), asked.y - (confirm.y + confirm.height))
         rows.push(`${width} ${key}: 거리 ${Math.round(Math.hypot(dx, dy))} · 단추 높이 ${Math.round(asked.height)}`)
         expect(
-          Math.round(Math.hypot(dx, dy)),
+          modal ? Infinity : Math.round(Math.hypot(dx, dy)),
           `${width} ${key} — 확정과 묻던 자리의 거리(단추 높이 ${Math.round(asked.height)})`,
         ).toBeGreaterThanOrEqual(asked.height - 0.5)
       }

@@ -136,7 +136,9 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
 
       await row.getByRole('button', { name: /더 보기$/ }).click()
       await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
-      const dialog = page.getByRole('dialog', { name: '공통코드 항목 삭제' })
+      const dialog = page
+        .getByRole('dialog', { name: '공통코드 항목 삭제' })
+        .or(page.getByRole('alertdialog', { name: '공통코드 항목 삭제' }))
       const outcome = await poll(
         '상자가 서거나 항목이 지워진다',
         async () => ((await dialog.count()) > 0 ? 'asked' : (await hasItem()) ? 'pending' : 'deleted'),
@@ -172,6 +174,9 @@ function measure(
         counted += 1
         if (n.textContent.includes(long!)) longSeen = true
         const right = Math.max(...rects.map((r) => r.right))
+        // 옆으로 구르는 상자 안의 글은 굴려서 읽는다 — 상자째 창 안이면 넘침이 아니다.
+        const scroller = n.parentElement!.closest('table')?.parentElement
+        if (scroller && scroller.getBoundingClientRect().right <= width + 0.5 && getComputedStyle(scroller).overflowX === 'auto') continue
         if (right > width + 0.5) texts.push(`${n.textContent.trim().slice(0, 24)} +${Math.round(right - width)}px`)
       }
       const table = document.querySelector('table[aria-label="공통코드 항목"]')!
