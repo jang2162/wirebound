@@ -13,7 +13,7 @@
  *
  * ## `@develma/ui` 의 `Dialog` 다
  *
- * TODO(develma-ui): 초점이 `body` 로 떨어진 동안의 Escape 를 `Dialog` 가 받으면 아래 `escape` 이펙트를 지운다. 0.8.0 은 안 받는다.
+ * TODO(develma-ui): 초점이 `body` 로 떨어진 동안의 Escape 를 `Dialog` 가 받으면 아래 `escape` 이펙트를 지운다. 0.10.0 에 들어갈 예정이다.
  *
  * 포커스 가둠 · 뒤 화면의 `inert`(캔버스 iframe 까지) · Escape · 닫힌 뒤의 포커스를 부품이 한다. **한글 조합 중의 Escape 로는 닫지 않는다** — 그
  * Escape 는 조합을 취소하는 키이고 `isComposing` 으로 온다. **바깥(막) 누름으로도 닫지 않는다**(`isDismissable` 을 안 준다) — 스냅샷 폼에 친

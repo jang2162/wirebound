@@ -951,6 +951,7 @@ export function RemoveConfirm(props: { commands: TreeCommands }): ReactElement {
   const off = !commands.abilities.remove || commands.busy
   return (
     // 키는 감싼 상자가 받는다 — 부품 단추에 `onKeyDown` 을 주면 그 단추의 키가 모두 여기서 멈춰 편집기의 단축키에 안 닿는다.
+    // TODO(develma-ui): 단추가 안 쓰는 키를 위로 보내면 단추에 바로 건다. 0.10.0 에 들어갈 예정이다.
     <span
       className="wb-shell-tree-confirm"
       onKeyDown={(event) => {

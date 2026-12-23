@@ -5,7 +5,8 @@
  * 거른다. 조금 늦은 둘째 누름은 `detail` 이 1 로 오므로 창이 선 직후(`SETTLE_MS`)의 누름도 거른다 — 창은 가운데에 서서 줄에 따라 확정이
  * 묻던 자리와 겹친다. 키보드로 누른 `click` 은 `detail` 이 0 이라 지난다.
  *
- * TODO(develma-ui): `ConfirmDialog` 가 연타를 스스로 버리면 지운다. 0.8.0 에는 없다.
+ * TODO(develma-ui): `ConfirmDialog` 가 연타를 스스로 버리면 `dropRepeat` 를 지운다. 0.10.0 에 들어갈 예정이다. 지운 뒤 `members-confirm` ·
+ * `tokens-confirm` · `menu-realtime`(`build-test/`)이 통과해야 한다.
  */
 import { useEffect, useRef, type ReactElement } from 'react'
 import { ConfirmDialog, type ConfirmDialogProps } from '@develma/ui'
