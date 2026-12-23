@@ -237,7 +237,7 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
     for (const [name, g] of Object.entries(darkest)) expect({ name, strong: g <= 120 }).toEqual({ name, strong: true })
   }, 120_000)
 
-  /** L-056 — 통지 닫기(`.wb-shell-edit-alert-close`)와 대화 상자 닫기(`.wb-shell-dialog-close`)의 계산된 색이 같다. */
+  /** L-056 — 통지 닫기(`.wb-shell-edit-alert-close`)와 대화 상자 닫기의 계산된 색이 같다. */
   it('통지 닫기 × 는 대화 상자 닫기와 같은 잉크색이다', async () => {
     const P = await fixture('n1-close', TEXTS)
     const { page, close } = await open(P, { width: 1440, height: 800 })
@@ -251,8 +251,10 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
       const alert = await page.evaluate(() => getComputedStyle(document.querySelector('.wb-test-close')!).color)
       await page.locator('.wb-shell-title').click()
       await page.keyboard.press('?')
-      await page.locator('dialog[open] .wb-shell-dialog-close').waitFor()
-      const dialog = await page.evaluate(() => getComputedStyle(document.querySelector('dialog[open] .wb-shell-dialog-close')!).color)
+      await page.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).waitFor()
+      const dialog = await page.evaluate(
+        () => getComputedStyle(document.querySelector(':is(dialog[open], [role="dialog"]) button[aria-label="닫기"]')!).color,
+      )
       expect(dialog).not.toBe('')
       expect(alert).toBe(dialog)
     } finally {

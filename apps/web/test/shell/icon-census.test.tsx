@@ -260,7 +260,10 @@ async function editorButtons(): Promise<{ found: IconOnly[]; menus: MenuEntry[] 
   fireEvent.click(screen.getByRole('button', { name: SHELL_MENU }))
   fireEvent.click(screen.getByRole('menuitem', { name: '스냅샷' }))
   const dialog = await screen.findByRole('dialog')
-  found.push(...iconOnlyButtons(dialog))
+  // 상자의 «닫기» 는 부품이 그린다 — 이름만 있고 `title` 은 없다.
+  const inDialog = iconOnlyButtons(dialog)
+  expect(inDialog.map((button) => button.name)).toEqual(['닫기'])
+  found.push(...inDialog.map((button) => ({ ...button, title: button.title ?? button.name })))
   return { found, menus }
 }
 

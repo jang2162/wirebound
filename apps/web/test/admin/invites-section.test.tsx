@@ -10,6 +10,7 @@ import { NO_INVITES } from '../../src/admin/invites-section'
 import { renderWithProviders } from '../helpers'
 import { adminServer, conflict, invite, type AdminServer } from './admin-server'
 import { isolate } from '../../src/shell/isolate'
+import { findAsk, queryAsk } from '../dialogs'
 
 const FOUR = [
   invite('i-1', '디자인팀', { kind: 'multi', signups: 3 }),
@@ -90,7 +91,7 @@ describe('관리자 › 초대 링크 — 만들기', () => {
     expect(server.calls.createInvite).toEqual([[{ name: '디자인팀', kind: 'multi', expiresInDays: 30 }]])
     expect((within(reveal).getByLabelText('링크') as HTMLInputElement).value).toBe(`${window.location.origin}/invite/invite-token-i-1`)
     expect(screen.getAllByRole('button', { name: '복사' })).toHaveLength(1)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(queryAsk()).toBeNull()
     // 목록을 다시 받아 새 줄이 선다 — 그 줄에는 «복사» 가 없다.
     await waitFor(() => expect(within(rowOf('디자인팀')).queryByRole('button', { name: /복사/ })).toBeNull())
   })
@@ -139,7 +140,7 @@ describe('관리자 › 초대 링크 — 거두기', () => {
     await screen.findByLabelText('초대 링크', { selector: 'table' })
     fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '«디자인팀» 더 보기' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '거두기' }))
-    const dialog = await screen.findByRole('dialog', { name: '초대 링크 거두기' })
+    const dialog = await findAsk('초대 링크 거두기')
     expect(server.calls.revokeInvite).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: '거두기' }))
     await screen.findByText(`«${isolate('디자인팀')}» — 거뒀습니다. 이 링크로는 가입할 수 없습니다.`)
@@ -154,7 +155,7 @@ describe('관리자 › 초대 링크 — 거두기', () => {
     await screen.findByLabelText('초대 링크', { selector: 'table' })
     fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '«디자인팀» 더 보기' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '거두기' }))
-    fireEvent.click(within(await screen.findByRole('dialog', { name: '초대 링크 거두기' })).getByRole('button', { name: '거두기' }))
+    fireEvent.click(within(await findAsk('초대 링크 거두기')).getByRole('button', { name: '거두기' }))
     expect((await screen.findByRole('alert')).textContent).toBe('이미 쓸 수 없는 링크입니다')
   })
 })

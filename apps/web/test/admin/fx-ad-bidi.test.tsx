@@ -17,6 +17,7 @@ import { isolate } from '../../src/shell/isolate'
 import { fakeApi, renderWithProviders, unauthenticatedError } from '../helpers'
 import { adminThemeView } from '../theme-loader'
 import { adminProject, adminServer, adminUser, invite, ME, type AdminServer } from './admin-server'
+import { findAsk, queryAsk } from '../dialogs'
 
 const RLO = String.fromCharCode(0x202e)
 const PDI = String.fromCharCode(0x2069)
@@ -74,11 +75,11 @@ describe('FX-AD M1 — 화면마다 U+202E 가 글 노드에 안 남는다', () 
     await screen.findByLabelText('사용자', { selector: 'table' })
     const seen: Record<string, string[]> = { 표: leaks() }
     choose('밥', '비활성화')
-    await screen.findByRole('dialog', { name: '비활성화' })
+    await findAsk('비활성화')
     seen['비활성화 상자'] = leaks()
-    fireEvent.click(within(screen.getByRole('dialog', { name: '비활성화' })).getByRole('button', { name: '취소' }))
+    fireEvent.click(within(queryAsk('비활성화')!).getByRole('button', { name: '취소' }))
     choose('캐럴', '관리자 해제')
-    const revoke = await screen.findByRole('dialog', { name: '관리자 해제' })
+    const revoke = await findAsk('관리자 해제')
     seen['해제 상자'] = leaks()
     fireEvent.click(within(revoke).getByRole('button', { name: '관리자 해제' }))
     await waitFor(() => expect(server.calls.revokeInstanceAdmin).toHaveLength(1))
@@ -104,7 +105,7 @@ describe('FX-AD M1 — 화면마다 U+202E 가 글 노드에 안 남는다', () 
     const seen: Record<string, string[]> = { 표: leaks() }
     fireEvent.click(screen.getByRole('button', { name: `«${spoof('디자인팀')}» 더 보기` }))
     fireEvent.click(screen.getByRole('menuitem', { name: '거두기' }))
-    const dialog = await screen.findByRole('dialog', { name: '초대 링크 거두기' })
+    const dialog = await findAsk('초대 링크 거두기')
     seen['거두기 상자'] = leaks()
     fireEvent.click(within(dialog).getByRole('button', { name: '거두기' }))
     await screen.findByText(/거뒀습니다/)

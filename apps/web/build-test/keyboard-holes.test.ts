@@ -1181,12 +1181,12 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         const results: Record<string, unknown> = {}
         const url = page.url()
         // 상자 머리 · 배경막(상자 밖 왼쪽 위 모서리) · 몸체의 파일 칸.
-        const head = await centre('.wb-shell-dialog-head h2')
+        const head = await centre(':is(dialog, [role="dialog"]) h2')
         await drop(head.x, head.y)
         results['머리'] = { tabs: context.pages().length, url: page.url() === url, dialogs: await dialog.count() }
         await drop(4, 4)
         results['배경막'] = { tabs: context.pages().length, url: page.url() === url, dialogs: await dialog.count() }
-        const zone = await centre('.wb-shell-pagejson-drop')
+        const zone = await centre('label:has(input[aria-label="페이지 파일"])')
         await drop(zone.x, zone.y)
         const preview = await poll(
           '칸이 받음',

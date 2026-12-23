@@ -699,8 +699,8 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       await stateItem(alicePage.page, '로그인', '삭제')
       const dialog = alicePage.page.getByRole('dialog', { name: '상태 삭제' })
       await dialog.waitFor()
-      const danger = dialog.locator('.wb-shell-view-states-danger')
-      const sentences = await dialog.locator('.wb-shell-view-states-sentence').allTextContents()
+      const danger = dialog.getByRole('button').last()
+      const sentences = await dialog.locator('[data-wb-sentence]').allTextContents()
       const removed = await dialog.locator('[data-node-id]').evaluateAll((els) => els.map((el) => el.getAttribute('data-node-id')))
       expect({ sentences, removed }).toEqual({
         sentences: ['"로그인" 상태와 하위 상태 1개(관리자)를 지웁니다.', '노드 2개가 함께 삭제됩니다.'],
@@ -793,7 +793,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
         (dimmed) => !dimmed.includes('n_noguest'),
       )
       await frames(tab.page)
-      const danger = dialog.locator('.wb-shell-view-states-danger')
+      const danger = dialog.getByRole('button').last()
       expect({
         changed: await dialog.getByRole('status').allTextContents(),
         removed: await removed(),

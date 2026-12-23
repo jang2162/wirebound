@@ -165,11 +165,21 @@ async function open(overrides: Partial<ApiClient>): Promise<HTMLElement> {
   return screen.findByRole('group', { name: '내보내기' })
 }
 
+/** 형식을 고르는 자리 — 라디오이거나 눌림 단추다. */
+function formatOf(panel: HTMLElement, name: 'PPTX' | 'HTML 번들'): HTMLElement {
+  return within(panel).queryByRole('radio', { name }) ?? within(panel).getByRole('button', { name })
+}
+
+function chosen(panel: HTMLElement, name: 'PPTX' | 'HTML 번들'): boolean {
+  const el = formatOf(panel, name)
+  return (el.getAttribute('aria-checked') ?? el.getAttribute('aria-pressed')) === 'true'
+}
+
 /** 열고 **PPTX로 바꾼** 상자. 그 형식의 무언가가 그려질 때까지 기다린다. */
 async function openPptx(overrides: Partial<ApiClient>): Promise<HTMLElement> {
   const panel = await open(overrides)
   await within(panel).findByText(/페이지 \d+장을 내보냅니다/)
-  fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
+  fireEvent.click(formatOf(panel, 'PPTX'))
   await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지' })
   return panel
 }
@@ -388,7 +398,7 @@ describe('내보내기 화면', () => {
       })
       await within(panel).findByRole('region', { name: '페이지 경로' })
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
+      fireEvent.click(formatOf(panel, 'PPTX'))
 
       await waitFor(() => expect(부른것).toEqual(['html', 'pptx']))
     })
@@ -404,7 +414,7 @@ describe('내보내기 화면', () => {
       })
       await within(panel).findByRole('region', { name: '페이지 경로' })
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'HTML 번들' }))
+      fireEvent.click(formatOf(panel, 'HTML 번들'))
 
       await waitFor(() => expect(calls).toBe(1))
     })
@@ -413,8 +423,8 @@ describe('내보내기 화면', () => {
     it('두 버튼이 다 눌림 상태를 말하고, 고른 쪽만 눌려 있다', async () => {
       const panel = await openPptx(api(형식별(깨끗한, pptx깨끗한)))
 
-      expect(within(panel).getByRole('button', { name: 'PPTX' }).getAttribute('aria-pressed')).toBe('true')
-      expect(within(panel).getByRole('button', { name: 'HTML 번들' }).getAttribute('aria-pressed')).toBe('false')
+      expect(chosen(panel, 'PPTX')).toBe(true)
+      expect(chosen(panel, 'HTML 번들')).toBe(false)
     })
 
     it('닫았다 열면 HTML 번들로 돌아온다', async () => {
@@ -429,14 +439,14 @@ describe('내보내기 화면', () => {
       expect(부른것).toEqual(['html', 'pptx'])
 
       // 닫고 다시 연다.
-      fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
+      fireEvent.click(formatOf(panel, 'PPTX'))
       fireEvent.keyDown(screen.getByRole('dialog', { name: '프로젝트 내보내기' }), { key: 'Escape' })
       chooseFromShellMenu('프로젝트 내보내기')
 
       const 다시 = await screen.findByRole('group', { name: '내보내기' })
       await within(다시).findByRole('region', { name: '페이지 경로' })
       expect(부른것[부른것.length - 1]).toBe('html')
-      expect(within(다시).getByRole('button', { name: 'HTML 번들' }).getAttribute('aria-pressed')).toBe('true')
+      expect(chosen(다시, 'HTML 번들')).toBe(true)
     })
   })
 
@@ -530,7 +540,7 @@ describe('내보내기 화면', () => {
       const panel = await open(api(늦은.가짜))
       await within(panel).findByRole('region', { name: '페이지 경로' })
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
+      fireEvent.click(formatOf(panel, 'PPTX'))
 
       // 아직 아무 답도 안 왔는데 앞 형식의 것이 남아 있으면 안 된다.
       expect(within(panel).queryByRole('region', { name: '페이지 경로' })).toBeNull()
@@ -550,8 +560,8 @@ describe('내보내기 화면', () => {
       const panel = await open(api(늦은.가짜))
       await within(panel).findByRole('region', { name: '페이지 경로' })
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
-      fireEvent.click(within(panel).getByRole('button', { name: 'HTML 번들' }))
+      fireEvent.click(formatOf(panel, 'PPTX'))
+      fireEvent.click(formatOf(panel, 'HTML 번들'))
       await within(panel).findByRole('region', { name: '페이지 경로' })
 
       // 이제야 pptx가 답한다.
@@ -560,7 +570,7 @@ describe('내보내기 화면', () => {
 
       expect(within(panel).queryByRole('region', { name: '슬라이드에 실릴 페이지' })).toBeNull()
       expect(within(panel).getByRole('region', { name: '페이지 경로' })).toBeTruthy()
-      expect(within(panel).getByRole('button', { name: 'HTML 번들' }).getAttribute('aria-pressed')).toBe('true')
+      expect(chosen(panel, 'HTML 번들')).toBe(true)
     })
 
     /**
@@ -578,7 +588,7 @@ describe('내보내기 화면', () => {
       // 여는 순간의 html이 아직 안 왔다 — 이 상태에서 형식을 바꾸는 것이 이 순서다.
       await within(panel).findByRole('status')
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
+      fireEvent.click(formatOf(panel, 'PPTX'))
       await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지' })
 
       // 이제야 html이 답한다.
@@ -588,7 +598,7 @@ describe('내보내기 화면', () => {
       expect(within(panel).queryByRole('region', { name: '페이지 경로' })).toBeNull()
       expect(within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지' })).toBeTruthy()
       expect(within(panel).getByRole('button', { name: /\.pptx 내려받기$/ })).toBeTruthy()
-      expect(within(panel).getByRole('button', { name: 'PPTX' }).getAttribute('aria-pressed')).toBe('true')
+      expect(chosen(panel, 'PPTX')).toBe(true)
     })
 
     /**
@@ -610,8 +620,8 @@ describe('내보내기 화면', () => {
       const panel = await open(api(늦은.가짜))
       await within(panel).findByRole('region', { name: '페이지 경로' })
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
-      fireEvent.click(within(panel).getByRole('button', { name: 'HTML 번들' }))
+      fireEvent.click(formatOf(panel, 'PPTX'))
+      fireEvent.click(formatOf(panel, 'HTML 번들'))
       await within(panel).findByRole('region', { name: '페이지 경로' })
 
       // 이제야 pptx가 죽었다고 답한다.
@@ -643,7 +653,7 @@ describe('내보내기 화면', () => {
       const panel = await open(api(늦은.가짜))
       await within(panel).findByRole('status')
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
+      fireEvent.click(formatOf(panel, 'PPTX'))
       await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지' })
 
       // 이제야 html이 죽었다고 답한다.
@@ -700,7 +710,7 @@ describe('내보내기 화면', () => {
       const panel = await open(가짜.overrides)
       await waitFor(() => expect(가짜.받은).toHaveLength(1))
 
-      fireEvent.click(within(panel).getByRole('button', { name: 'PPTX' }))
+      fireEvent.click(formatOf(panel, 'PPTX'))
       await waitFor(() => expect(가짜.받은).toHaveLength(2))
       expect(가짜.받은.map((call) => [call.format, call.cancel?.aborted])).toEqual([
         ['html', true],
@@ -777,7 +787,8 @@ describe('내보내기 화면', () => {
         const panel = await open({ ...api(깨끗한), downloadExport })
         const button = await within(panel).findByRole('button', { name: /내려받기$/ })
         fireEvent.click(button)
-        expect(await within(panel).findByRole('status')).toHaveProperty('textContent', '파일을 만드는 중… 받기 취소')
+        expect((await within(panel).findByRole('status')).textContent).toContain('파일을 만드는 중…')
+        expect(within(panel).getByRole('button', { name: '받기 취소' })).toBeTruthy()
         expect(button).toHaveProperty('disabled', true)
         fireEvent.click(button)
         expect(불린).toBe(1)
@@ -853,7 +864,7 @@ describe('내보내기 화면', () => {
       await within(panel).findByText('페이지 2장을 내보냅니다')
 
       // 셸 머리 밖의 아무 자리 — 캔버스를 쓴다.
-      fireEvent.mouseDown(screen.getByRole('main', { name: '캔버스' }))
+      fireEvent.mouseDown(screen.getByRole('main', { name: '캔버스', hidden: true }))
 
       expect(screen.getByRole('group', { name: '내보내기' })).toBeTruthy()
     })

@@ -117,7 +117,7 @@ async function open(overrides: Partial<ApiClient> = {}, route = '/projects/p-1')
 }
 
 function treeRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 function toolbar(): HTMLElement {

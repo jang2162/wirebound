@@ -165,7 +165,7 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       // Delete 는 열린 메뉴가 쥐어 메뉴 트리의 삭제 확인도 에디터 단축키도 안 받는다(그 판의 축은 `./action-menu-delete.test.ts` 가 갖는다).
       await page.keyboard.press('?')
       await page.waitForTimeout(200)
-      const help = await page.locator('dialog[open]').count()
+      const help = await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count()
       await page.keyboard.press('Delete')
       await page.waitForTimeout(400)
       const confirm = await page.getByRole('button', { name: '정말 삭제합니까?' }).count()

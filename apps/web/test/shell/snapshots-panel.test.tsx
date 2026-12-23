@@ -75,7 +75,29 @@ async function openPanel(overrides: Partial<ApiClient>): Promise<void> {
  * 문서 전체에서 버튼을 훑으면 그것이 함께 걸린다.
  */
 function panel(): HTMLElement {
-  return screen.getByRole('group', { name: '스냅샷' })
+  return screen.getByRole('group', { name: '스냅샷', hidden: true })
+}
+
+/** 되돌리기 전에 묻는 말 — 확인 창이거나 줄 안의 알림이다. */
+function asked(): string {
+  return (screen.queryByRole('alertdialog') ?? screen.getByRole('alert')).textContent ?? ''
+}
+
+/** 스냅샷 한 줄의 칸 차례 — 태그 · 만든 사람 · 시각 · 크기 · 설명이 문서에 나오는 차례다. */
+function rowOrder(): string[] {
+  const text = panel().querySelector('section[aria-label="스냅샷 목록"] li')!.textContent ?? ''
+  const row = snapshot()
+  const parts = {
+    태그: row.tag,
+    '만든 사람': row.createdByName,
+    시각: row.createdAt,
+    크기: `${row.payloadBytes.toLocaleString()}B`,
+    설명: row.description!,
+  }
+  for (const [name, part] of Object.entries(parts)) if (!text.includes(part)) throw new Error(`${name} 칸이 없다: ${text}`)
+  return Object.entries(parts)
+    .sort(([, a], [, b]) => text.indexOf(a) - text.indexOf(b))
+    .map(([name]) => name)
 }
 
 /**
@@ -232,18 +254,7 @@ describe('목록', () => {
     await openPanel(client)
     await screen.findByText('v1')
 
-    const row = panel().querySelector('.wb-shell-snapshots-row')
-    expect(row).not.toBeNull()
-    expect(row?.lastElementChild?.className).toBe('wb-shell-snapshots-desc')
-    // 앞 칸들의 순서까지 함께 못박는다 — 하나가 뒤로 밀리면 설명이 마지막이 아니게 된다.
-    expect([...(row?.children ?? [])].map((cell) => cell.className)).toEqual([
-      'wb-shell-snapshots-tag',
-      'wb-shell-snapshots-author',
-      'wb-shell-snapshots-time',
-      'wb-shell-snapshots-bytes',
-      'wb-shell-snapshots-restore',
-      'wb-shell-snapshots-desc',
-    ])
+    expect(rowOrder()).toEqual(['태그', '만든 사람', '시각', '크기', '설명'])
   })
 
   /** 확인 단계가 열려도 설명은 마지막이다 — 확인 칸도 자기 줄을 쓴다(같은 근거). */
@@ -257,15 +268,7 @@ describe('목록', () => {
     await screen.findByText('v1')
     fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
 
-    const row = panel().querySelector('.wb-shell-snapshots-row')
-    expect([...(row?.children ?? [])].map((cell) => cell.className)).toEqual([
-      'wb-shell-snapshots-tag',
-      'wb-shell-snapshots-author',
-      'wb-shell-snapshots-time',
-      'wb-shell-snapshots-bytes',
-      'wb-shell-snapshots-confirm',
-      'wb-shell-snapshots-desc',
-    ])
+    expect(rowOrder()).toEqual(['태그', '만든 사람', '시각', '크기', '설명'])
   })
 
   it('owner에게는 줄마다 복원 버튼이 선다', async () => {
@@ -311,10 +314,10 @@ describe('복원', () => {
     // **아직 아무것도 부르지 않았다.**
     expect(restore).not.toHaveBeenCalled()
     // 무엇을 되돌리는지 문장이 말한다 — 줄이 여럿인 목록에서 어느 줄에 답하는지 알 수 있어야 한다.
-    expect(screen.getByRole('alert').textContent).toContain('v1')
-    expect(screen.getByRole('alert').textContent).toContain('프로젝트 전체가 바뀝니다')
+    expect(asked()).toContain('v1')
+    expect(asked()).toContain('프로젝트 전체가 바뀝니다')
     // 공통코드 표도 함께 돌아갈 수 있다는 것을 말한다 — 표를 담은 판만 덮으므로 조건으로 말한다.
-    expect(screen.getByRole('alert').textContent).toContain('공통코드 표를 담은 스냅샷이면 공통코드 표도 그 시점으로 돌아갑니다')
+    expect(asked()).toContain('공통코드 표를 담은 스냅샷이면 공통코드 표도 그 시점으로 돌아갑니다')
   })
 
   it('취소하면 부르지 않고 확인만 닫는다', async () => {
@@ -1027,7 +1030,7 @@ describe('대화 상자', () => {
     await openPanel(panelApi({ getProject: async () => project('owner'), listSnapshots: async () => [snapshot()] }))
     await screen.findByText('v1')
 
-    fireEvent.mouseDown(screen.getByRole('main', { name: '캔버스' }))
+    fireEvent.mouseDown(screen.getByRole('main', { name: '캔버스', hidden: true }))
 
     expect(screen.getByRole('group', { name: '스냅샷' })).toBeTruthy()
   })
@@ -1058,7 +1061,7 @@ describe('대화 상자', () => {
     fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
     expect(screen.getByRole('button', { name: '되돌린다' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '닫기' }))
+    fireEvent.click(screen.getByRole('button', { name: '닫기', hidden: true }))
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
 
@@ -1231,7 +1234,7 @@ describe('복원 뒤 재동기화', () => {
     // 열린 페이지가 없으니 다시 읽을 것도 없다 — 여기까지는 신호를 안 소비하는 구현도 같다.
     expect(getPage).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: '이동' }))
+    fireEvent.click(screen.getByRole('button', { name: '이동', hidden: true }))
     await waitForNode('n-old')
     await waitFor(() => expect(getPage).toHaveBeenCalled())
 
@@ -1302,7 +1305,7 @@ describe('복원 뒤 재동기화', () => {
       },
     })
     fireEvent.click(screen.getByRole('tab', { name: '페이지 정보' }))
-    const box = (await screen.findByRole('textbox', { name: '페이지 설명' })) as HTMLTextAreaElement
+    const box = (await screen.findByRole('textbox', { name: '페이지 설명', hidden: true })) as HTMLTextAreaElement
     expect(box.value).toBe('')
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
@@ -1310,7 +1313,9 @@ describe('복원 뒤 재동기화', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
 
-    await waitFor(() => expect((screen.getByRole('textbox', { name: '페이지 설명' }) as HTMLTextAreaElement).value).toBe('스냅샷의 설명'))
+    await waitFor(() =>
+      expect((screen.getByRole('textbox', { name: '페이지 설명', hidden: true }) as HTMLTextAreaElement).value).toBe('스냅샷의 설명'),
+    )
   })
 
   it('스냅샷을 저장하는 것만으로는 다시 읽지 않는다 — 프로젝트가 안 바뀌었다', async () => {

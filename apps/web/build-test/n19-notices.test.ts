@@ -448,7 +448,7 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
         await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
         const dialog = page.getByRole('dialog', { name: '메뉴 삭제', exact: true })
         await dialog.waitFor()
-        const listed = () => dialog.locator('.wb-shell-menu-delete-pages li').allTextContents()
+        const listed = () => dialog.locator('li').allTextContents()
         if (variant === 'afterListChange') {
           await mk(`${P}/pages`, { menuNodeId: m1, title: '가3' })
           await dialog.getByText('목록이 바뀌었습니다').waitFor({ timeout: 4000 })

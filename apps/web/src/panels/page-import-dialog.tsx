@@ -157,7 +157,10 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
         pickFile(event.dataTransfer.files[0])
       }}
     >
-      <label className={dragDepth > 0 ? 'wb-shell-pagejson-drop wb-shell-pagejson-drop-over' : 'wb-shell-pagejson-drop'}>
+      <label
+        className={dragDepth > 0 ? 'wb-shell-pagejson-drop wb-shell-pagejson-drop-over' : 'wb-shell-pagejson-drop'}
+        data-over={dragDepth > 0 || undefined}
+      >
         <ICONS.importJson className="wb-shell-pagejson-drop-icon" size={24} strokeWidth={1.75} aria-hidden="true" />
         <span className="wb-shell-pagejson-drop-lead">JSON 파일을 여기 끌어 놓거나 눌러서 고르세요</span>
         <span className="wb-shell-pagejson-drop-hint">

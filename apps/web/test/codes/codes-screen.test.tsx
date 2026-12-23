@@ -12,6 +12,7 @@ import { BREAKS_REFERENCES, NO_MATCH } from '../../src/codes/codes-screen'
 import { isolate } from '../../src/shell/isolate'
 import { PAGE_ID, PROJECT_ID, PROJECT_NAME, pageDoc, renderEditor, selectionOutline } from '../editor-harness'
 import { currentPath, currentSearch } from '../helpers'
+import { findAsk, queryAsk } from '../dialogs'
 import '../../src/catalog-setup'
 
 interface Fake {
@@ -212,7 +213,7 @@ describe('공통코드 화면', () => {
     await open(board)
     fireEvent.click(within(rowOf('결제 대기')).getByRole('button', { name: '«결제 대기» 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
-    const dialog = await screen.findByRole('dialog', { name: '공통코드 항목 삭제' })
+    const dialog = await findAsk('공통코드 항목 삭제')
     expect(dialog.textContent).toContain('1곳에서 씁니다')
     expect(dialog.textContent).toContain(BREAKS_REFERENCES)
     expect(within(dialog).getByRole('list', { name: '지우면 끊길 곳' }).textContent).toContain(isolate('회원 목록'))
@@ -227,7 +228,7 @@ describe('공통코드 화면', () => {
     fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '«완료» 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
     await waitFor(() => expect(board.writes).toEqual(['delete-item ORDER_STATUS DONE']))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(queryAsk()).toBeNull()
   })
 
   /**
@@ -250,9 +251,9 @@ describe('공통코드 화면', () => {
     fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '«완료» 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
     // 상자가 서거나 지우기가 나가거나 — 어느 쪽인지는 아래 값으로 가른다(상자만 기다리면 곧바로 지운 판이 시간 초과로 죽는다).
-    await waitFor(() => expect(screen.queryByRole('dialog') !== null || board.writes.length > 0).toBe(true))
+    await waitFor(() => expect(queryAsk() !== null || board.writes.length > 0).toBe(true))
     expect(board.writes).toEqual([])
-    const dialog = screen.getByRole('dialog', { name: '공통코드 항목 삭제' })
+    const dialog = queryAsk('공통코드 항목 삭제')!
     // 수는 방금 물은 사용처의 노드 수다(연 때의 0 이 아니다).
     expect(dialog.textContent).toContain('2곳에서 씁니다')
     expect(asked - before).toBe(1)
@@ -275,7 +276,7 @@ describe('공통코드 화면', () => {
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
     await waitFor(() => expect(screen.queryByRole('alert') !== null || board.writes.length > 0).toBe(true))
     expect(board.writes).toEqual([])
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(queryAsk()).toBeNull()
   })
 
   it('그룹을 만들면 그 그룹이 골라진다 · 주소에 실린다', async () => {

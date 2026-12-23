@@ -158,7 +158,7 @@ async function mount(options: { immediate?: (pageId: string) => PageDetail | und
     sockets.flatMap((socket) => socket.sent.filter((raw) => raw.includes('"patch"')).map((raw) => JSON.parse(raw) as SentPatch))
   /** 구조 트리에서 첫 줄(Text)을 골라 «아래로»를 낸다 — WS 로 나가 답을 기다린다. */
   const moveDown = async (): Promise<SentPatch> => {
-    const tree = screen.getByRole('region', { name: '구조 트리' })
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
     fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
     fireEvent.click(treeTool(tree, '아래로'))
     await act(async () => {})
@@ -293,7 +293,7 @@ describe('판째 버린 나간 편집', () => {
     expect(structureTypes()).toEqual(['Page', 'Divider', 'Text'])
     expect(statusText()).not.toContain('받지 못한 변경')
     // 다음 편집(Text 를 위로)은 그 번호 위에서 나간다.
-    const tree = screen.getByRole('region', { name: '구조 트리' })
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
     fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
     fireEvent.click(treeTool(tree, '위로'))
     await act(async () => {})
@@ -380,7 +380,7 @@ describe('떠나며 버린 편집의 수', () => {
   async function leaveWithQueue() {
     const view = await mount({ immediate: (pageId) => (pageId === OTHER_PAGE_ID ? pageDetail(pageId, pair()) : undefined) })
     const sent = await view.moveDown()
-    const tree = screen.getByRole('region', { name: '구조 트리' })
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
     fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
     fireEvent.click(treeTool(tree, '위로'))
     await act(async () => {})
@@ -642,7 +642,7 @@ describe('편집 실패 수습보다 뒤에 시작한 조회가 먼저 실으면
     vi.useRealTimers()
     await waitFor(() => expect(structureTypes()).toEqual(['Page', 'Divider', 'Text']))
     // 새 판 위에서 편집한다(Divider 를 아래로) — 루프는 수습에 쥐여 있어 아직 안 나간다.
-    const tree = screen.getByRole('region', { name: '구조 트리' })
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
     fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Divider') }))
     fireEvent.click(treeTool(tree, '아래로'))
     await act(async () => {})
@@ -822,7 +822,7 @@ describe('다시 읽는 창 안에 온 revision', () => {
     view.ack(sent, HEAD_SEQ + 1)
     await waitFor(() => expect(view.held).toHaveLength(1))
     // 읽는 동안 낸 편집(Text 를 위로) — 나가서 ack 된다.
-    const tree = screen.getByRole('region', { name: '구조 트리' })
+    const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
     fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text') }))
     fireEvent.click(treeTool(tree, '위로'))
     await act(async () => {})

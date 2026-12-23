@@ -102,7 +102,7 @@ function OpenMenuDeleteDialog(props: {
             {CASCADE_CHANGED}
           </p>
         )}
-        <p id={sentenceId} className="wb-shell-menu-delete-sentence">
+        <p id={sentenceId} className="wb-shell-menu-delete-sentence" data-wb-sentence="">
           {subtree === null ? CASCADE_GONE : cascadeSentence(subtree.title, subtree.menus.length, pages.length)}
         </p>
         {pages.length > 0 && (

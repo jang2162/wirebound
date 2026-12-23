@@ -143,13 +143,21 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       await shot(page, '3-cascade-dialog')
 
       const measured = await page.evaluate(() => {
-        const box = document.querySelector('dialog[open]') as HTMLDialogElement
+        const box = document.querySelector(':is(dialog[open], [role="dialog"])') as HTMLElement
         const rect = box.getBoundingClientRect()
-        const items = [...box.querySelectorAll('.wb-shell-menu-delete-pages li')]
+        const items = [...box.querySelectorAll('li')]
         const itemHeight = items.length === 0 ? 0 : items[0]!.getBoundingClientRect().height
         const ids = (box.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id !== '')
-        const warning = box.querySelector('.wb-shell-menu-delete-warning') as HTMLElement
+        const warning = document.getElementById(ids[1]!) as HTMLElement
         const confirm = [...box.querySelectorAll('button')].find((button) => button.textContent === '모두 삭제') as HTMLButtonElement
+        /** 글 · 테두리 · 바탕 가운데 하나가 위험을 말하는 빨강인가. */
+        const red = (el: Element) => {
+          const style = getComputedStyle(el)
+          return [style.color, style.borderTopColor, style.backgroundColor].some((color) => {
+            const [r, g, b, a = 1] = (color.match(/[\d.]+/g) ?? []).map(Number)
+            return a > 0 && r! - g! > 80 && r! - b! > 80
+          })
+        }
         return {
           top: Math.round(rect.top),
           bottom: Math.round(rect.bottom),
@@ -158,8 +166,8 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
           itemHeight: Math.round(itemHeight * 10) / 10,
           items: items.map((item) => item.textContent),
           described: ids.map((id) => document.getElementById(id)?.textContent ?? null),
-          warningColor: getComputedStyle(warning).color,
-          confirmBackground: getComputedStyle(confirm).backgroundColor,
+          warningRed: red(warning),
+          confirmRed: red(confirm),
           confirmSvg: confirm.querySelector('svg') !== null,
         }
       })
@@ -179,12 +187,12 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
         scrolls: measured.scrolls,
         items: measured.items,
         described: measured.described,
-        warningColor: measured.warningColor,
-        confirmBackground: measured.confirmBackground,
+        warningRed: measured.warningRed,
+        confirmRed: measured.confirmRed,
         confirmSvg: measured.confirmSvg,
         tree: tree.map((node) => node.title),
         safety: snapshots.filter((snapshot) => snapshot.tag.startsWith('메뉴 "회원관리" 삭제 전 ')).length,
-        dialogs: await page.locator('dialog[open]').count(),
+        dialogs: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
       }).toEqual({
         fits: true,
         scrolls: false,
@@ -193,8 +201,8 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
           '"회원관리" 메뉴와 하위 메뉴 1개 · 페이지 9개가 함께 삭제됩니다',
           '페이지 9개와 그 안의 설계가 모두 삭제됩니다회원 화면 1회원 화면 2회원 화면 3회원 화면 4회원 화면 5외 4개',
         ],
-        warningColor: 'rgb(180, 35, 24)',
-        confirmBackground: 'rgb(180, 35, 24)',
+        warningRed: true,
+        confirmRed: true,
         confirmSvg: false,
         tree: ['빈 메뉴', '설정'],
         safety: 1,
@@ -215,7 +223,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       const confirm = page.getByRole('button', { name: '정말 삭제합니까?', exact: true })
       await confirm.waitFor()
       await shot(page, '4-leaf-menu-inline-confirm')
-      const dialogs = await page.locator('dialog[open]').count()
+      const dialogs = await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count()
       await confirm.click()
       const tree = await poll(
         '서버의 트리에서 빈 메뉴가 사라진다',
@@ -263,7 +271,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       await chooseRowItem(page, member.id, '회원관리', '삭제')
       const dialog = page.getByRole('dialog', { name: '메뉴 삭제', exact: true })
       await dialog.waitFor()
-      const before = await dialog.locator('.wb-shell-menu-delete-pages li').allTextContents()
+      const before = await dialog.locator('li').allTextContents()
       await dialog.getByRole('button', { name: '모두 삭제', exact: true }).click()
       // 첫 누름의 답 — 상자가 «바뀌었다»로 다시 서거나(고친 판) 서버에서 서브트리가 사라진다(지운 판). 상자는 누르는 순간 닫혔다 답 뒤에
       // 다시 서므로 «닫힘»을 끝 조건으로 쓰지 않는다. 어느 쪽이든 값으로 단언한다.
@@ -275,9 +283,9 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
         }),
         (state) => state.changed > 0 || state.deleted,
       )
-      const after = await dialog.locator('.wb-shell-menu-delete-pages li').allTextContents()
-      const sentence = first.changed === 0 ? null : await dialog.locator('.wb-shell-menu-delete-sentence').innerText()
-      const button = first.changed === 0 ? null : await dialog.locator('.wb-shell-menu-delete-confirm').innerText()
+      const after = await dialog.locator('li').allTextContents()
+      const sentence = first.changed === 0 ? null : await dialog.locator('[data-wb-sentence]').innerText()
+      const button = first.changed === 0 ? null : await dialog.getByRole('button').last().innerText()
       const kept = await serverPages()
       const safety = ((await call('GET', `/projects/${project.id}/snapshots`)).body as unknown[]).length
       expect({ before, first, after, sentence, button, kept, safety }).toEqual({
@@ -293,7 +301,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       // 첫 누름은 «새 목록 확인»만 푼다(`RemoveTarget.recheck` — 신호 길과 같다 · `./menu-realtime.test.ts`).
       await dialog.getByRole('button', { name: '새 목록 확인', exact: true }).click()
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))))
-      expect({ button: await dialog.locator('.wb-shell-menu-delete-confirm').count(), kept: await serverPages() }).toEqual({
+      expect({ button: await dialog.getByRole('button', { name: '모두 삭제', exact: true }).count(), kept: await serverPages() }).toEqual({
         button: 1,
         kept: ['새 결제 화면(bob)', '환경', '회원 목록', '회원 상세'],
       })

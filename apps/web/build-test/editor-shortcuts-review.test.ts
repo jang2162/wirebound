@@ -414,7 +414,11 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       await page.keyboard.press('Backspace')
       await page.keyboard.press('Shift+Slash')
       await sleep(200)
-      const typed = { value: await value(), dialogs: await page.locator('dialog[open]').count(), server: (await server(P)).headSeq }
+      const typed = {
+        value: await value(),
+        dialogs: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
+        server: (await server(P)).headSeq,
+      }
 
       await canvasFrame(page).locator('[data-wb-id="n_btn00000001"]').click()
       const focus = await page.evaluate(

@@ -98,7 +98,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
         대조,
         상자_안_Delete,
         status: (status ?? '').replace(/\s+/g, ' ').trim(),
-        상자: await page.locator('dialog[open]').count(),
+        상자: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         옮겨_간_곳: after === `/projects/${projectId}/pages/${target?.pages[0]?.id}`,
         대상_메뉴의_페이지: target?.pages.map((p) => p.title),
         통지: notice.includes('가져왔습니다: 디스크에서 온 목록 — 코멘트 1개'),
@@ -161,7 +161,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
       const 취소_꺼짐 = await dialog.getByRole('button', { name: '취소', exact: true }).isDisabled()
       const 닫기_꺼짐 = await dialog.getByRole('button', { name: '닫기', exact: true }).isDisabled()
       await page.keyboard.press('Escape')
-      const 닫힌_뒤_상자 = await page.locator('dialog[open]').count()
+      const 닫힌_뒤_상자 = await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count()
 
       release?.()
       const notice = await poll(
@@ -266,7 +266,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
         (n) => n === 0,
         5_000,
       )
-      const openAfterTree = await page.locator('dialog[open]').count()
+      const openAfterTree = await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count()
       // 단계마다 그 단계의 값을 그 자리에서 — 상자를 닫는 변조가 뒤 단계의 시간 초과가 아니라 이 값으로 죽는다.
       expect(openAfterTree).toBe(1)
 
@@ -284,7 +284,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
       }[]
       expect({
         상자_트리가_바뀐_뒤: openAfterTree,
-        상자_거절_뒤: await page.locator('dialog[open]').count(),
+        상자_거절_뒤: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         거절이_상자_안: (text ?? '').includes('찾을 수 없'),
         글자가_남음: (text ?? '').includes('사라진 곳으로'),
         생긴_페이지: tree.flatMap((menu) => menu.pages.map((p) => p.title)).filter((title) => title === '사라진 곳으로'),

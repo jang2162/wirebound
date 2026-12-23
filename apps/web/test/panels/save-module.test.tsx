@@ -119,7 +119,8 @@ const AS_VIEWER: Partial<ApiClient> = {
 
 /** 고르기 «저장할 곳» 의 라디오 이름과 고른 것. */
 function targetChoices(): [string, boolean][] {
-  const group = within(dialog()).getByRole('group', { name: '저장할 곳' })
+  const group =
+    within(dialog()).queryByRole('radiogroup', { name: '저장할 곳' }) ?? within(dialog()).getByRole('group', { name: '저장할 곳' })
   return within(group)
     .getAllByRole<HTMLInputElement>('radio')
     .map((radio) => [radio.closest('label')?.textContent ?? '', radio.checked])

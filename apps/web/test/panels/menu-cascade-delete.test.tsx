@@ -104,7 +104,8 @@ function infoTexts(): string[] {
 }
 
 function region(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  // 상자가 열린 동안 뒤 화면은 접근성 트리에서 빠진다.
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 function pickMenu(title: string): void {
@@ -167,14 +168,14 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     )
   })
 
-  it('경고 상자는 경고 아이콘과 위험 색 칸이다 · 확인 단추는 아이콘 없는 글이다', async () => {
+  it('경고 상자에 경고 아이콘이 선다 · 확인 단추는 아이콘 없는 글이다', async () => {
     await open()
     askDelete('회원관리')
-    const warning = dialog().querySelector('.wb-shell-menu-delete-warning')
-    expect(warning).not.toBeNull()
-    expect(warning!.querySelector('svg.wb-shell-menu-delete-warning-icon[aria-hidden="true"]')).not.toBeNull()
+    // 위험 색은 실브라우저가 잰다(`build-test/menu-cascade-delete.test.ts`).
+    const warning = document.getElementById(dialog().getAttribute('aria-describedby')!.split(' ')[1]!)
+    expect(warning!.querySelector('svg')).not.toBeNull()
+    expect(warning!.querySelector('svg')!.closest('[aria-hidden="true"]')).not.toBeNull()
     const confirm = within(dialog()).getByRole('button', { name: MENU_DELETE_CONFIRM })
-    expect(confirm.className).toBe('wb-shell-menu-delete-confirm')
     expect(confirm.querySelector('svg')).toBeNull()
   })
 

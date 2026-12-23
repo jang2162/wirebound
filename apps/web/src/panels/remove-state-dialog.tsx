@@ -189,16 +189,18 @@ function OpenRemoveStateDialog(props: {
             {STATES_CHANGED}
           </p>
         )}
-        <p id={sentenceId} className="wb-shell-view-states-sentence">
+        <p id={sentenceId} className="wb-shell-view-states-sentence" data-wb-sentence="">
           {pending === null ? why : removeStateSentence(pending.stateNames)}
         </p>
         {pending !== null && (
-          <p className="wb-shell-view-states-sentence">
+          <p className="wb-shell-view-states-sentence" data-wb-sentence="">
             {removeStateCounts({ removed: pending.removed.length, cleared: pending.cleared, trimmed: pending.trimmed })}
           </p>
         )}
         {pending !== null && pending.broken > 0 && (
-          <p className="wb-shell-view-states-sentence">{brokenInteractionsSentence(pending.broken)}</p>
+          <p className="wb-shell-view-states-sentence" data-wb-sentence="">
+            {brokenInteractionsSentence(pending.broken)}
+          </p>
         )}
         {shown.length > 0 && (
           <ul className="wb-shell-view-states-removed" aria-label="함께 지워지는 노드">

@@ -414,7 +414,7 @@ describe('상태 삭제 확인', () => {
   function dialogShown(): { sentences: string[]; removed: string[]; button: string } {
     const dialog = screen.getByRole('dialog', { name: REMOVE_STATE_TITLE })
     return {
-      sentences: [...dialog.querySelectorAll('.wb-shell-view-states-sentence')].map((p) => p.textContent ?? ''),
+      sentences: [...dialog.querySelectorAll('[data-wb-sentence]')].map((p) => p.textContent ?? ''),
       removed: [...dialog.querySelectorAll('[data-node-id]')].map((li) => li.getAttribute('data-node-id') ?? ''),
       button: within(dialog).getAllByRole('button').at(-1)!.textContent ?? '',
     }

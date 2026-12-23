@@ -36,7 +36,7 @@ describe.skipIf(!전제.ok)('복원 404 가르기', () => {
   async function restoreAndRead(page: Page, tag: string, after: () => Promise<void>) {
     await page.getByRole('button', { name: '더 보기', exact: true }).click()
     await page.getByRole('menuitem', { name: '스냅샷' }).click()
-    const rows = page.locator('.wb-shell-snapshots-row')
+    const rows = page.locator('section[aria-label="스냅샷 목록"] li')
     const row = rows.filter({ hasText: tag })
     await row.waitFor()
     const rowsBefore = await rows.count()
@@ -47,10 +47,10 @@ describe.skipIf(!전제.ok)('복원 404 가르기', () => {
     await after()
 
     await row.getByRole('button', { name: '이 상태로 되돌리기' }).click()
-    await row.getByRole('button', { name: '되돌린다' }).click()
+    await page.getByRole('button', { name: '되돌린다' }).click()
     await poll(
       '복원의 답이 화면에 선다',
-      async () => (await page.locator('.wb-shell-snapshots-error').allTextContents()).join(' | '),
+      async () => (await page.locator('[role="group"][aria-label="스냅샷"] [role="alert"]').allTextContents()).join(' | '),
       (shown) => shown !== '',
       10_000,
     )
@@ -60,7 +60,7 @@ describe.skipIf(!전제.ok)('복원 404 가르기', () => {
       restorePosted: restoreAt >= 0,
       목록조회: requests.slice(restoreAt + 1).filter((line) => /GET .*\/snapshots$/.test(line)).length,
       행: { 전: rowsBefore, 후: await rows.count() },
-      알림: await page.locator('.wb-shell-snapshots-error').allTextContents(),
+      알림: await page.locator('[role="group"][aria-label="스냅샷"] [role="alert"]').allTextContents(),
     }
   }
 

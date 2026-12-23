@@ -111,14 +111,14 @@ describe('`…` 메뉴', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(within(header()).getByRole('button', { name: SHELL_MENU }))
+    await waitFor(() => expect(document.activeElement).toBe(within(header()).getByRole('button', { name: SHELL_MENU })))
   })
 
   it('«프로젝트 내보내기»는 대화 상자 안에 내보내기 몸체를 연다', async () => {
     await open('viewer')
     chooseFromShellMenu('프로젝트 내보내기')
     const dialog = screen.getByRole('dialog', { name: '프로젝트 내보내기' })
-    expect(within(dialog).getByRole('group', { name: '내보내기 형식' })).toBeTruthy()
+    expect(within(dialog).getByLabelText('내보내기 형식')).toBeTruthy()
     await waitFor(() => expect(within(dialog).getByText('페이지 0장을 내보냅니다')).toBeTruthy())
   })
 })

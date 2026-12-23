@@ -129,7 +129,7 @@ async function open(overrides: Partial<ApiClient> = {}, route = '/projects/p-1')
 }
 
 function treeRegion(): HTMLElement {
-  return screen.getByRole('region', { name: '메뉴·페이지 트리' })
+  return screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
 }
 
 /** 열린 가져오기 상자. 없으면 던진다. */
@@ -160,7 +160,7 @@ function importButton(): HTMLButtonElement {
 
 /** 하단 바. 통지가 서는 자리다. */
 function footer(): HTMLElement {
-  return screen.getByRole('contentinfo', { name: '하단 바' })
+  return screen.getByRole('contentinfo', { name: '하단 바', hidden: true })
 }
 
 /**
@@ -577,11 +577,11 @@ describe('파일 칸', () => {
     const transfer = { types: ['Files'], files: [jsonFile(JSON.stringify(file()))], dropEffect: 'none' }
 
     fireEvent.dragEnter(zone, { dataTransfer: transfer })
-    expect(zone.className).toContain('wb-shell-pagejson-drop-over')
+    expect(zone.hasAttribute('data-over')).toBe(true)
     fireEvent.dragOver(zone, { dataTransfer: transfer })
     fireEvent.drop(zone, { dataTransfer: transfer })
 
-    expect(zone.className).not.toContain('wb-shell-pagejson-drop-over')
+    expect(zone.hasAttribute('data-over')).toBe(false)
     await waitFor(() => expect(within(dialog()).getByRole('status').textContent).toContain('가져온 목록'))
   })
 
@@ -625,7 +625,7 @@ describe('파일 칸', () => {
 
     fireEvent.dragEnter(zone, { dataTransfer: { types: ['text/plain'], files: [] } })
 
-    expect(zone.className).not.toContain('wb-shell-pagejson-drop-over')
+    expect(zone.hasAttribute('data-over')).toBe(false)
   })
 })
 

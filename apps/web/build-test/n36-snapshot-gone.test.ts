@@ -62,7 +62,7 @@ describe.skipIf(!전제.ok)('상한이 지운 안전망의 되돌리기', () => 
       await page.goto(`/projects/${project.id}`)
       await page.getByRole('button', { name: '더 보기', exact: true }).click()
       await page.getByRole('menuitem', { name: '스냅샷' }).click()
-      const rows = page.locator('.wb-shell-snapshots-row')
+      const rows = page.locator('section[aria-label="스냅샷 목록"] li')
       const oldestRow = rows.filter({ hasText: '가장 오래된' })
       await oldestRow.waitFor()
       expect(await rows.count()).toBe(2)
@@ -75,15 +75,13 @@ describe.skipIf(!전제.ok)('상한이 지운 안전망의 되돌리기', () => 
       expect(await oldestRow.count()).toBe(1)
 
       await oldestRow.getByRole('button', { name: '이 상태로 되돌리기' }).click()
-      await oldestRow.getByRole('button', { name: '되돌린다' }).click()
+      await oldestRow.page().getByRole('button', { name: '되돌린다' }).click()
       // 끝 조건은 답이 닿았다는 것 — 서버가 404 를 냈다는 카나리아(문장이든 줄이 빠졌든 어느 쪽으로도 끝난다).
       await poll(
         '복원의 답이 화면에 선다',
         async () => ({
-          alert: (await page.locator('.wb-shell-snapshots-error').allTextContents()).join(' | '),
-          status: (await page.locator('.wb-shell-snapshots-body [role=status], .wb-shell-snapshots-restored').allTextContents()).join(
-            ' | ',
-          ),
+          alert: (await page.locator('[role="group"][aria-label="스냅샷"] [role="alert"]').allTextContents()).join(' | '),
+          status: (await page.locator('[role="group"][aria-label="스냅샷"] [role="status"]').allTextContents()).join(' | '),
         }),
         (shown) => shown.alert !== '' || shown.status !== '',
         10_000,
@@ -93,7 +91,7 @@ describe.skipIf(!전제.ok)('상한이 지운 안전망의 되돌리기', () => 
       const shown = {
         행: await rows.count(),
         가장오래된줄: await oldestRow.count(),
-        알림: await page.locator('.wb-shell-snapshots-error').allTextContents(),
+        알림: await page.locator('[role="group"][aria-label="스냅샷"] [role="alert"]').allTextContents(),
       }
       // eslint-disable-next-line no-console
       console.log(`[지워진 안전망] ${JSON.stringify(shown)}`)

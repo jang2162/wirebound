@@ -191,9 +191,10 @@ describe('shortcutsBlocked — 서지 않는 때', () => {
     const outside = mount(document.createElement('div'))
     const dialog = mount(document.createElement('dialog'))
     dialog.setAttribute('open', '')
+    dialog.setAttribute('role', 'dialog')
     expect(blockedFrom(mount(document.createElement('button'), dialog))).toBe(true)
     expect(blockedFrom(outside)).toBe(true)
-    dialog.removeAttribute('open')
+    dialog.remove()
     expect(blockedFrom(outside)).toBe(false)
   })
 

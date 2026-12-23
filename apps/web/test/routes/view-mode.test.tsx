@@ -38,7 +38,7 @@ function tabs(): string[] {
 }
 
 function toView(): void {
-  fireEvent.click(screen.getByRole('button', { name: '뷰 모드' }))
+  fireEvent.click(screen.getByRole('button', { name: '뷰 모드', hidden: true }))
 }
 
 function toEdit(): void {

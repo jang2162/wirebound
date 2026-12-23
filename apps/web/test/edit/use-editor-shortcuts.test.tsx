@@ -91,6 +91,7 @@ describe('useEditorShortcuts', () => {
     const { ran } = setup()
     const dialog = mount(document.createElement('dialog'))
     dialog.setAttribute('open', '')
+    dialog.setAttribute('role', 'dialog')
     const button = dialog.appendChild(document.createElement('button'))
     expect(press(button, { key: 'Delete' })).toBe(false)
     expect(press(document.body, { key: 'ArrowDown' })).toBe(false)

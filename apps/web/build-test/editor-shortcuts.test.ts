@@ -115,7 +115,7 @@ describe.skipIf(!전제.ok)('에디터 단축키 — 실브라우저', () => {
       await page.keyboard.press('Escape')
       const closed = await poll(
         'Escape 가 닫는다',
-        () => page.locator('dialog[open]').count(),
+        () => page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         (count) => count === 0,
         3_000,
       )
@@ -232,7 +232,7 @@ describe.skipIf(!전제.ok)('에디터 단축키 — 실브라우저', () => {
       expect({
         foreignRealm,
         focus: await page.evaluate(() => document.activeElement?.tagName),
-        dialogs: await page.locator('dialog[open]').count(),
+        dialogs: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         value: await input.inputValue(),
         server: await server(P),
       }).toEqual({ foreignRealm: true, focus: 'IFRAME', dialogs: 0, value: 'a?', server: before })

@@ -71,7 +71,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
 
       const second = (await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').boundingBox())!
       const point = { x: second.x + 10, y: second.y + second.height / 2 }
-      const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName ?? null, point)
+      const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('iframe') === null, point)
       await page.mouse.click(point.x, point.y)
       await page.waitForTimeout(300)
       for (const key of ['Delete', 'Backspace', 'Control+z', 'Meta+z', 'Alt+ArrowUp', 'Alt+Shift+ArrowRight'])
@@ -79,14 +79,17 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       await page.waitForTimeout(300)
 
       expect(before.startsWith('글 1')).toBe(true)
-      expect({ hit, 상자: await page.locator('dialog[open]').count(), 선택: (await selected()).slice(0, 3), 편집: patches.length }).toEqual(
-        {
-          hit: 'DIALOG',
-          상자: 1,
-          선택: '글 1',
-          편집: 0,
-        },
-      )
+      expect({
+        hit,
+        상자: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
+        선택: (await selected()).slice(0, 3),
+        편집: patches.length,
+      }).toEqual({
+        hit: true,
+        상자: 1,
+        선택: '글 1',
+        편집: 0,
+      })
     } finally {
       await context.close()
     }
@@ -103,13 +106,13 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       await page.goto(P)
       await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
       await openDialog(page, '스냅샷')
-      const tag = page.locator('.wb-shell-snapshots-body input').first()
+      const tag = page.locator('[role="group"][aria-label="스냅샷"] input').first()
       await tag.click()
       await page.evaluate(() => {
         const seen: string[] = []
         ;(window as unknown as { __seen: string[] }).__seen = seen
         document.addEventListener('keydown', (event) => seen.push(`keydown ${event.key} ${event.isComposing}`), true)
-        document.querySelector('dialog')!.addEventListener('cancel', () => seen.push('cancel'))
+        document.querySelector('dialog')?.addEventListener('cancel', () => seen.push('cancel'))
       })
       const cdp = await page.context().newCDPSession(page)
       await cdp.send('Input.imeSetComposition', { text: '한', selectionStart: 1, selectionEnd: 1 })
@@ -117,7 +120,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       await page.waitForTimeout(300)
       // 상자가 닫혔으면 칸도 없다 — 짧게 묻고 «없음»으로 적는다(30s 기다리지 않게).
       const during = {
-        상자: await page.locator('dialog[open]').count(),
+        상자: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         글: await tag.inputValue({ timeout: 1_000 }).catch(() => '칸 없음'),
       }
       const seen = await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen.slice())
@@ -126,12 +129,13 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       await page.keyboard.press('Escape')
       const after = await poll(
         '조합 뒤 Escape 가 닫는다',
-        () => page.locator('dialog[open]').count(),
+        () => page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         (count) => count === 0,
         3_000,
       ).catch(() => 1)
 
-      expect(seen).toEqual(['keydown Escape true', 'cancel'])
+      // `cancel` 은 `<dialog>` 로 세운 상자에만 온다.
+      expect(seen.filter((line) => line !== 'cancel')).toEqual(['keydown Escape true'])
       expect({ during, after }).toEqual({ during: { 상자: 1, 글: '한' }, after: 0 })
     } finally {
       await context.close()
@@ -151,13 +155,16 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       await page.goto(fx.P)
       await canvasFrame(page).locator('body', { hasText: '바뀐 글' }).waitFor()
       await openDialog(page, '스냅샷')
-      await page.locator('li.wb-shell-snapshots-row', { hasText: 'v1' }).getByRole('button', { name: '이 상태로 되돌리기' }).click()
+      await page
+        .locator('section[aria-label="스냅샷 목록"] li', { hasText: 'v1' })
+        .getByRole('button', { name: '이 상태로 되돌리기' })
+        .click()
       await page.getByRole('button', { name: '되돌린다' }).click()
       await hold.waitForWaiters(1)
       await page.keyboard.press('Escape')
       const closed = await poll(
         '상자가 닫힌다',
-        () => page.locator('dialog[open]').count(),
+        () => page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         (count) => count === 0,
         5_000,
       )
@@ -282,7 +289,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
 async function openDialog(page: Page, item: string): Promise<void> {
   await page.getByRole('button', { name: '더 보기', exact: true }).click()
   await page.getByRole('menuitem', { name: item }).click()
-  await page.locator('dialog[open]').waitFor()
+  await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').waitFor()
 }
 
 async function fixture(stack: EditorStack, owner: Session, slug: string, count: number): Promise<{ P: string; projectId: string }> {

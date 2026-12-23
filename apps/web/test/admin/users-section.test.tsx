@@ -12,6 +12,7 @@ import { currentPath, renderWithProviders } from '../helpers'
 import { adminProject, adminServer, adminUser, conflict, ME, type AdminServer } from './admin-server'
 import { isolate } from '../../src/shell/isolate'
 import { press } from '../look'
+import { findAsk, queryAsk } from '../dialogs'
 
 const BOB = adminUser('u-bob', '밥', { projectCount: 2, invite: { id: 'i-1', name: '디자인팀' }, lastSeenAt: '2026-10-31T23:59:00.000Z' })
 const CAROL = adminUser('u-carol', '캐럴', { isInstanceAdmin: true })
@@ -123,7 +124,7 @@ describe('관리자 › 사용자 — 비활성화', () => {
     const server = people()
     const table = await open(server)
     choose(table, '밥', '비활성화')
-    const dialog = await screen.findByRole('dialog', { name: '비활성화' })
+    const dialog = await findAsk('비활성화')
     expect(within(dialog).getByText(new RegExp(CUT_NOW.replace(/[.]/g, '\\.')))).toBeTruthy()
     // «밥 혼자» 는 밥이 하나뿐인 활성 owner · «둘» 은 캐럴이 남는다 — 1.
     await within(dialog).findByText('이 사람이 마지막 활성 owner 인 프로젝트 1개 — 관리자 › 프로젝트에서 owner 를 넘기세요.')
@@ -135,7 +136,7 @@ describe('관리자 › 사용자 — 비활성화', () => {
     server.counts = { revokedLinks: 2, ownerlessProjects: 1 }
     const table = await open(server)
     choose(table, '밥', '비활성화')
-    const dialog = await screen.findByRole('dialog', { name: '비활성화' })
+    const dialog = await findAsk('비활성화')
     fireEvent.click(within(dialog).getByRole('button', { name: '비활성화' }))
     await screen.findByText(
       `${isolate('밥')} — 비활성화했습니다. 거둔 링크 2개 · 활성 owner 가 없어진 프로젝트 1개 — 관리자 › 프로젝트에서 owner 를 넘기세요.`,
@@ -144,14 +145,14 @@ describe('관리자 › 사용자 — 비활성화', () => {
     await waitFor(() =>
       expect(row(screen.getByLabelText('사용자', { selector: 'table' }), '밥').querySelectorAll('td')[2]!.textContent).toBe('비활성'),
     )
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(queryAsk()).toBeNull()
   })
 
   it('연타의 둘째 누름(`detail` 2)은 버린다', async () => {
     const server = people()
     const table = await open(server)
     choose(table, '밥', '비활성화')
-    const dialog = await screen.findByRole('dialog', { name: '비활성화' })
+    const dialog = await findAsk('비활성화')
     press(within(dialog).getByRole('button', { name: '비활성화' }), 2)
     expect(server.calls.deactivateUser).toEqual([])
   })
@@ -161,7 +162,7 @@ describe('관리자 › 사용자 — 비활성화', () => {
     server.refuse.deactivateUser = conflict('활성 관리자가 한 명 남습니다 — 다른 사람을 먼저 관리자로 지정하세요')
     const table = await open(server)
     choose(table, '캐럴', '비활성화')
-    fireEvent.click(within(await screen.findByRole('dialog', { name: '비활성화' })).getByRole('button', { name: '비활성화' }))
+    fireEvent.click(within(await findAsk('비활성화')).getByRole('button', { name: '비활성화' }))
     expect((await screen.findByRole('alert')).textContent).toBe('활성 관리자가 한 명 남습니다 — 다른 사람을 먼저 관리자로 지정하세요')
   })
 })
@@ -172,7 +173,7 @@ describe('관리자 › 사용자 — 지정 · 해제 · 다시 활성화', () 
     server.counts = { revokedLinks: 3, ownerlessProjects: 0 }
     const table = await open(server)
     choose(table, '캐럴', '관리자 해제')
-    const dialog = await screen.findByRole('dialog', { name: '관리자 해제' })
+    const dialog = await findAsk('관리자 해제')
     expect(server.calls.revokeInstanceAdmin).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: '관리자 해제' }))
     await screen.findByText(`${isolate('캐럴')} — 관리자 권한을 해제했습니다. 거둔 링크 3개.`)

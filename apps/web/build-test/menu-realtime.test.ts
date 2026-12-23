@@ -415,7 +415,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       await bob.page.getByRole('menuitem', { name: '삭제', exact: true }).click()
       const dialog = bob.page.getByRole('dialog', { name: '메뉴 삭제', exact: true })
       await dialog.waitFor()
-      const listed = () => dialog.locator('.wb-shell-menu-delete-pages li').allTextContents()
+      const listed = () => dialog.locator('li').allTextContents()
       expect(await listed()).toEqual(['가1', '가2'])
 
       await ok(call('POST', `${fx.P}/pages`, { menuNodeId: fx.ids['가-하위'], title: '가-하위1' }))
@@ -497,9 +497,9 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
         dialog,
         deletes: () => deletes,
         state: async () => ({
-          button: (await dialog.count()) === 0 ? null : await dialog.locator('.wb-shell-menu-delete-confirm').innerText(),
+          button: (await dialog.count()) === 0 ? null : await dialog.getByRole('button').last().innerText(),
           changed: await dialog.getByText(CASCADE_CHANGED, { exact: true }).count(),
-          listed: await dialog.locator('.wb-shell-menu-delete-pages li').allTextContents(),
+          listed: await dialog.locator('li').allTextContents(),
         }),
         serverHas: async (title) => (await serverTitles()).includes(title),
         readsDone: async () => {
@@ -520,15 +520,15 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       try {
         // 목록(`li` 수)이 바뀌는 순간 30ms 뒤 단추를 누른다 — 사람이 단추에 손을 올린 채 그 순간 누른 판(리뷰 R2 의 판).
         await c.bob.page.evaluate(() => {
-          const before = document.querySelectorAll('.wb-shell-menu-delete-pages li').length
+          const before = document.querySelectorAll(':is(dialog, [role="dialog"]) li').length
           const w = window as unknown as { __recheck: { changedAt?: number; clickedAt?: number } }
           w.__recheck = {}
           const observer = new MutationObserver(() => {
-            if (document.querySelectorAll('.wb-shell-menu-delete-pages li').length === before) return
+            if (document.querySelectorAll(':is(dialog, [role="dialog"]) li').length === before) return
             observer.disconnect()
             w.__recheck.changedAt = performance.now()
             setTimeout(() => {
-              ;(document.querySelector('.wb-shell-menu-delete-confirm') as HTMLButtonElement).click()
+              ;([...document.querySelectorAll(':is(dialog, [role="dialog"]) button')].at(-1) as HTMLButtonElement).click()
               w.__recheck.clickedAt = performance.now()
             }, 30)
           })
@@ -566,7 +566,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       try {
         await rereadSettled(c.bob.page, () => call('POST', `${fx.P}/pages`, { menuNodeId: fx.ids['가'], title: '하나' }))
         expect(await c.state()).toEqual({ button: RECHECK, changed: 1, listed: ['가1', '가2', '하나'] })
-        await c.dialog.locator('.wb-shell-menu-delete-confirm').click()
+        await c.dialog.getByRole('button').last().click()
         await settle(c.bob.page)
         expect({ ...(await c.state()), deletes: c.deletes() }).toEqual({
           button: CONFIRM,
@@ -577,7 +577,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
         await rereadSettled(c.bob.page, () => call('POST', `${fx.P}/pages`, { menuNodeId: fx.ids['가'], title: '둘' }))
         expect(await c.state()).toEqual({ button: RECHECK, changed: 1, listed: ['가1', '가2', '하나', '둘'] })
         // 더블클릭 — 첫 누름은 확인으로 소비되고, 둘째(`detail` 2)는 버린다.
-        await c.dialog.locator('.wb-shell-menu-delete-confirm').dblclick()
+        await c.dialog.getByRole('button').last().dblclick()
         await settle(c.bob.page)
         expect({ ...(await c.state()), deletes: c.deletes(), kept: await c.serverHas('둘') }).toEqual({
           button: CONFIRM,
@@ -603,7 +603,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       const fx = await fixture('recheck-enter')
       const c = await openCascade(fx)
       try {
-        await c.dialog.locator('.wb-shell-menu-delete-confirm').focus()
+        await c.dialog.getByRole('button').last().focus()
         await rereadSettled(c.bob.page, () => call('POST', `${fx.P}/pages`, { menuNodeId: fx.ids['가-하위'], title: '방금 더한 페이지' }))
         await c.bob.page.keyboard.press('Enter')
         await settle(c.bob.page)
@@ -628,7 +628,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       try {
         await rereadSettled(c.bob.page, () => call('DELETE', `${fx.P}/pages/${fx.ids['가2']}`))
         expect(await c.state()).toEqual({ button: RECHECK, changed: 1, listed: ['가1'] })
-        await c.dialog.locator('.wb-shell-menu-delete-confirm').click()
+        await c.dialog.getByRole('button').last().click()
         await settle(c.bob.page)
         expect({ ...(await c.state()), deletes: c.deletes(), kept: await c.serverHas('가') }).toEqual({
           button: CONFIRM,
@@ -661,7 +661,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       try {
         const frames = c.bob.frames.length
         const added = created(await call('POST', `${fx.P}/pages`, { menuNodeId: fx.ids['가-하위'], title: '방금 더한 페이지' })).id
-        await c.dialog.locator('.wb-shell-menu-delete-confirm').click()
+        await c.dialog.getByRole('button').last().click()
         // 409 의 답 — 상자가 «바뀌었다»로 다시 선다(누르는 순간 닫혔다 답 뒤에 다시 선다).
         await poll(
           '409 뒤 다시 선 상자',
@@ -691,7 +691,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
           listed: ['가1', '가2', '방금 더한 페이지'],
           delayed: true,
         })
-        await c.dialog.locator('.wb-shell-menu-delete-confirm').click()
+        await c.dialog.getByRole('button').last().click()
         await settle(c.bob.page)
         expect({ ...(await c.state()), deletes: c.deletes() }).toEqual({
           button: CONFIRM,

@@ -163,7 +163,7 @@ async function mount(options: { immediate?: (pageId: string) => PageDetail | und
 /** 서 있는 `status` 전부의 글 — 내 복원이면 스냅샷 팝오버의 결과 문장도 `status`다. */
 function banner(): string {
   return screen
-    .queryAllByRole('status')
+    .queryAllByRole('status', { hidden: true })
     .map((element) => element.textContent ?? '')
     .join(' | ')
 }
