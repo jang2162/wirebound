@@ -16,7 +16,7 @@
  * - **WS** — 가짜 소켓이 보낸 프레임을 적는다. **`ping` 이 아닌 프레임은 전부 쓰기**다(`patch` · `lock` · `unlock` —
  *   서버가 셋 다 editor 게이트로 받는다: `apps/api/src/ws/protocol.ts`의 `MIN_ROLE_FOR_FRAME`).
  *
- * **대조가 이 자의 구분력이다.** 같은 훑기를 editor 로 돌리면 쓰기가 **입구마다** 나와야 한다(아래 `REACH` · `viewer-readonly-reach.test.tsx`). 그것이
+ * **대조가 이 자의 구분력이다.** 같은 훑기를 editor 로 돌리면 쓰기가 **입구마다** 나와야 한다(아래 `REACH` · `viewer-readonly-reach.test.tsx` · `-reach-nodes.test.tsx`). 그것이
  * 안 나오면 훑기가 그 입구에 닿지 못한 것이고, 그때 viewer 의 0 은 아무것도 말하지 않는다. 칸은 **요청의 모양**으로 가른다 —
  * 메서드 · 경로 · 본문의 키. 경로 하나를 한 칸으로 보면 한 경로에 선 입구 여럿 중 하나만 닿아도 칸이 산다
  * (`PATCH pages/:id`는 설명 저장 · 순서 옮기기가 함께 쓰고, `…/comments`는 달기 · 수정 · 삭제 · 재번호가 함께 쓴다).
@@ -60,7 +60,7 @@
  * - **jsdom 값이다.** 포커스 · blur 순서는 실브라우저와 갈린다(docs/guides/testing-browser.md) — 실브라우저 값은 이 파일이 갖지 않는다.
  */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect } from 'vitest'
 import { CURRENT_DOCUMENT_VERSION, pageJsonText, toPageJson, type PageDocument } from '@wirebound/schema'
 import { App } from '../../src/app'
 import { createHttpClient } from '../../src/api/http-client'
@@ -546,6 +546,8 @@ async function sweepControls(serial: number): Promise<number> {
   /** 행동 메뉴 단추(`aria-haspopup="menu"`)마다 연 목록의 항목 열쇠 — 안 누른 항목이 남았으면 그 단추를 다시 누른다. */
   const menuItems = new Map<string, string[]>()
   const exhausted = (key: string): boolean => (menuItems.get(key) ?? []).every((item) => seen.has(item))
+  /** 닫기 전에 한 번 기다린 상자. 그 안을 누르면 다시 기다린다. */
+  const waited = new WeakSet<Element>()
   let pressed = 0
   for (let step = 0; step < 800; step += 1) {
     stopIfStale(serial)
@@ -568,9 +570,16 @@ async function sweepControls(serial: number): Promise<number> {
     }
     const box = topDialog()
     if (box !== undefined && (pick === undefined || !box.contains(pick.el))) {
-      await closeTopDialog(box)
+      // 늦게 서거나 켜지는 것(읽어 온 목록 · 파일을 읽은 뒤의 «가져오기»)을 기다린 뒤 닫는다 — 연 항목은 다시 안 눌러 놓치면 끝이다.
+      if (waited.has(box)) await closeTopDialog(box)
+      else {
+        waited.add(box)
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)))
+        await settle()
+      }
       continue
     }
+    if (box !== undefined) waited.delete(box)
     if (pick === undefined) return pressed
     seen.add(pick.key)
     pressed += 1
@@ -667,8 +676,11 @@ const SELECTIONS: { name: string; pick: () => void }[] = [
   {
     name: '메뉴',
     pick: () => {
-      const menu = screen.queryAllByRole('button', { name: '등급' })[0]
-      if (menu !== undefined) clickAsBrowser(menu)
+      const row = (id: string, button: string) => document.querySelector(`[data-tree-id="${id}"] ${button}`)
+      // 앞의 훑기가 상위 메뉴를 접어 두었을 수 있다.
+      if (row('mn-2', 'button') === null) clickAsBrowser(row('mn-1', '[data-tree-toggle]')!)
+      clickAsBrowser(row('mn-2', 'button')!)
+      expect(row('mn-2', 'button')?.getAttribute('aria-pressed')).toBe('true')
     },
   },
 ]
@@ -678,7 +690,11 @@ export const REACH_SHARES = [SELECTIONS.slice(0, 2), SELECTIONS.slice(2)] as con
 
 function clickNode(nodeId: string): void {
   const el = canvasQuery(`[data-wb-id="${nodeId}"]`)
-  if (el !== null) fireEvent.click(el)
+  if (el === null) throw new Error(`캔버스에 ${nodeId} 가 없다 — 고르기가 빠지면 «선택 없음» 판을 또 훑는다`)
+  fireEvent.click(el)
+  // 뷰 모드의 누름은 고르지 않는다(`canvas/canvas.tsx`).
+  if (modeTool('편집 모드').getAttribute('aria-checked') !== 'true') return
+  expect(document.querySelector('[data-wb-selected-id]')?.getAttribute('data-wb-selected-id')).toBe(nodeId)
 }
 
 async function toMode(mode: '편집 모드' | '뷰 모드'): Promise<void> {
@@ -740,6 +756,16 @@ export async function sweepEditor(
   return Object.assign(wire, { missed })
 }
 
+// jsdom 에는 내려받기가 쓰는 둘이 없다 — 훑기가 «파일로 받기»를 누르면 던진다.
+const url = URL as unknown as Record<string, unknown>
+beforeAll(() => {
+  url['createObjectURL'] = () => 'blob:wb'
+  url['revokeObjectURL'] = () => {}
+})
+afterAll(() => {
+  delete url['createObjectURL']
+  delete url['revokeObjectURL']
+})
 afterEach(() => {
   window.sessionStorage.clear()
 })
