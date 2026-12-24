@@ -30,13 +30,11 @@ describe('viewer 는 에디터에서 쓰기를 내지 않는다', () => {
     // 새로고침 — 같은 저장소 위에 새 문서. 칸은 그대로 있어야 이 판이 무언가를 잰다.
     expect(storedSlots(session)).toEqual(RESTORED_SLOTS)
 
-    const wire = await sweepEditor(
-      'viewer',
-      openDraftStore(
-        () => session,
-        () => shared,
-      ),
+    const draftStore = openDraftStore(
+      () => session,
+      () => shared,
     )
+    const wire = await sweepEditor('viewer', { draftStore })
     expect(wire.unrouted).toEqual([])
     expect({ http: [...new Set(wire.http)].sort(), frames: [...new Set(wire.frames)].sort() }).toEqual({
       http: [],

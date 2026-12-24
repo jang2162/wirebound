@@ -1,7 +1,7 @@
 /**
  * **viewer 는 에디터 어디서도 쓰기를 내지 않는다**(설계서 「권한 모델」 — *"조회 전용 — 편집·코멘트 모두 불가"*).
  *
- * 이 파일은 훑기 도구만 갖는다 — 케이스는 `viewer-readonly-reach` · `-viewer` · `-demoted` · `-restored` 네 파일이 하나씩 갖는다. 훑기 한 번이 무거워 한 파일에 몰면 web 프로젝트의 벽시계가 그 파일 하나에 묶이므로 파일마다 한 케이스로 갈랐다.
+ * 이 파일은 훑기 도구만 갖는다 — 케이스는 `viewer-readonly-reach` · `-reach-nodes` · `-viewer` · `-demoted` · `-restored` 다섯 파일이 하나씩 갖는다. 훑기 한 번이 무거워 한 파일에 몰면 web 프로젝트의 벽시계가 그 파일 하나에 묶이므로 파일마다 한 케이스로 갈랐다. 가장 무거운 editor 대조는 고르는 상태로 둘로 나눈다(`REACH_SHARES`).
  *
  * ## 무엇을 재는가 — 쓰기 **요청**이다, 버튼의 글자가 아니다
  *
@@ -483,7 +483,8 @@ function tier(el: Element): number {
 
 /**
  * **대화 상자의 «닫기»는 누르지 않는다**(`shell/shell-dialog.tsx`). 상자가 열린 걸음에 상자 안 컨트롤이 함께 나타나고, 같은 걸음이면 문서
- * 순서로 고르므로 머리의 «닫기»가 몸체보다 먼저 눌려 그 안(스냅샷 폼 · 복원)에 한 번도 못 닿는다. 상자는 키 훑기의 Escape 가 닫는다.
+ * 순서로 고르므로 머리의 «닫기»가 몸체보다 먼저 눌려 그 안(스냅샷 폼 · 복원)에 한 번도 못 닿는다. 상자 안을 다 누르면 훑기가 닫는다
+ * (`closeTopDialog`).
  *
  * **행동 메뉴(머리의 `…` · 트리 제목 줄의 뿌리 `+` · 메뉴 줄의 `+`)는 항목이 다 눌릴 때까지 다시 연다**(`sweepControls`) — 항목 하나를
  * 고르면 목록이 닫혀, 한 번만 열면 뒤 항목(`…`의 «프로젝트 내보내기» · 줄 `+`의 «JSON 에서 가져오기…»)에 영영 못
@@ -498,6 +499,25 @@ function closesDialog(el: Element): boolean {
     el.tagName === 'BUTTON' &&
     ['닫기', '취소'].includes(labelOf(el).trim())
   )
+}
+
+/** 맨 위의 열린 상자. 열린 행동 메뉴도 `role="dialog"` 를 달지만 상자가 아니다. */
+function topDialog(): Element | undefined {
+  return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'))
+    .filter((box) => box.querySelector('[role="menu"]') === null)
+    .at(-1)
+}
+
+/**
+ * 맨 위 상자를 «닫기» · «취소»로 닫는다. **열어 둔 채 바깥을 누르지 않는다** — 사람은 상자 뒤에 못 닿고, 상자가 포커스를 가둬 뒤의 행동 메뉴가 안
+ * 열린다. 남겨 두던 판은 상자 셋이 겹친 채 다음 선택으로 넘어가 그 뒤의 메뉴 트리 · 스냅샷에 한 번도 못 닿았다.
+ */
+async function closeTopDialog(box: Element): Promise<void> {
+  const button = Array.from(box.querySelectorAll('button')).find((one) => closesDialog(one) && !isOff(one))
+  if (button === undefined) throw new Error(`닫을 수 없는 상자가 남았다 — ${(box.textContent ?? '').slice(0, 40)}`)
+  clickAsBrowser(button)
+  await settle()
+  if (box.isConnected) throw new Error(`상자가 안 닫혔다 — ${(box.textContent ?? '').slice(0, 40)}`)
 }
 
 /** 모드는 바깥 고리(`sweepEditor`)가 정한다 — 훑기가 모드를 바꾸면 그 판의 나머지가 다른 모드를 훑는다. */
@@ -546,6 +566,11 @@ async function sweepControls(serial: number): Promise<number> {
       const better = pick === undefined || tier(el) < tier(pick.el) || (tier(el) === tier(pick.el) && at > pick.at)
       if (better) pick = { el, key, at }
     }
+    const box = topDialog()
+    if (box !== undefined && (pick === undefined || !box.contains(pick.el))) {
+      await closeTopDialog(box)
+      continue
+    }
     if (pick === undefined) return pressed
     seen.add(pick.key)
     pressed += 1
@@ -591,6 +616,12 @@ function handlerChain(el: Element): Element[] {
   return chain
 }
 
+/** 키를 눌렀다 뗀다. 안 떼면 부품의 단추가 눌린 채로 남아 그 뒤의 누름을 다 버린다 — 다음 판의 행동 메뉴가 하나도 안 열렸다. */
+function strike(target: Element, init: KeyboardEventInit): void {
+  fireEvent.keyDown(target, init)
+  fireEvent.keyUp(target.isConnected ? target : document.body, init)
+}
+
 async function sweepKeys(serial: number): Promise<void> {
   const groups = new Map<string, Element>()
   const ids = new WeakMap<Element, number>()
@@ -605,7 +636,8 @@ async function sweepKeys(serial: number): Promise<void> {
   }
   const candidates = [document.body, ...Array.from(document.body.querySelectorAll(REACHABLE))]
   for (const el of candidates) {
-    if (isOff(el) || leaves(el)) continue
+    // 모드 단추는 뺀다 — Enter 로 눌려 모드가 바뀌면 그 뒤의 키가 다른 모드를 훑는다.
+    if (isOff(el) || leaves(el) || switchesMode(el)) continue
     const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
     const signature = `${typing ? 'typing' : 'plain'}:${handlerChain(el).map(idOf).join(',')}`
     if (!groups.has(signature)) groups.set(signature, el)
@@ -615,11 +647,11 @@ async function sweepKeys(serial: number): Promise<void> {
       stopIfStale(serial)
       for (const key of KEYS) {
         if (!target.isConnected) break
-        fireEvent.keyDown(target, { key, code: key === ' ' ? 'Space' : key, ...modifiers })
+        strike(target, { key, code: key === ' ' ? 'Space' : key, ...modifiers })
       }
       for (const letter of LETTERS) {
         if (!target.isConnected) break
-        fireEvent.keyDown(target, { key: letter.toLowerCase(), code: `Key${letter}`, ...modifiers })
+        strike(target, { key: letter.toLowerCase(), code: `Key${letter}`, ...modifiers })
       }
       await settle()
     }
@@ -640,6 +672,9 @@ const SELECTIONS: { name: string; pick: () => void }[] = [
     },
   },
 ]
+
+/** editor 대조의 두 몫 — 합치면 `SELECTIONS` 전부다. */
+export const REACH_SHARES = [SELECTIONS.slice(0, 2), SELECTIONS.slice(2)] as const
 
 function clickNode(nodeId: string): void {
   const el = canvasQuery(`[data-wb-id="${nodeId}"]`)
@@ -664,7 +699,10 @@ async function opened(wire: Wire): Promise<void> {
  * `live`면 **editor 로 열어 입구가 선 것을 본 뒤 실행 중에 viewer 로 내리고** 훑는다. 받는 쪽이 `canEdit`을 처음
  * 값으로 굳히면 새로 연 viewer 판은 못 보고(처음 값이 곧 viewer) 이 판만 본다.
  */
-export async function sweepEditor(role: ProjectRole, draftStore?: DraftStore, live = false): Promise<Wire> {
+export async function sweepEditor(
+  role: ProjectRole,
+  { draftStore, live = false, selections = SELECTIONS }: { draftStore?: DraftStore; live?: boolean; selections?: typeof SELECTIONS } = {},
+): Promise<Wire & { missed: Record<string, string[]> }> {
   const serial = (sweepSerial += 1)
   const wire = mount(live ? 'editor' : role, draftStore)
   await opened(wire)
@@ -679,9 +717,12 @@ export async function sweepEditor(role: ProjectRole, draftStore?: DraftStore, li
     await settle()
   }
 
+  /** 편집 모드의 판마다 닿지 못한 입구 — 앞 판이 남긴 것이 뒤 판을 가리면 여기 선다. */
+  const missed: Record<string, string[]> = {}
   for (const mode of ['편집 모드', '뷰 모드'] as const) {
-    for (const selection of SELECTIONS) {
+    for (const selection of selections) {
       stopIfStale(serial)
+      const before = { writes: wire.writes.length, frames: wire.frames.length }
       await toMode(mode)
       selection.pick()
       await settle()
@@ -691,9 +732,12 @@ export async function sweepEditor(role: ProjectRole, draftStore?: DraftStore, li
       selection.pick()
       await settle()
       await sweepKeys(serial)
+      if (mode === '뷰 모드') continue
+      const pane = { ...wire, writes: wire.writes.slice(before.writes), frames: wire.frames.slice(before.frames) }
+      missed[selection.name] = REACH.filter((spot) => !spot.hit(pane)).map((spot) => spot.name)
     }
   }
-  return wire
+  return Object.assign(wire, { missed })
 }
 
 afterEach(() => {
