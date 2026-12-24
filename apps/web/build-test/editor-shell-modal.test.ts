@@ -8,6 +8,7 @@
  * | 모달이 열린 동안 캔버스 | 상자가 비모달로 선다 — 캔버스 iframe 의 노드를 누르면 선택이 바뀐다 · 키가 편집을 낸다 |
  * | 조합 중 Escape | 조합 구간을 안 든다 — Chrome 이 조합 중의 Escape 에도 `cancel` 을 내 상자가 닫히고 친 글이 사라진다 |
  * | 복원을 보내고 곧바로 닫음 | 상자가 내려가면 복원 답을 셸이 못 받는다 — 서버는 되돌렸는데 캔버스가 옛 글이다 |
+ * | 확인 창이 닫히는 사이의 Escape | 사라지는 움직임(약 0.15초) 동안 초점이 아직 확인 창에 있어 Escape 를 그 창이 먹는다 — 스냅샷 상자가 안 닫힌다 |
  * | 창 1024 의 통지 셋 | 통지 칸이 읽을 폭을 못 받는다 · 캔버스가 320 아래로 준다 · 바가 창 밖이다 · 머리의 캔버스 도구가 덮인다 |
  * | 창 1024 의 통지 없음 | 바가 한 줄(40)보다 높다 · «컴포넌트»가 오른끝 여백에 안 닿는다 |
  */
@@ -162,8 +163,6 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await page.getByRole('button', { name: '되돌린다' }).click()
       await hold.waitForWaiters(1)
-      // 확인 창이 사라지는 움직임 동안의 Escape 는 그 창이 받는다.
-      await page.locator('[role="alertdialog"]').waitFor({ state: 'detached' })
       await page.keyboard.press('Escape')
       const closed = await poll(
         '상자가 닫힌다',
@@ -188,6 +187,50 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       })
     } finally {
       if (!released) await hold.release()
+      await context.close()
+    }
+  })
+
+  /**
+   * 확인 창이 사라지는 움직임 동안 초점은 아직 그 창 안이다. 그 사이의 Escape 가 아래 상자에 닿는지 본다 — 확정한 뒤(되돌리는 동안)와 Escape 로
+   * 취소한 뒤 둘 다. 판 카나리아: Escape 를 누른 순간 초점이 사라지는 창(`data-exiting`) 안이었던 판이 있다.
+   */
+  it.each([
+    { when: '확정한 뒤', confirm: true },
+    { when: '취소한 뒤', confirm: false },
+  ])('확인 창이 닫히는 사이의 Escape 도 스냅샷 상자를 닫는다 — $when', async ({ confirm }) => {
+    const fx = await restoreFixture(stack, alice, `modal-exit-${confirm ? 'yes' : 'no'}`)
+    const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
+    // 되돌리기를 서버에 안 보내고 붙잡는다 — 되풀이해도 스냅샷이 안 는다.
+    await page.route('**/restore', () => undefined)
+    await page.addInitScript(() => {
+      const box = window as unknown as { __exiting: boolean }
+      window.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Escape') box.__exiting = document.activeElement?.closest('[data-exiting]') != null
+        },
+        true,
+      )
+    })
+    try {
+      const rounds: { closed: boolean; exiting: boolean }[] = []
+      for (let round = 0; round < 4; round += 1) {
+        await page.goto(fx.P)
+        await openDialog(page, '스냅샷')
+        await page.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+        await page.getByRole('alertdialog').waitFor()
+        await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
+        if (confirm) await page.getByRole('button', { name: '되돌린다' }).click()
+        else await page.keyboard.press('Escape')
+        await page.keyboard.press('Escape')
+        const exiting = await page.evaluate(() => (window as unknown as { __exiting: boolean }).__exiting)
+        await page.waitForTimeout(700)
+        rounds.push({ closed: (await page.getByRole('dialog').count()) === 0, exiting })
+      }
+      expect(rounds.some((round) => round.exiting)).toBe(true)
+      expect(rounds.map((round) => round.closed)).toEqual([true, true, true, true])
+    } finally {
       await context.close()
     }
   })

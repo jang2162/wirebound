@@ -13,7 +13,9 @@
  *
  * ## `@develma/ui` 의 `Dialog` 다
  *
- * TODO(develma-ui): 초점이 `body` 로 떨어진 동안의 Escape 를 `Dialog` 가 받으면 아래 `escape` 이펙트를 지운다. 0.10.0 에 들어갈 예정이다.
+ * TODO(develma-ui): 아래 이펙트는 둘 다 임시다. 초점이 `body` 로 떨어진 동안의 Escape 를 `Dialog` 가 받으면(0.10.0 예정) `fromBody` 를 지운다.
+ * 사라지는 창이 Escape 를 안 먹으면 `fromExiting` 을 지운다 — 0.10.0 에서는 안 풀린다. 지운 뒤 `build-test/editor-shell-modal.test.ts` 의 «확인
+ * 창이 닫히는 사이의 Escape»가 통과해야 한다.
  *
  * 포커스 가둠 · 뒤 화면의 `inert`(캔버스 iframe 까지) · Escape · 닫힌 뒤의 포커스를 부품이 한다. **한글 조합 중의 Escape 로는 닫지 않는다** — 그
  * Escape 는 조합을 취소하는 키이고 `isComposing` 으로 온다. **바깥(막) 누름으로도 닫지 않는다**(`isDismissable` 을 안 준다) — 스냅샷 폼에 친
@@ -51,6 +53,9 @@ export function ShellDialog(props: {
   return <OpenDialog {...props} />
 }
 
+/** 부품이 사라지는 움직임을 도는 동안 그 상자에 다는 표지. */
+const EXITING = '[data-exiting]'
+
 function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
   /** 이 상자의 몸 — 맨 위 상자가 이것인지 가린다. */
   const anchor = useRef<HTMLSpanElement>(null)
@@ -58,15 +63,36 @@ function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
   const close = useRef(props.onClose)
   close.current = props.onClose
   useEffect(() => {
-    // 보내는 동안 꺼진 단추가 초점을 쥐고 있었으면 초점이 `body` 로 떨어져 Escape 가 상자에 안 닿는다 — 그때만 창에서 받는다. 위에 다른 상자가
-    // 서 있으면 그 상자의 것이다.
-    const escape = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || document.activeElement !== document.body) return
-      const top = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].at(-1)
-      if (top?.contains(anchor.current) === true) close.current()
+    // 초점이 상자에 없는 두 사이에 Escape 를 대신 받는다. 위에 다른 상자가 열려 있으면 그 상자의 것이다.
+    const onTop = (): boolean => {
+      const boxes = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')]
+      return (
+        boxes
+          .filter((box) => box.closest(EXITING) === null)
+          .at(-1)
+          ?.contains(anchor.current) === true
+      )
     }
-    window.addEventListener('keydown', escape)
-    return () => window.removeEventListener('keydown', escape)
+    // 보내는 동안 꺼진 단추가 초점을 쥐고 있었으면 초점이 `body` 로 떨어진다.
+    const fromBody = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || document.activeElement !== document.body) return
+      if (onTop()) close.current()
+    }
+    // 위의 확인 창 · 목록이 사라지는 움직임 동안에는 초점이 아직 그 안이라 그것이 Escape 를 먹고 아무것도 안 한다 — 닿기 전에 받는다.
+    // 누르고 있어 되풀이된 키는 뺀다: 한 번 누른 Escape 는 하나만 닫는다.
+    const fromExiting = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.isComposing || event.repeat || event.defaultPrevented) return
+      if (document.activeElement?.closest(EXITING) == null || !onTop()) return
+      event.preventDefault()
+      event.stopPropagation()
+      close.current()
+    }
+    window.addEventListener('keydown', fromBody)
+    window.addEventListener('keydown', fromExiting, true)
+    return () => {
+      window.removeEventListener('keydown', fromBody)
+      window.removeEventListener('keydown', fromExiting, true)
+    }
   }, [])
   useSwallowFiles(true)
   return (
