@@ -154,11 +154,10 @@ function SettingsTabs(props: { danger: boolean; children: Record<SectionKey, Rea
   }
   return (
     <Tabs selectedKey={selected} onSelectionChange={(key) => choose(key as SectionKey)}>
-      <TabList aria-label="설정 절" className="wb-tabs-scroll">
+      <TabList aria-label="설정 절">
         {sections.map((section) => (
           <Tab key={section.key} id={section.key}>
-            {/* 탭은 단추와 달리 안의 아이콘 크기를 안 정해 준다. */}
-            {uiIcon(section.icon, 'control')}
+            {uiIcon(section.icon)}
             {section.label}
           </Tab>
         ))}

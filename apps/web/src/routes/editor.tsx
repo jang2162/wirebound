@@ -1362,13 +1362,7 @@ function RightPanel(props: {
       <PropGroupFoldsProvider>
         {/* 칸 provider 는 탭 줄까지 품는다 — «코멘트» 탭 이름의 수(`CommentTabLabel`)가 코멘트 목록 칸을 읽는다. 아래 본문 자리의 주석이 provider 의 몫이다. */}
         <PanelDraftsProvider projectId={props.projectId} pageId={props.pageId}>
-          <Tabs
-            selectedKey={tab}
-            onSelectionChange={(key) => {
-              leaveField()
-              setChosen(key as PanelTab)
-            }}
-          >
+          <Tabs selectedKey={tab} onSelectionChange={(key) => setChosen(key as PanelTab)}>
             <div className="wb-shell-panel-tabs">
               <TabList aria-label="우측 패널 탭">
                 {tabs.map((item) => (
@@ -1419,18 +1413,6 @@ function RightPanel(props: {
       </PropGroupFoldsProvider>
     </ComponentCommentsOpenProvider>
   )
-}
-
-/**
- * 탭 본문에서 치던 칸을 떠난다 — 본문이 내려가기 **전에** 부른다. 칸은 blur 에 커밋하는데, 부품의 탭은 마우스를 누르는 순간 골라 blur 보다 먼저
- * 본문을 내린다. 내려간 칸은 blur 를 못 받아 치던 글이 사라진다(상호작용 탭의 글 칸 — `build-test/panel-tab-leave.test.ts`). 키보드 · 터치는
- * 포커스가 먼저 옮겨 가 괜찮다.
- *
- * TODO(develma-ui): `Tab` 이 포커스를 옮긴 뒤에 고르면 지운다. 0.10.0 에 들어갈 예정이다. 지운 뒤 위 시험이 통과해야 한다.
- */
-function leaveField(): void {
-  const at = document.activeElement
-  if (at instanceof HTMLElement && at.closest('[role="tabpanel"]') !== null) at.blur()
 }
 
 /**

@@ -455,9 +455,6 @@ function PaletteCards(props: {
               ),
             )}
             onClick={(event) => bodyClick(type, event)}
-            // «넣기» 의 키를 카드가 받는다 — 부품 단추에 `onKeyDown` 을 주면 그 단추의 키가 모두 거기서 멈춰 편집기의 단축키에 안 닿는다.
-            // TODO(develma-ui): 단추가 안 쓰는 키를 위로 보내면 단추에 바로 건다. 0.10.0 에 들어갈 예정이다.
-            onKeyDown={(event) => moveCard(event, index)}
           >
             <span className="wb-shell-palette-window" data-wb-palette-window={type.key} />
             <span className="wb-shell-palette-label">{type.label}</span>
@@ -472,6 +469,7 @@ function PaletteCards(props: {
               icon={uiIcon('add')}
               excludeFromTabOrder={index !== focusIndex}
               onFocus={() => setActive(index)}
+              onKeyDown={(event) => moveCard(event as KeyboardEvent<HTMLElement>, index)}
               onClick={(event) => add(type, event as MouseEvent<HTMLElement>)}
             />
           </div>

@@ -1,5 +1,5 @@
 /**
- * **우측 패널에서 글을 치다 마우스로 다른 탭을 눌러도 친 글이 저장된다**(`src/routes/editor.tsx` 의 `leaveField`). 상호작용 탭의 글 칸은 blur 에
+ * **우측 패널에서 글을 치다 마우스로 다른 탭을 눌러도 친 글이 저장된다**(`src/routes/editor.tsx` 의 우측 탭). 상호작용 탭의 글 칸은 blur 에
  * 커밋하고 내려갈 때 초안을 넘기는 길이 없어, 본문이 blur 보다 먼저 내려가면 친 글이 사라진다. 한글은 조합 도중(CDP `Input.imeSetComposition`)도 잰다.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

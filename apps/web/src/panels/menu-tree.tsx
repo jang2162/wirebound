@@ -937,7 +937,7 @@ function anchoredToRow(commands: TreeCommands): boolean {
  * 삭제 확인 — 두 번 누르기의 두 번째(키 하나로 사라지면 되돌릴 길이 없다). `…`의 «삭제»나 `Delete` 키가 걸고, 설 때 포커스를 받는다 —
  * 그래서 확인하는 두 번째 누름이 첫 누름과 같은 손(Enter · 클릭)이고, Escape 가 그 자리에서 취소다.
  *
- * **Esc를 이 단추에서 받는다** — 전역 리스너를 두지 않는 것은 그것이 다른 패널의 Esc까지 가로채기 때문이다. 확인이 풀리는 나머지
+ * **Esc를 이 상자에서 받는다** — 전역 리스너를 두지 않는 것은 그것이 다른 패널의 Esc까지 가로채기 때문이다. 확인이 풀리는 나머지
  * 조건(선택 변경 · 다른 조작 · «취소»)은 훅이 갖는다(`askRemove`의 짝).
  */
 export function RemoveConfirm(props: { commands: TreeCommands }): ReactElement {
@@ -950,8 +950,7 @@ export function RemoveConfirm(props: { commands: TreeCommands }): ReactElement {
   const removeReason = menuItemReason({ selection: commands.selection, busy: commands.busy, abilities: commands.abilities }, 'remove')
   const off = !commands.abilities.remove || commands.busy
   return (
-    // 키는 감싼 상자가 받는다 — 부품 단추에 `onKeyDown` 을 주면 그 단추의 키가 모두 여기서 멈춰 편집기의 단축키에 안 닿는다.
-    // TODO(develma-ui): 단추가 안 쓰는 키를 위로 보내면 단추에 바로 건다. 0.10.0 에 들어갈 예정이다.
+    // 키는 감싼 상자가 받는다 — 확인과 «취소» 어느 단추에서 누른 Escape 도 취소다.
     <span
       className="wb-shell-tree-confirm"
       onKeyDown={(event) => {

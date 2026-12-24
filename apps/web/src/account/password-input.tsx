@@ -18,7 +18,7 @@ import { Button, Field, TextInput, useFieldControl } from '@develma/ui'
 
 /**
  * `ui` 의 `PasswordInput` 을 안 쓰는 까닭: 보임을 부품이 혼자 갖고 있어 제출할 때 다시 가릴 수 없고, 누르면 포커스가 단추로 간다.
- * TODO(develma-ui): 보임을 밖에서 정할 수 있게 되면 그것으로 바꾼다. 0.9.0 에는 없다.
+ * TODO(develma-ui): 보임을 밖에서 정할 수 있게 되면 그것으로 바꾼다. 0.10.1 에는 없다.
  */
 export function PasswordField(props: {
   /** 칸의 라벨 글. */

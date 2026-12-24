@@ -239,7 +239,7 @@ export function TokenEditor(props: {
             selectedKey={tabKey(shown.id)}
             onSelectionChange={(key) => setTab(groups.find((group) => tabKey(group.id) === key)?.id ?? null)}
           >
-            <TabList aria-label="토큰 무리" className="wb-tabs-scroll">
+            <TabList aria-label="토큰 무리">
               {groups.map((group) => (
                 <Tab key={tabKey(group.id)} id={tabKey(group.id)}>
                   {group.label}

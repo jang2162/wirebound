@@ -106,12 +106,6 @@
 .wb-page-panel {
   padding-top: 16px;
 }
-/* 좁은 창에서 탭 줄이 넘치면 줄 안에서 구른다. */
-.wb-tabs-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-}
 .wb-off {
   display: none;
 }

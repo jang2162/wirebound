@@ -162,7 +162,7 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
 
   /**
    * 확정이 선 자리를 곧바로 누른다 — 줄에 따라 묻던 자리와 겹칠 수 있는 판이다. 부품은 못 본 누름을 80ms 뒤 스스로 누르므로
-   * (`src/shell/ask-dialog.tsx` 의 `dropRepeat`) 그 뒤까지 기다려 센다. 그 뒤의 누름은 산다.
+   * (`src/shell/ask-dialog.tsx` 의 `dropEarly`) 그 뒤까지 기다려 센다. 그 뒤의 누름은 산다.
    */
   it('창이 선 직후 확정 자리에 떨어진 누름은 나중에도 안 뺀다 — 그다음 누름은 뺀다', async () => {
     const { page, load, close } = await tab(1280)
