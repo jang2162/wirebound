@@ -88,9 +88,15 @@ describe.skipIf(!전제.ok)('우측 탭 머리 줄 — 실브라우저', () => {
       const tabs = [...list.querySelectorAll('[role="tab"]')]
       const chosen = list.querySelector('[role="tab"][aria-selected="true"]')!.getBoundingClientRect()
       const box = strip.getBoundingClientRect()
+      // 줄을 굴리는 상자 — 부품의 탭 줄(`TabList`)이 스스로 굴리고, 감싼 칸도 굴릴 수 있다.
+      const scrollers: Element[] = []
+      for (let el: Element = list; ; el = el.parentElement!) {
+        if (/auto|scroll/.test(getComputedStyle(el).overflowX)) scrollers.push(el)
+        if (el === strip) break
+      }
       return {
         rows: new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size,
-        scrolls: strip.scrollWidth > strip.clientWidth + 1,
+        scrolls: scrollers.some((el) => el.scrollWidth > el.clientWidth + 1),
         panelOver: panel.scrollWidth - panel.clientWidth,
         // 고른 탭이 줄 안에 보인다(줄보다 넓은 탭은 줄을 다 채운다).
         shown: Math.min(chosen.right, box.right) - Math.max(chosen.left, box.left) >= Math.min(chosen.width, box.width) - 1,
