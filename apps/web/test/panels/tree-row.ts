@@ -21,11 +21,17 @@ export function pickedRow(region: HTMLElement): HTMLElement {
   return row
 }
 
+/** 줄에 포인터를 올린다 — 사람은 늘 그 뒤에 `+` · `…` 를 본다. 그 전의 단추는 메뉴 없이 자리만 지키다 새로 선다(`ActionMenu` 의 `resting`). */
+export function touchRow(row: Element): void {
+  fireEvent.pointerOver(row)
+}
+
 /**
  * 줄의 `+` · `…` 단추. `+`가 없는 줄(페이지)에서 `+`를 물으면 `null`. 둘은 아이콘만이라 글자가 없다 — 접근 이름의 끝(«… 추가» ·
  * «… 더 보기» — `src/panels/tree-row-actions.tsx` 의 `TreeRowActions`)으로 가른다.
  */
 export function rowToggle(row: HTMLElement, which: '+' | '…'): HTMLButtonElement | null {
+  touchRow(row)
   const toggles = [...row.querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)]
   const suffix = which === '+' ? ' 추가' : ' 더 보기'
   return toggles.find((toggle) => (toggle.getAttribute('aria-label') ?? '').endsWith(suffix)) ?? null

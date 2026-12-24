@@ -30,6 +30,7 @@ import { canvasQuery, OTHER_PAGE_ID, openPage, pageDoc, PAGE_ID, PROJECT_ID, PRO
 import { fakeApi, renderWithProviders, listItem } from '../helpers'
 import { adminThemeView } from '../theme-loader'
 import { descriptionOf, escapeFrom, isOff, labelOf, MENU_TOGGLE } from '../shell-ui'
+import { touchRow } from '../panels/tree-row'
 import '../../src/catalog-setup'
 
 const DOC: PageDocument = pageDoc({
@@ -199,6 +200,7 @@ async function openEveryMenu(): Promise<MenuEntry[]> {
   const entries: MenuEntry[] = []
   const done = new Set<string>()
   for (let guard = 0; guard < 100; guard += 1) {
+    document.body.querySelectorAll('[data-tree-row]').forEach(touchRow)
     // 꺼진 단추는 열리지 않는다(머리 «보기» — 끌 영역이 없는 판). 그 항목의 아이콘은 `./view-menu.test.tsx` 가 센다.
     const next = [...document.body.querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)].find(
       (toggle) => !isOff(toggle) && !done.has(toggle.getAttribute('aria-label') ?? ''),

@@ -210,6 +210,30 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
     }
   })
 
+  it('포인터가 온 적 없는 줄 — 키보드로 줄 단추에 와서 Tab · Enter 로 `…` 를 연다', async () => {
+    const { P } = await fixture('portal-untouched')
+    const { page, close } = await openEditor(P)
+    try {
+      await page.mouse.move(700, 5)
+      // 바로 앞 줄 단추에서 Tab 으로 들어온다 — 앞 줄의 `…` 는 지나간다.
+      await structureRow(page, nodeId(4)).locator('.wb-shell-structure-node').focus()
+      const seen: string[] = []
+      for (let step = 0; step < 4 && !(seen.at(-1) ?? '').startsWith('Text 글 6 더 보기'); step += 1) {
+        await page.keyboard.press('Tab')
+        seen.push(await focusName(page))
+      }
+      expect(seen).toEqual(['Text 글 5 더 보기', 'Text 글 6', 'Text 글 6 더 보기'])
+      await page.keyboard.press('Enter')
+      await page.getByRole('menu').waitFor()
+      expect(await selectedRow(page)).toBe(nodeId(5))
+      await page.keyboard.press('Escape')
+      await page.getByRole('menu').waitFor({ state: 'detached' })
+      expect(await focusName(page)).toBe('Text 글 6 더 보기')
+    } finally {
+      await close()
+    }
+  })
+
   it('바깥 누름 — 첫 누름은 메뉴를 닫기만 하고 그다음 누름이 그 줄을 고른다 · 목록 안의 꺼진 항목을 눌러도 안 닫힌다', async () => {
     const { P } = await fixture('portal-outside')
     const { page, close } = await openEditor(P)

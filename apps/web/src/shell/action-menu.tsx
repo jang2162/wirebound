@@ -11,9 +11,13 @@
  *
  * **끈 항목은 남기고 까닭을 글 아래에 보인다** — 할 수 없는 일이 목록에 있다는 것도 정보다. 화살표는 끈 항목을 건너뛴다.
  *
+ * **무거운 부품은 보이는 것이 바뀔 때만 다시 그린다**(`MenuBody`). 트리는 줄마다 이 메뉴를 하나씩 달고, 고르기 · 끌기 한 걸음마다 모든 줄을 다시
+ * 그린다. 부품(메뉴 · 단추 · 말풍선)까지 따라 그리면 줄 수백 개에서 프레임이 빠진다. 항목과 콜백은 렌더마다 새 값이라, 항목은 열린 동안만
+ * 넘기고 콜백은 늘 같은 함수가 마지막 것을 부른다(`test/shell/action-menu.test.tsx` «닫힌 메뉴는 …»).
+ *
  * **항목의 갈래.** `checked` 는 하나를 고르는 무리, `toggled` 는 켜고 끄는 항목이다(골라도 안 닫힌다). 이어진 같은 갈래가 한 묶음이 된다.
  */
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
+import { memo, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, Icon, IconButton, Menu, MenuItem, MenuSection, SystemIcon } from '@develma/ui'
 import type { LucideIcon } from 'lucide-react'
@@ -65,6 +69,11 @@ export function ActionMenu(props: {
   onOpen?: () => void
   /** 열린 채 남는 조건 — 열린 동안 거짓이 되면 닫는다(머리말). 없으면 늘 참이다. */
   openWhile?: boolean
+  /**
+   * 단추가 지금 안 보인다 — 메뉴와 말풍선 없이 단추만 그린다. 줄 수백 개를 펼 때 부품을 줄마다 세우는 값이 크다. 거짓이 되면 단추가 새로
+   * 서므로, 보이거나 포커스를 받기 **전에** 거짓으로 바꾼다. 그대로 눌려도 열린다.
+   */
+  resting?: boolean
   /** 단추에 보이는 글 — 지금 고른 값(머리 상태 전환기). 이름은 그대로 `label` 이다 — `label` 이 이 글을 품게 짓는다. */
   text?: string
   /** 단추를 끈다 — 열린 동안 참이 되면 닫는다. */
@@ -134,13 +143,6 @@ export function ActionMenu(props: {
     item.onSelect?.()
   }
 
-  const Glyph = props.icon ?? ICONS.more
-  const glyph = (
-    <Icon>
-      <Glyph strokeWidth={2} />
-    </Icon>
-  )
-  const shared = { disabled: off, disabledMode: props.reason === undefined ? undefined : 'aria', 'aria-description': props.reason } as const
   /** 목록 안의 Tab 은 닫고 단추에서 나간다 — Shift+Tab 은 단추에 선다. 부품은 Tab 을 목록 안에 가둔다. */
   function onMenuKey(event: KeyboardEvent): void {
     if (!keepMenuKeys(event, ownShortcuts()) || event.key !== 'Tab' || event.nativeEvent.isComposing) return
@@ -155,34 +157,104 @@ export function ActionMenu(props: {
   function keepClipboard(event: ClipboardEvent): void {
     if (ownShortcuts() && (event.target as Element).closest('[role="menu"]') !== null) event.stopPropagation()
   }
+  const isOpen = open && !stale
+  /** 그릴 항목 — 닫힌 동안은 마지막으로 연 때의 것이다. 닫히는 움직임 동안 목록이 비지 않는다. */
+  const shown = useRef<Pick<MenuBodyProps, 'items' | 'heading'>>(NEVER_OPENED)
+  if (isOpen) shown.current = { items: props.items, heading: props.heading }
+  const latest = useRef({ change, choose })
+  latest.current = { change, choose }
+  const [steady] = useState(() => ({
+    change: (next: boolean) => latest.current.change(next),
+    choose: (item: ActionMenuItem) => latest.current.choose(item),
+  }))
   return (
     <span className="wb-menu" ref={boxRef} onKeyDown={onMenuKey} onCopy={keepClipboard} onCut={keepClipboard} onPaste={keepClipboard}>
-      <Menu
-        isOpen={open && !stale}
-        onOpenChange={change}
-        trigger={
-          props.text === undefined ? (
-            <IconButton size="sm" label={props.label} tooltip={props.reason ?? isolate(props.label)} icon={glyph} {...shared} />
-          ) : (
-            <Button
-              size="sm"
-              color="neutral"
-              aria-label={props.label}
-              title={props.label}
-              startIcon={glyph}
-              endIcon={<SystemIcon name="chevronDown" />}
-              {...shared}
-            >
-              <span className="wb-menu-value">{props.text}</span>
-            </Button>
-          )
-        }
-      >
-        {groups(props.items).map((group, at) => itemGroup(group, props.label, at === 0 ? props.heading : undefined, choose))}
-      </Menu>
+      <MenuBody
+        open={isOpen}
+        resting={props.resting === true && !open}
+        label={props.label}
+        text={props.text}
+        glyph={props.icon ?? ICONS.more}
+        disabled={off}
+        reason={props.reason}
+        items={shown.current.items}
+        heading={shown.current.heading}
+        onOpenChange={steady.change}
+        onChoose={steady.choose}
+      />
     </span>
   )
 }
+
+const NEVER_OPENED: Pick<MenuBodyProps, 'items' | 'heading'> = { items: [], heading: undefined }
+
+interface MenuBodyProps {
+  open: boolean
+  resting: boolean
+  label: string
+  text: string | undefined
+  glyph: LucideIcon
+  disabled: boolean
+  reason: string | undefined
+  items: readonly ActionMenuItem[]
+  heading: string | undefined
+  onOpenChange: (next: boolean) => void
+  onChoose: (item: ActionMenuItem) => void
+}
+
+/** 메뉴와 그 단추 — 받은 값이 그대로면 다시 그리지 않는다(머리말). */
+const MenuBody = memo(function MenuBody(props: MenuBodyProps): ReactElement {
+  const Glyph = props.glyph
+  const glyph = (
+    <Icon>
+      <Glyph strokeWidth={2} />
+    </Icon>
+  )
+  const shared = {
+    disabled: props.disabled,
+    disabledMode: props.reason === undefined ? undefined : 'aria',
+    'aria-description': props.reason,
+  } as const
+  if (props.resting) {
+    return (
+      <IconButton
+        size="sm"
+        label={props.label}
+        tooltip={false}
+        icon={glyph}
+        aria-haspopup="menu"
+        aria-expanded={false}
+        onClick={() => props.onOpenChange(true)}
+        {...shared}
+      />
+    )
+  }
+  return (
+    <Menu
+      isOpen={props.open}
+      onOpenChange={props.onOpenChange}
+      trigger={
+        props.text === undefined ? (
+          <IconButton size="sm" label={props.label} tooltip={props.reason ?? isolate(props.label)} icon={glyph} {...shared} />
+        ) : (
+          <Button
+            size="sm"
+            color="neutral"
+            aria-label={props.label}
+            title={props.label}
+            startIcon={glyph}
+            endIcon={<SystemIcon name="chevronDown" />}
+            {...shared}
+          >
+            <span className="wb-menu-value">{props.text}</span>
+          </Button>
+        )
+      }
+    >
+      {groups(props.items).map((group, at) => itemGroup(group, props.label, at === 0 ? props.heading : undefined, props.onChoose))}
+    </Menu>
+  )
+})
 
 /** 이어진 같은 갈래끼리 묶는다. */
 function groups(items: readonly ActionMenuItem[]): ActionMenuItem[][] {

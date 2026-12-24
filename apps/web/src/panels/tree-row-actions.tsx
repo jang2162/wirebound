@@ -28,7 +28,8 @@
  * 읽을 때마다 같은 «못 한다»를 한 번 더 말할 뿐이다.
  */
 import type { LucideIcon } from 'lucide-react'
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import type { StructureAbilities } from '../edit/structure-actions'
 import { ActionMenu, type ActionMenuItem } from '../shell/action-menu'
 import { ICONS } from '../shell/icons'
@@ -69,15 +70,39 @@ export function TreeRowActions(props: {
     setOpenedWith(props.picked ? (props.selection ?? null) : PENDING)
     props.onOpen()
   }
+  const box = useRef<HTMLSpanElement>(null)
+  const near = useRowTouched(box) || props.picked
   const live = props.picked && (openedWith === null || openedWith === PENDING || openedWith === (props.selection ?? null))
   return (
-    <span className="wb-shell-tree-row-actions">
+    <span className="wb-shell-tree-row-actions" ref={box}>
       {props.add !== undefined && (
-        <ActionMenu label={`${props.name} 추가`} icon={ICONS.add} items={props.add} onOpen={onOpen} openWhile={live} />
+        <ActionMenu label={`${props.name} 추가`} icon={ICONS.add} items={props.add} onOpen={onOpen} openWhile={live} resting={!near} />
       )}
-      {props.more !== undefined && <ActionMenu label={`${props.name} 더 보기`} items={props.more} onOpen={onOpen} openWhile={live} />}
+      {props.more !== undefined && (
+        <ActionMenu label={`${props.name} 더 보기`} items={props.more} onOpen={onOpen} openWhile={live} resting={!near} />
+      )}
     </span>
   )
+}
+
+/**
+ * 이 줄에 포인터나 포커스가 온 적이 있는가. 그 전의 단추는 안 보이고 Tab 도 안 서므로(머리말 «서는 조건은 CSS 가 갖는다») 메뉴를 세우지 않는다
+ * (`ActionMenu` 의 `resting`). 한 번 오면 그대로 둔다 — 떠날 때 되돌리면 포커스를 쥔 단추가 사라진다.
+ */
+function useRowTouched(box: RefObject<HTMLElement | null>): boolean {
+  const [touched, setTouched] = useState(false)
+  useEffect(() => {
+    const row = touched ? null : (box.current?.closest('[data-tree-row]') ?? null)
+    if (row === null) return
+    const touch = (): void => flushSync(() => setTouched(true))
+    row.addEventListener('pointerover', touch)
+    row.addEventListener('focusin', touch)
+    return () => {
+      row.removeEventListener('pointerover', touch)
+      row.removeEventListener('focusin', touch)
+    }
+  }, [touched, box])
+  return touched
 }
 
 /**

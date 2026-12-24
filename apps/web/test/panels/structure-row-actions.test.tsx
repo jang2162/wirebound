@@ -14,7 +14,7 @@ import type { PatchResult } from '../../src/api/types'
 import { HEAD_SEQ, openPage, pageDoc, structureTypes } from '../editor-harness'
 import { installPointerEvents } from '../pointer-events'
 import '../../src/catalog-setup'
-import { isOff, pickedRow, rowAction, rowToggle, structureRowName, structureRowType } from './tree-row'
+import { isOff, pickedRow, rowAction, rowToggle, structureRowName, structureRowType, touchRow } from './tree-row'
 import { labelOf, MENU_TOGGLE } from '../shell-ui'
 
 beforeAll(installPointerEvents)
@@ -101,6 +101,7 @@ const REMOVED_ENTRANCES = ['안에 추가', '아래 추가', '페이지에 추�
 /** 구조 트리 영역의 행동 메뉴 단추를 전부 열어 항목 이름을 모은다(닫고 나온다). */
 function allTreeItems(): string[] {
   const names: string[] = []
+  structureRegion().querySelectorAll('[data-tree-row]').forEach(touchRow)
   for (const toggle of structureRegion().querySelectorAll<HTMLButtonElement>(MENU_TOGGLE)) {
     if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
     const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')

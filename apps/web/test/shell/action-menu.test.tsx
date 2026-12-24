@@ -372,3 +372,44 @@ describe('고른 뒤의 둘째 누름', () => {
     expect({ select: onSelect.mock.calls, outside: outside.mock.calls.length }).toEqual({ select: [['a']], outside: 1 })
   })
 })
+
+describe('무거운 부품은 보이는 것이 바뀔 때만 그린다', () => {
+  // 트리는 줄마다 이 메뉴를 달고 끌기 한 걸음마다 모든 줄을 다시 그린다 — 닫힌 메뉴까지 따라 그리면 프레임이 빠진다.
+  it('닫힌 메뉴는 품은 상자가 새 항목 · 새 콜백으로 다시 그려도 안 그린다 — 연 뒤에는 새 항목이 보이고 고르면 마지막 콜백이 불린다', () => {
+    let drawn = 0
+    const Counted = (() => {
+      drawn += 1
+      return null
+    }) as unknown as NonNullable<ActionMenuItem['icon']>
+    const first = vi.fn()
+    const last = vi.fn()
+    const at = (onSelect: () => void, label: string) => (
+      <MemoryRouter>
+        <ActionMenu label="더 보기" icon={Counted} items={[{ key: 'a', label, onSelect }]} />
+      </MemoryRouter>
+    )
+    const view = render(at(first, '옛 글'))
+    const once = drawn
+    expect(once).toBeGreaterThan(0)
+    for (let step = 0; step < 5; step += 1) view.rerender(at(last, '새 글'))
+    expect(drawn).toBe(once)
+
+    fireEvent.click(screen.getByRole('button', { name: '더 보기' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '새 글' }))
+    expect({ first: first.mock.calls.length, last: last.mock.calls.length }).toEqual({ first: 0, last: 1 })
+  })
+
+  it('`resting` 이면 단추만 서고, 그대로 눌러도 `onOpen` 을 부르고 열린다', () => {
+    const onOpen = vi.fn()
+    render(
+      <MemoryRouter>
+        <ActionMenu label="더 보기" items={[{ key: 'a', label: '가' }]} onOpen={onOpen} resting />
+      </MemoryRouter>,
+    )
+    const toggle = screen.getByRole('button', { name: '더 보기' })
+    expect([toggle.getAttribute('aria-haspopup'), toggle.getAttribute('aria-expanded')]).toEqual(['menu', 'false'])
+    fireEvent.click(toggle)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('menuitem', { name: '가' })).toBeDefined()
+  })
+})
