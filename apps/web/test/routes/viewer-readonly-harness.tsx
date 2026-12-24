@@ -465,7 +465,8 @@ async function activate(el: Element): Promise<void> {
   }
   // 메뉴 항목은 키보드로 고른다 — 마우스로 고르면 메뉴가 같은 자리의 둘째 누름을 잠깐 삼키는데, jsdom 은 모든 자리가 (0, 0) 이라 다음 누름이
   // 통째로 사라진다(`shell/action-menu.tsx` 의 `swallowFollowingClick`).
-  if (el.getAttribute('role')?.startsWith('menuitem') === true) fireEvent.click(el)
+  // 메뉴 단추도 그렇다 — `PointerEvent` 가 없는 jsdom 에서는 부품이 흉내 낸 마우스 누름으로 안 열린다(실브라우저는 연다 — `build-test/action-menu-portal.test.ts`).
+  if (isMenuToggle(el) || el.getAttribute('role')?.startsWith('menuitem') === true) fireEvent.click(el)
   else clickAsBrowser(el)
   await settle()
 }

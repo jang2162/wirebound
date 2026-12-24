@@ -814,9 +814,8 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         await page.locator('[role="menu"]').waitFor()
         const off = await page.locator('[role="menuitem"][aria-disabled="true"]').evaluateAll((all) => all.map((one) => one.textContent))
         await page.locator('[role="menuitem"][aria-disabled="true"]').first().click({ force: true })
-        await sleep(200)
-        await page.keyboard.press('Enter')
-        await sleep(200)
+        // Enter 는 이어 치지 않는다 — 꺼진 항목은 포커스를 안 받아, 처음 포커스를 쥔 켜진 항목이 눌린다.
+        await sleep(400)
         const result = { off, menus: await menus(page), focus: await focusOf(page), server: await serverPage(fx.url) }
         // eslint-disable-next-line no-console
         console.log(`[N4 꺼진 항목] ${JSON.stringify(result)}`)

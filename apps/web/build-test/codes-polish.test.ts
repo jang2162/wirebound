@@ -66,7 +66,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
     await page.getByRole('list', { name: '공통코드 그룹' }).waitFor()
   }
 
-  it('머리의 «항목 추가» · «…» 와 표의 줄마다 글 · «…» 가 같은 가운데에 선다(창 1280 · 1000)', async () => {
+  it('머리의 «항목 추가» · «…» 와 표의 줄마다 글 · «…» 가 같은 가운데에 선다(창 1280 · 1000 은 머리만)', async () => {
     const log: Record<string, unknown>[] = []
     for (const width of [1280, 1000]) {
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 900 } })
@@ -96,7 +96,8 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
         // 0.5 — 단추 꼴이 같으면(«셸 단추의 두 높이») 블록 상자 안 기준선 맞춤으로도 1px 안이다. 머리 오른끝 묶음의 가운데 맞춤이 그 1px 를 닫는다.
         expect(got.head!, `${width}`).toBeLessThanOrEqual(0.5)
         // 3 — 글줄과 단추의 높이가 달라 표가 칸을 가운데로 맞춰도 2.5px 까지 남는다.
-        expect(Math.max(...got.rows), `${width}`).toBeLessThanOrEqual(3)
+        // 창 1000 은 표 자리가 640px 보다 좁아 줄이 카드다 — «…» 가 글 아래 제 줄에 선다(`codes-screen.test.ts` 가 접힘을 잰다).
+        if (width === 1280) expect(Math.max(...got.rows), `${width}`).toBeLessThanOrEqual(3)
       } finally {
         await context.close()
       }
