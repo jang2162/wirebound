@@ -1,6 +1,7 @@
 /**
- * **우측 패널에서 글을 치다 마우스로 다른 탭을 눌러도 친 글이 저장된다**(`src/routes/editor.tsx` 의 우측 탭). 상호작용 탭의 글 칸은 blur 에
- * 커밋하고 내려갈 때 초안을 넘기는 길이 없어, 본문이 blur 보다 먼저 내려가면 친 글이 사라진다. 한글은 조합 도중(CDP `Input.imeSetComposition`)도 잰다.
+ * **우측 패널에서 글을 치다 마우스로 다른 탭을 눌러도 친 글이 저장된다**(`src/routes/editor.tsx` 의 `leaveField`). 상호작용 탭의 글 칸은 blur 에
+ * 커밋하고 내려갈 때 초안을 넘기는 길이 없어, 본문이 blur 보다 먼저 내려가면 친 글이 사라진다. 한글은 조합 도중(CDP `Input.imeSetComposition`)도,
+ * 낭독기처럼 포인터 없이 탭을 누르는 판(`element.click()`)도 잰다.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { editorStackPrerequisite, poll, RIGHT_TABS, startEditorStack, type EditorStack, type Session } from './editor-stack'
@@ -36,6 +37,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 치다가 탭을 누른다 — �
     ['페이지 경로', '조합 도중'],
     ['값', '치는 도중'],
     ['값', '조합 도중'],
+    ['페이지 경로', '포인터 없이'],
   ] as const)('상호작용의 «%s» 칸 — %s에 «페이지 정보» 탭을 눌러도 친 글이 서버에 선다', async (field, how) => {
     const project = await call('POST', '/projects', { name: '치던 글', slug: `leave-${Date.now().toString(36)}` })
     const menu = await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '메뉴' })
@@ -73,7 +75,8 @@ describe.skipIf(!전제.ok)('우측 패널 — 치다가 탭을 누른다 — �
         await page.keyboard.type('글')
       }
       expect(await input.inputValue()).toBe('/옛새글')
-      await tab('페이지 정보').click()
+      if (how === '포인터 없이') await tab('페이지 정보').evaluate((element) => (element as HTMLElement).click())
+      else await tab('페이지 정보').click()
       await page.getByRole('textbox', { name: '페이지 이름', exact: true }).waitFor()
 
       const at = field === '값' ? 1 : 0

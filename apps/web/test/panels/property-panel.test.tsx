@@ -923,7 +923,7 @@ describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전
     const { calls } = await typing()
     let focusouts = 0
     requireWidget('내용').addEventListener('focusout', () => (focusouts += 1))
-    // 우측 탭이 아니라 트리 줄을 누른다 — 부품의 탭은 고르기 전에 칸을 스스로 떠나게 해 흉내의 막힘이 안 보인다.
+    // 우측 탭이 아니라 트리 줄을 누른다 — 탭은 고르며 칸을 스스로 떠나게 해(`routes/editor.tsx` 의 `leaveField`) 흉내의 막힘이 안 보인다.
     const row = within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
       name: structureRowName('Text'),
     })[1]!

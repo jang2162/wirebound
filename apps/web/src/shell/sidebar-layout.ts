@@ -775,8 +775,8 @@ export function useSidebarLayout(): SidebarLayout {
 }
 
 /**
- * 손잡이를 감싼 상자에 건다 — 두 번 누르기 · Enter 뒤에 저장값을 되돌린다. 부품은 기본값을 지금 최대로 자르고, 자른 값이 화면 값과 같으면
- * 아무것도 안 알린다 — 좁은 창에서 되돌려도 큰 저장값이 남는다.
+ * 손잡이를 감싼 상자에 건다 — 두 번 누르기 · Enter 뒤에 저장값을 지운다. 부품이 알리는 되돌린 값은 지금 최대로 자른 것이라, 좁은 창에서
+ * 되돌리면 그 좁은 값이 저장된다.
  */
 export function resetsWith(reset: () => void): {
   onDoubleClick: () => void
