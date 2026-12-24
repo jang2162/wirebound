@@ -7,6 +7,18 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 ## [Unreleased]
 
+### Changed
+
+- App: every screen, from sign-in and the project list to the editor's toolbar, panels, and dialogs, uses the `@develma/ui` components, on a white background with a gray sidebar.
+- App: on narrow screens, the admin and common code tables fold each row into a card.
+
+### Fixed
+
+- App: text typed into a right-panel field is no longer lost when you click the canvas (Firefox) or switch to another tab, including with a screen reader or voice control.
+- App: Escape closes only the top dialog, even when the key is held or pressed while a confirm dialog is closing.
+- App: clearing a search while composing Korean text also clears the filter.
+- App: dragging a card in Safari no longer selects text on the page.
+
 ## [0.1.2] - 2026-12-21
 
 `@wirebound/theme-sdk` 1.10.2, all other packages 0.1.2.
