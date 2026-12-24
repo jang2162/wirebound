@@ -146,7 +146,11 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
               placeholder="이름 · 슬러그 · 설명"
               value={text}
               onChange={(event) => type(event.target.value)}
-              onClear={() => type('')}
+              // 부품은 × 를 눌러도 포커스를 칸에 남겨 조합의 끝(`compositionend`)이 안 온다 — 조합이 끝난 것으로 친다.
+              onClear={() => {
+                composing.current = false
+                type('')
+              }}
               onCompositionStart={() => {
                 composing.current = true
               }}

@@ -351,6 +351,18 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     expect(box.value).toBe('')
   })
 
+  it('조합 중에 «지우기» 를 누르면 주소의 검색 글도 비운다 — 부품이 포커스를 칸에 남겨 조합의 끝이 안 온다', async () => {
+    renderList(async () => ROWS)
+    await screen.findByText('관리자 콘솔')
+    const box = screen.getByLabelText('검색') as HTMLInputElement
+    fireEvent.change(box, { target: { value: '고' } })
+    expect(new URLSearchParams(currentSearch()).get('q')).toBe('고')
+    fireEvent.compositionStart(box)
+    fireEvent.change(box, { target: { value: '고ㄱ' } })
+    fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }))
+    expect({ value: box.value, search: currentSearch() }).toEqual({ value: '', search: '' })
+  })
+
   it('«이름» 정렬은 한국어 차례다', async () => {
     renderWithProviders(<App />, {
       client: fakeApi({ me: async () => USER, listProjects: async () => ROWS }),
