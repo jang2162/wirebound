@@ -63,7 +63,8 @@ function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
   const close = useRef(props.onClose)
   close.current = props.onClose
   useEffect(() => {
-    // 초점이 상자에 없는 두 사이에 Escape 를 대신 받는다. 위에 다른 상자가 열려 있으면 그 상자의 것이다.
+    // 초점이 상자에 없는 두 사이에 Escape 를 대신 받는다. 위에 다른 상자가 열려 있으면 그 상자의 것이다. 누르고 있어
+    // 되풀이된 키는 뺀다: 한 번 누른 Escape 는 하나만 닫는다.
     const onTop = (): boolean => {
       const boxes = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')]
       return (
@@ -75,11 +76,10 @@ function OpenDialog(props: Parameters<typeof ShellDialog>[0]): ReactElement {
     }
     // 보내는 동안 꺼진 단추가 초점을 쥐고 있었으면 초점이 `body` 로 떨어진다.
     const fromBody = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || document.activeElement !== document.body) return
-      if (onTop()) close.current()
+      if (event.key !== 'Escape' || event.isComposing || event.repeat || event.defaultPrevented) return
+      if (document.activeElement === document.body && onTop()) close.current()
     }
     // 위의 확인 창 · 목록이 사라지는 움직임 동안에는 초점이 아직 그 안이라 그것이 Escape 를 먹고 아무것도 안 한다 — 닿기 전에 받는다.
-    // 누르고 있어 되풀이된 키는 뺀다: 한 번 누른 Escape 는 하나만 닫는다.
     const fromExiting = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.isComposing || event.repeat || event.defaultPrevented) return
       if (document.activeElement?.closest(EXITING) == null || !onTop()) return
