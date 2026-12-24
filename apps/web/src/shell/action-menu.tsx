@@ -15,6 +15,9 @@
  * 그린다. 부품(메뉴 · 단추 · 말풍선)까지 따라 그리면 줄 수백 개에서 프레임이 빠진다. 항목과 콜백은 렌더마다 새 값이라, 항목은 열린 동안만
  * 넘기고 콜백은 늘 같은 함수가 마지막 것을 부른다(`test/shell/action-menu.test.tsx` «닫힌 메뉴는 …»).
  *
+ * TODO(develma-ui): 닫힌 `Menu` 와 말풍선을 부품이 다시 안 그리면 `MenuBody` 의 `memo` · `shown` · `steady` 와 `resting` 을 지운다. 0.10.0 에 들어갈
+ * 예정이다. 지운 뒤 `build-test/tree-edge-scroll.test.ts` 의 끝 띠 거리(0.5s 에 224 ~ 256px)와 큰 트리의 줄 고르기가 느려지지 않아야 한다.
+ *
  * **항목의 갈래.** `checked` 는 하나를 고르는 무리, `toggled` 는 켜고 끄는 항목이다(골라도 안 닫힌다). 이어진 같은 갈래가 한 묶음이 된다.
  */
 import { memo, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'

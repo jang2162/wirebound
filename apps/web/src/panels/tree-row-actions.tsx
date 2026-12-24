@@ -88,6 +88,8 @@ export function TreeRowActions(props: {
 /**
  * 이 줄에 포인터나 포커스가 온 적이 있는가. 그 전의 단추는 안 보이고 Tab 도 안 서므로(머리말 «서는 조건은 CSS 가 갖는다») 메뉴를 세우지 않는다
  * (`ActionMenu` 의 `resting`). 한 번 오면 그대로 둔다 — 떠날 때 되돌리면 포커스를 쥔 단추가 사라진다.
+ *
+ * TODO(develma-ui): `ActionMenu` 의 `resting` 과 함께 지운다(그 머리말).
  */
 function useRowTouched(box: RefObject<HTMLElement | null>): boolean {
   const [touched, setTouched] = useState(false)
