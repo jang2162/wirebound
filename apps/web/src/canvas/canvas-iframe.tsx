@@ -110,6 +110,22 @@ export function CanvasIframe(props: {
     return () => doc.removeEventListener('submit', stay, true)
   }, [frame])
 
+  /**
+   * **바깥에서 치던 칸을 떠나게 한다.** Firefox 는 iframe 안을 눌러 포커스가 넘어올 때 바깥 문서의 칸에 `blur` 를 안 보낸다 — `blur` 에 저장하는
+   * 칸(상호작용의 글 칸)이 고르기에 내려가며 친 글을 잃는다. 누름이 끝나면 활성 요소가 이미 iframe 이라 늦어, Chrome 이 `blur` 를 내는 차례인
+   * `mousedown` 에서 부른다. Chrome 에서는 곧 올 `blur` 가 조금 먼저 올 뿐이다. 누름을 받은 쪽이 포커스를 안 옮기기로 했으면(`preventDefault`)
+   * 칸도 그대로 둔다. `build-test/canvas-leave-field-firefox.test.ts`.
+   */
+  useLayoutEffect(() => {
+    if (frame === null) return
+    const leave = (event: Event): void => {
+      const at = document.activeElement
+      if (!event.defaultPrevented && at instanceof HTMLElement && at !== iframe && at !== document.body) at.blur()
+    }
+    frame.window.addEventListener('mousedown', leave)
+    return () => frame.window.removeEventListener('mousedown', leave)
+  }, [frame, iframe])
+
   useLayoutEffect(() => {
     if (frame === null || onBackgroundClick === undefined) return
     const doc = frame.document
