@@ -47,9 +47,10 @@ describe.skipIf(!전제.ok || !파이어폭스)('우측 패널에서 치다가 �
 
   it.each([
     ['상호작용', '페이지 경로', '다른 노드', '[data-wb-id="n_two"]', 'n_two'],
+    ['상호작용', '페이지 경로', '꺼진 단추 뒤 다른 노드', '[data-wb-id="n_two"]', 'n_two'],
     ['상호작용', '페이지 경로', '빈 곳(문서 뿌리)', 'html', 'root'],
     ['컴포넌트', '라벨', '다른 노드', '[data-wb-id="n_two"]', 'n_two'],
-  ] as const)('%s 탭의 «%s»에 치다 캔버스의 %s — 친 글은 저장되고 누른 것이 골라진다', async (tab, field, _, spot, picked) => {
+  ] as const)('%s 탭의 «%s»에 치다 캔버스의 %s — 친 글은 저장되고 누른 것이 골라진다', async (tab, field, name, spot, picked) => {
     const project = await call('POST', '/projects', { name: '치던 글', slug: `ff-${Date.now().toString(36)}` })
     const menu = await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '메뉴' })
     const made = await call('POST', `/projects/${project.id}/pages`, { menuNodeId: menu.id, title: '페이지' })
@@ -60,9 +61,14 @@ describe.skipIf(!전제.ok || !파이어폭스)('우측 패널에서 치다가 �
       props: { label: id },
       interactions: [{ on: 'click', actions: [{ type: 'navigate', target }] }],
     })
+    const off = { id: 'n_off', type: 'Button', props: { label: '꺼짐', disabled: true } }
     await call('PATCH', `${P}/ops`, {
       baseSeq: 0,
-      ops: [button('n_one', '/하나'), button('n_two', '/둘')].map((value, at) => ({ op: 'add', path: `/root/children/${at}`, value })),
+      ops: [button('n_one', '/하나'), button('n_two', '/둘'), off].map((value, at) => ({
+        op: 'add',
+        path: `/root/children/${at}`,
+        value,
+      })),
     })
     const context = await browser.newContext({ baseURL: stack.webUrl, viewport: { width: 1440, height: 900 } })
     try {
@@ -76,15 +82,22 @@ describe.skipIf(!전제.ok || !파이어폭스)('우측 패널에서 치다가 �
       await input.click()
       await page.keyboard.press('End')
       await page.keyboard.type('새글')
+      if (name.startsWith('꺼진 단추')) {
+        const off = canvasFrame(page).locator('[data-wb-id="n_off"]')
+        expect(await off.isDisabled()).toBe(true)
+        const at = (await off.boundingBox())!
+        await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
+      }
       const target = canvasFrame(page).locator(spot)
       const box = (await target.boundingBox())!
       await target.click({ position: { x: box.width / 2, y: box.height - 4 } })
 
       const saved = async (): Promise<string[]> =>
-        (await call('GET', P)).schema.root.children.map(
-          (node: { props: { label: string }; interactions: { actions: { target: string }[] }[] }) =>
+        (await call('GET', P)).schema.root.children
+          .slice(0, 2)
+          .map((node: { props: { label: string }; interactions: { actions: { target: string }[] }[] }) =>
             tab === '컴포넌트' ? node.props.label : node.interactions[0]!.actions[0]!.target,
-        )
+          )
       const want = tab === '컴포넌트' ? ['n_one새글', 'n_two'] : ['/하나새글', '/둘']
       expect(await poll('친 글이 저장된다', saved, (value) => value[0] === want[0], 4_000).catch(saved)).toEqual(want)
       const rows = await page.evaluate(() =>
