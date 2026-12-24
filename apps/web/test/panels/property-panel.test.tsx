@@ -807,7 +807,7 @@ describe('속성 패널 — 텍스트·수 입력 (blur/Enter 커밋)', () => {
  * 흉내가 그것을 무시) 그 회귀도 안 잡힌다(0 사망). 두 겹침 모두 흉내 검사가 혼자 죽는다.
  *
  * **실패 방향** — 흉내 검사 둘은 커밋 수가 아니라 `focusout` 수로 잰다: 막힌 누름에서 커밋은 흉내가 맞든 틀리든 `onLeave`로
- * 하나 나가(탭이 바뀌어 위젯이 내려간다) 커밋 수로는 흉내의 물러남이 안 보인다.
+ * 하나 나가(고른 노드가 바뀌어 위젯이 내려간다) 커밋 수로는 흉내의 물러남이 안 보인다.
  */
 describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전에 원래 노드로 커밋한다', () => {
   /** 편집을 받아 적는 가짜. **어느 페이지로 갔는지**도 적는다 — 페이지 갈래가 그것을 본다. */
@@ -915,7 +915,7 @@ describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전
    * 돌아오면 옛 값. 탭 + `mousedown` 막음 → 같음. 막지 않으면 위 *"다른 탭을 누르면 …"* — 1건.
    */
   /**
-   * 누르는 이벤트가 막혔으면 흉내는 포커스를 안 옮긴다 — 칸의 blur 가 없다(`focusout` 0). 칸의 초안은 탭이 바뀌며 위젯이 내려갈 때
+   * 누르는 이벤트가 막혔으면 흉내는 포커스를 안 옮긴다 — 칸의 blur 가 없다(`focusout` 0). 칸의 초안은 고른 노드가 바뀌며 위젯이 내려갈 때
    * `onLeave`로 원래 노드에 커밋된다(`panels/property-panel.tsx`의 `useLeftoverCommit`) — 그것은 blur 가 아니다. 흉내가 막힘을 무시하고
    * 포커스를 옮기면 `focusout`이 1 이다.
    */
@@ -923,10 +923,13 @@ describe('속성 패널 — 실브라우저의 클릭은 선택이 바뀌기 전
     const { calls } = await typing()
     let focusouts = 0
     requireWidget('내용').addEventListener('focusout', () => (focusouts += 1))
-    const tab = screen.getByRole('tab', { name: /^코멘트/ })
-    tab.addEventListener(block, (event) => event.preventDefault())
+    // 우측 탭이 아니라 트리 줄을 누른다 — 탭은 고르며 칸을 스스로 떠나게 해(`routes/editor.tsx` 의 `leaveField`) 흉내의 막힘이 안 보인다.
+    const row = within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getAllByRole('button', {
+      name: structureRowName('Text'),
+    })[1]!
+    row.addEventListener(block, (event) => event.preventDefault())
 
-    clickAsBrowser(tab)
+    clickAsBrowser(row)
     // 커밋은 낙관적으로 먼저 문서에 얹히고 요청은 그 뒤에 나간다 — 한 틱 기다려 둘 다 본다.
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
