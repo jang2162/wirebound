@@ -29,6 +29,8 @@ wirebound 를 sillplate(`@sillplate/*`) 규칙에 맞춰, 직접 설치해 쓰�
 | 주소의 `{orgSlug}` | `default` 만 받고 나머지는 404. 로그인하지 않았으면 slug 와 상관없이 401 |
 | 옛 API 주소 | 다음 메이저 버전(1.0.0)까지 함께 받는다 |
 | DB 모드 | `roles` |
+| 환경 변수 | 이름 하나만 쓴다. 옛 이름을 함께 받지 않는다. 옛 이름이 있으면 바뀐 이름을 모두 모아 알리고 뜨지 않는다. 서버의 이름은 주인이 배포 전에 맞춘다 |
+| DB 비밀번호 | `POSTGRES_PASSWORD` 하나다. DB 로그인은 둘로 나누고 같은 비밀번호를 쓴다 |
 | 하지 않는 것 | 결제, 요금제, 클라우드 인프라, 새 로그인, 조직과 멤버, 권한, 감사 로그. 지금 로그인은 그대로 둔다 |
 
 ## 조사 결과
@@ -60,7 +62,7 @@ wirebound 를 sillplate(`@sillplate/*`) 규칙에 맞춰, 직접 설치해 쓰�
 | `TRUST_PROXY` | 없음 | 이름은 그대로(core). 지금의 더 엄격한 확인 하나를 뒤에 더한다(「설정에서 다르게 하는 것」) |
 | `LOG_LEVEL` | `info`, 시험은 `silent` | 이름은 그대로. core 에 없는 `silent` 를 받도록 다시 선언한다 |
 | `NODE_ENV` | `development` | 그대로. 쿠키의 `Secure` 가 이것으로 정해진다 |
-| `SESSION_COOKIE_NAME`, `SESSION_TTL_HOURS`, `PASSWORD_SCRYPT_N` | `wb_session`, `720`, `32768` | `WIREBOUND_` 를 붙인다. 옛 이름은 별칭 |
+| `SESSION_COOKIE_NAME`, `SESSION_TTL_HOURS`, `PASSWORD_SCRYPT_N` | `wb_session`, `720`, `32768` | `WIREBOUND_` 를 붙인다. 옛 이름은 받지 않는다 |
 | `ASSET_FILE_MAX_BYTES`, `ASSET_PROJECT_MAX_BYTES`, `ASSET_PERSONAL_MAX_BYTES` | 5 MB, 200 MB, 100 MB | 위와 같다 |
 | `EXPORT_RENDER_LIMIT`, `SCREEN_CHROMIUM_PATH`, `SYSTEM_THEMES_DIR`, `THEME_TEMPLATE_ZIP` | `2`, 없음, 저장소 안의 자리 | 위와 같다 |
 | `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS`, `DB_POOL_WAIT_TIMEOUT_MS`, `DB_KEEPALIVE_IDLE_MS` | `10000`, `5000`, `10000` | 위와 같다 |
@@ -70,7 +72,7 @@ wirebound 를 sillplate(`@sillplate/*`) 규칙에 맞춰, 직접 설치해 쓰�
 
 - **`PUBLIC_URL` 은 core 에서 필수인데 지금의 설치에는 없다.** `selfhostDefault` 로 `http://localhost:3001` 을 두고, compose 는 `${PUBLIC_URL:-http://localhost:${APP_PORT:-8080}}` 을 준다. 지금은 이 값을 쓰는 기능이 없어 틀려도 고장 나지 않는다.
 - **프론트엔드 빌드 시점 값은 없다.** `VITE_*` 와 `import.meta.env` 를 쓰지 않는다. `apps/web/vite.config.ts` 가 읽는 것은 개발 서버의 프록시뿐이다.
-- compose 만 쓰는 값: `WIREBOUND_DEPLOY`, `WIREBOUND_TAG`, `POSTGRES_PASSWORD`, `APP_PORT`, `TRUSTED_PROXIES`, `BACKEND_SUBNET`, `BACKEND_IP_RANGE`, `EDGE_IP`, `PROXY_NETWORK`. 이름은 그대로 두고 `WIREBOUND_APP_DB_PASSWORD` 를 더한다.
+- compose 만 쓰는 값: `WIREBOUND_DEPLOY`, `WIREBOUND_TAG`, `POSTGRES_PASSWORD`, `APP_PORT`, `TRUSTED_PROXIES`, `BACKEND_SUBNET`, `BACKEND_IP_RANGE`, `EDGE_IP`, `PROXY_NETWORK`. 이름은 그대로 둔다. 비밀번호 변수를 더하지 않는다.
 - 사용자 기계의 값: CLI 와 MCP 의 `WIREB_TOKEN`, `WIREB_CREDENTIALS`. 바꾸지 않는다.
 - 시험과 게시: `TEST_DATABASE_URL`, `RELEASE_VIEW_TIMEOUT_MS`, `RELEASE_VIEW_POLL_MS`. 바꾸지 않는다.
 - 그 밖에 서버가 읽는 것: 로그인 막힘을 푸는 소켓의 자리를 정하는 `XDG_RUNTIME_DIR`, 워커 스레드에 넘기는 `TSX_TSCONFIG_PATH`. 바꾸지 않는다.
@@ -322,9 +324,9 @@ export type Tenant = {
 
 - **서버 명령의 이름은 `wirebound-server` 다.** `wireb` 는 사용자가 까는 CLI 다. 명령은 `serve`, `migrate`, `migrate status`, `config check`, `grant-app-login`, `admin`, `reset-password`, `unlock-login` 이다. 문서에 적힌 옛 실행법(`node --import tsx src/db/reset-password.ts` 등)은 1.0.0 까지 얇은 껍데기로 남긴다.
 - **`migrate:down` 은 없앤다.** 새 파일에 `down` 이 없어, 내리면 기록만 지워지고 스키마가 남는다.
-- **`grant` 서비스를 더한다.** `migrate` 다음, `api` 앞에 돈다. 슈퍼유저로 접속해 `wirebound_app` 이 없으면 만들고, 비밀번호를 환경 변수와 맞추고, 권한을 준다. 몇 번 돌려도 같다. 초기화 스크립트와 달리 이미 있는 볼륨에서도 된다.
+- **`grant` 서비스를 더한다.** `migrate` 다음, `api` 앞에 돈다. 슈퍼유저로 접속해 `wirebound_app` 이 없으면 만들고, 비밀번호를 `POSTGRES_PASSWORD` 와 맞추고, 권한을 준다. 몇 번 돌려도 같다. 초기화 스크립트와 달리 이미 있는 볼륨에서도 된다.
 - **`env_file: .env` 를 없애고 컨테이너마다 필요한 값만 적는다.** 지금은 `.env` 전체가 api 에 실린다. 그대로 두면 로그인을 나눠도 슈퍼유저의 비밀번호가 api 의 환경에 남는다.
-- 새 이름은 `${WIREBOUND_SESSION_TTL_HOURS:-${SESSION_TTL_HOURS:-720}}` 처럼 옛 이름으로 이어 받는다. 운영의 값을 바꾸지 않아도 되고, 0.1.2 로 되돌릴 때 옛 이름이 남아 있다.
+- **새 이름만 읽는다.** compose 가 넘기지 않는 옛 이름은 앱이 볼 수 없으므로, 배포 문서 맨 위의 「바꿀 환경 변수」 표에 적는다.
 - 비밀번호는 접속 주소에 끼우지 않고 `PGPASSWORD` 로 준다.
 - `api` 의 상태 확인을 `/ready` 로 바꾸고, 입구가 `/ready` 도 넘기게 한다. `/ready` 는 요청의 풀이 아닌 자기 연결로 본다.
 - 프로젝트 이름(`wirebound-prod`), 볼륨 이름, 서비스 이름, 입구의 포트, PostgreSQL 16 은 그대로 둔다.
@@ -355,13 +357,13 @@ export type Tenant = {
 
 ### 1. 의존성과 설정
 
-- **하는 일:** Kysely, pg, zod 를 올린다(이것만 먼저 커밋한다). `loadConfig` 를 `@sillplate/config` 로 바꾸고 옛 이름을 별칭으로 받는다. `apps/api/.env.example` 과 설정 문서를 스키마에서 만든다.
+- **하는 일:** Kysely, pg, zod 를 올린다(이것만 먼저 커밋한다). `loadConfig` 를 `@sillplate/config` 로 바꾼다. 옛 이름이 있으면 바뀐 이름을 모두 알리고 멈춘다. `apps/api/.env.example` 과 설정 문서를 스키마에서 만든다.
 - **파일:** `apps/api/package.json`, `pnpm-lock.yaml`, `apps/api/src/config.ts`, `apps/api/src/db/seed-user.ts`, `apps/api/src/db/migrate.ts`, `apps/api/src/db/migrations/`(타입의 가져오는 자리만), `scripts/gen-config.ts`(새 파일), `apps/api/.env.example`, `docs/guides/configuration.md`(새 파일), `apps/api/test/env-example-census.test.ts`, `apps/api/test/helpers.ts`
 - **위험**
   - Kysely 0.29 에서 커밋 문장의 글자가 달라지면 커밋의 답을 잃은 것을 가려내지 못한다. 0.29.10 의 소스에서 `commit` 그대로인 것을 확인했다. 시험이 이미 지킨다.
   - zod 가 올라가며 공개 패키지의 오류 문구가 달라지는 것.
   - 지금 뜨던 설치가 안 뜨는 것. 빈 값, `LOG_LEVEL=silent`, `PUBLIC_URL` 없음, 합쳐서 모든 주소가 되는 프록시 목록을 본다.
-- **검증:** 옛 이름만으로 뜨고 경고가 남는다. 틀린 값 여럿이 한 번에 나온다. 문서를 다시 만들어도 차이가 없다.
+- **검증:** 옛 이름이 있으면 바뀐 이름을 모두 말하고 뜨지 않는다. 틀린 값 여럿이 한 번에 나온다. 문서를 다시 만들어도 차이가 없다.
 
 ### 2. core 마이그레이션과 서버 명령
 
@@ -521,19 +523,18 @@ export type Tenant = {
 | 0.3.0 → 0.1.2 | 백업을 복원한다. 그 뒤에 쌓인 것은 잃는다 | 볼륨을 비우고 역할을 먼저 만든 뒤 복원한다 |
 
 - **옛 버전으로 그냥 다시 배포하면 되돌아가지 않는다.** 옛 `migrate` 가 모르는 기록이 있다며 실패하고, `api` 가 그것을 기다려 뜨지 않는다. `docker compose up -d --no-deps --no-build api web` 으로 둘만 띄운다.
-- 옛 이름의 환경 변수는 0.3.0 이 자리 잡을 때까지 지우지 않는다.
+- **0.1.2 로 되돌릴 때는 환경 변수의 옛 이름을 다시 적는다.** 0.1.2 는 새 이름을 모른다.
 
 ### Komodo 에서 바꿀 것
 
 | 항목 | 0.2.0 | 0.3.0 |
 | --- | --- | --- |
 | Name, Project Name(`wirebound-prod`), Source, Run Directory, File Paths, Env File Path | 그대로 | 그대로 |
-| Variables(Secret) | `WIREBOUND_APP_DB_PASSWORD` 를 새로 만든다 | 그대로 |
-| Environment | `WIREBOUND_APP_DB_PASSWORD=[[WIREBOUND_APP_DB_PASSWORD]]`(필수), `PUBLIC_URL=<사람들이 여는 주소>` 를 더한다. 나머지는 그대로 둔다 | 그대로 |
+| Environment | `SEED_USER_EMAIL`, `SEED_USER_NAME`, `SEED_USER_PASSWORD`, `SESSION_COOKIE_NAME`, `SESSION_TTL_HOURS` 앞에 `WIREBOUND_` 를 붙인다. `PUBLIC_URL=<사람들이 여는 주소>` 를 더한다(없어도 뜬다). 나머지는 그대로 둔다 | 그대로 |
 | Webhook | 끔 그대로 | 그대로 |
 | `compose.override.yaml` | 고칠 것이 없다 | 그대로 |
 
-`WIREBOUND_APP_DB_PASSWORD` 가 없으면 compose 가 시작하기 전에 멈춘다. 떠 있던 것은 그대로 돈다.
+**`WIREBOUND_SESSION_COOKIE_NAME` 을 빠뜨리면 기본 이름으로 돌아가 모두가 다시 로그인한다.** compose 가 옛 이름을 넘기지 않아 서버는 알려 줄 수 없다.
 
 `/health` 를 보는 앞단의 감시는 그대로 두어도 된다. DB 까지 보려면 `/ready` 로 바꾼다.
 
