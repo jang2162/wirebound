@@ -72,7 +72,7 @@ export interface SeedUserInput {
   name: string
   password: string
   /**
-   * 새로 만든 계정을 인스턴스 관리자로 만든다(`WIREBOUND_SEED_USER_ADMIN=1`). **이미 있는 계정은 바꾸지 않는다** — 비밀번호를 덮어쓰지 않는
+   * 새로 만든 계정을 서비스 관리자로 만든다(`WIREBOUND_SEED_USER_ADMIN=1`). **이미 있는 계정은 바꾸지 않는다** — 비밀번호를 덮어쓰지 않는
    * 것과 같은 판정이다. `migrate` 를 다시 돌린 것으로 권한이 바뀌면 안 된다. 그 계정을 관리자로 만드는 길은 `admin grant` 다.
    */
   admin?: boolean
@@ -215,7 +215,7 @@ export function describeSeedOutcome(outcome: SeedUserOutcome): string {
     case 'skipped':
       return `최초 계정을 만들지 않았습니다. 만들려면 다음을 설정하세요: ${REQUIRED_KEYS.join(', ')}`
     case 'created':
-      return `최초 계정을 만들었습니다: ${outcome.email}${outcome.admin === true ? ' (인스턴스 관리자)' : ''}`
+      return `최초 계정을 만들었습니다: ${outcome.email}${outcome.admin === true ? ' (서비스 관리자)' : ''}`
     case 'already-exists':
       return (
         `최초 계정이 이미 있어 그대로 둡니다: ${outcome.email} (비밀번호는 변경하지 않습니다)` +

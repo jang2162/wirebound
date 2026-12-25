@@ -1,5 +1,5 @@
 /**
- * **테마 관리**(`routes/admin-themes.tsx`) — 인스턴스 관리자의 업로드 · 숨김 · 템플릿과 사이드바의 링크, 목록 + 상세 + 미리보기의 고르기
+ * **테마 관리**(`routes/admin-themes.tsx`) — 서비스 관리자의 업로드 · 숨김 · 템플릿과 사이드바의 링크, 목록 + 상세 + 미리보기의 고르기
  * (주소 `?theme=` · `?version=`). 미리보기가 그 테마로 그려지는지는 실브라우저 판(`build-test/v4-settings-ui.test.ts`)이 잰다 — 여기는 고른
  * 판의 manifest 를 읽고 그 판을 번들 로더에 싣는지(설정 미리보기와 같은 길)를 센다.
  */
@@ -99,9 +99,9 @@ describe('테마 관리 — 목록', () => {
     expect(within(theme('system-admin')).getByRole('listitem').textContent).toContain('시스템')
   })
 
-  it('비관리자가 주소로 오면 «인스턴스 관리자만 볼 수 있습니다» 와 목록 링크 — 조회하지 않는다', async () => {
+  it('비관리자가 주소로 오면 «서비스 관리자만 볼 수 있습니다» 와 목록 링크 — 조회하지 않는다', async () => {
     const api = renderAdmin(MEMBER)
-    await screen.findByText('인스턴스 관리자만 볼 수 있습니다')
+    await screen.findByText('서비스 관리자만 볼 수 있습니다')
     expect(screen.getByRole('link', { name: 'wirebound 프로젝트 목록' }).getAttribute('href')).toBe('/')
     expect(api.listThemePackages).not.toHaveBeenCalled()
   })
@@ -109,12 +109,12 @@ describe('테마 관리 — 목록', () => {
   it('동작이 403 이면 같은 문장으로 선다 — 그 사이 강등됐다', async () => {
     renderAdmin(ADMIN, {
       setThemePackageHidden: vi.fn(async () => {
-        throw new ApiError(403, 'forbidden', '인스턴스 관리자만 할 수 있습니다')
+        throw new ApiError(403, 'forbidden', '서비스 관리자만 할 수 있습니다')
       }),
     })
     const acme = await waitFor(() => theme('acme'))
     fireEvent.click(within(acme).getByRole('button', { name: 'acme@1.0.0 숨기기' }))
-    await screen.findByText('인스턴스 관리자만 볼 수 있습니다')
+    await screen.findByText('서비스 관리자만 볼 수 있습니다')
   })
 })
 

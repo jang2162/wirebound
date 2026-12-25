@@ -1,5 +1,5 @@
 /**
- * **인스턴스 관리자 판정** — `/api/admin` 아래 라우트(테마 `routes/admin-themes.ts` · 사용자 `routes/admin-users.ts` · 초대
+ * **서비스 관리자 판정** — `/api/admin` 아래 라우트(테마 `routes/admin-themes.ts` · 사용자 `routes/admin-users.ts` · 초대
  * `routes/admin-invites.ts` · 프로젝트 `routes/admin-projects.ts` · 기록 `routes/admin-audit.ts`)가 부른다.
  *
  * 관리자는 프로젝트 역할과 별개다(spec `docs/superpowers/specs/2026-09-27-code-themes-design.md` 「인스턴스 관리자」 ·
@@ -16,7 +16,7 @@ import { forbidden, unauthenticated } from '../errors'
 import { isInstanceAdmin } from '../repos/users'
 import { recheckCredential, sessionCredential } from './roles'
 
-const NOT_ADMIN = '인스턴스 관리자만 할 수 있습니다'
+const NOT_ADMIN = '서비스 관리자만 할 수 있습니다'
 
 /** 로그인한 사람이 지금 관리자인지 본다 — 아니면 403. 로그인 안 한 요청은 `requireAuth` 가 먼저 401 로 끊는다. 그 사람의 id 를 돌려준다. */
 export async function requireInstanceAdmin(db: LoginDb, request: FastifyRequest): Promise<string> {

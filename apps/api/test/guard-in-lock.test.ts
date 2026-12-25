@@ -2969,7 +2969,7 @@ function frameKinds(): string[] {
 
 /**
  * **프로젝트 행에 서되 판은 이 파일 밖에 있는 쓰기** — 관리자의 owner 넘기기는 프로젝트 행을 `KEY SHARE` 로 잡아 복원 · 삭제(`FOR UPDATE`) 뒤에
- * 선다. 요청자가 그 프로젝트의 멤버가 아니라(인스턴스 관리자) 위 표의 «강등» 판이 맞지 않는다 — 서는 자리는 `admin-projects.test.ts`
+ * 선다. 요청자가 그 프로젝트의 멤버가 아니라(서비스 관리자) 위 표의 «강등» 판이 맞지 않는다 — 서는 자리는 `admin-projects.test.ts`
  * «owner 넘기기 × 프로젝트 삭제» 가, 재확인(관리자 해제 · 로그아웃)은 `admin-audit.test.ts` 와 같은 `recheckInstanceAdmin` 이 든다.
  */
 const ADMIN_PROJECT_WRITES: Record<string, string> = {

@@ -388,7 +388,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
     try {
       for (const section of ['users', 'invites', 'projects', 'audit']) {
         await page.goto(`/admin/${section}`)
-        await page.getByText('인스턴스 관리자만 볼 수 있습니다').waitFor()
+        await page.getByText('서비스 관리자만 볼 수 있습니다').waitFor()
         await page.waitForTimeout(300)
       }
     } finally {

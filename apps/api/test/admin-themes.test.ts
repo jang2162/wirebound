@@ -62,7 +62,7 @@ describe('업로드 — 누가', () => {
       const plain = await signup(ctx)
       const denied = await upload(ctx, plain.cookie, body)
       expect(denied.statusCode).toBe(403)
-      expect(denied.json().error.message).toBe('인스턴스 관리자만 할 수 있습니다')
+      expect(denied.json().error.message).toBe('서비스 관리자만 할 수 있습니다')
 
       // 관리자의 토큰이어도 — 토큰은 `:projectId` 라우트에서만 인증된다(`auth/plugin.ts`).
       const admin = await adminOf(ctx)

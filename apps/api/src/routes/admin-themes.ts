@@ -1,6 +1,6 @@
 /**
  * **관리자 테마 라우트** — `/api/admin` 아래. 테마 패키지 업로드 · 버전 숨김과 되살림 · 스타터 템플릿 내려받기
- * (spec `docs/superpowers/specs/2026-09-27-code-themes-design.md` 「업로드 · 버전 · 인스턴스 관리자」).
+ * (spec `docs/superpowers/specs/2026-09-27-code-themes-design.md` 「업로드 · 버전 · 서비스 관리자」).
  *
  * **세션 전용이다** — `:projectId` 가 없어 API 토큰은 인증되지 않는다(`auth/plugin.ts`). 관리자 동작은 인스턴스 범위라 프로젝트
  * 범위의 토큰에 맞지 않는다(spec 「이 설계가 다루지 않는 것」 — `wb-theme publish`).

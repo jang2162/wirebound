@@ -33,7 +33,7 @@
 | `WIREBOUND_SEED_USER_EMAIL` | 선택 | 최초 계정의 이메일 — `migrate` 가 만든다(이미 있으면 그대로 둔다). 가입 화면이 없어 첫 계정은 이 길뿐이다 | `me@example.com` |
 | `WIREBOUND_SEED_USER_NAME` | 선택(이메일의 로컬 파트) | 최초 계정의 이름 | |
 | `WIREBOUND_SEED_USER_PASSWORD` | 선택(비밀) | 최초 계정의 비밀번호(8자 이상). 시딩 넷은 `migrate` 만 받는다 | |
-| `WIREBOUND_SEED_USER_ADMIN` | 선택(비움) — **첫 계정에는 `1`** | 새로 만드는 계정을 인스턴스 관리자로 만든다(`1` 이거나 비운다). 비운 채 세우면 초대 링크를 만들 관리자가 없는 서버가 된다 — 이미 만든 계정은 이 값으로 안 바뀌므로 아래 「운영 명령」의 `admin grant` 로 올린다 | `1` |
+| `WIREBOUND_SEED_USER_ADMIN` | 선택(비움) — **첫 계정에는 `1`** | 새로 만드는 계정을 서비스 관리자로 만든다(`1` 이거나 비운다). 비운 채 세우면 초대 링크를 만들 관리자가 없는 서버가 된다 — 이미 만든 계정은 이 값으로 안 바뀌므로 아래 「운영 명령」의 `admin grant` 로 올린다 | `1` |
 | `WIREBOUND_SESSION_COOKIE_NAME` | 선택(`wb_session`) | 세션 쿠키 이름 | |
 | `WIREBOUND_SESSION_TTL_HOURS` | 선택(`720`) | 세션 만료(시간) | |
 | `LOG_LEVEL` | 선택(`info`) | api 로그 수준 | `debug` |
@@ -215,7 +215,7 @@ docker compose up -d --build
 # 비밀번호 재설정 — 터미널에서 숨겨 묻는다(docs/guides/development.md 「비밀번호를 잊었다」)
 docker compose exec api wirebound-server reset-password me@example.com
 
-# 인스턴스 관리자 — 이미 있는 계정을 올린다(거두기는 revoke · 목록은 list). 관리자가 0 명인 서버를 되살리는 길이다
+# 서비스 관리자 — 이미 있는 계정을 올린다(거두기는 revoke · 목록은 list). 관리자가 0 명인 서버를 되살리는 길이다
 docker compose exec api wirebound-server admin grant me@example.com
 
 # 로그인 막힘 풀기 — 떠 있는 api 에 보낸다(docs/guides/development.md 「에디터가 뜨는데 로그인이 안 된다」의 ⓓ · 주소는 --address <주소>)

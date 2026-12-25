@@ -214,7 +214,7 @@ export async function applyInstanceAdmin(
 }
 
 /**
- * 인스턴스 관리자 표시를 바꾼다(`db/admin.ts` 명령). 이메일은 정규화된 값을 받는다(`findUserByEmail` 과 같다).
+ * 서비스 관리자 표시를 바꾼다(`db/admin.ts` 명령). 이메일은 정규화된 값을 받는다(`findUserByEmail` 과 같다).
  *
  * **한 트랜잭션 — 그 행을 `FOR NO KEY UPDATE` 로 잡고 바꾼다**(`applyInstanceAdmin`). 관리자 쓰기가 커밋 직전에 `FOR SHARE` 로 다시 읽는 것
  * (`auth/admin.ts` 의 `recheckInstanceAdmin`)과 줄을 선다 — 강등이 먼저 커밋되면 그 쓰기는 거짓을 읽고 되돌아간다. 해제는 API 와 같이 그
@@ -350,7 +350,7 @@ export async function findAdminUser(db: DbHandle, userId: string): Promise<Admin
 }
 
 /**
- * 그 사용자가 지금 인스턴스 관리자인가. 없는 사용자는 `false`. **요청마다 부른다** — 세션에 얼려 두면 강등이 그 세션이 끝날
+ * 그 사용자가 지금 서비스 관리자인가. 없는 사용자는 `false`. **요청마다 부른다** — 세션에 얼려 두면 강등이 그 세션이 끝날
  * 때까지 안 먹는다. `lock: 'share'` 는 커밋 직전 재확인이 쓴다(`setInstanceAdmin` 의 머리말).
  */
 export async function isInstanceAdmin(db: LoginDb, userId: string, lock?: 'share'): Promise<boolean> {
@@ -360,7 +360,7 @@ export async function isInstanceAdmin(db: LoginDb, userId: string, lock?: 'share
   return row?.is_instance_admin ?? false
 }
 
-/** 인스턴스 관리자 이메일 전부 — 이메일의 코드 포인트 순이다(콜레이션에 안 기댄다 · 출력이 기계마다 같다). */
+/** 서비스 관리자 이메일 전부 — 이메일의 코드 포인트 순이다(콜레이션에 안 기댄다 · 출력이 기계마다 같다). */
 export async function listInstanceAdmins(db: LoginDb): Promise<string[]> {
   const rows = await db.selectFrom('users').select('email').where('is_instance_admin', '=', true).execute()
   return rows.map((row) => row.email).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))

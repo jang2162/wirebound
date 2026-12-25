@@ -7,6 +7,10 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 ## [Unreleased]
 
+### Changed
+
+- App, API, server commands, and docs: the person who manages the whole server reads 서비스 관리자 instead of 인스턴스 관리자.
+
 ## [0.2.0] - 2026-12-25
 
 `@wirebound/cli` and `@wirebound/mcp` 0.2.0. `@wirebound/schema`, `@wirebound/themes`, `@wirebound/renderer`, `@wirebound/theme-gallery`, and `@wirebound/theme-kit` 0.1.3. `@wirebound/theme-sdk` stays at 1.10.2.

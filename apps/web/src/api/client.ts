@@ -627,13 +627,13 @@ export interface ApiClient {
   /** 판 하나의 manifest 전문 — 숨긴 판도 낸다. */
   getThemeManifest(ref: ThemeRef, options?: ReadOptions): Promise<ThemeManifest>
   /**
-   * `.wbtheme`(zip) 바이트를 그대로 올린다(인스턴스 관리자). 본문은 JSON 이 아니다 — `content-type: application/zip` 에 파일 그대로
+   * `.wbtheme`(zip) 바이트를 그대로 올린다(서비스 관리자). 본문은 JSON 이 아니다 — `content-type: application/zip` 에 파일 그대로
    * (spec 「업로드 검증」 — multipart 를 쓰지 않는다). 검증 실패 422 의 `issues[]` 에 `manifestCode` 가 실릴 수 있다.
    */
   uploadThemePackage(file: Blob): Promise<ThemePackageUploaded>
-  /** 판을 숨기거나 되살린다(인스턴스 관리자). */
+  /** 판을 숨기거나 되살린다(서비스 관리자). */
   setThemePackageHidden(ref: ThemeRef, hidden: boolean): Promise<ThemePackageVersion>
-  /** 스타터 템플릿 zip 을 받아 온다(인스턴스 관리자) — `downloadExport` 와 같은 꼴(받은 것의 형식을 본다 · 시간 제한 없음). */
+  /** 스타터 템플릿 zip 을 받아 온다(서비스 관리자) — `downloadExport` 와 같은 꼴(받은 것의 형식을 본다 · 시간 제한 없음). */
   downloadThemeTemplate(options?: Pick<ReadOptions, 'cancel'>): Promise<Blob>
   /**
    * 초대 링크가 쓸 수 있는지(로그인 안 한 요청 — `routes/invite.tsx`). 못 쓰면(없음 · 만료 · 거둠 · 다 씀) 404 `not-found` 한 문장이다
@@ -647,7 +647,7 @@ export interface ApiClient {
   /** 재설정 링크로 비밀번호를 바꾼다 — 그 사람의 세션은 전부 끊긴다(204). 못 쓰는 링크 404 · 한도 429. */
   completePasswordReset(token: string, password: string): Promise<void>
   /**
-   * **관리자 › 사용자**(인스턴스 관리자 · 세션 전용 — 서버 README «계정 — 초대 · 비활성화 · 재설정 · 기록»). 쓰기의 409 는 서버 문장을 그대로
+   * **관리자 › 사용자**(서비스 관리자 · 세션 전용 — 서버 README «계정 — 초대 · 비활성화 · 재설정 · 기록»). 쓰기의 409 는 서버 문장을 그대로
    * 옮긴다(자기 자신 · 마지막 관리자 · 이미 그 상태).
    */
   listAdminUsers(options?: ReadOptions): Promise<AdminUser[]>

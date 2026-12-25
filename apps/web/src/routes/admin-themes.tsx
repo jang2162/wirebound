@@ -1,5 +1,5 @@
 /**
- * **테마 관리** — `/admin/themes`(spec `2026-09-27-code-themes-design.md` 「관리자 화면」). 인스턴스 관리자가 테마 패키지를 올리고 판을
+ * **테마 관리** — `/admin/themes`(spec `2026-09-27-code-themes-design.md` 「관리자 화면」). 서비스 관리자가 테마 패키지를 올리고 판을
  * 숨기거나 되살리고 스타터 템플릿을 받는다. 뼈대 사이드바의 «관리자 › 테마»(관리자에게만 — `shell/workspace-layout.tsx`)로 온다.
  *
  * # 꼴 — 목록 + 상세 + 미리보기
@@ -38,7 +38,7 @@ import { WorkspaceLayout } from '../shell/workspace-layout'
 import { LoadFailed, Loading } from '../shell/page-parts'
 
 /** 관리자가 아닌 사람에게 — 다른 관리자 칸 넷(`admin/admin-screen.tsx`)도 같은 문장이다. */
-export const ADMIN_ONLY = '인스턴스 관리자만 볼 수 있습니다'
+export const ADMIN_ONLY = '서비스 관리자만 볼 수 있습니다'
 const LOAD_FAILURE = '테마 목록을 불러오지 못했습니다'
 const UPLOAD_FAILURE = '테마 패키지를 업로드하지 못했습니다'
 const TOO_LARGE = '파일이 10MB를 넘습니다'

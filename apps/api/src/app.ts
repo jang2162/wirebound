@@ -335,7 +335,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     await api.register(projectThemeRoutes(), projects)
     // 표시 옵션 — 사람 × 프로젝트의 끈 레이아웃 영역. 세션으로만(`routes/view-prefs.ts` 머리말).
     await api.register(viewPrefRoutes(), projects)
-    // 테마 패키지 — 읽기는 로그인한 사람 누구나, 올리기와 숨기기는 인스턴스 관리자. 둘 다 세션 전용이다.
+    // 테마 패키지 — 읽기는 로그인한 사람 누구나, 올리기와 숨기기는 서비스 관리자. 둘 다 세션 전용이다.
     await api.register(themePackageRoutes(), { prefix: at.themes })
     await api.register(adminThemeRoutes(), { prefix: at.themeAdmin })
     await api.register(adminProjectRoutes(at.adminProjects))

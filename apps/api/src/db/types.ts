@@ -17,7 +17,7 @@ export interface UsersTable {
   name: string
   password_hash: string
   created_at: Generated<Date>
-  /** 인스턴스 관리자(`0019-theme-packages`). 바꾸는 길은 `db/admin.ts` 명령 · 시딩 · 관리자 API(`routes/admin-users.ts`)다. */
+  /** 서비스 관리자(`0019-theme-packages`). 바꾸는 길은 `db/admin.ts` 명령 · 시딩 · 관리자 API(`routes/admin-users.ts`)다. */
   is_instance_admin: Generated<boolean>
   /** 비활성 표시(`0034-accounts`). `null` 이면 활성이다. */
   deactivated_at: ColumnType<Date | null, Date | null | undefined, Date | null>
@@ -447,5 +447,5 @@ export interface Database {
   project_view_prefs: ProjectViewPrefsTable
 }
 
-/** 조직과 상관없는 표 — 로그인과 계정, 인스턴스 관리자의 기록. 앱의 풀은 이것만 안다. */
+/** 조직과 상관없는 표 — 로그인과 계정, 서비스 관리자의 기록. 앱의 풀은 이것만 안다. */
 export type LoginDatabase = Pick<Database, 'users' | 'sessions' | 'invites' | 'password_resets' | 'admin_audit'>

@@ -96,7 +96,7 @@ export default defineTheme({ manifest, views: {} })
   }
 }
 
-/** 인스턴스 관리자로 만든다 — API 에는 그 길이 없다(spec 「인스턴스 관리자」). 이 판의 DB 에 직접 쓴다. */
+/** 서비스 관리자로 만든다 — API 에는 그 길이 없다(spec 「인스턴스 관리자」). 이 판의 DB 에 직접 쓴다. */
 export async function makeAdmin(stack: EditorStack, user: StackUser): Promise<void> {
   await stack.query('update users set is_instance_admin = true where email = $1', [user.email])
 }

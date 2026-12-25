@@ -89,7 +89,7 @@ describe('읽기', () => {
       const plain = await signup(ctx)
       const denied = await admin(ctx, plain.cookie, 'GET', '/audit')
       expect(denied.statusCode).toBe(403)
-      expect(denied.json().error.message).toBe('인스턴스 관리자만 할 수 있습니다')
+      expect(denied.json().error.message).toBe('서비스 관리자만 할 수 있습니다')
       const me = await adminOf(ctx)
       const project = await createProject(ctx, me.cookie)
       const token = await insertApiToken(ctx.db, { projectId: project.id, userId: me.user.id, name: 't' })

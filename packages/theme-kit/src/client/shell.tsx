@@ -63,7 +63,7 @@ function TokenField(props: {
       </span>
       <span className="token-controls">
         {decl.type === 'color' && (
-          <input type="color" value={hex} aria-label={`${decl.label} 고르기`} onChange={(e) => props.onChange(e.target.value)} />
+          <input type="color" value={hex} aria-label={`${decl.label} 선택`} onChange={(e) => props.onChange(e.target.value)} />
         )}
         {control}
         <button type="button" disabled={props.value === undefined} onClick={() => props.onChange(undefined)}>
@@ -173,7 +173,7 @@ function Shell(): ReactElement {
           </nav>
         )}
         {view === 'examples' && toggles.length > 0 && (
-          <span role="group" aria-label="틀 영역" className="regions">
+          <span role="group" aria-label="레이아웃 영역" className="regions">
             {toggles.map((region) => (
               <label key={region.id}>
                 <input

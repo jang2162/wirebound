@@ -29,14 +29,14 @@
 | `WIREBOUND_SEED_USER_EMAIL` | 아니오 | - | 아니오 | 아니오 | 최초 계정의 이메일. migrate 가 만들고, 이미 있으면 그대로 둔다. 비밀번호와 함께 준다. |
 | `WIREBOUND_SEED_USER_NAME` | 아니오 | - | 아니오 | 아니오 | 최초 계정의 이름. 비우면 이메일의 앞부분을 쓴다. |
 | `WIREBOUND_SEED_USER_PASSWORD` | 아니오 | - | 예 | 아니오 | 최초 계정의 비밀번호(8–200자). |
-| `WIREBOUND_SEED_USER_ADMIN` | 아니오 | - | 아니오 | 아니오 | 1 이면 새로 만드는 계정을 인스턴스 관리자로 만든다. 새로 세운 서버의 첫 계정에는 1 을 적는다. 이미 있는 계정은 바꾸지 않는다. |
-| `WIREBOUND_ASSET_FILE_MAX_BYTES` | 아니오 | `5242880` | 아니오 | 아니오 | 올리는 그림 하나의 한도(바이트). 그림은 DB 에 산다. |
-| `WIREBOUND_ASSET_PROJECT_MAX_BYTES` | 아니오 | `209715200` | 아니오 | 아니오 | 프로젝트 하나가 갖는 그림의 한도(바이트). |
-| `WIREBOUND_ASSET_PERSONAL_MAX_BYTES` | 아니오 | `104857600` | 아니오 | 아니오 | 사람 하나의 개인 모듈이 갖는 그림의 한도(바이트). |
+| `WIREBOUND_SEED_USER_ADMIN` | 아니오 | - | 아니오 | 아니오 | 1 이면 새로 만드는 계정을 서비스 관리자로 만든다. 새로 세운 서버의 첫 계정에는 1 을 적는다. 이미 있는 계정은 바꾸지 않는다. |
+| `WIREBOUND_ASSET_FILE_MAX_BYTES` | 아니오 | `5242880` | 아니오 | 아니오 | 올리는 이미지 하나의 한도(바이트). 이미지는 DB 에 저장된다. |
+| `WIREBOUND_ASSET_PROJECT_MAX_BYTES` | 아니오 | `209715200` | 아니오 | 아니오 | 프로젝트 하나가 갖는 이미지의 한도(바이트). |
+| `WIREBOUND_ASSET_PERSONAL_MAX_BYTES` | 아니오 | `104857600` | 아니오 | 아니오 | 사람 하나의 개인 모듈이 갖는 이미지의 한도(바이트). |
 | `WIREBOUND_EXPORT_RENDER_LIMIT` | 아니오 | `2` | 아니오 | 아니오 | 동시에 뜨는 화면 그리기 브라우저 수(pptx). 하나가 수백 MB 를 먹는다. |
 | `WIREBOUND_SCREEN_CHROMIUM_PATH` | 아니오 | - | 아니오 | 아니오 | pptx 의 화면을 그릴 브라우저 실행 파일. 비우면 Playwright 의 캐시에서 찾는다. |
 | `WIREBOUND_SYSTEM_THEMES_DIR` | 아니오 | - | 아니오 | 아니오 | 시스템 테마 산출물(<디렉터리>/*/dist/*.wbtheme)을 찾는 곳. 비우면 저장소의 system-themes. 산출물이 없으면 뜨지 않는다. |
-| `WIREBOUND_THEME_TEMPLATE_ZIP` | 아니오 | - | 아니오 | 아니오 | 관리자가 내려받는 테마 스타터 zip. 비우면 pnpm build:template 이 짓는 자리. |
+| `WIREBOUND_THEME_TEMPLATE_ZIP` | 아니오 | - | 아니오 | 아니오 | 관리자가 내려받는 테마 스타터 zip. 비우면 pnpm build:template 이 만드는 위치. |
 | `WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` | 아니오 | `10000` | 아니오 | 아니오 | 서버가 트랜잭션 안에서 이만큼 쉰 DB 세션을 끝낸다(ms). 0 은 싣지 않는다. 풀러(pgbouncer 등) 뒤라면 0 으로 둔다. |
 | `WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS` | 아니오 | `5000` | 아니오 | 아니오 | 풀에서 DB 연결을 이만큼 못 얻으면 503 으로 답한다(ms). 0 은 끝없이 기다린다. |
 | `WIREBOUND_DB_KEEPALIVE_IDLE_MS` | 아니오 | `10000` | 아니오 | 아니오 | DB 소켓의 TCP keepalive 첫 탐침까지(ms). 0 은 싣지 않는다. |

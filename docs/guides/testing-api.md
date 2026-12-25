@@ -14,7 +14,7 @@
 - **스크래치 탐침을 테스트 글롭에 안 넣고 api 하네스로 돌리려면** 스크래치에 vitest 설정을 두고 `root` 를 체크아웃, `test.dir` 을 스크래치로, `globalSetup` · `setupFiles` 를 api 프로젝트의 것으로 준다(`resolve.alias` 는 루트 설정에서 읽어 싣는다) — 전량 게이트가 도는 중에도 그 실행이 탐침을 줍지 않는다.
   - 하네스 없이 제 DB 를 만드는 스크래치 탐침은 테스트 DB 주소를 `.env` 글자로 읽지 말고 `apps/api/test/test-database-url.ts` 의 `resolveTestDatabaseUrl({ shellEnv: process.env, fileEnv: readApiEnvFile() })` 로 짓는다 — 워크트리의 `.env` 에는 `TEST_DATABASE_URL` 줄이 없을 수 있다(`POSTGRES_PORT` 에서 짓는다).
   - 실브라우저 탐침(`editor-stack`)도 같다 — 스크래치 설정의 `root` 를 체크아웃으로 두고 루트 설정의 `build` 프로젝트에서 `esbuild` · `resolve` 를 실으며(`vitest.browser.config.ts` 와 같은 꼴), `editor-stack` 은 체크아웃의 절대 경로로 `import` 한다. 가장 짧은 꼴은 `import base from '<체크아웃>/vitest.browser.config.ts'` 뒤 `defineConfig({ ...base, root: '<체크아웃>', test: { ...base.test, dir: '<스크래치>', include: ['**/*.probe.ts'], exclude: ['**/node_modules/**'], maxWorkers: 1 } })` 다.
-- **`editor-stack` 의 사용자는 인스턴스 관리자가 아니다** — 관리자 API(`/admin/*` — 초대 · 재설정 링크)로 판을 짓는 탐침은 `apps/web/build-test/theme-fixtures.ts` 의 `makeAdmin(stack, user)` 를 `login` 전에 부른다. 안 부르면 403 이 오류 없이 픽스처의 `token` 을 `undefined` 로 두고 탐침이 칸을 기다리다 시간 초과로 죽는다. 고치기 전 사본에 돌릴 때는 그 경로를 사본으로 바꾼 사본 파일을 쓴다. 고치기 **전** 값이 예상과 다르면 먼저 재는 자가 대상을 건드리는지 본다.
+- **`editor-stack` 의 사용자는 서비스 관리자가 아니다** — 관리자 API(`/admin/*` — 초대 · 재설정 링크)로 판을 짓는 탐침은 `apps/web/build-test/theme-fixtures.ts` 의 `makeAdmin(stack, user)` 를 `login` 전에 부른다. 안 부르면 403 이 오류 없이 픽스처의 `token` 을 `undefined` 로 두고 탐침이 칸을 기다리다 시간 초과로 죽는다. 고치기 전 사본에 돌릴 때는 그 경로를 사본으로 바꾼 사본 파일을 쓴다. 고치기 **전** 값이 예상과 다르면 먼저 재는 자가 대상을 건드리는지 본다.
 - **호출자를 스택으로 세는 계측은 `Error.stackTraceLimit` 를 올리고 센다**(기본 10 이 테스트 프레임을 자른다) — 서버 요청 안처럼 스택에 테스트 프레임이 안 남는 자리는 값(노드 id)으로 가르고, «프레임 없음» 이 남으면 그 수를 함께 적는다.
 
 ## 하네스

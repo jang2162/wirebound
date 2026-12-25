@@ -1,5 +1,5 @@
 /**
- * **인스턴스 관리자 명령 — 서버에 손이 닿는 사람이 관리자를 주고 거둔다.**
+ * **서비스 관리자 명령 — 서버에 손이 닿는 사람이 관리자를 주고 거둔다.**
  *
  * ```bash
  * pnpm --filter @wirebound/api admin grant me@example.com
@@ -50,7 +50,7 @@ export async function runAdmin(rawArgs: readonly string[], target: { db: DbHandl
   }
 
   if (verb === 'list') {
-    io.log(`인스턴스 관리자 대상 DB: ${describeDatabaseTarget(target.databaseUrl)}`)
+    io.log(`서비스 관리자 대상 DB: ${describeDatabaseTarget(target.databaseUrl)}`)
     const emails = await listInstanceAdmins(target.db)
     if (emails.length === 0) io.log('관리자가 없습니다')
     for (const email of emails) io.log(email)
@@ -64,7 +64,7 @@ export async function runAdmin(rawArgs: readonly string[], target: { db: DbHandl
     return 1
   }
   const email = parsed.data
-  io.log(`인스턴스 관리자 대상 DB: ${describeDatabaseTarget(target.databaseUrl)}`)
+  io.log(`서비스 관리자 대상 DB: ${describeDatabaseTarget(target.databaseUrl)}`)
   const outcome = await setInstanceAdmin(target.db, email, verb === 'grant')
   if (outcome === 'missing') {
     io.error(`이 이메일의 계정이 없습니다(${email}). ${NOTHING_CHANGED}`)

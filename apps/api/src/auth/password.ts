@@ -98,7 +98,7 @@ function validateScryptParams(params: ScryptParams): void {
     const requiredMiB = Math.ceil(requiredBytes / (1024 * 1024))
     const maxMiB = MAX_SCRYPT_MEMORY_BYTES / (1024 * 1024)
     throw new Error(
-      `scrypt 파라미터가 올바르지 않습니다 (N=${N}, r=${r} 조합이 필요로 하는 메모리 약 ${requiredMiB}MiB가 상한 ${maxMiB}MiB를 넘음)`,
+      `scrypt 파라미터가 올바르지 않습니다 (N=${N}, r=${r} 조합이 필요로 하는 메모리 약 ${requiredMiB}MiB가 한도 ${maxMiB}MiB를 넘음)`,
     )
   }
 }

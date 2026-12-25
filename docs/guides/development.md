@@ -60,7 +60,7 @@ WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-�
 ```
 
 > **5번의 두 환경변수가 새로 세운 서버에서 첫 계정을 만드는 길이다.** 공개 가입 경로는
-> 없다 — 그 뒤의 사람은 **인스턴스 관리자가 만든 초대 링크**(`/invite/…`)를 열어 스스로 계정을 만든다
+> 없다 — 그 뒤의 사람은 **서비스 관리자가 만든 초대 링크**(`/invite/…`)를 열어 스스로 계정을 만든다
 > (`apps/api/README.md` «계정 — 초대 · 비활성화 · 재설정 · 기록»). 그래서 첫 계정은 관리자로 만든다 —
 > `WIREBOUND_SEED_USER_ADMIN=1` 을 함께 준다(이미 있는 계정이면 `pnpm --filter @wirebound/api admin grant <이메일>`). 값을 비우고 돌리면
 > 마이그레이션만 올리고 *"최초 계정을 만들지 않았습니다"*을 한 줄 찍는다(그때 로그인할 계정이 없다).
@@ -831,7 +831,7 @@ pnpm --filter @wirebound/api unlock-login me@example.com
 ### 6.7 비밀번호를 잊었다
 
 **잊은 비밀번호를 혼자 되찾는 길은 없다** — «계정 설정»의 «비밀번호 바꾸기»(`POST /api/auth/password`)는 지금
-비밀번호를 알아야 한다. 길은 둘이다 — **인스턴스 관리자가 재설정 링크를 만들어 건넨다**(24 시간 · 한 번 — `POST /api/admin/users/:userId/reset-links`,
+비밀번호를 알아야 한다. 길은 둘이다 — **서비스 관리자가 재설정 링크를 만들어 건넨다**(24 시간 · 한 번 — `POST /api/admin/users/:userId/reset-links`,
 받은 사람이 `/reset/…` 을 열어 새 비밀번호를 정한다 · `apps/api/README.md` «계정 — …»), 또는 서버에 손이 닿는 사람이 명령 하나로 바꾼다
 (관리자가 없거나 관리자 자신이 잊었을 때) — **그 서버가 읽는
 `apps/api/.env` 가 있는 루트**(그 서버를 띄운 저장소나 워크트리)에서 친다. 명령은 그 `.env` 의 `DATABASE_URL` 로 붙고,

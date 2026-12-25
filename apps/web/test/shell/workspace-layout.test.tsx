@@ -204,10 +204,10 @@ describe('관리자 칸 넷 — 칸마다 제 화면', () => {
     },
   )
 
-  it('관리자가 아니면 «인스턴스 관리자만 볼 수 있습니다»', async () => {
+  it('관리자가 아니면 «서비스 관리자만 볼 수 있습니다»', async () => {
     renderWithProviders(<App />, { client: fakeApi({ me: async () => MEMBER }), route: '/admin/users' })
     await screen.findByRole('heading', { name: '사용자' })
-    expect(screen.getByRole('alert').textContent).toBe('인스턴스 관리자만 볼 수 있습니다')
+    expect(screen.getByRole('alert').textContent).toBe('서비스 관리자만 볼 수 있습니다')
     expect(screen.queryByText('준비 중입니다')).toBeNull()
   })
 
