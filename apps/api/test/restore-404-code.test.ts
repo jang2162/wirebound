@@ -4,6 +4,7 @@
  * 웹의 스냅샷 상자는 이 코드일 때만 «이미 지워졌다 · 목록을 다시 받는다» 를 한다. 같은 404 라도 프로젝트가 없거나 이 사람이 멤버가 아닌 판은 `not-found` 다 — 가드(`projectGuard`)가 둘을
  * 같은 응답으로 숨긴다. 비멤버가 «그 프로젝트에 그 스냅샷이 있는지» 를 이 코드로 알 수 있으면 안 된다: 비멤버에게는 어떤 스냅샷 id 든 · 어떤 프로젝트든 **상태 · 본문 · 헤더가 같은** 응답이다.
  */
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -178,6 +179,7 @@ describe('가드 뒤에 빠진 사람 — 실패 갈래도 재확인한다', () 
     const future = await getTestDb()
       .insertInto('snapshots')
       .values({
+        org_id: DEFAULT_ORG_ID,
         project_id: project.id,
         tag: 'future',
         description: null,

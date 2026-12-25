@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import type { preHandlerHookHandler } from 'fastify'
 import { projectGuard, roleAtLeast } from '../src/auth/roles'
 import type { ProjectRole } from '../src/db/types'
@@ -123,7 +124,7 @@ const 코멘트하나 = async (
   const nodeId = (page.schema as { root: { id: string } }).root.id
   const comment = await ctx.db
     .insertInto('comments')
-    .values({ page_id: page.id, node_id: nodeId, body: '대상 코멘트', author_id: actorUserId })
+    .values({ org_id: DEFAULT_ORG_ID, page_id: page.id, node_id: nodeId, body: '대상 코멘트', author_id: actorUserId })
     .returning('id')
     .executeTakeFirstOrThrow()
 
@@ -200,10 +201,13 @@ const 모듈하나 = async (
 const 코드하나 = async (ctx: TestContext, projectId: string): Promise<Record<string, string>> => {
   const group = await ctx.db
     .insertInto('code_groups')
-    .values({ project_id: projectId, key: 'S', name: '상태', sort_order: 0 })
+    .values({ org_id: DEFAULT_ORG_ID, project_id: projectId, key: 'S', name: '상태', sort_order: 0 })
     .returning('id')
     .executeTakeFirstOrThrow()
-  await ctx.db.insertInto('code_items').values({ group_id: group.id, value: 'A', name: '가', sort_order: 0 }).execute()
+  await ctx.db
+    .insertInto('code_items')
+    .values({ org_id: DEFAULT_ORG_ID, group_id: group.id, value: 'A', name: '가', sort_order: 0 })
+    .execute()
   return { key: 'S', value: 'A' }
 }
 
@@ -215,10 +219,13 @@ const 그림하나 = async (ctx: TestContext, projectId: string): Promise<Record
   const id = sha256(bytes)
   await ctx.db
     .insertInto('asset_blobs')
-    .values({ sha256: id, bytes, mime: 'image/png', size: bytes.length, width: 3, height: 2 })
-    .onConflict((oc) => oc.column('sha256').doNothing())
+    .values({ org_id: DEFAULT_ORG_ID, sha256: id, bytes, mime: 'image/png', size: bytes.length, width: 3, height: 2 })
+    .onConflict((oc) => oc.doNothing())
     .execute()
-  await ctx.db.insertInto('project_assets').values({ project_id: projectId, sha256: id, name: '그림.png', uploaded_by: null }).execute()
+  await ctx.db
+    .insertInto('project_assets')
+    .values({ org_id: DEFAULT_ORG_ID, project_id: projectId, sha256: id, name: '그림.png', uploaded_by: null })
+    .execute()
   return { id }
 }
 

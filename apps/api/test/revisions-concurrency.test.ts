@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { sql } from 'kysely'
 import type { PatchOp } from '@wirebound/schema'
 import {
@@ -253,6 +254,7 @@ describe('편집 seq 채번의 동시성', () => {
         await trx
           .insertInto('revisions')
           .values({
+            org_id: DEFAULT_ORG_ID,
             page_id: fx.page.id,
             seq: 2,
             actor_type: 'user',

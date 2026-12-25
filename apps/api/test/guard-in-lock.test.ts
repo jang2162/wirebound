@@ -34,6 +34,7 @@
  * 삭제의 CASCADE 와 고리를 안 만드는지(프로젝트 행 → 자기 행 → 멤버 행)를 다섯 판(E4 · E5 · E6 · E8 · E9)으로, 코멘트 수정이 코멘트 행을
  * 지우는 두 쓰기 · 역할 변경과 3자 고리를 안 만드는지(프로젝트 행 → 페이지 행 → 멤버 행 → 코멘트 행)를 두 판(F3 · F3′)으로 잰다.
  */
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import type { RegisteredRoute } from '../src/app'
@@ -2748,13 +2749,13 @@ const PROJECT_PROBES: ProjectProbe[] = [
         (async () => {
           await db
             .insertInto('asset_blobs')
-            .values({ sha256: id, bytes, mime: 'image/png', size: bytes.length, width: 2, height: 2 })
-            .onConflict((oc) => oc.column('sha256').doNothing())
+            .values({ org_id: DEFAULT_ORG_ID, sha256: id, bytes, mime: 'image/png', size: bytes.length, width: 2, height: 2 })
+            .onConflict((oc) => oc.doNothing())
             .execute()
           await db
             .insertInto('personal_assets')
-            .values({ owner_id: fx.bob.user.id, sha256: id, name: '밥의 그림.png' })
-            .onConflict((oc) => oc.columns(['owner_id', 'sha256']).doNothing())
+            .values({ org_id: DEFAULT_ORG_ID, owner_id: fx.bob.user.id, sha256: id, name: '밥의 그림.png' })
+            .onConflict((oc) => oc.doNothing())
             .execute()
           return ctx.app.inject({
             method: 'POST',

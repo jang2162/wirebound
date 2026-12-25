@@ -2,6 +2,7 @@
  * 공통코드 REST(`routes/codes.ts`) — 권한 · 바꿀 수 없는 칸 · 상한 · 글자 규칙 · 차례 · 거절. 사용처는 `codes-usage.test.ts`, 신호는
  * `codes-changed.test.ts`.
  */
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { describe, expect, it } from 'vitest'
 import { CODE_GROUPS_MAX, CODE_ITEMS_MAX } from '@wirebound/schema'
 import { addMember, createProject, signup, withApi, type TestContext } from './helpers'
@@ -132,7 +133,13 @@ describe('공통코드 REST', () => {
       await ctx.db
         .insertInto('code_items')
         .values(
-          Array.from({ length: CODE_ITEMS_MAX - 1 }, (_, i) => ({ group_id: group.id, value: `V${i}`, name: `이름${i}`, sort_order: i })),
+          Array.from({ length: CODE_ITEMS_MAX - 1 }, (_, i) => ({
+            org_id: DEFAULT_ORG_ID,
+            group_id: group.id,
+            value: `V${i}`,
+            name: `이름${i}`,
+            sort_order: i,
+          })),
         )
         .execute()
       expect((await fx.editor('POST', '/S/items', { value: 'LAST', name: '마지막' })).statusCode).toBe(201)
@@ -141,6 +148,7 @@ describe('공통코드 REST', () => {
         .insertInto('code_groups')
         .values(
           Array.from({ length: CODE_GROUPS_MAX - 2 }, (_, i) => ({
+            org_id: DEFAULT_ORG_ID,
             project_id: fx.project.id,
             key: `G${i}`,
             name: `그룹${i}`,

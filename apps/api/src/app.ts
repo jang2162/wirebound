@@ -103,6 +103,8 @@ export interface BuildAppOptions {
    * 라우트 등록은 전부 이 함수 안에서 끝난다.
    */
   onRoute?: (route: RegisteredRoute) => void
+  /** 테스트 전용: 이 앱이 섬기는 조직. 운영은 늘 기본 조직이다 — 채우지 않는다. */
+  orgId?: string
   /** `/ready` 가 보는 것. 운영에서는 `main.ts` 가 채운다. 비우면 늘 준비된 것으로 답한다. */
   readiness?: ReadinessCheck[]
   /**
@@ -244,7 +246,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   // 시스템 테마를 넣고 테마가 빈 프로젝트를 채운다 — 산출물이 없거나 이미 올린 판의 내용이 바뀌었으면 던져 기동을 멈춘다
   // (`services/system-themes.ts` 의 머리말). 한 트랜잭션이다 — 여러 판 가운데 뒤의 것이 걸리면 앞의 것도 안 남는다.
-  await tenants(DEFAULT_ORG_ID).run(async (trx) => {
+  const tenant = tenants(options.orgId ?? DEFAULT_ORG_ID)
+  await tenant.run(async (trx) => {
     await seedSystemThemes(trx, config.systemThemesDir)
     await backfillProjectThemes(trx)
   })
@@ -268,7 +271,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   app.decorate('db', db)
   app.decorate('system', system)
-  const tenant = tenants(DEFAULT_ORG_ID)
   app.decorateRequest('tenant', { getter: () => tenant })
   app.decorate('loginLimiter', createLoginLimiter())
   app.decorate('lateCommits', createLateCommitWatch(db))

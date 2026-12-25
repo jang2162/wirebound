@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import type { ProjectRole } from '../src/db/types'
 import { findMembership, projectGuard, requireProjectRole, roleAtLeast, ROLE_RANK } from '../src/auth/roles'
 import { replyWithEnvelope } from '../src/http/error-handler'
@@ -8,10 +9,13 @@ import { withTransaction, type DbHandle } from '../src/db/tx'
 async function seedProject(db: DbHandle, ownerId: string): Promise<string> {
   const project = await db
     .insertInto('projects')
-    .values({ name: '테스트 프로젝트', slug: `p-${ownerId.slice(0, 8)}`, description: null })
+    .values({ org_id: DEFAULT_ORG_ID, name: '테스트 프로젝트', slug: `p-${ownerId.slice(0, 8)}`, description: null })
     .returning('id')
     .executeTakeFirstOrThrow()
-  await db.insertInto('project_members').values({ project_id: project.id, user_id: ownerId, role: 'owner' }).execute()
+  await db
+    .insertInto('project_members')
+    .values({ org_id: DEFAULT_ORG_ID, project_id: project.id, user_id: ownerId, role: 'owner' })
+    .execute()
   return project.id
 }
 
@@ -69,7 +73,10 @@ describe('requireProjectRole', () => {
       const owner = await signup(ctx)
       const viewer = await signup(ctx)
       const projectId = await seedProject(ctx.db, owner.user.id)
-      await ctx.db.insertInto('project_members').values({ project_id: projectId, user_id: viewer.user.id, role: 'viewer' }).execute()
+      await ctx.db
+        .insertInto('project_members')
+        .values({ org_id: DEFAULT_ORG_ID, project_id: projectId, user_id: viewer.user.id, role: 'viewer' })
+        .execute()
 
       await expect(requireProjectRole(ctx.db, projectId, viewer.user.id, 'editor')).rejects.toMatchObject({
         status: 403,
@@ -117,7 +124,7 @@ describe('role CHECK 제약', () => {
         withTransaction(ctx.db, (trx) =>
           trx
             .insertInto('project_members')
-            .values({ project_id: projectId, user_id: other.user.id, role: 'admin' as never })
+            .values({ org_id: DEFAULT_ORG_ID, project_id: projectId, user_id: other.user.id, role: 'admin' as never })
             .execute(),
         ),
       ).rejects.toMatchObject({ code: '23514' })
@@ -182,7 +189,10 @@ describe('projectGuard', () => {
       const owner = await signup(ctx)
       const viewer = await signup(ctx)
       const projectId = await seedProject(ctx.db, owner.user.id)
-      await ctx.db.insertInto('project_members').values({ project_id: projectId, user_id: viewer.user.id, role: 'viewer' }).execute()
+      await ctx.db
+        .insertInto('project_members')
+        .values({ org_id: DEFAULT_ORG_ID, project_id: projectId, user_id: viewer.user.id, role: 'viewer' })
+        .execute()
 
       const res = await ctx.app.inject({
         method: 'GET',

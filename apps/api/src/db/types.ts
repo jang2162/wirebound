@@ -4,7 +4,7 @@ import type { SnapshotPayload, ThemeManifest } from '@wirebound/themes'
 
 /** 조직 데이터의 표. 표마다 주인 조직이 있다. */
 interface OrgOwned {
-  org_id: ColumnType<string, string | undefined, never>
+  org_id: ColumnType<string, string, never>
 }
 
 /**

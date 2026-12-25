@@ -14,6 +14,7 @@
  * | 다시 받기 한 번 | 진짜 포트로 `GET …/tree`를 `READS`번 — 응답 바이트 · 시간의 가운데 값 |
  * | 방 전체의 다시 받기 | 받은 viewer `ROOM`명이 한꺼번에 `GET …/tree` — 신호 하나가 서버에 내는 일(모두 끝나기까지 ms) |
  */
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { CURRENT_DOCUMENT_VERSION } from '@wirebound/schema'
@@ -39,12 +40,19 @@ it('메뉴 500 · 페이지 2000 — 신호 크기 · 방송 한 번 · 다시 �
     const owner = await signup(ctx)
     const project = await createProject(ctx, owner.cookie)
 
-    const menus: { id: string; project_id: string; parent_id: string | null; title: string; sort_order: number }[] = []
+    const menus: { id: string; org_id: string; project_id: string; parent_id: string | null; title: string; sort_order: number }[] = []
     for (let root = 0; root < ROOTS; root += 1) {
       const rootId = randomUUID()
-      menus.push({ id: rootId, project_id: project.id, parent_id: null, title: `메뉴 ${root}`, sort_order: root })
+      menus.push({ id: rootId, org_id: DEFAULT_ORG_ID, project_id: project.id, parent_id: null, title: `메뉴 ${root}`, sort_order: root })
       for (let child = 0; child < CHILDREN_PER_ROOT; child += 1) {
-        menus.push({ id: randomUUID(), project_id: project.id, parent_id: rootId, title: `메뉴 ${root}-${child}`, sort_order: child })
+        menus.push({
+          id: randomUUID(),
+          org_id: DEFAULT_ORG_ID,
+          project_id: project.id,
+          parent_id: rootId,
+          title: `메뉴 ${root}-${child}`,
+          sort_order: child,
+        })
       }
     }
     await db.insertInto('menu_nodes').values(menus).execute()
@@ -52,6 +60,7 @@ it('메뉴 500 · 페이지 2000 — 신호 크기 · 방송 한 번 · 다시 �
     const pages = menus.flatMap((menu) =>
       Array.from({ length: PAGES_PER_MENU }, (_, index) => ({
         id: randomUUID(),
+        org_id: DEFAULT_ORG_ID,
         project_id: project.id,
         menu_node_id: menu.id,
         title: `${menu.title} 화면 ${index}`,

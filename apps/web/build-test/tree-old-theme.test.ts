@@ -76,8 +76,8 @@ describe.skipIf(!전제.ok)('앞 판 기본테마에 고정된 트리 내보내�
     const { files } = readWbtheme(new Uint8Array(bytes), { stored: true })
     const m = files!.manifest
     await stack.query(
-      `insert into theme_packages (theme_id, version, name, description, sdk_range, manifest, files, size, sha256, uploaded_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, null)`,
+      `insert into theme_packages (org_id, theme_id, version, name, description, sdk_range, manifest, files, size, sha256, uploaded_by)
+       values ('00000000-0000-7000-8000-000000000001', $1, $2, $3, $4, $5, $6, $7, $8, $9, null)`,
       [m.id, m.version, m.name, m.description ?? null, m.sdk, JSON.stringify(m), bytes, bytes.byteLength, sha256],
     )
     return files!.themeCss ?? ''

@@ -4,11 +4,11 @@
  */
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { withSystem, withTenant } from '@sillplate/db'
-import type { Pool } from 'pg'
+import { runMigrations, withSystem, withTenant } from '@sillplate/db'
+import type { Pool, PoolClient } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'
-import { grantAppLogin, migrateAll, migrateDown, migrateTo } from '../src/db/migrate'
+import { CORE_SOURCES, grantAppLogin, migrateAll, migrateDown, migrateTo } from '../src/db/migrate'
 import { assertCoreSchema } from '../src/db/schema-version'
 import type { DbHandle } from '../src/db/tx'
 import { TEST_DATABASE_URL } from './helpers'
@@ -57,11 +57,28 @@ async function restore({ pool }: Opened): Promise<void> {
   client.release(true)
 }
 
+/** 이 앱의 것을 `target` 까지만 올린다. core 는 끝까지다. */
+async function migrateAllTo({ db, pool }: Opened, target: string): Promise<void> {
+  const service = { name: 'wirebound', migrate: () => migrateTo(db, target), pending: async () => 0 }
+  await runMigrations({ pool, sources: CORE_SOURCES, service, log: () => {} })
+}
+
 const ORG_TABLES = `select c.relname as name from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped
   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by 1`
 
 /** 표마다 줄 수와, `org_id` 를 뺀 내용의 해시. */
-async function contents({ pool }: Opened): Promise<Record<string, string>> {
+async function contents({ pool: all }: Opened): Promise<Record<string, string>> {
+  // 표의 주인도 정책을 받는다(single 모드). 조직을 가로질러 본다.
+  const pool = await all.connect()
+  try {
+    await pool.query(`select set_config('app.system', 'on', false)`)
+    return await contentsOf(pool)
+  } finally {
+    pool.release(true)
+  }
+}
+
+async function contentsOf(pool: PoolClient): Promise<Record<string, string>> {
   const { rows } = await pool.query<{ name: string }>(
     `select relname as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relname not like 'kysely%' order by 1`,
   )
@@ -115,10 +132,12 @@ describe('0.1.2 의 표본', () => {
 
       const { rows: tables } = await one.pool.query<{ name: string }>(ORG_TABLES)
       expect(tables).toHaveLength(20)
-      for (const { name } of tables) {
-        const { rows } = await one.pool.query(`select 1 from public.${name} where org_id is distinct from $1 limit 1`, [DEFAULT_ORG])
-        expect(rows, name).toEqual([])
-      }
+      const { rows: total } = await one.pool
+        .query<{ org_id: string }>(
+          `select set_config('app.system', 'on', false); ${tables.map(({ name }) => `select org_id from public.${name}`).join(' union ')}`,
+        )
+        .then((results) => (results as unknown as { rows: { org_id: string }[] }[])[1]!)
+      expect(total).toEqual([{ org_id: DEFAULT_ORG }])
       const again: string[] = []
       await migrateAll(one.db, one.pool, (line) => again.push(line))
       expect(again).toContain('적용할 마이그레이션이 없습니다.')
@@ -136,6 +155,19 @@ describe('0.1.2 의 표본', () => {
     await restore(upgraded)
     await migrateAll(upgraded.db, upgraded.pool, () => {})
     expect(await schemaOf(upgraded)).toEqual(await schemaOf(fresh))
+  }, 60_000)
+
+  it('0.2.0 을 거쳐 올린 것과 바로 올린 것이 같다 — 줄도 그대로다', async () => {
+    const straight = open(await createDatabase('straight'))
+    await restore(straight)
+    await migrateAll(straight.db, straight.pool, () => {})
+    const stepped = open(await createDatabase('stepped'))
+    await restore(stepped)
+    await migrateAllTo(stepped, '0040-org-id')
+    const at020 = await contents(stepped)
+    await migrateAll(stepped.db, stepped.pool, () => {})
+    expect(await contents(stepped)).toEqual(at020)
+    expect(await schemaOf(stepped)).toEqual(await schemaOf(straight))
   }, 60_000)
 
   it('서버가 줄을 쥐고 있으면 오래 매달리지 않고 실패하고, 아무것도 안 바뀐다', async () => {
@@ -157,8 +189,8 @@ describe('0.1.2 의 표본', () => {
   it('내릴 수 없는 것을 내리라고 하면 조용히 지나가지 않는다', async () => {
     const one = open(await createDatabase('down'))
     await migrateAll(one.db, one.pool, () => {})
-    await expect(migrateDown(one.db)).rejects.toThrow(/되돌릴 수 없는 마이그레이션입니다: 0040-org-id/)
-    await expect(migrateTo(one.db, '0040-org-id')).resolves.toBeUndefined()
+    await expect(migrateDown(one.db)).rejects.toThrow(/되돌릴 수 없는 마이그레이션입니다: 0041-tenant-rls/)
+    await expect(migrateTo(one.db, '0041-tenant-rls')).resolves.toBeUndefined()
   }, 60_000)
 })
 

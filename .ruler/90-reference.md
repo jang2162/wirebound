@@ -15,6 +15,7 @@
 | 저장소의 글자를 세거나 거르는 식을 쓸 때 · 소스를 읽어 판정하는 케이스를 만들 때 · 숨은 글자를 파일에 쓸 때 | `docs/guides/writing-checks.md` |
 | 셸 스크립트나 사람이 칠 절차를 쓰거나 잴 때 · 컨테이너에 파일을 넣을 때 | `docs/guides/shell-procedures.md` |
 | 카탈로그 · 테마 · 마이그레이션 · 내보내기 · 잠금 · 실시간 신호 · 편집 묶음 · 셸 메뉴를 고치거나 그 설계를 쓸 때 | `docs/guides/change-checklists.md` |
+| DB 의 표 · 외래 키 · 질의 · 저장된 줄을 고치는 마이그레이션을 더하거나 고칠 때 | `docs/guides/tenancy.md` |
 | 배포 compose(뿌리 `compose.yaml` · `docker/web/`)나 그 환경 변수 · override 예를 바꾸거나, Komodo Stack 설정을 만들거나 고칠 때 | `docs/guides/deploy-docker.md` |
 | npm 패키지의 버전을 올리거나 낼 때 · `scripts/release/` 나 `publish.yml` 을 고칠 때 | `docs/guides/npm-release.md` |
 | 사용자의 브라우저에서 끌기 · 놓기가 안 되는 판을 진단할 때 · 끌기 장치 · 경로 층에 진단 줄을 더하거나 걷을 때 | `docs/guides/drag-debug.md` |

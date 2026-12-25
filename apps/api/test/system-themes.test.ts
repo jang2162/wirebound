@@ -4,6 +4,7 @@
  * **이 파일은 제 DB 를 만든다** — 빈 `theme_packages` 에서 시작해야 하는데, 공유 테스트 DB 에는 기동 시딩이 넣은
  * `system-admin` 이 커밋돼 있고 다른 파일의 프로젝트가 그것을 가리킨다(`RESTRICT`).
  */
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -167,7 +168,9 @@ describe('seedSystemThemes', () => {
 describe('backfillProjectThemes', () => {
   async function bareProject(): Promise<string> {
     const id = randomUUID()
-    await sql`insert into projects (id, name, slug) values (${id}, '빈 프로젝트', ${`p-${id.slice(0, 8)}`})`.execute(db)
+    await sql`insert into projects (org_id, id, name, slug) values (${DEFAULT_ORG_ID}, ${id}, '빈 프로젝트', ${`p-${id.slice(0, 8)}`})`.execute(
+      db,
+    )
     return id
   }
 
@@ -241,7 +244,9 @@ describe('기동', () => {
 
   it('buildApp 이 테마가 빈 프로젝트를 채운다', async () => {
     const id = randomUUID()
-    await sql`insert into projects (id, name, slug) values (${id}, '옛 프로젝트', ${`p-${id.slice(0, 8)}`})`.execute(db)
+    await sql`insert into projects (org_id, id, name, slug) values (${DEFAULT_ORG_ID}, ${id}, '옛 프로젝트', ${`p-${id.slice(0, 8)}`})`.execute(
+      db,
+    )
     const app = await buildApp({ db, config: testConfig() })
     await app.close()
     const row = await db.selectFrom('projects').select(['theme_id', 'theme_version']).where('id', '=', id).executeTakeFirstOrThrow()

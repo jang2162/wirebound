@@ -39,6 +39,7 @@ import { migration as m0037 } from './0037-page-layout'
 import { migration as m0038 } from './0038-drop-layouts'
 import { migration as m0039 } from './0039-view-prefs'
 import { migration as m0040 } from './0040-org-id'
+import { migration as m0041 } from './0041-tenant-rls'
 
 /**
  * 정적 마이그레이션 레지스트리.
@@ -93,6 +94,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0038-drop-layouts': m0038,
   '0039-view-prefs': m0039,
   '0040-org-id': m0040,
+  '0041-tenant-rls': m0041,
 }
 
 export const migrationProvider: MigrationProvider = {

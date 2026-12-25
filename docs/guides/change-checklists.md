@@ -12,6 +12,7 @@
 
 ## 마이그레이션 · 스냅샷
 
+- **저장된 줄을 고치는 마이그레이션은 `withAllOrgs` 안에서 고친다** — 없으면 `single` 모드에서 오류 없이 0줄을 고친다. 표 · 외래 키를 더하거나 다시 만드는 법과 함께 `docs/guides/tenancy.md` 가 갖는다.
 - **마이그레이션을 새로 두면 마이그레이션 디렉터리를 글자로 세는 자(`apps/api/test/seed-user.test.ts` «행 삽입이 없다» 등 — `git grep -lE 'MIGRATIONS_DIR|db/migrations' apps/api/test`)를 그 트랙 게이트에 넣는다** — 데이터 옮기기의 `insert` 가 계정 시딩으로 세진다. **문서를 옮기는 마이그레이션의 «남은 옛 판 0» 셈은 문서가 사는 자리 전부를 센다** — 페이지 · 레이아웃 · 두 모듈 표에 더해 스냅샷 payload 의 `pages[]` · `layouts[]` 둘 다다(`apps/api/test/node-zones-migration.test.ts` 의 `formsIn` 처럼 글자를 JSON 으로 읽어 키를 가리지 않고 걷는다). **프로젝트마다 도는 마이그레이션 · 판정이 프로젝트에 안 매이는 출처(개인 모듈 · 사람의 설정)를 «그 프로젝트 멤버의 것» 으로 세면, 픽스처에 두 프로젝트에 다 든 사람을 두고 한쪽에서만 쓴 출처가 다른 쪽을 바꾸는지 센다** — 멤버 거름은 «멤버가 아닌 사람» 만 막는다(`0033` 이 개인 모듈로 남의 프로젝트 페이지를 팝업으로 바꿨다).
 - **마이그레이션 번호를 옮기면 그 워크트리 테스트 DB 의 `kysely_migration` 기록도 옮기고, main 을 합치기 전에 main 보다 뒤 번호로 돈 기록을 내린다** — 안 하면 global-setup 이 `corrupted migrations` 로 멈춘다. 같은 기준에서 마이그레이션을 짓는 트랙이 둘이면 브리프에 번호를 미리 나눠 준다.
 - **스냅샷 payload 에 새 표를 싣는 트랙은 옛 판 DB 에서 캡처 · 복원을 부르는 마이그레이션 케이스를 센다**(`git grep -lE 'captureSnapshot|restoreSnapshot' -- apps/api/test/migration-*`) — 그 판 DB 에는 새 표가 없다. 그때의 payload 는 손으로 짓고 복원은 최신 판으로 올린 뒤에 하며, 남긴 스냅샷은 다음 케이스의 `down`(`0029`)을 막으니 지운다(`apps/api/test/migration-0027.test.ts`).

@@ -420,7 +420,7 @@ export async function createProject(
  * 의존하면 그 API가 깨졌을 때 무관한 테스트가 전부 무너진다.
  */
 export async function addMember(ctx: TestContext, projectId: string, userId: string, role: ProjectRole): Promise<void> {
-  await ctx.db.insertInto('project_members').values({ project_id: projectId, user_id: userId, role }).execute()
+  await ctx.db.insertInto('project_members').values({ org_id: DEFAULT_ORG_ID, project_id: projectId, user_id: userId, role }).execute()
 }
 
 export interface CreatedMenuNode {

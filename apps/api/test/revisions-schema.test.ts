@@ -1,4 +1,5 @@
 import { sql } from 'kysely'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { describe, expect, it } from 'vitest'
 import { withTransaction } from '../src/db/tx'
 import { createMenuNode, createPage, createProject, signup, withApi } from './helpers'
@@ -41,6 +42,7 @@ describe('revisions 스키마', () => {
           trx
             .insertInto('revisions')
             .values({
+              org_id: DEFAULT_ORG_ID,
               page_id: page.id,
               seq,
               actor_type: 'user',
@@ -74,6 +76,7 @@ describe('revisions 스키마', () => {
           trx
             .insertInto('revisions')
             .values({
+              org_id: DEFAULT_ORG_ID,
               page_id: page.id,
               seq: 1,
               actor_type: 'user',
@@ -106,6 +109,7 @@ describe('revisions 스키마', () => {
           trx
             .insertInto('revisions')
             .values({
+              org_id: DEFAULT_ORG_ID,
               page_id: page.id,
               seq: 1,
               actor_type: 'mcp',
@@ -146,6 +150,7 @@ describe('revisions 스키마', () => {
       await ctx.db
         .insertInto('revisions')
         .values({
+          org_id: DEFAULT_ORG_ID,
           page_id: page.id,
           seq: 1,
           actor_type: 'user',

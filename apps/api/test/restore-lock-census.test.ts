@@ -55,6 +55,7 @@
  * 이 둘 중 하나가 없으면 **거짓 줄**이 선다 — 픽스처가 `commentId`를 잘못 읽어 400으로
  * 끝나는 요청도 *"안 막힌다"*로 읽힌다.
  */
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import type { FastifyInstance } from 'fastify'
@@ -535,7 +536,10 @@ async function fixture(app: FastifyInstance): Promise<Ids> {
 
   const invitee = await signup(ctx, { email: 'census-invitee@example.com' })
   const member = await signup(ctx)
-  await db.insertInto('project_members').values({ project_id: project.id, user_id: member.user.id, role: 'viewer' }).execute()
+  await db
+    .insertInto('project_members')
+    .values({ org_id: DEFAULT_ORG_ID, project_id: project.id, user_id: member.user.id, role: 'viewer' })
+    .execute()
 
   // **재번호가 실제로 쓰는 판.** 문서의 `marker`를 어긋난 값으로 심는다 — 프로덕션을
   // 고치지 않고 상태만 만든다(`snapshots.test.ts`가 raw SQL로 같은 일을 한다).

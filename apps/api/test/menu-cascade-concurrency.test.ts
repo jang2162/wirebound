@@ -17,6 +17,7 @@
  * **고치기 전(main)과의 견줌**은 본문 없는 메뉴 삭제(빈 메뉴) ∥ 그 메뉴에 페이지 추가다 — 그 길은 이 묶음이 안 바꿨다
  * (`routes/menu.ts`의 `DELETE` 머리말 표의 첫 두 줄).
  */
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import type { PatchOp } from '@wirebound/schema'
@@ -591,7 +592,10 @@ describe('기다리는 사이 멤버에서 빠진 사람', () => {
     await withRealApi(async (ctx) => {
       const b = await board(ctx)
       const bob = await signup(ctx)
-      await ctx.db.insertInto('project_members').values({ project_id: b.projectId, user_id: bob.user.id, role: 'editor' }).execute()
+      await ctx.db
+        .insertInto('project_members')
+        .values({ org_id: DEFAULT_ORG_ID, project_id: b.projectId, user_id: bob.user.id, role: 'editor' })
+        .execute()
       const holder = await holdRow('projects', b.projectId)
       let answer: Answer
       try {

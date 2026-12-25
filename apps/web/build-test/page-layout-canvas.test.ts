@@ -393,8 +393,8 @@ describe.skipIf(!전제.ok)('캔버스의 레이아웃 틀 — 실브라우저',
     const old = files!.manifest
     expect(`${old.id}@${old.version}`).toBe('system-admin@1.7.0')
     await stack.query(
-      `insert into theme_packages (theme_id, version, name, description, sdk_range, manifest, files, size, sha256, uploaded_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, null) on conflict do nothing`,
+      `insert into theme_packages (org_id, theme_id, version, name, description, sdk_range, manifest, files, size, sha256, uploaded_by)
+       values ('00000000-0000-7000-8000-000000000001', $1, $2, $3, $4, $5, $6, $7, $8, $9, null) on conflict do nothing`,
       [
         old.id,
         old.version,

@@ -31,6 +31,7 @@
  * 순서 탓이고 원래 있던 것이 아님을 이 둘이 가른다(`docs/guides/testing-api.md` «교착을 잴 때는 누가 먼저 잡느냐를 뒤집은 판과 옛 판을 함께
  * 세운다»). 순서 축은 «폐기가 먼저» 둘이 소유한다.
  */
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import { hashTokenValue, randomTokenValue } from '../src/auth/token-hash'
@@ -75,7 +76,14 @@ async function fixture(ctx: RealApiContext): Promise<Fx> {
   ] as const) {
     await db
       .insertInto('api_tokens')
-      .values({ id: ID[key], project_id: projectId, user_id: bob.user.id, token_hash: hashTokenValue(values[key]), name: key })
+      .values({
+        org_id: DEFAULT_ORG_ID,
+        id: ID[key],
+        project_id: projectId,
+        user_id: bob.user.id,
+        token_hash: hashTokenValue(values[key]),
+        name: key,
+      })
       .execute()
   }
   return { alice, bob, p, q, values }
