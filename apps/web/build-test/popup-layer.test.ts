@@ -162,7 +162,7 @@ describe.skipIf(!전제.ok)('팝업 덮개 층 — 실브라우저', () => {
             (state) => state.levels === Math.min(level, 5),
           )
         }
-        await page.locator('.wb-shell-canvas-runtime', { hasText: '팝업은 다섯 겹까지 엽니다' }).waitFor()
+        await page.locator('.wb-shell-canvas-runtime', { hasText: '팝업은 다섯 개까지 겹쳐 열 수 있습니다' }).waitFor()
         expect(await layerState(frame)).toEqual({ levels: 5, modal: ['true', 'true', 'true', 'true', 'true'], focus: 'n_again', inert: 4 })
         await page.keyboard.press('Escape')
         await poll(

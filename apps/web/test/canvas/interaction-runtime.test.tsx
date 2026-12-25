@@ -329,7 +329,7 @@ describe('깨진 규칙을 조용히 지나가지 않는다', () => {
 
     fireEvent.click(requireNode('n-btn'))
 
-    expect(notices()).toEqual(['setProp의 타겟 노드가 문서에 없습니다: n-gone'])
+    expect(notices()).toEqual(['setProp의 대상 노드가 문서에 없습니다: n-gone'])
     // **실패가 아니다** — 저장은 이미 통과한 문서다(severity가 `warning`이라 이 문서는
     // 서버를 지나 저장된다). `alert`이 아니라 `status`여야 한다.
     const box = document.body.querySelector('.wb-shell-canvas-runtime')
@@ -379,7 +379,7 @@ describe('깨진 규칙을 조용히 지나가지 않는다', () => {
 
     fireEvent.click(requireNode('n-btn'))
 
-    expect(notices()).toEqual(['switchTab의 타겟은 TabPanel이어야 합니다 (현재: DataGrid)'])
+    expect(notices()).toEqual(['switchTab의 대상은 TabPanel이어야 합니다 (현재: DataGrid)'])
   })
 
   it('알림은 쌓이지 않는다 — 다음 클릭이 덮는다', async () => {
@@ -560,9 +560,9 @@ describe('뷰 모드의 «팝업 열기» · «팝업 닫기»', () => {
     await openPage(POPUP)
     toView()
     fireEvent.click(requireNode('n-pop').querySelector('[data-wb-part="close"]')!)
-    expect(notices()).toEqual(['열린 팝업이 없습니다 — 이 팝업 페이지를 바로 열었습니다'])
+    expect(notices()).toEqual(['열린 팝업이 없습니다. 이 팝업 페이지를 바로 열었습니다.'])
     fireEvent.click(requireNode('n-pop-cancel'))
-    expect(notices()).toEqual(['열린 팝업이 없습니다 — 이 팝업 페이지를 바로 열었습니다'])
+    expect(notices()).toEqual(['열린 팝업이 없습니다. 이 팝업 페이지를 바로 열었습니다.'])
     // 바로 연 판은 모달이 아니다.
     expect(requireNode('n-pop').hasAttribute('aria-modal')).toBe(false)
   })
@@ -646,7 +646,7 @@ describe('알림은 "마지막 조작이 만든 것"이다', () => {
 
     fireEvent.click(requireNode('n-both'))
 
-    expect(notices()).toEqual(['setProp의 타겟 노드가 문서에 없습니다: n-gone', 'switchTab의 타겟 노드가 문서에 없습니다: n-gone2'])
+    expect(notices()).toEqual(['setProp의 대상 노드가 문서에 없습니다: n-gone', 'switchTab의 대상 노드가 문서에 없습니다: n-gone2'])
   })
 
   it('두 번 누르면 쌓이지 않는다 — 조작마다 새로 시작한다', async () => {
