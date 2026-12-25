@@ -401,6 +401,8 @@ describe('속성 패널', () => {
 
     within(panel()).getByText('편집할 속성이 없습니다')
     expect(propRows()).toHaveLength(0)
+    // 안 설 칸(공통코드 · 행 내용)이 묶음에 줄로 세여 제목만 남지 않는다.
+    expect(panel().querySelectorAll('[data-wb-prop-group]')).toHaveLength(0)
   })
 
   it('카탈로그의 control 열에 전부 대응하는 위젯이 있다', async () => {

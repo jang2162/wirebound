@@ -47,7 +47,7 @@ import {
 import type { ThemeManifest } from '@wirebound/theme-sdk'
 import { useProjectTheme } from '../theme/project-theme'
 import { useEditCommit, type EditCommit } from '../edit/use-edit-commit'
-import { CodeBindingField, codeHiddenProp, codeLockedProp } from './code-binding'
+import { CodeBindingField, codeFieldShown, codeHiddenProp, codeLockedProp } from './code-binding'
 import { ancestorsOf, NodeHead } from './node-head'
 import { PropGroups } from './prop-group-box'
 import { propGroupOf, segmentable, type PropGroup } from './prop-groups'
@@ -241,7 +241,7 @@ export function PropertyPanel(props: {
   // 캔버스가 그리는 그 바인딩의 manifest(`theme/project-theme.tsx`). 아직 못 읽었으면 테마 없음 — variant 칸은 카탈로그 기본이다.
   const manifest = useProjectTheme().manifest ?? NO_THEME.manifest
   /** 머리 카드의 줄 요약 · 위치 사슬이 공통코드에 묶인 노드를 표의 이름으로 부른다(구조 트리 줄과 같은 표). */
-  const codes = useProjectCodes().index
+  const { index: codes, table: codeTable } = useProjectCodes()
   /** 지금 상태 · 그 상태에서 숨은 노드 — «상태 보임» 칸이 «없음»에서 옮길 첫 상태와 «숨어 있다» 한 줄을 읽는다(`./visibility-field.tsx`). */
   const viewState = useViewState(props.pageId)
   const hiddenNodes = useHiddenNodes(props.pageId)
@@ -449,9 +449,9 @@ export function PropertyPanel(props: {
     </div>
   )
 
-  /** **공통코드 칸** — 내용 묶음의 끝. 묶는 대상이 그 prop 이다(`./code-binding.tsx`). 묶이는 타입에만 선다. */
+  /** **공통코드 칸** — 내용 묶음의 끝. 묶는 대상이 그 prop 이다(`./code-binding.tsx`). 안 설 칸은 여기서 `null` 이다 — 요소로 넘기면 묶음이 그것을 줄로 세어 제목만 남는다. */
   const codeRow =
-    doc === null ? null : (
+    doc === null || !codeFieldShown(node, codeTable) ? null : (
       <CodeBindingField
         key={`${node.id}:code`}
         projectId={props.projectId}

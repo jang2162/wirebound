@@ -25,6 +25,7 @@ import {
   resolveLabel,
   type CodeBinding,
   type CodeIndex,
+  type CodeTable,
   type PageDocument,
   type PatchOp,
   type WbNode,
@@ -55,6 +56,11 @@ export function codeHiddenProp(node: WbNode, index: CodeIndex | undefined): stri
   return isCodeBroken(node, index) ? null : 'options'
 }
 
+/** 칸이 서는가 — 묶이는 타입이고, 묶이지 않았으면 표에 그룹이 있을 때만. 공통코드를 안 쓰는 프로젝트의 패널에 빈 단추를 세우지 않는다. */
+export function codeFieldShown(node: WbNode, table: CodeTable | null): boolean {
+  return codeBindingOf(node.type) !== null && (node.code !== undefined || (table !== null && table.length > 0))
+}
+
 export function CodeBindingField(props: {
   projectId: string
   document: PageDocument
@@ -66,11 +72,9 @@ export function CodeBindingField(props: {
   const binding = codeBindingOf(node.type)
   const codes = useProjectCodes()
   const [choosing, setChoosing] = useState(false)
-  if (binding === null) return null
+  if (binding === null || !codeFieldShown(node, codes.table)) return null
 
   const ref = node.code
-  // 묶이지 않은 노드는 표에 그룹이 있을 때만 칸이 선다 — 공통코드를 안 쓰는 프로젝트의 패널에 빈 단추를 세우지 않는다.
-  if (ref === undefined && (codes.table === null || codes.table.length === 0)) return null
   const index = codes.index
   const body = (() => {
     if (index === undefined || codes.table === null) {
