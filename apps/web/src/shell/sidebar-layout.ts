@@ -34,6 +34,9 @@
  *
  * **저절로 접지 않는다.** 창 폭으로 접으면 창을 조금 흔드는 것만으로 트리 · 패널이 사라졌다 돌아오고, 그 사이 사람이 보던 자리(트리 스크롤 ·
  * 탭)가 화면에서 빠진다. 접힘은 사람이 고른 값이라 폭과 같이 기억한다(아래 «`localStorage`에 기억한다» — 같은 키 · 같은 «필드마다 따로 버림»).
+ * **예외는 폰 폭이다**(`PHONE_WIDTH` 아래) — 두 폭을 최소로 조여도 우측 패널이 캔버스를 덮는다. 거기서는 둘 다 접힌 채 열리고 한 번에 한쪽만 편다(같은
+ * 토글 · 같은 접힘). 그 값은 기억하지 않는다 — 넓은 창에서 고른 접힘이 그대로 남아 창이 넓어지면 돌아온다.
+ *
  * **접힌 쪽은 DOM 에 남는다**(`display: none`) — 트리의 펼침 · 스크롤 · 패널의 탭 · 쓰던 글이 펴면 그대로 돌아온다.
  *
  * ## `localStorage`에 기억한다
@@ -183,6 +186,12 @@ export const PANEL_WIDTH_DEFAULT_MAX = 380
 
 /** 우측 패널 최소 폭(px). 속성 패널의 라벨(96px)과 칸이 한 줄에 서는 폭이 기본값이라 그 아래로 줄이지 않는다. */
 export const PANEL_WIDTH_MIN = 300
+
+/**
+ * 이 창 폭 아래가 폰 폭이다(머리말 «예외는 폰 폭이다»). 두 패널의 최소 폭 · 손잡이와 캔버스 상자가 더 안 줄어드는 폭(40 — Chrome 실측)의 합이다 —
+ * 그 아래에서 둘 다 펴면 우측 패널이 캔버스를 덮는다.
+ */
+export const PHONE_WIDTH = SIDE_WIDTH_MIN + PANEL_WIDTH_MIN + HANDLES_WIDTH + 40
 
 /** 두 영역의 기본 배분. 0.5는 `flex: 1` 둘이 내는 반반과 같다. */
 export const REGION_RATIO_DEFAULT = 0.5
@@ -715,7 +724,12 @@ export function useSidebarLayout(): SidebarLayout {
     writeLayout(storageRef.current, stored)
   }, [stored])
 
-  const folds: PanelFolds = { side: stored.sideFolded === true, panel: stored.panelFolded === true }
+  /** 폰 폭에서 펴 둔 쪽 — 저장하지 않는다(머리말 «예외는 폰 폭이다»). */
+  const [phoneOpen, setPhoneOpen] = useState<'side' | 'panel' | null>(null)
+  const phone = shellWidth > 0 && shellWidth < PHONE_WIDTH
+  const folds: PanelFolds = phone
+    ? { side: phoneOpen !== 'side', panel: phoneOpen !== 'panel' }
+    : { side: stored.sideFolded === true, panel: stored.panelFolded === true }
   const { side: sideWidth, panel: panelWidth } = fitWidths(
     stored.sideWidth ?? SIDE_WIDTH_DEFAULT,
     stored.panelWidth ?? panelWidthDefault(shellWidth),
@@ -733,8 +747,14 @@ export function useSidebarLayout(): SidebarLayout {
     panelRef,
     sideFolded: folds.side,
     panelFolded: folds.panel,
-    toggleSide: () => setStored((prev) => ({ ...prev, sideFolded: prev.sideFolded !== true })),
-    togglePanel: () => setStored((prev) => ({ ...prev, panelFolded: prev.panelFolded !== true })),
+    toggleSide: () =>
+      phone
+        ? setPhoneOpen((prev) => (prev === 'side' ? null : 'side'))
+        : setStored((prev) => ({ ...prev, sideFolded: prev.sideFolded !== true })),
+    togglePanel: () =>
+      phone
+        ? setPhoneOpen((prev) => (prev === 'panel' ? null : 'panel'))
+        : setStored((prev) => ({ ...prev, panelFolded: prev.panelFolded !== true })),
     sideWidth,
     sideWidthMin: SIDE_WIDTH_MIN,
     sideWidthMax: sideWidthMax(shellWidth, panelWidth, folds),

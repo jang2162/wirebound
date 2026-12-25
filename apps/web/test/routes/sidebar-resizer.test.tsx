@@ -37,6 +37,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   panelWidthDefault,
   PANEL_WIDTH_MIN,
+  PHONE_WIDTH,
   REGION_MIN_HEIGHT,
   SIDE_WIDTH_DEFAULT,
   STORAGE_KEY,
@@ -448,6 +449,34 @@ describe('접기', () => {
         .map((handle) => handle.getAttribute('aria-label'))
         .filter((name) => name !== null),
     }).toEqual({ expanded: 'false', folded: true, shell: true, handles: ['왼쪽 영역 높이', '왼쪽 패널 너비'] })
+  })
+
+  /** 접힌 쪽 — 셸이 실제로 붙인 표시로 읽는다. */
+  const folded = () => ({
+    side: sidebar().classList.contains('wb-shell-folded'),
+    panel: panel().classList.contains('wb-shell-folded'),
+  })
+  const resizeTo = (width: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+    fireEvent(window, new Event('resize'))
+  }
+
+  it('폰 폭 — 둘 다 접힌 채 열리고 한 번에 한쪽만 편다, 저장하지 않고 창이 넓어지면 돌아온다', async () => {
+    resizeTo(390)
+    await openPage(DOC)
+    expect(folded()).toEqual({ side: true, panel: true })
+    fireEvent.click(screen.getByRole('button', { name: '오른쪽 패널 펼치기' }))
+    expect(folded()).toEqual({ side: true, panel: false })
+    fireEvent.click(screen.getByRole('button', { name: '왼쪽 패널 펼치기' }))
+    expect(folded()).toEqual({ side: false, panel: true })
+    fireEvent.click(screen.getByRole('button', { name: '왼쪽 패널 접기' }))
+    expect(folded()).toEqual({ side: true, panel: true })
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+
+    resizeTo(PHONE_WIDTH)
+    expect(folded()).toEqual({ side: false, panel: false })
+    resizeTo(PHONE_WIDTH - 1)
+    expect(folded()).toEqual({ side: true, panel: true })
   })
 })
 
