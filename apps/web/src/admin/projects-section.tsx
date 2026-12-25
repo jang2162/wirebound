@@ -89,7 +89,7 @@ export function ProjectsSection(): ReactElement {
       )}
       {state.status === 'ready' && shown.length === 0 && <EmptyState title={NO_MATCH} />}
       {state.status === 'ready' && shown.length > 0 && (
-        <PageTable label="프로젝트" columns={['이름', '슬러그', 'owner', '멤버', '최근 수정']} actions>
+        <PageTable label="프로젝트" columns={['이름', '슬러그', '소유자', '멤버', '최근 수정']} actions>
           {shown.map((project) => (
             <Row key={project.id} id={project.id}>
               <Cell>
