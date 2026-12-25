@@ -80,9 +80,10 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # **0.2.0 의 마이그레이션을 처음 돌리기 전에 DB 를 볼륨 `backups` 에 떠 둔다.** 그림과 테마도 DB 에 있어 함께 든다. 새 설치와 이미 올린 DB
-  # 에서는 아무것도 하지 않는다. compose 가 옛 api 를 먼저 내려 뜨는 동안 쌓이는 것이 없다. 실패하면 migrate 로 넘어가지 않는다.
-  # 이미지가 서버와 같아야 `pg_dump` 의 판이 맞는다. 꺼내고 되돌리는 법은 `docs/guides/deploy-docker.md` 「올리기 전 백업」.
+  # **조직을 넣는 마이그레이션(0.2.0)과 격리를 켜는 마이그레이션(0.3.0)을 돌리기 전에 DB 를 볼륨 `backups` 에 떠 둔다.** 그림과 테마도 DB 에
+  # 있어 함께 든다. 새 설치와 다 올린 DB 에서는 아무것도 하지 않는다. compose 가 옛 api 를 먼저 내려 뜨는 동안 쌓이는 것이 없다. 실패하면
+  # migrate 로 넘어가지 않는다. 이미지가 서버와 같아야 `pg_dump` 의 판이 맞는다. 꺼내고 되돌리는 법은 `docs/guides/deploy-docker.md`
+  # 「올리기 전 백업」.
   backup:
     image: *postgres-image
     environment:
@@ -94,11 +95,16 @@ services:
     command:
       - |
         umask 077
-        file=/backups/before-0.2.0.dump
+        # 아직 안 돈 마이그레이션 가운데 앞의 것이 파일의 이름을 정한다. 그 버전으로 올리기 전의 DB 다.
+        has=$$(psql -XAtc "select to_regclass('public.kysely_migration') is not null")
+        applied() { psql -XAtc "select exists (select from public.kysely_migration where name = '$$1')"; }
+        if [ "$$has" != t ]; then echo "백업할 것이 없습니다(새 설치)"; exit 0; fi
+        # 변수에 먼저 받는다 — `[ … ]` 안에서 실패한 psql 은 `-e` 가 못 본다.
+        org=$$(applied 0040-org-id)
+        rls=$$(applied 0041-tenant-rls)
+        if [ "$$rls" = t ]; then echo "백업할 것이 없습니다(이미 업데이트한 DB)"; exit 0; fi
+        if [ "$$org" = t ]; then file=/backups/before-0.3.0.dump; else file=/backups/before-0.2.0.dump; fi
         if [ -s "$$file" ]; then echo "이미 백업이 있습니다: $$file ($$(date -r "$$file" '+%F %T'))"; exit 0; fi
-        todo=$$(psql -XAtc "select to_regclass('public.kysely_migration') is not null")
-        if [ "$$todo" = t ]; then todo=$$(psql -XAtc "select not exists (select from public.kysely_migration where name = '0040-org-id')"); fi
-        if [ "$$todo" != t ]; then echo "백업할 것이 없습니다(새 설치이거나 이미 업데이트한 DB)"; exit 0; fi
         echo "백업합니다: DB $$(psql -XAtc 'select pg_size_pretty(pg_database_size(current_database()))') · 남은 공간 $$(df -h /backups | awk 'NR==2 {print $$4}')"
         # 반쪽 파일을 남기지 않는다. 자리가 모자라 실패했으면 그 자리부터 돌려준다.
         trap 'rm -f "$$file.part"' EXIT
