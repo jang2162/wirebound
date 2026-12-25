@@ -2,7 +2,7 @@
 // npm 에 아직 없는 판만 골라 pnpm pack 뒤 npm publish 로 낸다 — `.github/workflows/publish.yml` 이 부른다.
 //
 //   node scripts/release/publish.mjs plan                       낼 것을 고르고 적기만 한다
-//   node scripts/release/publish.mjs pack <디렉터리> [--require-any]   고른 것을 pack 하고 tarball 을 검사한다(--require-any: 0 개면 죽는다)
+//   node scripts/release/publish.mjs pack <디렉터리>             고른 것을 pack 하고 tarball 을 검사한다. 앱만 내는 태그면 0 개다
 //   node scripts/release/publish.mjs publish <디렉터리> [--dry-run]   pack 한 tarball 을 npm publish 하고 레지스트리에 보일 때까지 기다린다
 //
 // GitHub Actions 에서는 고른 것과 낸 결과를 실행 요약(`GITHUB_STEP_SUMMARY`)에도 적는다.
@@ -143,10 +143,13 @@ function checkTarball(tgz, expect) {
   console.log(`검사    ${manifest.name}@${manifest.version}${deps.length ? ` (${deps.join(', ')})` : ''}`)
 }
 
-function pack(dest, requireAny) {
+function pack(dest) {
   const pick = plan()
-  if (requireAny && pick.length === 0)
-    throw new Error('낼 것이 없다 — 모든 판이 이미 레지스트리에 있다. 판을 올리지 않고 태그를 달았는지 본다')
+  if (pick.length === 0) {
+    const none = '낼 npm 패키지가 없다 — 모든 판이 이미 레지스트리에 있다. 패키지를 내려던 태그면 판을 올렸는지 본다'
+    console.log(process.env.GITHUB_ACTIONS ? `::notice::${none}` : none)
+    summary([none])
+  }
   mkdirSync(dest, { recursive: true })
   const order = []
   for (const p of pick) {
@@ -188,10 +191,10 @@ async function publish(dest, dryRun) {
 const [cmd, dir, ...rest] = process.argv.slice(2)
 try {
   if (cmd === 'plan') plan()
-  else if (cmd === 'pack' && dir) pack(resolve(dir), rest.includes('--require-any'))
+  else if (cmd === 'pack' && dir) pack(resolve(dir))
   else if (cmd === 'publish' && dir) await publish(resolve(dir), rest.includes('--dry-run'))
   else {
-    console.error('쓰는 법: publish.mjs plan | pack <디렉터리> [--require-any] | publish <디렉터리> [--dry-run]')
+    console.error('쓰는 법: publish.mjs plan | pack <디렉터리> | publish <디렉터리> [--dry-run]')
     process.exit(2)
   }
 } catch (e) {

@@ -1206,7 +1206,7 @@ compose 가 여는 포트 — 있으면 접속 문자열과 포트가 맞는지 
 ### 10.4 에디터 — 정적 파일
 
 `pnpm --filter @wirebound/web build` 가 `apps/web/dist`(`index.html` + `assets/` + `llms.txt` — 「서버가 내는 `/llms.txt`」)를 낸다. api 는 이것을 서빙하지 않는다 — **입구가
-서빙한다**: `web` 이미지가 그 번들을 `/srv` 에 들고, `docker/web/Caddyfile` 이 `/api/*` 와 `/health` 만 api 로 넘기고 나머지는 파일로 답한다.
+서빙한다**: `web` 이미지가 그 번들을 `/srv` 에 들고, `docker/web/Caddyfile` 이 `/api/*` 와 `/health` · `/ready` 만 api 로 넘기고 나머지는 파일로 답한다.
 깊은 링크(`/projects/…`)는 `index.html` 로 돌린다(`try_files`).
 
 ### 10.5 앞단(리버스 프록시)이 지킬 조건

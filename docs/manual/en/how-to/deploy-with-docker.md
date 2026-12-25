@@ -11,8 +11,9 @@ The `compose.yaml` file at the repository root starts the application only. TLS 
 | --- | --- | --- |
 | `postgres` | PostgreSQL 16. Data lives in the volume `wirebound-prod_pgdata`. | none |
 | `migrate` | Applies database migrations and creates the seed account, then exits. It runs on every `up`. | none |
-| `api` | The REST and WebSocket server. It starts only after `migrate` exits with code 0. | none |
-| `web` | The entry point (Caddy). It serves the editor and forwards `/api` and `/health` to `api`. | `APP_PORT` (default `8080`) |
+| `grant` | Creates the database login that `api` uses and gives it only the rights it needs, then exits. It runs on every `up`. | none |
+| `api` | The REST and WebSocket server. It starts only after `migrate` and `grant` exit with code 0. | none |
+| `web` | The entry point (Caddy). It serves the editor and forwards `/api`, `/health`, and `/ready` to `api`. | `APP_PORT` (default `8080`) |
 
 The images are built on the server from the repository, so `docker compose up -d --build` is also how you upgrade.
 
@@ -49,9 +50,9 @@ Run these from the repository root, where `compose.yaml` and `.env` are.
 | --- | --- |
 | Back up the database (uploaded images are included) | `docker compose exec -T postgres pg_dump -U wirebound -Fc wirebound > wirebound-$(date +%F).dump` |
 | Upgrade after `git pull` | `docker compose up -d --build` |
-| Reset a password | `docker compose exec api node --import tsx src/db/reset-password.ts <EMAIL>` |
-| Make an existing account an instance admin | `docker compose exec api node --import tsx src/db/admin.ts grant <EMAIL>` |
-| Lift a sign-in lock | `docker compose exec api node --import tsx src/auth/unlock-login.ts <EMAIL>` |
+| Reset a password | `docker compose exec api wirebound-server reset-password <EMAIL>` |
+| Make an existing account an instance admin | `docker compose exec api wirebound-server admin grant <EMAIL>` |
+| Lift a sign-in lock | `docker compose exec api wirebound-server unlock-login <EMAIL>` |
 | Read the logs | `docker compose logs -f api` |
 
 > [!WARNING]

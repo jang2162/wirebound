@@ -109,6 +109,6 @@ describe('목록', () => {
   })
 
   it.each([[[]], [{}], [{ data: {}, nextCursor: null }], [{ data: [] }], [null]])('목록의 모양이 아니면 끊는다 — %j', async (body) => {
-    await expect(wire([200, body]).api.listProjects()).rejects.toMatchObject({ message: '서버 응답을 이해할 수 없습니다' })
+    await expect(wire([200, body]).api.listProjects()).rejects.toMatchObject({ message: '서버 응답을 읽을 수 없습니다' })
   })
 })

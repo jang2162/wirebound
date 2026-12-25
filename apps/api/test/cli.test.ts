@@ -116,6 +116,50 @@ describe('wirebound-server', () => {
     expect(await onServer(name, 'select count(*)::int as n from public.kysely_migration')).toEqual([{ n: Object.keys(MIGRATIONS).length }])
   }, 90_000)
 
+  it('grant-app-login 은 compose 처럼 부르면 로그인을 만들고 비밀번호를 맞춘다 — 그 로그인으로 뜨고, 다시 불러도 같다', async () => {
+    const [owner, app] = ['own', 'app'].map((kind) => `${kind}_${randomUUID().replaceAll('-', '')}`) as [string, string]
+    // 접속 주소나 SQL 의 글자를 깨는 것들. compose 는 이 값을 주소에 끼우지 않고 PGPASSWORD 로 준다.
+    const password = `p@/:#?'"$\\ ${randomUUID()}`
+    const literal = `'${password.replaceAll("'", "''")}'`
+    const as = (user: string) => {
+      const target = new URL(url)
+      target.username = user
+      target.password = ''
+      return { DATABASE_URL: target.href, PGPASSWORD: password }
+    }
+    try {
+      // public 을 모두에게 열어 두지 않은 설치. 다시 만든 스키마도 이렇다.
+      await onServer(name, 'revoke all on schema public from public')
+      expect((await cli(['migrate'])).code).toBe(0)
+      // 주소에 비밀번호가 있으면 만들지 않는다. 로그인을 따로 만드는 설치다.
+      const missing = await cli(['grant-app-login', app])
+      expect([missing.code, missing.err]).toEqual([1, expect.stringContaining(app)])
+
+      await onServer(name, `create role ${owner} superuser login password ${literal}`)
+      const made = await cli(['grant-app-login', app], as(owner))
+      expect([made.code, made.err]).toEqual([0, ''])
+      await onServer(name, `alter role ${app} password 'old'`)
+      const again = await cli(['grant-app-login', app], as(owner))
+      expect([again.code, again.err]).toEqual([0, ''])
+      expect(made.out + again.out).not.toContain(password)
+      const roles = await onServer(name, `select rolsuper, rolbypassrls, rolcanlogin from pg_roles where rolname = '${app}'`)
+      expect(roles).toEqual([{ rolsuper: false, rolbypassrls: false, rolcanlogin: true }])
+
+      const server = start(['serve'], as(app))
+      await vi.waitFor(async () => expect(await health()).toBe(200), WAIT)
+      expect((await fetch(`http://127.0.0.1:${env.PORT}/ready`)).status).toBe(200)
+      server.child.kill('SIGTERM')
+      expect((await server.done).code).toBe(0)
+
+      expect((await cli(['grant-app-login', owner], as(owner))).code, '슈퍼유저').toBe(1)
+    } finally {
+      for (const role of [app, owner]) {
+        await onServer(name, `drop owned by ${role}`).catch(() => {})
+        await onServer(name, `drop role if exists ${role}`)
+      }
+    }
+  }, 90_000)
+
   it('config check 는 비밀 값을 가리고, 틀린 설정과 모르는 명령은 0 이 아니다', async () => {
     const secret = randomUUID()
     const ok = await cli(['config', 'check'], { WIREBOUND_SEED_USER_PASSWORD: secret })

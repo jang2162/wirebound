@@ -48,10 +48,12 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3001 \
     WIREBOUND_SCREEN_CHROMIUM_PATH=/usr/bin/chromium
+# 서버 명령 — `docker compose exec api wirebound-server …` 로도 부른다.
+RUN ln -s /app/apps/api/bin/wirebound-server /usr/local/bin/wirebound-server
 # 루트가 아닌 사용자 — node 이미지의 `node`(uid 1000). 앱은 디스크에 안 쓴다(로그는 표준출력 · 브라우저 프로필은 /tmp).
 USER node
 EXPOSE 3001
-ENTRYPOINT ["/usr/bin/tini", "--"]
 # pnpm 을 거치지 않는다 — pnpm 이 PID 1 의 자식이면 SIGTERM 이 서버에 안 닿는다(docs/guides/development.md 「api 가 필요로 하는 것」).
 # tsx CLI 가 아니라 `node --import tsx` 라 부모 감시(`shutdown.ts` 의 `launchedByTsxCli`)는 안 돈다 — 부모가 tini 라 볼 까닭도 없다.
-CMD ["node", "--import", "tsx", "src/main.ts"]
+ENTRYPOINT ["/usr/bin/tini", "--", "wirebound-server"]
+CMD ["serve"]

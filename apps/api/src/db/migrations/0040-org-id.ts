@@ -57,6 +57,8 @@ export const migration: Migration = {
     await run(`do $$
       begin
         if (select mode from core.db_mode) = 'roles' then
+          -- public 을 모두에게 열어 두지 않은 설치도 있다.
+          grant usage on schema public to app_user, app_system;
           grant select (id, email, name, is_instance_admin, deactivated_at), update (last_seen_at) on public.users to app_user;
           grant select (id, expires_at), update (last_seen_at) on public.sessions to app_user;
           grant insert on public.admin_audit to app_user;

@@ -65,11 +65,9 @@ jobs:
       # 아무것도 안 뺀다 — DB 가 필요한 api 와 실브라우저 build 를 빼려고 남길 프로젝트를 적는다.
       - run: pnpm exec vitest run --project unit --project web
 
-      # 태그 실행에서 낼 것이 0 개면 죽는다 — 판을 안 올린 태그가 초록으로 끝나 «냈다» 로 읽히지 않게.
+      # 앱만 바뀐 태그는 낼 것이 0 개다 — 성공으로 끝나고 실행 요약이 «낼 npm 패키지가 없다» 고 말한다.
       - name: 낼 판 고르기 · pack
-        env:
-          REQUIRE: ${{ github.event_name == 'push' && '--require-any' || '' }}
-        run: node scripts/release/publish.mjs pack "$RUNNER_TEMP/npm-pack" $REQUIRE
+        run: node scripts/release/publish.mjs pack "$RUNNER_TEMP/npm-pack"
 
       - name: npm publish --dry-run
         run: node scripts/release/publish.mjs publish "$RUNNER_TEMP/npm-pack" --dry-run

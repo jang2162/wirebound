@@ -7,6 +7,11 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 ## [Unreleased]
 
+### Added
+
+- API: `/ready` reports whether the database and its migrations are ready. `/health` reports only that the server is running.
+- Self-hosting: the `wirebound-server` command in the API container, for example `docker compose exec api wirebound-server admin list`.
+
 ### Changed
 
 - App: every screen, from sign-in and the project list to the editor's toolbar, panels, and dialogs, uses the `@develma/ui` components, on a white background with a gray sidebar.
@@ -15,6 +20,9 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 - `@wirebound/schema`: the Korean names and descriptions of components and the messages of its checks are reworded. `wireb lint` and the MCP server print the new text; rule codes are unchanged.
 
 - `@wirebound/cli` and `@wirebound/mcp` 0.2.0 need a wirebound server 0.2.0 or later. Version 0.1.2 keeps working with both older and newer servers.
+- Self-hosting: these variables now start with `WIREBOUND_`, and the old names are ignored: `SESSION_COOKIE_NAME`, `SESSION_TTL_HOURS`, `SEED_USER_*`, `EXPORT_RENDER_LIMIT`, `ASSET_*_MAX_BYTES`, `PASSWORD_SCRYPT_N`, and `DB_*`. Rename them in `.env` before you upgrade. If you miss `SESSION_COOKIE_NAME`, everyone has to sign in again.
+- Self-hosting: `compose.yaml` passes only the listed variables to each container. The API connects to PostgreSQL as `wirebound_app`, a login without superuser rights that the new `grant` service creates.
+- Self-hosting: after this upgrade, deploying 0.1.2 again does not roll back, because its `migrate` stops at the newer database. Start only `api` and `web` from the 0.1.2 images. Keep those images before you upgrade.
 - API: project, module, image, and theme data is also served under `/api/v1/orgs/default/…`, with lists as `{ data, nextCursor }` and errors as `application/problem+json`. The old addresses keep working until the next major version and answer with a `Deprecation` header.
 
 ### Security

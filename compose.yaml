@@ -1,4 +1,4 @@
-# **배포 compose — 앱만(Postgres · 마이그레이션 · api · 입구 web).** TLS · 도메인은 각자의 프록시가 맡고, 그 프록시에 맞춘 차이는
+# **배포 compose — 앱만(Postgres · 마이그레이션 · DB 권한 · api · 입구 web).** TLS · 도메인은 각자의 프록시가 맡고, 그 프록시에 맞춘 차이는
 # 서버마다 쓰는 `compose.override.yaml`(커밋하지 않는다)이 갖는다. 절차 · 환경 변수 · override 예 · 잰 값은
 # `docs/guides/deploy-docker.md` 가 갖는다. 저장소 뿌리에서 친다:
 #
@@ -11,16 +11,40 @@
 name: wirebound-prod
 
 # **배포 값(`.env`)을 둔 자리에서만 돈다** — `down` 도 이 줄을 보간한다. 이름이 고정이라 어느 체크아웃의 뿌리에서 친 맨 `docker compose down -v`
-# 도 이 기계의 운영 볼륨에 닿는다 — `env_file` 은 `down` 에서 안 읽히고 `POSTGRES_PASSWORD` 는 셸에 있을 수 있어, 그 둘로는 못 막는다.
+# 도 이 기계의 운영 볼륨에 닿는다 — `POSTGRES_PASSWORD` 는 셸에 있을 수 있어 그것으로는 못 막는다.
 x-deploy-guard: ${WIREBOUND_DEPLOY:?.env 에 WIREBOUND_DEPLOY=1 을 적은 배포 자리에서만 친다 — 개발 DB 는 pnpm db up -d}
 
+# 이미지를 짓는 서비스는 `migrate` 하나다. 셋이 다 지으면 같은 태그를 동시에 내보내다 `already exists` 로 실패할 수 있다.
 x-api-image: &api-image
   image: wirebound-api:${WIREBOUND_TAG:-local}
-  build:
-    context: .
-    target: api
-  # 레지스트리 이미지가 아니다 — pull 을 건너뛰고 `up` 마다 저장소 코드로 짓는다(Komodo 의 Deploy 가 pull 을 먼저 부른다).
-  pull_policy: build
+  pull_policy: never
+
+# **컨테이너마다 받는 값을 여기 적힌 것으로 한정한다** — `.env` 를 통째로 싣지 않는다. 서버가 읽는 값을 더하면 여기에도 더한다
+# (`apps/api/build-test/deploy-compose.test.ts` 가 견준다). 비운 값은 없는 것으로 읽혀 서버의 기본값이 된다.
+x-server-env: &server-env
+  PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${APP_PORT:-8080}}
+  LOG_LEVEL: ${LOG_LEVEL:-}
+  LOG_FORMAT: ${LOG_FORMAT:-}
+  TELEMETRY_DISABLED: ${TELEMETRY_DISABLED:-}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-}
+  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-}
+  WIREBOUND_SESSION_COOKIE_NAME: ${WIREBOUND_SESSION_COOKIE_NAME:-}
+  WIREBOUND_SESSION_TTL_HOURS: ${WIREBOUND_SESSION_TTL_HOURS:-}
+  WIREBOUND_PASSWORD_SCRYPT_N: ${WIREBOUND_PASSWORD_SCRYPT_N:-}
+  WIREBOUND_ASSET_FILE_MAX_BYTES: ${WIREBOUND_ASSET_FILE_MAX_BYTES:-}
+  WIREBOUND_ASSET_PROJECT_MAX_BYTES: ${WIREBOUND_ASSET_PROJECT_MAX_BYTES:-}
+  WIREBOUND_ASSET_PERSONAL_MAX_BYTES: ${WIREBOUND_ASSET_PERSONAL_MAX_BYTES:-}
+  WIREBOUND_EXPORT_RENDER_LIMIT: ${WIREBOUND_EXPORT_RENDER_LIMIT:-}
+  WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: ${WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS:-}
+  WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS: ${WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS:-}
+  WIREBOUND_DB_KEEPALIVE_IDLE_MS: ${WIREBOUND_DB_KEEPALIVE_IDLE_MS:-}
+
+# DB 로그인은 둘이다. `migrate` 와 `grant` 는 슈퍼유저 `wirebound`, `api` 는 권한이 적은 `wirebound_app` 이다. 비밀번호는 하나를 함께 쓴다.
+# 주소에 끼우지 않고 `PGPASSWORD` 로 준다 — `@` `/` `:` `#` 이 주소를 깬다.
+x-owner-db: &owner-db
+  DATABASE_URL: postgres://wirebound@postgres:5432/wirebound
+  PGPASSWORD: ${POSTGRES_PASSWORD}
 
 services:
   postgres:
@@ -34,7 +58,8 @@ services:
     # 바깥 포트를 열지 않는다 — api 만 compose 네트워크로 붙는다.
     networks: [backend]
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U wirebound -d wirebound']
+      # `-h` 를 빼면 빈 볼륨을 초기화하는 동안만 뜨는 소켓 서버를 보고 준비됐다고 답한다.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U wirebound -d wirebound']
       interval: 2s
       timeout: 3s
       retries: 30
@@ -45,37 +70,56 @@ services:
   # 아무것도 안 한다.
   migrate:
     <<: *api-image
-    command: ['node', '--import', 'tsx', 'src/db/migrate.ts', 'latest']
-    env_file: .env
+    build:
+      context: .
+      target: api
+    # 레지스트리 이미지가 아니다 — pull 을 건너뛰고 `up` 마다 저장소 코드로 짓는다(Komodo 의 Deploy 가 pull 을 먼저 부른다).
+    pull_policy: build
+    command: ['migrate']
     environment:
-      DATABASE_URL: postgres://wirebound:${POSTGRES_PASSWORD}@postgres:5432/wirebound
+      <<: [*server-env, *owner-db]
+      WIREBOUND_SEED_USER_EMAIL: ${WIREBOUND_SEED_USER_EMAIL:-}
+      WIREBOUND_SEED_USER_NAME: ${WIREBOUND_SEED_USER_NAME:-}
+      WIREBOUND_SEED_USER_PASSWORD: ${WIREBOUND_SEED_USER_PASSWORD:-}
+      WIREBOUND_SEED_USER_ADMIN: ${WIREBOUND_SEED_USER_ADMIN:-}
     networks: [backend]
     depends_on:
       postgres:
         condition: service_healthy
     restart: 'no'
 
-  api:
+  # api 의 로그인이 없으면 만들고, 비밀번호를 `POSTGRES_PASSWORD` 로 맞추고, 필요한 권한만 준다. `up` 마다 돈다. 초기화 스크립트와 달리
+  # 이미 있는 볼륨에서도 된다.
+  grant:
     <<: *api-image
-    env_file: .env
-    environment:
-      DATABASE_URL: postgres://wirebound:${POSTGRES_PASSWORD}@postgres:5432/wirebound
-      # 믿는 앞단은 `web` 하나다 — 아래 `web` 의 고정 주소. 클라이언트 주소는 web 이 고쳐 적어 넘긴다(`docker/web/Caddyfile`).
-      TRUST_PROXY: ${EDGE_IP:-10.231.47.2}
-      # 시딩 값은 `migrate` 만 읽는다 — api 의 환경에 비밀번호를 남기지 않는다.
-      WIREBOUND_SEED_USER_EMAIL: ''
-      WIREBOUND_SEED_USER_NAME: ''
-      WIREBOUND_SEED_USER_PASSWORD: ''
-      WIREBOUND_SEED_USER_ADMIN: ''
+    command: ['grant-app-login', 'wirebound_app']
+    environment: *owner-db
     networks: [backend]
     depends_on:
       migrate:
         condition: service_completed_successfully
+    restart: 'no'
+
+  api:
+    <<: *api-image
+    command: ['serve']
+    environment:
+      <<: *server-env
+      # 슈퍼유저로 붙이지 않는다 — 조직 데이터의 격리가 걸리지 않는다.
+      DATABASE_URL: postgres://wirebound_app@postgres:5432/wirebound
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      # 믿는 앞단은 `web` 하나다 — 아래 `web` 의 고정 주소. 클라이언트 주소는 web 이 고쳐 적어 넘긴다(`docker/web/Caddyfile`).
+      TRUST_PROXY: ${EDGE_IP:-10.231.47.2}
+    networks: [backend]
+    depends_on:
+      grant:
+        condition: service_completed_successfully
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      # DB 와 마이그레이션까지 본다. 요청이 쓰는 풀이 아닌 제 연결로 봐서 붐빌 때 죽은 것으로 보이지 않는다.
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3001/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       # 요청마다 로그 두 줄이 남는다 — 뜨는 동안만 촘촘히 묻고 그 뒤는 30s 마다.
       interval: 30s
-      timeout: 3s
+      timeout: 5s
       retries: 3
       start_period: 60s
       start_interval: 1s

@@ -30,7 +30,7 @@ The server blocks an email after 10 attempts and an address after 30 attempts wi
 - Wait for the time in the message, or lift the lock:
 
   ```bash
-  docker compose exec api node --import tsx src/auth/unlock-login.ts <EMAIL>
+  docker compose exec api wirebound-server unlock-login <EMAIL>
   ```
 
   If the message persists, the client address is blocked. Add `--address <IP>` to the same command.
@@ -45,7 +45,7 @@ There is no self-service reset. Use one of these:
 - **Someone with server access resets it.** The command asks for the new password twice without echoing it:
 
   ```bash
-  docker compose exec api node --import tsx src/db/reset-password.ts <EMAIL>
+  docker compose exec api wirebound-server reset-password <EMAIL>
   ```
 
   The command signs the person out everywhere. It keeps API tokens created with `wireb login`.

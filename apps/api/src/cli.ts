@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url'
 import { ConfigError, formatConfigCheck } from '@sillplate/config'
 import { getDbMode, getMigrationStatus, MigrationError } from '@sillplate/db'
 import type { Pool } from 'pg'
-import { checkServerConfig, loadConfig, schema } from './config'
+import { type ApiConfig, checkServerConfig, loadConfig, schema } from './config'
 import { createDb, createPool } from './db/client'
 import { CORE_SOURCES, grantAppLogin, main as migrate, pendingMigrations } from './db/migrate'
 import type { DbHandle } from './db/tx'
@@ -12,17 +12,18 @@ const USAGE = `사용법: wirebound-server [명령]
   migrate                    DB 를 올리고 최초 계정을 만든다
   migrate status             적용한 것과 남은 것을 보인다. 아무것도 바꾸지 않는다
   config check               설정을 검사하고 최종 값을 보인다(비밀 값은 가린다)
-  grant-app-login <로그인>    앱 전용 DB 로그인에 필요한 권한을 준다. migrate 를 돌린 로그인으로 부른다
+  grant-app-login <로그인>    앱 전용 DB 로그인에 필요한 권한을 준다. migrate 를 돌린 로그인으로 부른다.
+                             DATABASE_URL 에 비밀번호가 없으면 로그인을 만들고 비밀번호를 PGPASSWORD 로 맞춘다
   admin grant <이메일> | revoke <이메일> | list
   reset-password <이메일>     비밀번호는 터미널에서 묻는다
   unlock-login [<이메일>] [--address <주소>]`
 
-async function withDatabase(work: (db: DbHandle, pool: Pool) => Promise<void>): Promise<void> {
+async function withDatabase(work: (db: DbHandle, pool: Pool, config: ApiConfig) => Promise<void>): Promise<void> {
   const config = loadConfig()
   const pool = createPool(config.databaseUrl, undefined, config.dbTimeLimits)
   const db = createDb(pool)
   try {
-    await work(db, pool)
+    await work(db, pool, config)
   } finally {
     await db.destroy()
   }
@@ -66,7 +67,11 @@ async function run(args: string[], afterStop: () => Promise<void>): Promise<bool
   else if (command === 'migrate status') await migrationStatus()
   else if (command === 'config check') process.exitCode = await configCheck()
   else if (name === 'grant-app-login' && rest.length === 1) {
-    await withDatabase((db) => grantAppLogin(db, rest[0]!))
+    await withDatabase(async (db, _pool, config) => {
+      // 비밀번호를 주소로 준 설치는 로그인마다 비밀번호가 따로다. 사람이 만든 로그인을 건드리지 않는다.
+      const shared = new URL(config.databaseUrl).password === '' ? process.env.PGPASSWORD : undefined
+      await grantAppLogin(db, rest[0]!, shared)
+    })
     console.log(`앱 로그인에 권한을 주었다: ${rest[0]}`)
   } else if (name === 'admin') await (await import('./db/admin')).main(rest)
   else if (name === 'reset-password') await (await import('./db/reset-password')).main(rest)

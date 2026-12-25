@@ -81,13 +81,20 @@ export async function migrateAll(db: DbHandle, pool: Pool, log: (line: string) =
 }
 
 /**
- * 앱(`serve`) 전용 DB 로그인에 필요한 권한을 모두 준다. `migrate` 를 돌린 로그인으로 부르고, 로그인은 미리 만들어 둔다.
+ * 앱(`serve`) 전용 DB 로그인에 필요한 권한을 모두 준다. `migrate` 를 돌린 로그인으로 부른다. `password` 를 주면 로그인이 없을 때 만들고
+ * 비밀번호를 그것으로 맞춘다. 안 주면 로그인을 미리 만들어 둔다.
  * 조직의 표는 주지 않는다 — `withTenant` 를 빠뜨린 질의가 권한 오류로 드러나야 한다.
  */
-export async function grantAppLogin(db: DbHandle, login: string): Promise<void> {
+export async function grantAppLogin(db: DbHandle, login: string, password?: string): Promise<void> {
   const role = sql.id(login)
   await db.transaction().execute(async (trx) => {
+    if (password !== undefined && password !== '') {
+      const { rows } = await sql`select 1 from pg_roles where rolname = ${login}`.execute(trx)
+      if (rows.length === 0) await sql`create role ${role}`.execute(trx)
+      await sql`alter role ${role} login password ${sql.lit(password)}`.execute(trx)
+    }
     await sql`select core.grant_app_login(${sql.lit(`"${login.replaceAll('"', '""')}"`)}::regrole)`.execute(trx)
+    await sql`grant usage on schema public to ${role}`.execute(trx)
     // 서버가 밀린 마이그레이션이 있는지 볼 때 읽는다.
     await sql`grant select on public.kysely_migration to ${role}`.execute(trx)
     await sql`grant select, insert, update on public.users, public.invites, public.password_resets to ${role}`.execute(trx)

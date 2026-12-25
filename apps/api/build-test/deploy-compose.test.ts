@@ -14,6 +14,8 @@
  * | 입구가 TLS 를 끝내지 않는다 | 각자의 프록시가 맡을 인증서 발급이 입구에서 돌고 그 볼륨이 남는다 |
  * | 입구가 믿는 앞단의 기본값은 «아무도» · 고른 클라이언트 주소 하나로 새로 적는다 | 클라이언트가 지어 적은 `X-Forwarded-For` 가 api 에 닿는다 |
  * | 뿌리 주소의 `Accept` 가름 | 에이전트가 HTML 을 받거나 브라우저가 안내 글을 받는다 |
+ * | 서버가 읽는 값의 목록 = compose 가 넘기는 이름 | 새 설정이 배포에서만 조용히 기본값이다 |
+ * | api 의 DB 로그인이 슈퍼유저가 아니다 | 조직 데이터의 격리가 걸리지 않는다 |
  * | 배포 값(`WIREBOUND_DEPLOY`)이 없는 자리의 `down` 이 멈춘다 | 아무 체크아웃 뿌리의 맨 `docker compose down -v` 가 그 기계의 운영 볼륨을 지운다 |
  *
  * **값으로 잰다** — compose 는 `docker compose config`(보간 · 기본값을 푼 값), Caddyfile 은 그 이미지의 `caddy adapt`(Caddy 가 읽은
@@ -29,11 +31,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { schema } from '../src/config'
 import { SHUTDOWN_GRACE_MS } from '../src/shutdown'
 
+/** 접속 주소에 끼우면 깨지는 글자들. */
+const PASSWORD = 'p@/:#? "probe'
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 interface ComposeService {
+  build?: unknown
+  command?: string[]
+  pull_policy?: string
   stop_grace_period?: string
   ports?: { target: number; published?: string; protocol?: string; host_ip?: string }[]
   volumes?: unknown[]
@@ -63,7 +71,7 @@ function resolvedConfig(): ComposeConfig {
   const dir = mkdtempSync(join(tmpdir(), 'wb-deploy-compose-'))
   try {
     copyFileSync(join(ROOT, 'compose.yaml'), join(dir, 'compose.yaml'))
-    writeFileSync(join(dir, '.env'), 'WIREBOUND_DEPLOY=1\nPOSTGRES_PASSWORD=probe\n')
+    writeFileSync(join(dir, '.env'), `WIREBOUND_DEPLOY=1\nPOSTGRES_PASSWORD='${PASSWORD}'\n`)
     const run = spawnSync('docker', ['compose', '-f', join(dir, 'compose.yaml'), 'config', '--format', 'json'], { encoding: 'utf8' })
     if (run.error !== undefined || run.status !== 0)
       throw new Error(`docker compose config 이 실패한다: ${run.error?.message ?? run.stderr.trim()}`)
@@ -230,11 +238,11 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
     expect(proxy.upstreams).toEqual([{ dial: 'api:3001' }])
   })
 
-  it('입구는 `/api/*` 와 `/health` 를 api 로 넘긴다 — `/health` 는 앞의 프록시가 입구 너머 api 의 생사를 묻는 자리다', () => {
+  it('입구는 `/api/*` 와 `/health` · `/ready` 를 api 로 넘긴다 — 뒤의 둘은 앞의 프록시가 입구 너머 api 를 묻는 자리다', () => {
     const routes = server().routes.filter((route) =>
       route.handle.flatMap((h) => h.routes ?? []).some((r) => r.handle.some((h) => h.handler === 'reverse_proxy')),
     )
-    expect(routes.flatMap((route) => route.match ?? []).flatMap((m) => m.path ?? [])).toEqual(['/api/*', '/health'])
+    expect(routes.flatMap((route) => route.match ?? []).flatMap((m) => m.path ?? [])).toEqual(['/api/*', '/health', '/ready'])
   })
 
   it('뿌리 주소는 마크다운을 HTML 보다 높게 원한 요청에만 `/llms.txt` 를 준다 — 차례가 아니라 q 로 가른다', () => {
@@ -278,7 +286,39 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
     }
   })
 
-  it('시딩 비밀번호는 api 의 환경에 안 남는다', () => {
-    expect(c.services.api?.environment?.WIREBOUND_SEED_USER_PASSWORD).toBe('')
+  it('서버가 읽는 값은 compose 가 넘기거나, 이미지가 정하거나, 일부러 뺀 것이다 — 적지 않은 값은 조용히 기본값이 된다', () => {
+    const given = (service: string) => Object.keys(c.services[service]?.environment ?? {})
+    const image = [...readFileSync(join(ROOT, 'Dockerfile'), 'utf8').matchAll(/^(?:ENV | {4})([A-Z_]+)=/gm)].map((match) => match[1]!)
+    expect(image).toEqual(['NODE_ENV', 'HOST', 'PORT', 'WIREBOUND_SCREEN_CHROMIUM_PATH'])
+    const left = ['DEPLOYMENT_MODE', 'MIGRATE_ON_START', 'POSTGRES_PORT', 'WIREBOUND_SYSTEM_THEMES_DIR', 'WIREBOUND_THEME_TEMPLATE_ZIP']
+    const read = Object.keys(schema.shape)
+    const seed = read.filter((name) => name.startsWith('WIREBOUND_SEED_USER_'))
+    expect(seed).toHaveLength(4)
+    // `PGPASSWORD` 는 pg 가 읽는다. api 만 믿는 앞단을 받고, 시딩은 migrate 만 받는다.
+    const known = [...given('api'), ...image, ...left]
+    expect([...known, ...seed].sort()).toEqual([...read, 'PGPASSWORD'].sort())
+    expect([...given('migrate'), 'TRUST_PROXY'].sort()).toEqual([...given('api'), ...seed].sort())
+    expect(given('grant').sort()).toEqual(['DATABASE_URL', 'PGPASSWORD'])
+  })
+
+  it('api 는 슈퍼유저로 붙지 않고, 비밀번호는 접속 주소가 아니라 PGPASSWORD 에 있다', () => {
+    const user = (service: string) => new URL(c.services[service]!.environment!.DATABASE_URL!).username
+    expect([user('migrate'), user('grant'), user('api')]).toEqual(['wirebound', 'wirebound', 'wirebound_app'])
+    expect(c.services.postgres?.environment?.POSTGRES_USER).toBe('wirebound')
+    expect(c.services.grant?.command).toEqual(['grant-app-login', 'wirebound_app'])
+    for (const service of ['migrate', 'grant', 'api']) {
+      const environment = c.services[service]!.environment!
+      expect([new URL(environment.DATABASE_URL!).password, environment.PGPASSWORD], service).toEqual(['', PASSWORD])
+      expect(environment, service).not.toHaveProperty('POSTGRES_PASSWORD')
+    }
+  })
+
+  it('이미지를 짓는 서비스는 태그마다 하나이고, 나머지는 받아 오지 않는다', () => {
+    const built = Object.entries(c.services).filter(([, service]) => service.build !== undefined)
+    expect(built.map(([name, service]) => [name, service.pull_policy])).toEqual([
+      ['migrate', 'build'],
+      ['web', 'build'],
+    ])
+    expect([c.services.grant?.pull_policy, c.services.api?.pull_policy]).toEqual(['never', 'never'])
   })
 })

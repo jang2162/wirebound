@@ -1,6 +1,6 @@
 # Docker 로 배포하기
 
-저장소 뿌리의 `compose.yaml` 이 **앱만** 올린다 — Postgres · 마이그레이션 · api · 입구(`web`). 입구는 HTTP 포트 하나를 열고, 에디터 정적 번들을
+저장소 뿌리의 `compose.yaml` 이 **앱만** 올린다 — Postgres · 마이그레이션 · DB 권한 · api · 입구(`web`). 입구는 HTTP 포트 하나를 열고, 에디터 정적 번들을
 서빙하고, `/api` 와 `/health` · `/ready` 를 api 로 넘긴다. **TLS · 도메인은 각자의 프록시가 맡는다** — 그 프록시에 맞춘 차이(포트를 닫기 · 프록시의
 네트워크에 붙기)는 서버마다 쓰는 `compose.override.yaml` 이 갖는다(아래 「앞에 프록시를 세운다」).
 
@@ -16,7 +16,7 @@
 | `Dockerfile` · `.dockerignore` | 이미지 둘(`api` · `web`) — 빌드 문맥은 저장소 뿌리 | 한다 |
 | `docker/web/Caddyfile` | 입구의 설정 — 이미지에 구워진다 | 한다 |
 | `.env.example` | 아래 환경 변수의 템플릿 | 한다 |
-| `.env` | 그 서버의 값 — `cp .env.example .env` 로 만든다. compose 가 보간에도 쓰고 api · migrate 컨테이너에도 싣는다(`env_file`) | **안 한다**(`.gitignore`) |
+| `.env` | 그 서버의 값 — `cp .env.example .env` 로 만든다. compose 가 보간에 쓴다. 컨테이너에는 `compose.yaml` 이 이름을 적은 값만 들어간다 | **안 한다**(`.gitignore`) |
 | `compose.override.yaml` | 그 서버의 프록시에 맞춘 차이 | **안 한다**(`.gitignore`) |
 
 `docker/dev/compose.yaml` 은 개발 DB 다(`pnpm db …`) — 배포와 상관없다. 개발 명령은 뿌리의 `.env` 를 안 읽는다.
@@ -28,11 +28,12 @@
 | 키 | 필수 | 설명 | 예시 |
 | --- | --- | --- | --- |
 | `WIREBOUND_DEPLOY` | 필수(`1`) | 이 자리가 배포 자리라는 표지 — 없으면 `up` · `down` 을 비롯한 `docker compose` 가 멈춘다(아래 「운영 명령」의 `down -v`) | `1` |
-| `POSTGRES_PASSWORD` | 필수(비밀) | Postgres 비밀번호. **영숫자로** — 접속 문자열에 그대로 끼운다. 빈 볼륨에서 처음 뜰 때만 읽힌다(뒤에 바꿔도 DB 는 안 바뀐다) | |
+| `POSTGRES_PASSWORD` | 필수(비밀) | Postgres 비밀번호. 슈퍼유저(`wirebound`)와 api 의 로그인(`wirebound_app`)이 함께 쓴다. `$` 는 `$$` 로 적는다. Postgres 는 빈 볼륨에서 처음 뜰 때만 읽는다 — 바꾸는 법은 아래 「운영 명령」 | |
+| `PUBLIC_URL` | 선택(`http://localhost:<APP_PORT>`) | 사람들이 여는 주소 | `https://wirebound.example.com` |
 | `WIREBOUND_SEED_USER_EMAIL` | 선택 | 최초 계정의 이메일 — `migrate` 가 만든다(이미 있으면 그대로 둔다). 가입 화면이 없어 첫 계정은 이 길뿐이다 | `me@example.com` |
 | `WIREBOUND_SEED_USER_NAME` | 선택(이메일의 로컬 파트) | 최초 계정의 이름 | |
-| `WIREBOUND_SEED_USER_PASSWORD` | 선택(비밀) | 최초 계정의 비밀번호(8자 이상). api 컨테이너는 시딩 넷을 빈 값으로 받는다 | |
-| `WIREBOUND_SEED_USER_ADMIN` | 선택(비움) — **첫 계정에는 `1`** | 새로 만드는 계정을 인스턴스 관리자로 만든다(`1` 이거나 비운다). 비운 채 세우면 초대 링크를 만들 관리자가 없는 서버가 된다 — 이미 만든 계정은 이 값으로 안 바뀌므로 아래 「운영 명령」의 `admin.ts grant` 로 올린다 | `1` |
+| `WIREBOUND_SEED_USER_PASSWORD` | 선택(비밀) | 최초 계정의 비밀번호(8자 이상). 시딩 넷은 `migrate` 만 받는다 | |
+| `WIREBOUND_SEED_USER_ADMIN` | 선택(비움) — **첫 계정에는 `1`** | 새로 만드는 계정을 인스턴스 관리자로 만든다(`1` 이거나 비운다). 비운 채 세우면 초대 링크를 만들 관리자가 없는 서버가 된다 — 이미 만든 계정은 이 값으로 안 바뀌므로 아래 「운영 명령」의 `admin grant` 로 올린다 | `1` |
 | `WIREBOUND_SESSION_COOKIE_NAME` | 선택(`wb_session`) | 세션 쿠키 이름 | |
 | `WIREBOUND_SESSION_TTL_HOURS` | 선택(`720`) | 세션 만료(시간) | |
 | `LOG_LEVEL` | 선택(`info`) | api 로그 수준 | `debug` |
@@ -50,7 +51,9 @@
   필요한 환경변수가 없습니다» 로 멈추고 api 가 안 뜬다.
 - **적지 않는 것:** `HOST` · `PORT` · `NODE_ENV`(이미지가 정한다) · `DATABASE_URL` · `TRUST_PROXY`(compose 가 위 값으로 짓는다) ·
   `POSTGRES_PORT`(개발 compose 의 값 — 있으면 api 가 접속 문자열과 견준다).
-- **api 가 읽는 그 밖의 키**(`WIREBOUND_PASSWORD_SCRYPT_N` · DB 연결 시간 제한 등 — 목록과 뜻은 `apps/api/.env.example`)도 `.env` 에 적으면 api 가 받는다(`env_file`).
+- **그 밖에 `.env` 에 적으면 받는 키:** `LOG_FORMAT` · `TELEMETRY_DISABLED` · `OTEL_EXPORTER_OTLP_ENDPOINT` · `OTEL_SERVICE_NAME` · `DATABASE_POOL_MAX` ·
+  `WIREBOUND_PASSWORD_SCRYPT_N` · `WIREBOUND_DB_*`. 뜻은 [서버 설정](configuration.md)에 있다. **`compose.yaml` 에 이름이 없는 키는 컨테이너에
+  들어가지 않는다** — 서버가 읽는 값을 더하면 `compose.yaml` 에도 더한다.
 - **이미지에는 비밀이 없다** — `.dockerignore` 가 `.env` 를 빌드 문맥에서 빼고, 값은 기동 때 온다.
 
 ## 올리기
@@ -64,12 +67,13 @@ docker compose up -d --build
 | 서비스 | 무엇 | 바깥 포트 |
 | --- | --- | --- |
 | `postgres` | `postgres:16-alpine` · 데이터는 볼륨 `wirebound-prod_pgdata` | 없음 |
-| `migrate` | api 이미지로 `src/db/migrate.ts latest` 를 한 번 돌고 끝난다 — 마이그레이션을 올리고 `WIREBOUND_SEED_USER_*` 로 최초 계정을 만든다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
-| `api` | `migrate` 가 종료 0 으로 끝나야 뜬다. 뜰 때 견주기만 하므로 뒤처진 DB 로는 안 뜬다 — `migrate` 가 죽으면 `docker compose logs migrate` 에 까닭이 있다 | 없음 |
+| `migrate` | api 이미지로 `wirebound-server migrate` 를 한 번 돌고 끝난다 — 마이그레이션을 올리고 `WIREBOUND_SEED_USER_*` 로 최초 계정을 만든다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
+| `grant` | api 의 DB 로그인 `wirebound_app` 을 만들고, 비밀번호를 맞추고, 필요한 권한만 준다. `up` 마다 돌고 끝난다. **api 는 슈퍼유저로 붙지 않는다** | 없음 |
+| `api` | `migrate` 와 `grant` 가 종료 0 으로 끝나야 뜬다. 뜰 때 견주기만 하므로 뒤처진 DB 로는 안 뜬다 — `migrate` 가 죽으면 `docker compose logs migrate` 에 까닭이 있다 | 없음 |
 | `web` | 입구(Caddy) — 정적 번들 · `/api/*` 와 `/health` · `/ready` 를 api 로. TLS 를 끝내지 않는다 | `${APP_PORT:-8080}` → 80 |
 
-- **이미지는 서버에서 짓는다** — `api` · `migrate` · `web` 은 레지스트리 이미지가 아니라 `pull_policy: build` 다(pull 을 건너뛰고 `up` 이 저장소
-  코드로 짓는다). 캐시 없는 빌드가 3분 남짓 · api 이미지 2.0GB 안팎이다(아래 「잰 값」).
+- **이미지는 서버에서 짓는다** — 짓는 서비스는 `migrate`(api 이미지)와 `web` 이고 `pull_policy: build` 다(pull 을 건너뛰고 `up` 이 저장소
+  코드로 짓는다). `grant` 와 `api` 는 `migrate` 가 지은 것을 쓴다. 캐시 없는 빌드가 3분 남짓 · api 이미지 2.0GB 안팎이다(아래 「잰 값」).
 - **`container_name` 을 박지 않는다** — 같은 서버의 다른 스택과 겹칠 이름이 없다.
 - **기본은 모든 주소의 `8080` 을 연다.** 프록시를 앞에 세우면 override 가 그 포트를 닫거나 루프백으로 좁힌다(아래).
 - `.env` 가 없거나 `WIREBOUND_DEPLOY` · `POSTGRES_PASSWORD` 가 비면 `required variable … is missing a value` 로 아무것도 만들거나 지우기 전에
@@ -86,7 +90,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/projects/x    # 2
 curl -s -o /dev/null -w '%{http_code} %{content_type}\n' http://localhost:8080/llms.txt   # 200 text/plain — 에이전트용 안내(text/html 이면 번들에 그 파일이 없어 index.html 로 돌아간 것)
 curl -s -H 'Accept: text/markdown, text/html, */*' http://localhost:8080/ | head -1   # «# wirebound» — 에이전트의 읽기 도구는 뿌리에서도 안내를 받는다
 curl -s -H 'Accept: text/html,*/*;q=0.8' http://localhost:8080/ | head -1              # «<!doctype html>» — 브라우저는 그대로다
-docker compose ps -a                            # api 가 healthy · migrate 가 Exited (0)(끝난 컨테이너는 -a 에만 나온다)
+docker compose ps -a                            # api 가 healthy · migrate 와 grant 가 Exited (0)(끝난 컨테이너는 -a 에만 나온다)
 ```
 
 **로그인은 TLS 너머에서만 선다.** 이미지는 `NODE_ENV=production` 이라 세션 쿠키가 `Secure` 다 — 맨 HTTP 로 연 화면에서는 로그인 200 뒤
@@ -105,7 +109,7 @@ docker compose config --quiet                                # 필수 값이 다
 ```
 
 - **옵션 없는 `docker compose config` 의 출력을 로그 · 이슈 · 대화에 붙이지 않는다** — `.env` 의 값을 풀어 DB 비밀번호와 시딩 비밀번호를 그대로
-  찍는다. 위 첫 줄은 값 대신 `${…}` 를 남긴다(`--no-interpolate` 하나로는 compose 판에 따라 `env_file` 의 값이 남을 수 있어 둘을 함께 준다).
+  찍는다. 위 첫 줄은 값 대신 `${…}` 를 남긴다.
 
 - **리스트(`ports` · `volumes` · `networks`)는 합쳐진다.** override 의 `ports: []` 는 기본 파일의 `8080` 을 닫지 못한다(쟀다 — 그대로 남는다).
   닫으려면 `ports: !reset []`, 바꾸려면 `ports: !override` 다음에 새 목록이다. `!reset` · `!override` 를 못 읽는 옛 Compose 가 있다 —
@@ -208,14 +212,23 @@ docker compose exec -T postgres pg_dump -U wirebound -Fc wirebound > wirebound-$
 docker compose up -d --build
 
 # 비밀번호 재설정 — 터미널에서 숨겨 묻는다(docs/guides/development.md 「비밀번호를 잊었다」)
-docker compose exec api node --import tsx src/db/reset-password.ts me@example.com
+docker compose exec api wirebound-server reset-password me@example.com
 
 # 인스턴스 관리자 — 이미 있는 계정을 올린다(거두기는 revoke · 목록은 list). 관리자가 0 명인 서버를 되살리는 길이다
-docker compose exec api node --import tsx src/db/admin.ts grant me@example.com
+docker compose exec api wirebound-server admin grant me@example.com
 
 # 로그인 막힘 풀기 — 떠 있는 api 에 보낸다(docs/guides/development.md 「에디터가 뜨는데 로그인이 안 된다」의 ⓓ · 주소는 --address <주소>)
-docker compose exec api node --import tsx src/auth/unlock-login.ts me@example.com
+docker compose exec api wirebound-server unlock-login me@example.com
+
+# 할 일이 남았나 — 아무것도 바꾸지 않는다
+docker compose run --rm --no-deps grant migrate status
+
+# Postgres 비밀번호 바꾸기 — DB 를 먼저 바꾸고 .env 를 같은 값으로 고친 뒤 올린다. api 의 로그인은 grant 가 맞춘다
+docker compose exec postgres psql -U wirebound -c '\password wirebound'
+docker compose up -d
 ```
+
+`node --import tsx src/db/reset-password.ts` 처럼 파일을 부르던 옛 명령도 그대로 된다.
 
 - **`docker compose down -v` 는 운영 DB(`wirebound-prod_pgdata`)를 지운다** — 프로젝트 이름이 고정이라 그 기계의 어느 디렉터리에서 쳐도 같은
   볼륨이다. 배포 값(`WIREBOUND_DEPLOY`)이 없는 자리에서는 멈추지만, `-p wirebound-prod` · `COMPOSE_PROJECT_NAME=wirebound-prod` 로 이름을 밖에서 주면
@@ -320,15 +333,15 @@ Komodo 에서 고르고 이 표에 적지 않는다. **Stack 을 바꾸면 같�
 | Name | `wirebound` | |
 | Source | Git Repo — `gitlab.develma.com` / `app/wirebound` / `main` · 비공개 저장소라 Komodo 에 등록한 git account 를 고른다 | |
 | Project Name | `wirebound-prod` | **비우면 Stack 이름이 `docker compose -p` 로 가서 compose 의 `name` 을 덮는다** — 볼륨이 `wirebound_pgdata` 가 되어 빈 DB 로 뜬다 |
-| Run Directory | 비움(저장소 뿌리) | `compose.yaml` 의 `build.context: .` · `env_file: .env` 가 뿌리 기준이다 |
+| Run Directory | 비움(저장소 뿌리) | `compose.yaml` 의 `build.context: .` 가 뿌리 기준이다 |
 | File Paths | `compose.yaml` → `compose.override.yaml`(그 서버가 쓰면) — **이 순서로** | Komodo 는 `-f` 로 부르므로 override 를 자동으로 읽지 않는다. 순서가 바뀌면 기본 파일이 override 를 덮는다 |
 | Env File Path | `.env`(기본값) | 손으로 올릴 때 `cp .env.example .env` 로 만드는 그 자리다 |
-| Environment | 위 「환경 변수」 표 | |
-| Webhook | **끔** — 사람이 Komodo 에서 Deploy 한다 | Deploy 는 이미지를 다시 짓고 `migrate` 를 돌린 뒤 `api` · `web` 을 다시 만든다. 그리던 pptx 내려받기와 편집 연결(WS)이 끊긴다 |
+| Environment | 위 「환경 변수」 표 | 0.1.2 에서 올리면 이름이 바뀐 것이 있다(`CHANGELOG.md` 의 0.2.0) |
+| Webhook | **끔** — 사람이 Komodo 에서 Deploy 한다 | Deploy 는 이미지를 다시 짓고 `migrate` 와 `grant` 를 돌린 뒤 `api` · `web` 을 다시 만든다. 그리던 pptx 내려받기와 편집 연결(WS)이 끊긴다 |
 | override 파일 | `compose.override.yaml` — 그 서버의 프록시에 따라 위 ⓐ 또는 ⓑ 의 내용 | |
 
-- **Environment 는 compose 의 보간용 `.env` 가 된다** — Komodo 가 Run Directory 의 `.env` 로 써서 `--env-file` 로 준다. 그 파일을 compose 가
-  `env_file` 로 api · migrate 에도 싣는다.
+- **Environment 는 compose 의 보간용 `.env` 가 된다** — Komodo 가 Run Directory 의 `.env` 로 써서 `--env-file` 로 준다. 컨테이너에는
+  `compose.yaml` 이 이름을 적은 값만 들어간다.
 - **`WIREBOUND_DEPLOY=1` 을 Environment 에 넣는다** — 없으면 Deploy 의 `docker compose` 가 보간에서 멈춘다.
 - **비밀 둘은 값 대신 Komodo Variables(Secret)를 참조한다.** Variable 은 Komodo 전체가 공유하므로 이름 앞에 `WIREBOUND_` 를 붙인다:
 

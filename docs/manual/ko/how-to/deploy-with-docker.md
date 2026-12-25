@@ -12,8 +12,9 @@
 | --- | --- | --- |
 | `postgres` | PostgreSQL 16. 데이터는 볼륨 `wirebound-prod_pgdata` 에 삽니다. | 없음 |
 | `migrate` | 데이터베이스 마이그레이션을 올리고 시딩 계정을 만든 뒤 끝납니다. `up` 마다 돕니다. | 없음 |
-| `api` | REST · WebSocket 서버. `migrate` 가 종료 코드 0 으로 끝나야 뜹니다. | 없음 |
-| `web` | 입구(Caddy). 에디터를 내주고 `/api` 와 `/health` 를 `api` 로 넘깁니다. | `APP_PORT`(기본 `8080`) |
+| `grant` | `api` 가 쓸 데이터베이스 로그인을 만들고 필요한 권한만 준 뒤 끝납니다. `up` 마다 돕니다. | 없음 |
+| `api` | REST · WebSocket 서버. `migrate` 와 `grant` 가 종료 코드 0 으로 끝나야 뜹니다. | 없음 |
+| `web` | 입구(Caddy). 에디터를 내주고 `/api` · `/health` · `/ready` 를 `api` 로 넘깁니다. | `APP_PORT`(기본 `8080`) |
 
 이미지는 저장소에서 서버가 직접 짓습니다. 그래서 올리기도 `docker compose up -d --build` 입니다.
 
@@ -50,9 +51,9 @@ docker compose config --quiet
 | --- | --- |
 | 데이터베이스 백업(올린 그림도 함께 듭니다) | `docker compose exec -T postgres pg_dump -U wirebound -Fc wirebound > wirebound-$(date +%F).dump` |
 | `git pull` 뒤 올리기 | `docker compose up -d --build` |
-| 비밀번호 재설정 | `docker compose exec api node --import tsx src/db/reset-password.ts <EMAIL>` |
-| 이미 있는 계정을 인스턴스 관리자로 만들기 | `docker compose exec api node --import tsx src/db/admin.ts grant <EMAIL>` |
-| 로그인 막힘 풀기 | `docker compose exec api node --import tsx src/auth/unlock-login.ts <EMAIL>` |
+| 비밀번호 재설정 | `docker compose exec api wirebound-server reset-password <EMAIL>` |
+| 이미 있는 계정을 인스턴스 관리자로 만들기 | `docker compose exec api wirebound-server admin grant <EMAIL>` |
+| 로그인 막힘 풀기 | `docker compose exec api wirebound-server unlock-login <EMAIL>` |
 | 로그 보기 | `docker compose logs -f api` |
 
 > [!WARNING]

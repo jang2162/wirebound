@@ -30,7 +30,7 @@ HTTPS 리버스 프록시를 거쳐 열거나, 서버 자신에서 `http://local
 - 문장의 시간만큼 기다리거나 막힘을 푸세요:
 
   ```bash
-  docker compose exec api node --import tsx src/auth/unlock-login.ts <EMAIL>
+  docker compose exec api wirebound-server unlock-login <EMAIL>
   ```
 
   그래도 같은 문장이면 클라이언트 주소가 막힌 것입니다. 같은 명령에 `--address <IP>` 를 붙이세요.
@@ -45,7 +45,7 @@ HTTPS 리버스 프록시를 거쳐 열거나, 서버 자신에서 `http://local
 - **서버에 손이 닿는 사람이 바꿉니다.** 명령이 새 비밀번호를 화면에 안 보이게 두 번 묻습니다:
 
   ```bash
-  docker compose exec api node --import tsx src/db/reset-password.ts <EMAIL>
+  docker compose exec api wirebound-server reset-password <EMAIL>
   ```
 
   명령은 그 사람의 세션을 전부 끝냅니다. `wireb login` 으로 만든 API 토큰은 남깁니다.

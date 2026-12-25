@@ -77,16 +77,15 @@ npm publish /tmp/wb-pack/wirebound-<이름>-<판>.tgz --access public     # 새 
    (`@wirebound/cli` 의 `@wirebound/schema` 가 `0.1.0` 처럼). 그래서 `schema` 만 올리고 `cli` 를 안 올리면, 나간 `cli` 는 옛 `schema` 를 계속
    가리킨다 — 새 판을 받게 하려면 기대는 패키지의 판도 함께 올린다. 같은 커밋에서 `CHANGELOG.md` 의 `Unreleased` 를 그 릴리스의 절(태그 이름 ·
    날짜)로 옮긴다.
-2. **커밋하고 main 에 넣는다.** main 을 스스로 시험하는 CI 가 없으므로 **그 커밋에서** `pnpm typecheck` · `pnpm lint` · `pnpm test` ·
-   `pnpm test:build` 를 돌려 초록인 것을 본다 — 게시 워크플로는 빌드 · 타입 검사 · `unit` · `web` 시험과 tarball 검사만 돌고
-   린트 · api 시험 · `test:build` 는 안 돈다.
+2. **커밋하고 main 에 넣는다.** main 의 CI(`.github/workflows/ci.yml`)가 린트 · 타입 검사 · `pnpm test` · 이미지 빌드를 돈다 — 그 커밋에서
+   초록인 것을 본다. **실브라우저 시험(`pnpm test:build`)은 CI 에 없다** — 그 커밋에서 손으로 돌린다.
 3. **dry-run 을 본다** — 패키지의 `package.json` 을 바꾼 PR 에서 저절로 돌고, GitHub → Actions → publish → Run workflow 로도 돌린다(늘 dry-run
    이다). 로그의 «낼 판 고르기 · pack» 단계에서 낼 것 · 건너뜀 목록과 tarball 의 워크스페이스 의존 판을, «npm publish --dry-run» 단계에서 결과를 본다.
 4. Trusted Publisher 를 아직 안 걸었으면 지금 건다(2 일 안에 5 를 한다).
 5. **실제로 낸다** — main 의 그 커밋에 태그를 달아 **그 태그 하나만** push 한다: `git tag v0.2.0 <커밋> && git push origin v0.2.0`.
    - 태그 꼴은 `vX.Y.Z` 또는 `vX.Y.Z-next.N`(예: `v0.2.0-next.0`)이다. 다른 꼴 · main 위에 없는 커밋이면 빌드 전에 멈춘다.
-   - 태그 글자와 패키지 판은 견주지 않는다(패키지마다 판이 다르다) — 워크플로는 «레지스트리에 없는 판» 을 낸다. **낼 것이 0 개면 실패한다** — 판을
-     올리지 않고 단 태그다.
+   - 태그 글자와 패키지 판은 견주지 않는다(패키지마다 판이 다르다) — 워크플로는 «레지스트리에 없는 판» 을 낸다. **낼 것이 0 개여도 성공한다** — 앱만
+     내는 태그다. 실행 요약이 «낼 npm 패키지가 없다» 고 말한다. 패키지를 내려던 태그면 판을 안 올린 것이다.
    - 패키지마다 낸 뒤 **레지스트리에 그 판이 보일 때까지** 기다렸다가 다음 것을 낸다(10분까지). 안 보이면 다시 내지 않고 실패로 끝난다.
    - 일부만 나가고 죽었으면 고친 뒤 실패한 잡만 다시 돌린다 — 이미 나간 판은 건너뛴다.
 6. **공개된 쪽에서 확인한다** — 실행 요약의 «게시 결과» 가 «낼 것» 과 같은 수인지 보고, 빈 폴더에서 하나를 받아 본다:
@@ -119,7 +118,7 @@ node scripts/release/publish.mjs publish /tmp/wb-pack --dry-run    # npm publish
 | «npm X — Trusted Publishing 은 npm 11.5.1 이상이 필요하다» | `mise.toml` 의 Node 판(Node 24 의 npm 은 11.x) |
 | «workspace: 범위가 남았다» | pack 을 pnpm 이 아닌 도구로 했다 — 스크립트의 `pnpm pack` 을 바꾸지 않는다 |
 | «태그 꼴이 아니다» · «태그 커밋이 main 위에 없다» | 아직 아무것도 안 나갔다 — 태그를 지우고(`git push origin :refs/tags/<태그>`) main 의 커밋에 맞는 꼴로 다시 단다 |
-| «낼 것이 없다» | 판을 안 올렸다 — 올린 커밋을 main 에 넣고 태그를 다시 단다 |
+| 성공했는데 «낼 npm 패키지가 없다» 고 한다 | 앱만 내는 태그면 정상이다. 아니면 판을 안 올렸다 — 올린 커밋을 main 에 넣고 다음 태그를 단다 |
 | «manifest 가 가리키는 파일이 없다» | 빌드를 안 하고 pack 했다 — `pnpm build` 뒤에 다시 한다 |
 | «공개 .d.ts 가 … 쓴다» | 받는 쪽에 그 타입이 안 깔린다 — `@types/…` 를 그 패키지의 `dependencies` 로 옮긴다. Node 타입은 구조 타입으로 바꿔 적는다 |
 | «초 안에 레지스트리에 안 보인다» | `npm view <이름>@<판> version` 이 나올 때까지 기다린 뒤 실패한 잡을 다시 돌린다 — 같은 판을 손으로 다시 내지 않는다 |

@@ -154,6 +154,19 @@ function publish(args: string[] = [], env: Record<string, string> = {}) {
 }
 
 describe('내기(publish.mjs publish)', () => {
+  it('앱만 바뀐 태그 — 모든 판이 이미 있으면 pack 과 publish 가 아무것도 안 내고 성공하며 요약이 그렇다고 말한다', () => {
+    write('bin/npm', `#!/bin/sh\necho "$*" >> "${dir}/calls"\ncase "$1" in --version) echo 11.6.0 ;; view) echo '"1.0.0"' ;; esac\n`)
+    chmodSync(join(dir, 'bin/npm'), 0o755)
+    const env = { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, GITHUB_STEP_SUMMARY: join(dir, 'summary.md') }
+    for (const command of ['pack', 'publish']) {
+      const run = spawnSync(process.execPath, [join(RELEASE, 'publish.mjs'), command, join(dir, 'out')], { encoding: 'utf8', env })
+      expect([run.status, run.stderr], command).toEqual([0, ''])
+    }
+    expect(readFileSync(join(dir, 'calls'), 'utf8')).not.toContain('publish')
+    expect(readFileSync(join(dir, 'out/order.json'), 'utf8')).toBe('[]\n')
+    expect(readFileSync(join(dir, 'summary.md'), 'utf8')).toContain('낼 npm 패키지가 없다')
+  })
+
   it('앞 패키지가 레지스트리에 보인 뒤에야 다음 것을 내고, 결과를 실행 요약에 적는다', () => {
     fakeNpm(3)
     const run = publish()
