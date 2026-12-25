@@ -48,6 +48,13 @@ const PNG_1X1 = Uint8Array.from([
 const HTML_NO_ZIP: Extract<ExportJobSpec, { kind: 'html' }> = { kind: 'html', zipRoot: null }
 const HTML_ZIP: Extract<ExportJobSpec, { kind: 'html' }> = { ...HTML_NO_ZIP, zipRoot: 'root' }
 
+/**
+ * 큰 일이 넘기는 워커의 힙 한도. **워커가 코드를 싣는 데 쓰는 양에 가까우면 안 된다** — 64 MB 에서는 V8 이 워커를 멈추기 전에 여유까지 다
+ * 써서 프로세스째 죽었다(열에 일곱). vitest 의 워커는 소스를 그 자리에서 옮겨 실어 운영보다 많이 쓴다. 운영과 같은 실행(`node --import tsx`)
+ * 에서는 64 MB 로도 워커만 죽었다.
+ */
+const NARROW_HEAP = { maxOldGenerationSizeMb: 128 }
+
 /** DB 없이 만든 행 — 페이지 `pages` 장 · 장마다 글 노드 `nodes` 개(7000 이면 한 장이 약 500KB). */
 function syntheticRows(pages: number, nodes: number): ExportRows {
   return {
@@ -382,7 +389,7 @@ describe('끊김', () => {
 
 describe('워커가 죽는다', () => {
   it('힙 한도를 넘으면 그 워커만 죽고 일은 ExportWorkerError 다 — 다음 일은 새 워커로 된다', async () => {
-    const pool = new ExportWorkerPool({ resourceLimits: { maxOldGenerationSizeMb: 64 } })
+    const pool = new ExportWorkerPool({ resourceLimits: NARROW_HEAP })
     try {
       const failure = await pool.runHtml(syntheticRows(12, 7000), HTML_ZIP).catch((error: unknown) => error)
       expect(failure).toBeInstanceOf(ExportWorkerError)
@@ -709,7 +716,7 @@ describe('쉬는 동안 죽은 워커', () => {
   }
 
   it('일을 받은 뒤의 죽음은 다시 하지 않는다 — 같은 일은 또 죽는다', async () => {
-    const pool = new ExportWorkerPool({ resourceLimits: { maxOldGenerationSizeMb: 64 } })
+    const pool = new ExportWorkerPool({ resourceLimits: NARROW_HEAP })
     let accepted = 0
     const emit = Worker.prototype.emit
     const spy = vi.spyOn(Worker.prototype, 'emit').mockImplementation(function (this: Worker, event, ...args) {

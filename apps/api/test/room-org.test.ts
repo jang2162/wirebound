@@ -1,5 +1,5 @@
 /** 룸과 잠금은 조직마다 따로다 — 다른 조직이 같은 프로젝트 ID 를 대도 닿지 않는다. 방송 하나의 권한 확인은 연결 수와 무관한 질의 하나다. */
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hashSessionToken } from '../src/auth/session'
 import { createLockStore } from '../src/lock/store'
 import { createTenants, DEFAULT_ORG_ID } from '../src/tenant'
@@ -11,7 +11,7 @@ import { createProject, resetRealData, signup, withProxiedRealApi } from './help
 const OTHER_ORG = { orgId: '00000000-0000-7000-8000-0000000000ff' }
 
 beforeEach(resetRealData)
-afterAll(resetRealData)
+afterEach(resetRealData)
 
 describe('조직마다 따로인 룸', () => {
   it('다른 조직의 같은 프로젝트 ID 로는 룸 · 잠금 · 방송에 닿지 않는다', async () => {
