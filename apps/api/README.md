@@ -300,6 +300,9 @@ latest 한 사이클을 돌려 `down` 방향까지 검증한다) — 따로 `mig
   이 머리를 안 싣는 옛 웹)은 이 판정 없이 받고, `GET /api/auth/me` · `POST /api/auth/login` · `POST /api/auth/logout`은 보지 않는다(로그아웃은
   쿠키의 사람의 세션을 지운다). 쿼리 `knownUser`를 둘 이상 실으면 «다르다»(409)다 — 머리 둘과 같다. 판정은 `src/auth/plugin.ts` 한 자리다
   (머리말 «요청한 탭이 아는 사용자» — 왜 401 · 403 이 아닌지도 거기).
+- **다른 출처의 화면이 낸 변경은 403 `forbidden`이다** — GET · HEAD · OPTIONS 밖의 모든 요청과 WS 핸드셰이크. 로그인 · 가입 · 재설정처럼 자격 없이
+  받는 변경도 같다. 브라우저가 싣는 `Sec-Fetch-Site`, 그것이 없으면 `Origin`의 호스트 이름을 `Host` · `X-Forwarded-Host`와 견준다. **둘 다 없는
+  요청**(CLI · MCP · curl)과 **토큰으로 부르는 요청**은 이 판정 없이 받는다 — 토큰과 쿠키가 함께 오면 쿠키를 안 본다(`src/auth/request-origin.ts`).
 - 성공 응답은 리소스(또는 그 배열)를 그대로 반환한다. 실패 응답은 아래 "에러 형식"을 따른다.
 - 요청 본문의 키는 camelCase다(`sortOrder`, `menuNodeId` 등). DB 컬럼(snake_case)과의
   변환은 서버 내부(`repos/`)에서만 일어난다 — API 밖으로 snake_case가 나가지 않는다.

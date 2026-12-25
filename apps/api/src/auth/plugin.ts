@@ -111,8 +111,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import fastifyCookie, { type CookieSerializeOptions } from '@fastify/cookie'
 import type { ApiConfig } from '../config'
-import { conflict, unauthenticated, type ApiError } from '../errors'
+import { conflict, forbidden, unauthenticated, type ApiError } from '../errors'
 import { findApiTokenByValue } from '../repos/api-tokens'
+import { changesState, fromAnotherOrigin } from './request-origin'
 import { hashSessionToken, resolveSession, type SessionUser } from './session'
 
 /** 이 요청이 무엇으로 인증됐는가. 인증되지 않았으면 `null`이다. */
@@ -123,6 +124,9 @@ export type AuthKind = 'session' | 'token'
  * 훅과 케이스(`test/token-route-census.test.ts`)가 같은 판정을 쓰게 하려는 것이다.
  */
 export const PROJECT_ID_PARAM = ':projectId'
+
+/** 다른 출처의 화면이 낸 변경 · WebSocket 연결의 403. */
+export const FOREIGN_ORIGIN_MESSAGE = '다른 주소의 화면에서 보낸 요청은 받지 않습니다'
 
 /** `Authorization: Bearer <값>`에서 값만. 그 꼴이 아니면 `null`이다. */
 export function bearerValue(header: string | undefined): string | null {
@@ -302,7 +306,20 @@ export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig
     // **쿠키가 먼저다.** 둘 다 실린 요청(브라우저에서 도구를 부르는 경우)에서 사람이
     // 앉아 있는 쪽을 고른다 — 그쪽이 스코프에 묶이지 않아 더 넓고, 토큰이 이기면
     // 브라우저가 자기 프로젝트 밖에서 조용히 404를 받는다.
-    const cookie = request.cookies[config.sessionCookieName]
+    // **다른 출처의 화면이 낸 변경에는 쿠키가 자격이 아니다**(`request-origin.ts`). 토큰은 브라우저가 스스로 싣지 않으므로 그대로 본다.
+    // 토큰도 없으면 여기서 끝낸다 — 로그인 · 가입 · 재설정처럼 자격 없이 받는 변경까지 이 자리가 막는다.
+    const foreign = changesState(request.method, request.headers) && fromAnotherOrigin(request.headers)
+    if (foreign && bearerValue(request.headers.authorization) === null) {
+      const { origin, host } = request.headers
+      // 앞단이 머리를 바꿔 제 화면이 막힌 판을 운영자가 이 줄로 안다.
+      request.log.warn(
+        { origin, host, forwardedHost: request.headers['x-forwarded-host'], fetchSite: request.headers['sec-fetch-site'] },
+        '다른 출처에서 온 요청을 거절했다',
+      )
+      throw forbidden(FOREIGN_ORIGIN_MESSAGE)
+    }
+
+    const cookie = foreign ? undefined : request.cookies[config.sessionCookieName]
     if (cookie) {
       // **잡지 않는다.** 이 조회가 던지는 것은 DB 오류뿐이다(만료는 SQL 조건이라 `null` · 쿠키 원문은 해시로만
       // 질의에 실린다). 던지면 아래 토큰 갈래로도 넘어가지 않는다 — 쿠키가 먼저인데 그 쿠키를 모른다.

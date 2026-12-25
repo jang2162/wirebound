@@ -175,6 +175,8 @@ services:
 - **nginx 를 앞에 둘 때 잰 지시어** — `proxy_http_version 1.1` 과 `Upgrade` · `Connection` 머리가 없으면 WS 가 **404** 이고 에디터는 재연결을
   되풀이한다. `proxy_read_timeout` 은 25초보다 길게(에디터의 핑 간격 — `5s` 로 두자 WS 가 5.0초에 끊겼다 · 기본 60s 는 넘는다).
   `upstream { keepalive … }` 를 안 두면 상류 연결을 남기지 않는다.
+  **`proxy_set_header Host $host` 도 적는다** — 없으면 상류 이름이 `Host` 로 와 실시간 연결이 403 이다(쟀다 · `$host:$server_port` 도 된다). 지금 어떻게
+  오는지는 api 로그의 `incoming request` 줄에 있는 `host` 가 말한다 — 사람들이 여는 이름이어야 한다. Caddy 는 기본값이 그대로 넘긴다(쟀다).
   `X-Forwarded-For` 는 `$proxy_add_x_forwarded_for`(덧붙임)로 싣는다 — 덧붙인 값의 경로는 안 쟀다.
 
 ### 믿는 앞단 — `TRUSTED_PROXIES`

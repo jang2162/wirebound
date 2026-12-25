@@ -1217,6 +1217,7 @@ compose 가 여는 포트 — 있으면 접속 문자열과 포트가 맞는지 
 | 조건 | 왜 | 걸리는 곳 |
 |---|---|---|
 | **에디터와 `/api` 가 같은 출처** | 세션 쿠키가 same-origin 으로 실리고 api 에 CORS 설정이 없다(「띄우기」 절) | 입구가 한 사이트 블록으로 둘을 낸다 — 프록시는 경로를 가르지 않고 통째로 입구에 넘긴다 |
+| **화면이 연 호스트 이름을 `Host` 나 `X-Forwarded-Host` 로 넘긴다** | api 가 변경 요청과 WS 연결이 제 화면에서 왔는지 이 이름으로 견준다(`apps/api/src/auth/request-origin.ts`). 어긋나면 Chromium 의 WS 가 403 이고(편집은 REST 로 저장되지만 실시간이 없다), HTTP 로 연 화면은 저장까지 403 이다. api 로그에 `다른 출처에서 온 요청을 거절했다` 가 받은 머리와 함께 남는다. 포트 · 프로토콜은 안 견준다 | 둘 다. 입구는 Caddy 의 기본값이 그대로 넘긴다. nginx 는 기본이 상류 이름이라 `proxy_set_header Host $host` 를 적는다 |
 | **TLS 를 앞단이 끝낸다** | `NODE_ENV=production` 의 `Secure` 쿠키(「api 가 필요로 하는 것」) | **각자의 프록시.** 입구는 HTTP 만 받는다 |
 | **WS 업그레이드를 넘긴다** — `/api/projects/:id/ws` | 실시간 · 잠금 · 방송이 이 연결이다 | 둘 다. 입구는 `reverse_proxy` 의 기본값이 넘긴다. nginx 는 `proxy_http_version 1.1` 과 `Upgrade` · `Connection` 머리가 있어야 한다(없으면 404) |
 | **WS 유휴 제한이 25초보다 길다** | 에디터가 25초마다 `ping` 한다(`apps/web/src/realtime/connection.ts` 의 `DEFAULT_HEARTBEAT_MS`) | 둘 다. 상류 응답을 기다리는 제한을 두면 가장 긴 내보내기보다 길게 둔다(장 수에 비례한다 — `apps/api/README.md` 「화면 이미지를 그리는 조건」) |

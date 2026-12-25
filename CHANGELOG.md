@@ -12,6 +12,10 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 - App: every screen, from sign-in and the project list to the editor's toolbar, panels, and dialogs, uses the `@develma/ui` components, on a white background with a gray sidebar.
 - App: on narrow screens, the admin and common code tables fold each row into a card.
 
+### Security
+
+- App: the server checks that a request that changes data, or opens the live-editing connection, comes from the app's own address. API tokens, the CLI, and the MCP server work as before. A reverse proxy must pass the original `Host` or `X-Forwarded-Host` header.
+
 ### Fixed
 
 - App: text typed into a right-panel field is no longer lost when you click the canvas (Firefox) or switch to another tab, including with a screen reader or voice control.
