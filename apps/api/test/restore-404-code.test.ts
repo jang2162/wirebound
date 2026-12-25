@@ -23,7 +23,7 @@ import {
 } from './helpers'
 
 /** 응답마다 달라지는 헤더 — 이것만 빼고 견준다(아래 카나리아가 «이것뿐» 임을 센다). */
-const VOLATILE_HEADERS = new Set(['date'])
+const VOLATILE_HEADERS = new Set(['date', 'x-request-id'])
 
 async function restoreAs(ctx: TestContext, cookie: { wb_session: string }, projectId: string, snapshotId: string) {
   const res = await ctx.app.inject({ method: 'POST', url: `/api/projects/${projectId}/snapshots/${snapshotId}/restore`, cookies: cookie })
@@ -32,7 +32,9 @@ async function restoreAs(ctx: TestContext, cookie: { wb_session: string }, proje
     status: res.statusCode,
     body: res.body,
     headers,
-    volatile: Object.keys(res.headers).filter((name) => VOLATILE_HEADERS.has(name)),
+    volatile: Object.keys(res.headers)
+      .filter((name) => VOLATILE_HEADERS.has(name))
+      .sort(),
   }
 }
 
@@ -67,7 +69,7 @@ describe('복원 404 — snapshot-gone 은 멤버에게만', () => {
       // 카나리아 — 견주는 것이 «본문이 비었다» 가 아니다: 404 · `not-found` 본문이 실제로 있고, 빼고 견준 헤더는 `date` 뿐이다.
       expect(existingSnapshot.status).toBe(404)
       expect(JSON.parse(existingSnapshot.body).error.code).toBe('not-found')
-      expect(existingSnapshot.volatile).toEqual(['date'])
+      expect(existingSnapshot.volatile).toEqual(['date', 'x-request-id'])
 
       expect(missingSnapshot).toEqual(existingSnapshot)
       expect(missingProject).toEqual(existingSnapshot)
@@ -236,7 +238,7 @@ describe('가드 뒤에 빠진 사람 — 실패 갈래도 재확인한다', () 
         const other = await bystander(ctx, b, kind)
         const guard = await restoreAs(ctx, other.cookie, b.projectId, snapshotId)
         expect(guard.status).toBe(kind === 'remove' ? 404 : 403)
-        expect(guard.volatile).toEqual(['date'])
+        expect(guard.volatile).toEqual(['date', 'x-request-id'])
         expect(held).toEqual(guard)
       })
     },
@@ -294,7 +296,9 @@ describe('가드 뒤에 빠진 사람 — 실패 갈래도 재확인한다', () 
       status: res.statusCode,
       body: res.body,
       headers,
-      volatile: Object.keys(res.headers).filter((name) => VOLATILE_HEADERS.has(name)),
+      volatile: Object.keys(res.headers)
+        .filter((name) => VOLATILE_HEADERS.has(name))
+        .sort(),
     }
   }
 
@@ -344,7 +348,7 @@ describe('가드 뒤에 빠진 사람 — 실패 갈래도 재확인한다', () 
         // 죽은 자격으로 처음부터 보낸 같은 요청 — 가드의 401.
         const guard = await restoreWith(ctx, auth, b.projectId, snapshotId)
         expect(guard.status, guard.body).toBe(401)
-        expect(guard.volatile).toEqual(['date'])
+        expect(guard.volatile).toEqual(['date', 'x-request-id'])
         expect(held).toEqual(guard)
       })
     },

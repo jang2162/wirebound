@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { replyWithEnvelope } from '../src/http/error-handler'
 import { stripComments } from '@wirebound/test-support'
 import { listSnapshots } from '../src/repos/snapshots'
 import { snapshotRoutes } from '../src/routes/snapshots'
@@ -106,7 +107,10 @@ describe('POST /:projectId/snapshots', () => {
       // `signup`부터 요청을 보내므로, 훅이 그때는 아직 없는 값을 봐야 한다. 그래서 훅을
       // 참조로 늦게 채운다.
       let interrupt: (() => Promise<void>) | undefined
-      await ctx.app.register(snapshotRoutes({ captureHooks: { afterPages: async () => interrupt?.() } }), { prefix: '/probe/projects' })
+      await ctx.app.register(async (probe) => {
+        probe.setErrorHandler(replyWithEnvelope)
+        await probe.register(snapshotRoutes({ captureHooks: { afterPages: async () => interrupt?.() } }), { prefix: '/probe/projects' })
+      })
 
       const fx = await fixture(ctx)
       interrupt = async () => {

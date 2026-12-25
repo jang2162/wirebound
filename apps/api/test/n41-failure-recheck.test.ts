@@ -34,7 +34,7 @@ import {
 import { manifestOf, packed } from './theme-fixtures'
 import { WsProbe, joinRoom } from './ws-client'
 
-const VOLATILE_HEADERS = new Set(['date'])
+const VOLATILE_HEADERS = new Set(['date', 'x-request-id'])
 
 interface Snap {
   status: number
@@ -48,7 +48,9 @@ function snap(res: { statusCode: number; body: string; headers: Record<string, u
     status: res.statusCode,
     body: res.body,
     headers: Object.fromEntries(Object.entries(res.headers).filter(([name]) => !VOLATILE_HEADERS.has(name))),
-    volatile: Object.keys(res.headers).filter((name) => VOLATILE_HEADERS.has(name)),
+    volatile: Object.keys(res.headers)
+      .filter((name) => VOLATILE_HEADERS.has(name))
+      .sort(),
   }
 }
 
@@ -661,7 +663,7 @@ describe('가드 뒤에 빠진 사람 — 실패 갈래도 재확인한다 (N41)
               JSON.stringify({ name: s.name, kind, held: { ...held, headers: undefined }, guard: { ...guard, headers: undefined } }),
             )
           expect(guard.status).toBe(kind === 'remove' || s.guardAlwaysNotFound === true ? 404 : 403)
-          expect(guard.volatile).toEqual(['date'])
+          expect(guard.volatile).toEqual(['date', 'x-request-id'])
           expect(held).toEqual(guard)
         })
       },

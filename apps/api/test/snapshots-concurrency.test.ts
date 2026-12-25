@@ -33,6 +33,7 @@
  * 지우면 그 payload가 **실제로 저장된다**(아래 케이스가 그 값을 확인한다).
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { replyWithEnvelope } from '../src/http/error-handler'
 import { snapshotRoutes } from '../src/routes/snapshots'
 import { captureSnapshot } from '../src/services/snapshot-capture'
 import {
@@ -94,8 +95,9 @@ async function withProbeApi(fn: (ctx: TestContext, setInterrupt: (run: () => Pro
     },
     {
       register: async (app) => {
-        await app.register(snapshotRoutes({ captureHooks: { afterPages: async () => interrupt?.() } }), {
-          prefix: '/probe/projects',
+        await app.register(async (probe) => {
+          probe.setErrorHandler(replyWithEnvelope)
+          await probe.register(snapshotRoutes({ captureHooks: { afterPages: async () => interrupt?.() } }), { prefix: '/probe/projects' })
         })
       },
     },

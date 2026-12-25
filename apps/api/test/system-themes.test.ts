@@ -14,7 +14,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { buildApp } from '../src/app'
 import { loadConfig } from '../src/config'
 import { createDb, createPool } from '../src/db/client'
-import { migrateToLatest } from '../src/db/migrate'
+import { migrateAll } from '../src/db/migrate'
 import type { DbHandle } from '../src/db/tx'
 import { latestVisibleVersion, listThemePackages, setThemePackageHidden } from '../src/repos/theme-packages'
 import { backfillProjectThemes, seedSystemThemes } from '../src/services/system-themes'
@@ -44,8 +44,9 @@ const scratch: string[] = []
 beforeAll(async () => {
   admin = createDb(createPool(TEST_DATABASE_URL))
   await sql.raw(`CREATE DATABASE "${DATABASE}"`).execute(admin)
-  db = createDb(createPool(url))
-  await migrateToLatest(db)
+  const pool = createPool(url)
+  db = createDb(pool)
+  await migrateAll(db, pool, () => {})
 })
 
 afterAll(async () => {
