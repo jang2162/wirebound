@@ -72,7 +72,7 @@ export function adminProjectRoutes() {
         })
         return view
       })
-      notifyMembershipChanged(app, { projectId, userId, role: 'owner' })
+      notifyMembershipChanged(app, request.tenant, { projectId, userId, role: 'owner' })
       return { project }
     })
   }

@@ -86,7 +86,7 @@ async function write<T>(
     await recheckProjectRole(trx, request)
     return out
   })
-  if (wrote(result)) notifyCodesChanged(app, { projectId, origin: broadcastOrigin(request) })
+  if (wrote(result)) notifyCodesChanged(app, request.tenant, { projectId, origin: broadcastOrigin(request) })
   return result
 }
 

@@ -80,6 +80,7 @@ export async function handlePatchFrame(app: FastifyInstance, connection: RoomCon
         // «판정은 페이지 행 안에서»). 소유자는 **사람**이므로 같은 사람의 다른 탭이 잡은 것에는 막히지 않는다.
         // 막히면 던진다 — 아직 아무것도 안 썼고, 아래 `catch`가 423 프레임으로 옮긴다.
         const blocked = await lockConflictError(app, trx, {
+          room: connection.room,
           projectId: connection.projectId,
           pageId: frame.pageId,
           baseSeq: frame.baseSeq,
@@ -121,7 +122,7 @@ export async function handlePatchFrame(app: FastifyInstance, connection: RoomCon
         await recheck()
         return edited
       },
-      pageStaleOnLateCommit(app, connection.projectId, frame.pageId),
+      pageStaleOnLateCommit(app, connection.tenant, connection.projectId, frame.pageId),
     )
   } catch (error) {
     // 잠금 충돌(423)과 재확인의 거절은 REST 봉투와 같은 값으로 낸 사람에게 돌려준다. 그 밖의 예외는 그대로 던진다 —
@@ -139,7 +140,7 @@ export async function handlePatchFrame(app: FastifyInstance, connection: RoomCon
   }
 
   if (settled.broadcast)
-    notifyPageChanged(app, {
+    notifyPageChanged(app, connection.tenant, {
       projectId: connection.projectId,
       pageId: frame.pageId,
       seq: outcome.seq,

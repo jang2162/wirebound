@@ -71,6 +71,7 @@ import { InMemoryRoomRegistry } from '../src/ws/rooms'
 import { startFaultProxy, type FaultProxy } from './pg-fault-proxy'
 import { createTenants, DEFAULT_ORG_ID } from '../src/tenant'
 import type { DbHandle } from '../src/db/tx'
+import { roomOf } from '../src/ws/room-key'
 
 afterEach(async () => {
   await resetRealData()
@@ -480,6 +481,7 @@ describe('방송 — 권한을 못 재면 그 프레임을 건너뛰고 아무�
           id: `c${i}`,
           tenant: createTenants(db, 'roles')(DEFAULT_ORG_ID),
           projectId: project.id,
+          room: roomOf({ orgId: DEFAULT_ORG_ID }, project.id),
           userId: owner.user.id,
           userName: owner.user.name,
           sessionId: hashSessionToken(owner.cookie.wb_session),
@@ -494,7 +496,7 @@ describe('방송 — 권한을 못 재면 그 프레임을 건너뛰고 아무�
       })
       const send = () =>
         within(
-          broadcaster.send(project.id, { type: 'pong' }).catch((error: unknown) => error),
+          broadcaster.send(roomOf({ orgId: DEFAULT_ORG_ID }, project.id), { type: 'pong' }).catch((error: unknown) => error),
           5000,
         )
 

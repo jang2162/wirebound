@@ -95,6 +95,7 @@ import {
   updatePage,
   type PageRecord,
 } from '../repos/pages'
+import { roomOf } from '../ws/room-key'
 
 const ProjectIdParams = z.object({ projectId: z.uuid() })
 const PageParams = z.object({ projectId: z.uuid(), pageId: z.uuid() })
@@ -344,7 +345,7 @@ export function pageRoutes() {
         throw error
       }
 
-      notifyMenuChanged(app, { projectId, rev: written.rev })
+      notifyMenuChanged(app, request.tenant, { projectId, rev: written.rev })
       reply.code(201)
       return toResponse(written.page)
     })
@@ -407,7 +408,7 @@ export function pageRoutes() {
       if (outcome.kind !== 'imported') {
         throw pageImportOutcomeToApiError(outcome)
       }
-      notifyMenuChanged(app, { projectId, rev })
+      notifyMenuChanged(app, request.tenant, { projectId, rev })
 
       reply.code(201)
       return withWarnings(
@@ -506,7 +507,7 @@ export function pageRoutes() {
       if (written === null) {
         throw notFound()
       }
-      if (written.rev !== null) notifyMenuChanged(app, { projectId, rev: written.rev })
+      if (written.rev !== null) notifyMenuChanged(app, request.tenant, { projectId, rev: written.rev })
       return toResponse(written.page)
     })
 
@@ -624,6 +625,7 @@ export function pageRoutes() {
           // **판정은 이 트랜잭션 안에서 페이지 행을 잡고 한다**(`lock/check.ts`의 «판정은 페이지 행 안에서»). 막히면
           // 던진다 — 아직 아무것도 안 썼다.
           const blocked = await lockConflictError(app, trx, {
+            room: roomOf(request.tenant, projectId),
             projectId,
             pageId,
             baseSeq: before.headSeq,
@@ -649,7 +651,7 @@ export function pageRoutes() {
           await recheckProjectRole(trx, request)
           return edited
         },
-        pageStaleOnLateCommit(app, projectId, pageId),
+        pageStaleOnLateCommit(app, request.tenant, projectId, pageId),
       )
       const outcome = settled.outcome
 
@@ -663,7 +665,7 @@ export function pageRoutes() {
       // **커밋 뒤에 알린다.** 위 트랜잭션은 풀 핸들 위에서 자기 트랜잭션을 열고 닫으므로 이 줄에 도달한 시점에 이미
       // 커밋돼 있다. COMMIT 답을 잃고 확인한 판이면 그 revision 이 머리일 때만이다.
       if (settled.broadcast)
-        notifyPageChanged(app, {
+        notifyPageChanged(app, request.tenant, {
           projectId,
           pageId,
           seq: outcome.seq,
@@ -721,6 +723,7 @@ export function pageRoutes() {
         async (trx) => {
           // 판정은 이 트랜잭션 안 — `PUT .../schema`와 같은 자리 · 같은 까닭이다.
           const blocked = await lockConflictError(app, trx, {
+            room: roomOf(request.tenant, projectId),
             projectId,
             pageId,
             baseSeq: body.baseSeq,
@@ -743,7 +746,7 @@ export function pageRoutes() {
           await recheckProjectRole(trx, request)
           return edited
         },
-        pageStaleOnLateCommit(app, projectId, pageId),
+        pageStaleOnLateCommit(app, request.tenant, projectId, pageId),
       )
       const outcome = settled.outcome
 
@@ -755,7 +758,7 @@ export function pageRoutes() {
       }
 
       if (settled.broadcast)
-        notifyPageChanged(app, {
+        notifyPageChanged(app, request.tenant, {
           projectId,
           pageId,
           seq: outcome.seq,
@@ -806,7 +809,7 @@ export function pageRoutes() {
       if (result === 'not-found') {
         throw notFound()
       }
-      notifyMenuChanged(app, { projectId, rev })
+      notifyMenuChanged(app, request.tenant, { projectId, rev })
       reply.code(204).send()
     })
   }

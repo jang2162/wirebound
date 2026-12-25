@@ -39,6 +39,8 @@ import {
 } from './helpers'
 import { CONNECTION_ID_HEADER, RESTORE_ID_HEADER } from '../src/ws/notify'
 import { WsProbe, joinRoom } from './ws-client'
+import { roomOf } from '../src/ws/room-key'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 
 const db = getTestDb()
 
@@ -536,10 +538,12 @@ describe('연결·참가·이탈', () => {
       track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
       await watcher.waitForCount('presence', 2)
       const { rooms, broadcast } = ctx.app.realtime
-      const gone = rooms.membersOf(fx.project.id).find((connection) => connection.userId === fx.peer.user.id)!
+      const gone = rooms
+        .membersOf(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))
+        .find((connection) => connection.userId === fx.peer.user.id)!
 
-      const announced = broadcast.announcePresence(fx.project.id)
-      rooms.leave(fx.project.id, gone.id)
+      const announced = broadcast.announcePresence(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))
+      rooms.leave(gone.room, gone.id)
       await announced
 
       const frames = await watcher.waitForCount('presence', 3)
@@ -611,7 +615,7 @@ describe('보내기 직전에 권한을 다시 본다 (확인 지점 2)', () => 
       const { rooms, broadcast } = ctx.app.realtime
       const revokedIds = new Set(revokedUsers.map((user) => user.user.id))
       const revocations = new Map<string, number>()
-      for (const connection of rooms.membersOf(fx.project.id)) {
+      for (const connection of rooms.membersOf(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))) {
         if (!revokedIds.has(connection.userId)) continue
         const closeWhenIdle = connection.closeWhenIdle.bind(connection)
         connection.closeWhenIdle = (code, reason) => {

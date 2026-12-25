@@ -45,6 +45,7 @@ import type { ProjectRole } from '../db/types'
 import type { LockStore } from '../lock/store'
 import { WS_CLOSE, type Participant, type ServerFrame } from './protocol'
 import type { RoomConnection, RoomRegistry } from './rooms'
+import type { RoomKey } from './room-key'
 
 /**
  * 방송을 일으킨 요청이 **어느 세션의 어느 연결**에서 왔는가. 연결 id 는 요청이 자기 입으로 말한 값이고
@@ -97,9 +98,9 @@ function sentBy(connection: RoomConnection, origin: BroadcastOrigin): boolean {
 
 export interface Broadcaster {
   /** 룸 전체에 프레임 하나를 흘린다. **보낸 연결 수**를 돌려준다 — 케이스가 그 수를 쓴다. */
-  send(projectId: string, frame: ServerFrame, options?: BroadcastOptions): Promise<number>
+  send(room: RoomKey, frame: ServerFrame, options?: BroadcastOptions): Promise<number>
   /** 지금 룸에 있는 사람을 룸 전체에 알린다(연결·참가·이탈 때). */
-  announcePresence(projectId: string): Promise<number>
+  announcePresence(room: RoomKey): Promise<number>
   /**
    * 지금 살아 있는 잠금을 룸 전체에 알린다(설계서 「소프트 잠금」).
    *
@@ -107,7 +108,7 @@ export interface Broadcaster {
    * 바뀔 때마다와 **누가 들어올 때** 부른다: 들어오는 쪽이 지금 상태를 알 길이 이것뿐이고,
    * 그것이 없으면 다시 붙은 화면의 배지가 다음 누군가의 선택까지 비어 있다.
    */
-  announceLocks(projectId: string): Promise<number>
+  announceLocks(room: RoomKey): Promise<number>
   /**
    * 연결 하나가 아직 **그 역할 이상**인지 본다. `ws/routes.ts`가 프레임을 받을 때마다,
    * 아래 `send`가 프레임을 흘릴 때마다 부른다.
@@ -191,9 +192,9 @@ export function createBroadcaster(
    * 룸의 자격을 함께 보고 보낸다. **싣는 것은 보내는 순간 짓는다**(`payload`) — `announceLocks`가 그 자리를 쓴다
    * (아래 그 줄).
    */
-  const deliver = async (projectId: string, payload: () => string, options?: BroadcastOptions): Promise<number> => {
+  const deliver = async (room: RoomKey, payload: (connection: RoomConnection) => string, options?: BroadcastOptions): Promise<number> => {
     const { except } = options ?? {}
-    const targets = rooms.membersOf(projectId).filter((connection) => except === undefined || !sentBy(connection, except))
+    const targets = rooms.membersOf(room).filter((connection) => except === undefined || !sentBy(connection, except))
     let allowed: Set<RoomConnection>
     try {
       allowed = await allowedAmong(targets, MIN_ROLE_TO_RECEIVE)
@@ -208,22 +209,22 @@ export function createBroadcaster(
       // 회수한 연결이 들어 있다. 안 보면 방송마다 같은 연결을 다시 회수하고 회수마다 `onRevoked`가 presence 방송을 새로 낳아
       // 그 방송이 또 회수한다 — 회수할 연결 K 개가 방송 하나에 presence 방송 K² 남짓을 낳는다(`test/ws-broadcast.test.ts`의
       // «연결마다 한 번만 회수한다»).
-      if (!rooms.membersOf(projectId).includes(connection)) continue
+      if (!rooms.membersOf(room).includes(connection)) continue
       if (!allowed.has(connection)) {
-        rooms.leave(projectId, connection.id)
+        rooms.leave(room, connection.id)
         connection.closeWhenIdle(WS_CLOSE.revoked, '권한이 회수되었습니다')
         onRevoked(connection)
         continue
       }
-      connection.send(payload())
+      connection.send(payload(connection))
       delivered += 1
     }
     return delivered
   }
 
-  const send: Broadcaster['send'] = async (projectId, frame, options) => {
+  const send: Broadcaster['send'] = async (room, frame, options) => {
     const payload = JSON.stringify(frame)
-    return deliver(projectId, () => payload, options)
+    return deliver(room, () => payload, options)
   }
 
   return {
@@ -237,9 +238,9 @@ export function createBroadcaster(
     // 다시 받기 장치를 새로 세워야 한다. 그리고 명단을 읽는 소비자가 없다 — 웹은 `presence`를 받고 버리고
     // (`apps/web`의 `realtime/use-realtime.ts` 표), MCP · `wireb`는 WS 를 안 쓴다. 명단을 화면에 그리게 되거나 큰 룸이 실제가
     // 되면 그때 잰다.
-    announcePresence: async (projectId) =>
-      deliver(projectId, () => {
-        const participants: Participant[] = rooms.membersOf(projectId).map((connection) => ({
+    announcePresence: async (room) =>
+      deliver(room, ({ projectId }) => {
+        const participants: Participant[] = rooms.membersOf(room).map((connection) => ({
           connectionId: connection.id,
           userId: connection.userId,
           userName: connection.userName,
@@ -250,7 +251,7 @@ export function createBroadcaster(
     // 앞서 지은(낡은) 목록이 뒤에 지은 목록을 한 연결에서 **추월해 마지막 프레임으로 남는다**(raw WS 로 잠금을 잇달아 바꾸고
     // 250ms 뒤 구경꾼의 마지막 목록을 보면 선 잠금이 빠진 판이 난다). 보내는 순간 지으면 한 연결이 받는 목록은 **지은 순서대로 닿고**, 짓기와
     // 보내기 사이에 await 가 없으므로 마지막 것이 가장 새 것이다.
-    announceLocks: async (projectId) =>
-      deliver(projectId, () => JSON.stringify({ type: 'locks', projectId, locks: locks.liveIn(projectId) } satisfies ServerFrame)),
+    announceLocks: async (room) =>
+      deliver(room, ({ projectId }) => JSON.stringify({ type: 'locks', projectId, locks: locks.liveIn(room) } satisfies ServerFrame)),
   }
 }

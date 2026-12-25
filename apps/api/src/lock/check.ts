@@ -62,8 +62,10 @@ import type { FastifyInstance } from 'fastify'
 import type { DbHandle } from '../db/tx'
 import { locked, type ApiError } from '../errors'
 import { findPageById, lockPageRow } from '../repos/pages'
+import type { RoomKey } from '../ws/room-key'
 
 export interface LockCheckInput {
+  room: RoomKey
   projectId: string
   pageId: string
   /** 요청이 선 revision. 이 값이 페이지의 현재 `headSeq`와 다르면 판정하지 않는다(위 머리말). */
@@ -74,8 +76,8 @@ export interface LockCheckInput {
 }
 
 /** 그 페이지의 살아 있는 잠금 — 부를 때마다 지금 것을 읽는다. */
-function onPageOf(app: FastifyInstance, input: { projectId: string; pageId: string }) {
-  return app.realtime.locks.liveIn(input.projectId).filter((lock) => lock.pageId === input.pageId)
+function onPageOf(app: FastifyInstance, input: { room: RoomKey; pageId: string }) {
+  return app.realtime.locks.liveIn(input.room).filter((lock) => lock.pageId === input.pageId)
 }
 
 /**
@@ -127,6 +129,7 @@ export async function lockConflictError(app: FastifyInstance, trx: DbHandle, inp
 }
 
 export interface SelectionCheckInput {
+  room: RoomKey
   projectId: string
   pageId: string
   /**

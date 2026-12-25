@@ -124,7 +124,7 @@ export function projectThemeRoutes() {
         return sendConflict(reply, await request.tenant.run((trx) => themeView(trx, now)))
       }
 
-      notifyThemeChanged(app, {
+      notifyThemeChanged(app, request.tenant, {
         projectId,
         themeId: body.themeId,
         version: body.version,

@@ -32,6 +32,8 @@ import {
 import { LOCK_TTL_MS } from '../src/lock/store'
 import { WS_CLOSE, type ServerFrame } from '../src/ws/protocol'
 import { WsProbe, joinRoom, locksUntil, locksWith } from './ws-client'
+import { roomOf } from '../src/ws/room-key'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -116,7 +118,7 @@ const denials = (probe: WsProbe): Array<Extract<ServerFrame, { type: 'lock-denie
 /** 지금 서버가 쥔 것 — `이름:노드`, 정렬. */
 const held = (ctx: RealApiContext, projectId: string): string[] =>
   ctx.app.realtime.locks
-    .liveIn(projectId)
+    .liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, projectId))
     .map((lock) => `${lock.userName}:${lock.nodeId}`)
     .sort()
 
@@ -206,7 +208,7 @@ async function restore(ctx: RealApiContext, fx: Board, snapshotId: string): Prom
 
 /** 서로 다른 사람의 `n_a`와 `n_c` 잠금이 함께 섰는가 — 복원 뒤 문서에서 둘은 조상/자손이다. */
 const overlapping = (ctx: RealApiContext, fx: Board): boolean => {
-  const live = ctx.app.realtime.locks.liveIn(fx.project.id)
+  const live = ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))
   const a = live.find((lock) => lock.nodeId === 'n_a')
   const c = live.find((lock) => lock.nodeId === 'n_c')
   return a !== undefined && c !== undefined && a.userId !== c.userId
@@ -610,7 +612,7 @@ describe('겹치는 집합의 경주', () => {
       // «셋 이상» 을 기다린다 — 겹친 잠금이 서면 넷이 되어 아래 단언이 값으로 죽는다(정확히 셋을 기다리면 시간 초과로 죽는다).
       await locksUntil(watcher, (list) => list.length >= 3, '셋 — 이긴 쪽 둘 + 진 쪽 하나')
       await watcher.quiet()
-      const live = ctx.app.realtime.locks.liveIn(fx.project.id)
+      const live = ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))
       const boraWon = live.some((lock) => lock.nodeId === 'n_b')
       const [winner, loser] = boraWon ? [fx.bora, fx.dahye] : [fx.dahye, fx.bora]
       const loserTab = boraWon ? dahyeTab : boraTab
@@ -681,7 +683,7 @@ describe('편집 커밋과 집합 획득', () => {
       )
       const dahyeSettled = (): boolean =>
         dahyeTab.received.some((frame) => frame.type === 'lock-denied') ||
-        ctx.app.realtime.locks.liveIn(fx.project.id).some((lock) => lock.userId === fx.dahye.user.id)
+        ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).some((lock) => lock.userId === fx.dahye.user.id)
       let staged: unknown
       try {
         await until('편집이 커밋 직전에 선다', async () => (await lockWaiters()) >= 1)

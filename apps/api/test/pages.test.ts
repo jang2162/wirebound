@@ -15,6 +15,8 @@ import {
 import { withTransaction } from '../src/db/tx'
 import { ensureCatalog } from '../src/schema-setup'
 import { addMember, createMenuNode, createPage, createProject, signup, withApi, type SignedUpUser, type TestContext } from './helpers'
+import { roomOf } from '../src/ws/room-key'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 
 /** 존재하지 않는(그리고 문법적으로 유효한) uuid. `menu.test.ts`와 같은 관례. */
 const NONEXISTENT_UUID = '00000000-0000-0000-0000-000000000000'
@@ -579,7 +581,7 @@ describe('PATCH /api/projects/:projectId/pages/:pageId', () => {
 
       // 남이 이 페이지의 루트 노드를 쥔다. `PATCH .../ops`였다면 423이 날 자리다.
       ctx.app.realtime.locks.hold({
-        projectId: project.id,
+        room: roomOf({ orgId: DEFAULT_ORG_ID }, project.id),
         pageId: page.id,
         nodeIds: [rootId],
         connectionId: 'conn-other',

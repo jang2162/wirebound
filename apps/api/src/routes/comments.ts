@@ -220,7 +220,7 @@ function notifyMarkerChange(
   result: { seq: number; markerOps: PatchOp[]; warnings: ValidationIssue[] },
 ): void {
   if (result.markerOps.length === 0) return
-  notifyPageChanged(app, {
+  notifyPageChanged(app, request.tenant, {
     projectId,
     pageId,
     seq: result.seq,
@@ -290,7 +290,7 @@ async function rebroadcastPostRevision(
     return
   }
   if (revision === null || revision.pageHeadSeq !== revision.seq) return
-  notifyPageChanged(app, {
+  notifyPageChanged(app, tenant, {
     projectId,
     pageId,
     seq: revision.seq,
@@ -318,7 +318,7 @@ async function runWrite<T>(
   try {
     // **한도 뒤에 커밋된 쓰기는 번호 없는 `page-stale`을 낸다**(`services/lost-commit.ts`의 «늦게 커밋된 편집 · 게시») — 쓰기 셋 모두다.
     // 게시는 `revisionOf`를 안 줘 확인이 «모름»이므로 한도 안에 커밋돼도 번호 프레임을 못 낸다(웹의 같은 키 재전송이 재생으로 낸다).
-    return await runRevisionTransaction(tenant, pageId, fn, revisionOf, pageStaleOnLateCommit(app, projectId, pageId))
+    return await runRevisionTransaction(tenant, pageId, fn, revisionOf, pageStaleOnLateCommit(app, tenant, projectId, pageId))
   } catch (error) {
     if (error instanceof EditRollback) throw editOutcomeToApiError(error.outcome, error.baseSeq)
     throw error
@@ -508,7 +508,7 @@ export async function replayBeforeGuard(request: FastifyRequest, reply: FastifyR
   const replay = replayOf(existing, body.data, document, page.headSeq)
   if (await passesPostGuardNow(request, projectId, currentUser.id)) {
     await rebroadcastPostRevision(request.server, request.tenant, projectId, pageId, existing.id)
-    notifyCommentsChanged(request.server, { projectId, pageId })
+    notifyCommentsChanged(request.server, request.tenant, { projectId, pageId })
   }
   return reply.code(200).send(replay)
 }
@@ -751,13 +751,13 @@ export function commentRoutes() {
         // 잠금 안에서 같은 키를 찾았다 — 이 요청은 아무것도 안 바꿨다. 앞 요청의 번호 프레임은 다시 보낸다(`rebroadcastPostRevision`).
         if ('replay' in result && result.replay !== undefined) {
           await rebroadcastPostRevision(app, request.tenant, projectId, pageId, result.replay.comment.id)
-          notifyCommentsChanged(app, { projectId, pageId })
+          notifyCommentsChanged(app, request.tenant, { projectId, pageId })
           reply.code(200)
           return result.replay
         }
 
         notifyMarkerChange(app, request, projectId, pageId, result)
-        notifyCommentsChanged(app, { projectId, pageId, origin: broadcastOrigin(request) })
+        notifyCommentsChanged(app, request.tenant, { projectId, pageId, origin: broadcastOrigin(request) })
 
         reply.code(201)
         return {
@@ -831,7 +831,7 @@ export function commentRoutes() {
         // 위에서 찾았는데 갱신에서 사라졌다면 그 사이에 지워진 것이다.
         throw notFound()
       }
-      notifyCommentsChanged(app, { projectId, pageId, origin: broadcastOrigin(request) })
+      notifyCommentsChanged(app, request.tenant, { projectId, pageId, origin: broadcastOrigin(request) })
       return toResponse(updated)
     })
 
@@ -912,7 +912,7 @@ export function commentRoutes() {
 
       if (broadcast) notifyMarkerChange(app, request, projectId, pageId, result)
       // 행은 지워졌다 — 번호 프레임과 달리 머리 판정(`broadcast`)을 안 본다. 이 신호는 번호를 안 싣는다.
-      notifyCommentsChanged(app, { projectId, pageId, origin: broadcastOrigin(request) })
+      notifyCommentsChanged(app, request.tenant, { projectId, pageId, origin: broadcastOrigin(request) })
 
       // 응답에서 `warnings`를 뺀다 — 이 라우트의 계약은 `{ seq, markerOps }`다
       // (`apps/api/README.md` 「엔드포인트」 절의 표). 넓히려면 그 계약부터 바꾼다.
@@ -978,7 +978,7 @@ export function commentRoutes() {
       if (broadcast) notifyMarkerChange(app, request, projectId, pageId, result)
       // 행은 그대로지만 번호가 바뀌었다 — 다른 페이지의 코멘트 토큰(«상세 #2»)은 이 페이지의 `page-changed` 를 안 받는 화면에서도 번호를 풀어
       // 보인다. 그 화면이 번호 색인을 다시 읽게 신호를 낸다(`apps/web/src/comments/comment-index.tsx`). 바꾼 것이 없으면 안 낸다.
-      if (result.markerOps.length > 0) notifyCommentsChanged(app, { projectId, pageId, origin: broadcastOrigin(request) })
+      if (result.markerOps.length > 0) notifyCommentsChanged(app, request.tenant, { projectId, pageId, origin: broadcastOrigin(request) })
 
       return { seq: result.seq, markerOps: result.markerOps }
     })

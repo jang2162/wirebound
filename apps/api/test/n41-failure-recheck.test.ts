@@ -33,6 +33,8 @@ import {
 } from './helpers'
 import { manifestOf, packed } from './theme-fixtures'
 import { WsProbe, joinRoom } from './ws-client'
+import { roomOf } from '../src/ws/room-key'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 
 const VOLATILE_HEADERS = new Set(['date', 'x-request-id'])
 
@@ -138,7 +140,7 @@ async function headSeqOf(pageId: string): Promise<number> {
 /** 알리스가 페이지 루트를 쥔다 — 밥의 편집이 겹치면 423 이다. */
 async function aliceHoldsRoot(ctx: ProxiedRealApi, b: Board): Promise<void> {
   ctx.app.realtime.locks.hold({
-    projectId: b.projectId,
+    room: roomOf({ orgId: DEFAULT_ORG_ID }, b.projectId),
     pageId: b.pageId,
     nodeIds: [b.rootId],
     connectionId: 'conn-alice',

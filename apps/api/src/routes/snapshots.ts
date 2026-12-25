@@ -93,6 +93,7 @@ import { restoreSnapshot, type RestoreOutcome, type RestoreResult } from '../ser
 import { releaseLocksOnPages } from '../ws/lock'
 import { clientRestoreId, notifyCodesChanged, notifyMenuChanged, notifyRestored, notifyThemeChanged } from '../ws/notify'
 import { bumpMenuRev } from '../repos/menu'
+import { roomOf } from '../ws/room-key'
 
 const ProjectIdParams = z.object({ projectId: z.uuid() })
 const SnapshotParams = z.object({ projectId: z.uuid(), snapshotId: z.uuid() })
@@ -387,18 +388,18 @@ interface RestoreBody {
 function announceRestore(app: FastifyInstance, request: FastifyRequest, projectId: string, snapshotId: string, body: RestoreBody): void {
   if (body.restored.kind !== 'restored') return
   const { result } = body.restored
-  notifyRestored(app, {
+  notifyRestored(app, request.tenant, {
     projectId,
     snapshotId,
     safetySnapshotId: result.safety.id,
     clientRestoreId: clientRestoreId(request),
   })
-  notifyMenuChanged(app, { projectId, rev: body.menuRev })
-  releaseLocksOnPages(app, projectId, result.deletedPageIds)
-  if (result.codesRestored) notifyCodesChanged(app, { projectId })
+  notifyMenuChanged(app, request.tenant, { projectId, rev: body.menuRev })
+  releaseLocksOnPages(app, roomOf(request.tenant, projectId), result.deletedPageIds)
+  if (result.codesRestored) notifyCodesChanged(app, request.tenant, { projectId })
   const theme = result.theme
   if (theme !== null && theme.themeId !== null && theme.version !== null) {
-    notifyThemeChanged(app, {
+    notifyThemeChanged(app, request.tenant, {
       projectId,
       themeId: theme.themeId,
       version: theme.version,

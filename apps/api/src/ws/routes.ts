@@ -48,6 +48,7 @@ import { createLockLane, denyLock, releaseLocksOf } from './lock'
 import { handlePatchFrame, patchErrorFrame } from './patch'
 import { MIN_ROLE_FOR_FRAME, WS_CLOSE, parseClientFrame, type ServerFrame } from './protocol'
 import type { RoomConnection } from './rooms'
+import { roomOf } from './room-key'
 
 const WsParams = z.object({ projectId: z.uuid() })
 
@@ -111,6 +112,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
         id: nextConnectionId(),
         tenant: request.tenant,
         projectId,
+        room: roomOf(request.tenant, projectId),
         userId: currentUser.id,
         userName: currentUser.name,
         sessionId: hashSessionToken(token),
@@ -133,7 +135,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
       // **참가·이탈 알림은 던지지 않는다.** 소켓 콜백은 동기이므로 여기서 새어 나간
       // rejection은 unhandled가 된다. 알림이 실패해도 연결 자체는 살아 있어야 한다.
       const announce = (): void => {
-        void broadcast.announcePresence(projectId).catch((error: unknown) => {
+        void broadcast.announcePresence(connection.room).catch((error: unknown) => {
           app.log.error({ err: error, projectId }, 'presence 알림 실패')
         })
       }
@@ -142,7 +144,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
       // 흘리면 들어온 화면의 배지가 **다음 누군가의 선택까지** 비어 있다 — 그동안 설계서 「소프트 잠금」의
       // 1차 방어가 서지 않는다. 이탈에서는 부르지 않는다: 그 연결이 잠금을 들고 있었으면
       // `releaseLocksOf`가 알리고, 안 들고 있었으면 목록이 안 바뀌었다.
-      void broadcast.announceLocks(projectId).catch((error: unknown) => {
+      void broadcast.announceLocks(connection.room).catch((error: unknown) => {
         app.log.error({ err: error, projectId }, 'locks 알림 실패')
       })
 
@@ -192,7 +194,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
               }
               return
             }
-            rooms.leave(projectId, connection.id)
+            rooms.leave(connection.room, connection.id)
             // **소켓은 도는 프레임이 끝난 뒤에 닫는다**(`RoomConnection.closeWhenIdle`) — 이 프레임 앞에 잠금에 줄 선
             // `patch`가 있으면 곧바로 닫을 때 그 답(커밋 순간의 재확인이 낸 401 · 404)이 길을 잃어, 낸 쪽은 확정된 거절을
             // «모름»으로 받는다. 웹의 `ping`(25초) · 잠금 하트비트의 `lock`이 로그아웃 · 제거 뒤 이 갈래로 온다
@@ -270,7 +272,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
       })
 
       socket.on('close', () => {
-        rooms.leave(projectId, connection.id)
+        rooms.leave(connection.room, connection.id)
         // **「소프트 잠금」의 *"WS 연결 종료 시 즉시 해제"*가 서는 자리다.** 룸에서 뺀 **뒤에** 놓는다 —
         // 그래야 나가는 연결이 자기 해제 프레임을 받지 않는다.
         releaseLocksOf(app, connection)

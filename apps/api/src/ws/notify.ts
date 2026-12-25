@@ -28,6 +28,8 @@ import type { LateCommitWatch } from '../services/lost-commit'
 import type { BroadcastOrigin } from './broadcast'
 import { releaseLocksOf } from './lock'
 import { MIN_ROLE_FOR_FRAME, WS_CLOSE, type ServerFrame } from './protocol'
+import type { Tenant } from '../tenant'
+import { roomOf } from './room-key'
 
 /**
  * 편집을 낸 클라이언트가 자기 WebSocket 연결을 가리키는 헤더.
@@ -78,10 +80,10 @@ export interface PageChangedInput {
 }
 
 /** 페이지 문서가 바뀌었다. `applyEdit` 성공 하나당 한 번. */
-export function notifyPageChanged(app: FastifyInstance, input: PageChangedInput): void {
+export function notifyPageChanged(app: FastifyInstance, tenant: Tenant, input: PageChangedInput): void {
   const { origin, ...frame } = input
   void app.realtime.broadcast
-    .send(input.projectId, { type: 'page-changed', ...frame }, origin === undefined ? undefined : { except: origin })
+    .send(roomOf(tenant, input.projectId), { type: 'page-changed', ...frame }, origin === undefined ? undefined : { except: origin })
     .catch((error: unknown) => {
       app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'page-changed 알림 실패')
     })
@@ -97,8 +99,8 @@ export function notifyPageChanged(app: FastifyInstance, input: PageChangedInput)
  * **낸 사람의 연결도 빼지 않는다**(`notifyRestored`와 같은 판정) — 연결에서 제 연결을 빼는 방송은 이 신호를 안 보내, 답을 잃은 낸 탭이 그 탭의
  * 다시 읽기보다 늦게 커밋된 편집을 모른 채 조용히 낡는다. 던지지 않는다 — 쓰기는 이미 커밋됐다.
  */
-export function notifyPageStale(app: FastifyInstance, input: { projectId: string; pageId: string; seq?: number }): void {
-  void app.realtime.broadcast.send(input.projectId, { type: 'page-stale', ...input }).catch((error: unknown) => {
+export function notifyPageStale(app: FastifyInstance, tenant: Tenant, input: { projectId: string; pageId: string; seq?: number }): void {
+  void app.realtime.broadcast.send(roomOf(tenant, input.projectId), { type: 'page-stale', ...input }).catch((error: unknown) => {
     app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'page-stale 알림 실패')
   })
 }
@@ -109,12 +111,13 @@ export function notifyPageStale(app: FastifyInstance, input: { projectId: string
  */
 export function pageStaleOnLateCommit(
   app: FastifyInstance,
+  tenant: Tenant,
   projectId: string,
   pageId: string,
 ): { watch: LateCommitWatch; onCommit: (revision: { seq: number } | null) => void } {
   return {
     watch: app.lateCommits,
-    onCommit: (revision) => notifyPageStale(app, { projectId, pageId, ...(revision === null ? {} : { seq: revision.seq }) }),
+    onCommit: (revision) => notifyPageStale(app, tenant, { projectId, pageId, ...(revision === null ? {} : { seq: revision.seq }) }),
   }
 }
 
@@ -158,10 +161,14 @@ export interface RestoredInput {
  * «답을 잃음 · 다시 읽기보다 늦게 커밋» — 연결을 빼던 판에서는 서버 `원문` · 캔버스 옛 글 · 배너 없음). 낸 탭은 답을 받은 복원을 안전망
  * 스냅샷 id 로 알아보고 넘긴다(`apps/web`의 `EditorStore.markRestored`). 대가는 낸 연결마다 프레임 하나다.
  */
-export function notifyRestored(app: FastifyInstance, input: RestoredInput): void {
+export function notifyRestored(app: FastifyInstance, tenant: Tenant, input: RestoredInput): void {
   const { clientRestoreId: restoreId, ...frame } = input
   void app.realtime.broadcast
-    .send(input.projectId, { type: 'restored', ...frame, ...(restoreId === undefined ? {} : { clientRestoreId: restoreId }) })
+    .send(roomOf(tenant, input.projectId), {
+      type: 'restored',
+      ...frame,
+      ...(restoreId === undefined ? {} : { clientRestoreId: restoreId }),
+    })
     .catch((error: unknown) => {
       app.log.error({ err: error, projectId: input.projectId }, 'restored 알림 실패')
     })
@@ -182,8 +189,8 @@ export interface MenuChangedInput {
  *
  * 던지지 않는다 — 쓰기는 이미 커밋됐다(`notifyPageChanged`와 같은 자세).
  */
-export function notifyMenuChanged(app: FastifyInstance, input: MenuChangedInput): void {
-  void app.realtime.broadcast.send(input.projectId, { type: 'menu-changed', ...input }).catch((error: unknown) => {
+export function notifyMenuChanged(app: FastifyInstance, tenant: Tenant, input: MenuChangedInput): void {
+  void app.realtime.broadcast.send(roomOf(tenant, input.projectId), { type: 'menu-changed', ...input }).catch((error: unknown) => {
     app.log.error({ err: error, projectId: input.projectId, rev: input.rev }, 'menu-changed 알림 실패')
   })
 }
@@ -194,10 +201,14 @@ export function notifyMenuChanged(app: FastifyInstance, input: MenuChangedInput)
  * `origin`(`broadcastOrigin`)을 주면 낸 연결을 뺀다 — 낸 화면은 쓰기의 답 뒤에 스스로 다시 읽는다. 재생처럼 앞 요청의 신호가 안 갔을 수
  * 있는 자리는 안 준다. 던지지 않는다 — 쓰기는 이미 커밋됐다(`notifyPageChanged`와 같은 자세).
  */
-export function notifyCommentsChanged(app: FastifyInstance, input: { projectId: string; pageId: string; origin?: BroadcastOrigin }): void {
+export function notifyCommentsChanged(
+  app: FastifyInstance,
+  tenant: Tenant,
+  input: { projectId: string; pageId: string; origin?: BroadcastOrigin },
+): void {
   const { origin, ...frame } = input
   void app.realtime.broadcast
-    .send(input.projectId, { type: 'comments-changed', ...frame }, origin === undefined ? undefined : { except: origin })
+    .send(roomOf(tenant, input.projectId), { type: 'comments-changed', ...frame }, origin === undefined ? undefined : { except: origin })
     .catch((error: unknown) => {
       app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'comments-changed 알림 실패')
     })
@@ -207,10 +218,10 @@ export function notifyCommentsChanged(app: FastifyInstance, input: { projectId: 
  * 프로젝트의 공통코드 표가 바뀌었다 — 표 쓰기(`routes/codes.ts`)와 표를 덮는 복원이 **커밋 뒤에** 부른다(`protocol.ts`의 `codes-changed`).
  * 신호만 싣는다. `origin` 을 주면 낸 연결을 뺀다(`notifyCommentsChanged` 와 같다). 던지지 않는다 — 쓰기는 이미 커밋됐다.
  */
-export function notifyCodesChanged(app: FastifyInstance, input: { projectId: string; origin?: BroadcastOrigin }): void {
+export function notifyCodesChanged(app: FastifyInstance, tenant: Tenant, input: { projectId: string; origin?: BroadcastOrigin }): void {
   const { origin, ...frame } = input
   void app.realtime.broadcast
-    .send(input.projectId, { type: 'codes-changed', ...frame }, origin === undefined ? undefined : { except: origin })
+    .send(roomOf(tenant, input.projectId), { type: 'codes-changed', ...frame }, origin === undefined ? undefined : { except: origin })
     .catch((error: unknown) => {
       app.log.error({ err: error, projectId: input.projectId }, 'codes-changed 알림 실패')
     })
@@ -230,8 +241,8 @@ export interface ThemeChangedInput {
  * **낸 사람의 연결도 빼지 않는다**(`notifyRestored` 와 같은 판정) — 같은 사람이 다른 탭에서 같은 프로젝트를 열고 있을 수 있고, 저장한
  * 탭은 `rev` 로 자기 것을 알아본다(프레임의 `rev` 가 자기가 받은 답의 `rev` 보다 크지 않으면 버린다).
  */
-export function notifyThemeChanged(app: FastifyInstance, input: ThemeChangedInput): void {
-  void app.realtime.broadcast.send(input.projectId, { type: 'theme-changed', ...input }).catch((error: unknown) => {
+export function notifyThemeChanged(app: FastifyInstance, tenant: Tenant, input: ThemeChangedInput): void {
+  void app.realtime.broadcast.send(roomOf(tenant, input.projectId), { type: 'theme-changed', ...input }).catch((error: unknown) => {
     app.log.error({ err: error, projectId: input.projectId }, 'theme-changed 알림 실패')
   })
 }
@@ -295,12 +306,12 @@ export interface MembershipChangedInput {
  *
  * 던지지 않는다 — 멤버 행은 이미 커밋됐다(`notifyPageChanged`와 같은 자세).
  */
-export function notifyMembershipChanged(app: FastifyInstance, input: MembershipChangedInput): void {
+export function notifyMembershipChanged(app: FastifyInstance, tenant: Tenant, input: MembershipChangedInput): void {
   const frame: ServerFrame = { type: 'membership-changed', projectId: input.projectId }
   const payload = JSON.stringify(frame)
   const canHold = input.role !== null && roleAtLeast(input.role, MIN_ROLE_FOR_FRAME.lock)
   const { rooms } = app.realtime
-  for (const connection of rooms.membersOf(input.projectId)) {
+  for (const connection of rooms.membersOf(roomOf(tenant, input.projectId))) {
     if (connection.userId !== input.userId) continue
     // **세대를 먼저 올린다** — 자격을 보는 중이던 `lock` 프레임이 이 뒤에 잡지 않게(`RoomConnection.membershipEpoch`).
     // 보내기가 던져도 오른 채다(아래 `try` 밖). **쥘 수 없게 된 변경에만** — 아래 `releaseLocksOf`와 같은 값이다.
@@ -342,14 +353,14 @@ export function notifyMembershipChanged(app: FastifyInstance, input: MembershipC
 export function closeSessionConnections(app: FastifyInstance, sessionId: string): void {
   const { rooms, broadcast } = app.realtime
   for (const connection of rooms.ofSession(sessionId)) {
-    rooms.leave(connection.projectId, connection.id)
+    rooms.leave(connection.room, connection.id)
     try {
       connection.closeWhenIdle(WS_CLOSE.revoked, '로그아웃했습니다')
     } catch (error) {
       app.log.error({ err: error, projectId: connection.projectId, connectionId: connection.id }, '로그아웃한 연결을 닫지 못함')
     }
     releaseLocksOf(app, connection)
-    void broadcast.announcePresence(connection.projectId).catch((error: unknown) => {
+    void broadcast.announcePresence(connection.room).catch((error: unknown) => {
       app.log.error({ err: error, projectId: connection.projectId }, 'presence 알림 실패(로그아웃)')
     })
   }

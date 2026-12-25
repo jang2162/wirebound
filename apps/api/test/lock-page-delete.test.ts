@@ -32,6 +32,8 @@ import {
   type SignedUpUser,
 } from './helpers'
 import { WsProbe, joinRoom, locksUntil } from './ws-client'
+import { roomOf } from '../src/ws/room-key'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -86,7 +88,7 @@ describe('지운 페이지의 잠금은 놓인다', () => {
 
       const list = await locksUntil(w.boraTab, (locks) => locks.length === 1, '지운 페이지의 잠금이 사라진다')
       expect(list.map((lock) => lock.nodeId)).toEqual([w.keepRoot])
-      expect(ctx.app.realtime.locks.liveIn(w.project.id).map((lock) => lock.pageId)).toEqual([w.keep.id])
+      expect(ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, w.project.id)).map((lock) => lock.pageId)).toEqual([w.keep.id])
     })
   })
 
@@ -115,8 +117,8 @@ describe('지운 페이지의 잠금은 놓인다', () => {
       await locksUntil(w.boraTab, (locks) => locks.length === 1, '지운 페이지의 잠금이 사라진다')
       await sleep(50)
 
-      expect(ctx.app.realtime.locks.liveIn(w.project.id)).toHaveLength(1)
-      expect(ctx.app.realtime.locks.liveIn(w.project.id)[0]!.nodeId).toBe(w.keepRoot)
+      expect(ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, w.project.id))).toHaveLength(1)
+      expect(ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, w.project.id))[0]!.nodeId).toBe(w.keepRoot)
     })
   })
 
@@ -146,7 +148,7 @@ describe('지운 페이지의 잠금은 놓인다', () => {
 
       expect({
         reached: reached > 0,
-        pages: [...new Set(store.liveIn(w.project.id).map((lock) => lock.pageId))],
+        pages: [...new Set(store.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, w.project.id)).map((lock) => lock.pageId))],
         boraFrames: w.boraTab.received.filter((frame) => frame.type === 'locks').length - locksBefore,
       }).toEqual({ reached: true, pages: [w.keep.id], boraFrames: 0 })
     })
@@ -172,7 +174,7 @@ describe('지운 페이지의 잠금은 놓인다', () => {
       })
       expect(res.statusCode, res.body).toBe(200)
       // 놓기는 응답 전에 끝난다(라우트가 커밋 뒤 동기로 부른다) — 방송을 기다리기 전에 저장소의 값으로 잰다.
-      expect(ctx.app.realtime.locks.liveIn(w.project.id).map((lock) => lock.pageId)).toEqual([w.keep.id])
+      expect(ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, w.project.id)).map((lock) => lock.pageId)).toEqual([w.keep.id])
 
       const list = await locksUntil(w.boraTab, (locks) => locks.length === 1, '복원이 지운 페이지의 잠금이 사라진다')
       expect(list.map((lock) => lock.nodeId)).toEqual([w.keepRoot])
@@ -219,7 +221,9 @@ describe('답을 잃은 삭제 COMMIT 이 늦게 커밋돼도 잠금이 놓인�
         expect(res.statusCode).toBe(503)
         const list = await locksUntil(w.boraTab, (locks) => locks.length === 1, '늦게 커밋된 삭제가 그 페이지의 잠금을 놓는다')
         expect(list.map((lock) => lock.nodeId)).toEqual([w.keepRoot])
-        expect(ctx.app.realtime.locks.liveIn(w.project.id).map((lock) => lock.pageId)).toEqual([w.keep.id])
+        expect(ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, w.project.id)).map((lock) => lock.pageId)).toEqual([
+          w.keep.id,
+        ])
       } finally {
         await restore()
       }

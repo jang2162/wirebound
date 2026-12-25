@@ -120,7 +120,7 @@ export function memberRoutes() {
         throw notFound()
       }
       // **커밋 뒤에** 그 사람의 켜 둔 화면에 알린다(`ws/notify.ts`). 화면이 역할을 다시 읽는다.
-      notifyMembershipChanged(app, { projectId, userId, role: member.role })
+      notifyMembershipChanged(app, request.tenant, { projectId, userId, role: member.role })
       return member
     })
 
@@ -140,7 +140,7 @@ export function memberRoutes() {
       if (result === 'not-member') {
         throw notFound()
       }
-      notifyMembershipChanged(app, { projectId, userId, role: null })
+      notifyMembershipChanged(app, request.tenant, { projectId, userId, role: null })
       reply.code(204).send()
     })
   }

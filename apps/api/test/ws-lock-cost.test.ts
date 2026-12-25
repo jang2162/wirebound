@@ -17,6 +17,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { addMember, createMenuNode, createPage, createProject, resetRealData, signup, withRealApi } from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
+import { roomOf } from '../src/ws/room-key'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -89,9 +91,10 @@ async function buildFixture(ctx: Parameters<Parameters<typeof withRealApi>[0]>[0
     tab.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeIds: sets[k], lockId: 1 }))
   }
   const want = 1 + HOLDERS * SET
-  for (let t = 0; t < 3000 && ctx.app.realtime.locks.liveIn(project.id).length !== want; t += 1) await sleep(10)
+  for (let t = 0; t < 3000 && ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, project.id)).length !== want; t += 1)
+    await sleep(10)
   // 카나리아 — 판이 섰다: 남의 잠금 801 이 보라에게 보인다.
-  expect(ctx.app.realtime.locks.liveIn(project.id).length).toBe(want)
+  expect(ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, project.id)).length).toBe(want)
 
   return { holders, dahye, sera, project, page, texts, P, sets, tabs, want }
 }

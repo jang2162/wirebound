@@ -162,7 +162,7 @@ export function menuRoutes() {
         throw error
       }
 
-      notifyMenuChanged(app, { projectId, rev: written.rev })
+      notifyMenuChanged(app, request.tenant, { projectId, rev: written.rev })
       reply.code(201)
       return written.node
     })
@@ -233,7 +233,7 @@ export function menuRoutes() {
       if (written === null) {
         throw notFound()
       }
-      notifyMenuChanged(app, { projectId, rev: written.rev })
+      notifyMenuChanged(app, request.tenant, { projectId, rev: written.rev })
       return written.node
     })
 
@@ -292,7 +292,7 @@ export function menuRoutes() {
             { path: 'expect', code: MENU_SUBTREE_CHANGED, message: MENU_SUBTREE_CHANGED_MESSAGE, subtree: outcome.subtree },
           ])
         }
-        notifyMenuChanged(app, { projectId, rev })
+        notifyMenuChanged(app, request.tenant, { projectId, rev })
         return { deleted: outcome.deleted, safetySnapshot: outcome.safety }
       }
 
@@ -324,7 +324,7 @@ export function menuRoutes() {
       if (result === 'not-found') {
         throw notFound()
       }
-      notifyMenuChanged(app, { projectId, rev })
+      notifyMenuChanged(app, request.tenant, { projectId, rev })
       reply.code(204).send()
     })
   }

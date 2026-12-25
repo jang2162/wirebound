@@ -35,6 +35,8 @@ import {
 } from './helpers'
 import { WS_CLOSE } from '../src/ws/protocol'
 import { WsProbe, joinRoom, locksEmpty, locksWith } from './ws-client'
+import { roomOf } from '../src/ws/room-key'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -305,7 +307,9 @@ describe('바뀌는 순간의 잠금과 연결', () => {
         await targetTab.quiet()
         // 편집은 아직 행에 서 있다 — 소켓은 열려 있어야 하고, 룸에서는 빠져 방송은 안 받는다.
         expect(targetTab.closeInfo).toBeNull()
-        expect(ctx.app.realtime.rooms.membersOf(fx.project.id).map((connection) => connection.userId)).toEqual([fx.owner.user.id])
+        expect(
+          ctx.app.realtime.rooms.membersOf(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).map((connection) => connection.userId),
+        ).toEqual([fx.owner.user.id])
       } finally {
         release()
         await holder
@@ -372,7 +376,7 @@ describe('자격을 본 뒤 hold 전에 끼는 강등', () => {
       second.open()
 
       await ownerTab.quiet()
-      expect(locks.liveIn(fx.project.id)).toEqual([])
+      expect(locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))).toEqual([])
       // 버린 자리는 목록에 한 번도 안 선다. («비어 있지 않은 목록이 하나»로 재면 안 된다 — 목록은 보내는 순간 지어지므로
       // (`ws/broadcast.ts`) 늦게 닿은 참가 알림도 대조 판의 `n_card`를 실어 그 수가 흔들린다.)
       expect(ownerTab.received.filter((frame) => frame.type === 'locks' && frame.locks.some((lock) => lock.nodeId === 'n_btn'))).toEqual([])
@@ -426,7 +430,9 @@ describe('자격을 본 뒤 hold 전에 끼는 강등', () => {
       await heartbeatAcross('owner', 1)
       await heartbeatAcross('owner', 2)
 
-      expect(locks.liveIn(fx.project.id).map((lock) => `${lock.userId}:${lock.nodeId}`)).toEqual([`${fx.target.user.id}:n_card`])
+      expect(locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).map((lock) => `${lock.userId}:${lock.nodeId}`)).toEqual([
+        `${fx.target.user.id}:n_card`,
+      ])
       expect(targetTab.received.filter((frame) => frame.type === 'lock-denied')).toEqual([])
     })
   }, 30_000)

@@ -36,6 +36,7 @@
  * **수명은 연결에 매여 있다**(「소프트 잠금」의 *"WS 연결 종료 시 즉시 해제"*). **충돌 판정은
  * 사람이다** — 그 갈림은 여기가 아니라 `@wirebound/schema`의 `findLockConflict`에 있다.
  */
+import type { RoomKey } from '../ws/room-key'
 
 /** 설계서 「소프트 잠금」의 TTL. */
 export const LOCK_TTL_MS = 30_000
@@ -48,7 +49,7 @@ export const LOCK_SWEEP_MS = 1_000
 
 /** 연결 하나가 잡겠다고 낸 것 — 이 연결의 집합 **전부**다. 빈 집합은 놓는 것이다. */
 export interface LockClaim {
-  projectId: string
+  room: RoomKey
   pageId: string
   /**
    * 서브트리 뿌리들 — **중복이 없다**(프레임을 읽는 자리가 걷는다 — `ws/protocol.ts`의 `parseClientFrame`). 겹침(조상/자손)은 여기서
@@ -95,9 +96,9 @@ export interface LockStore {
    * 페이지의 잠금은 가리킬 노드가 없어 아무것도 못 막지만 화면의 배지 목록(최대 200 줄)에 TTL 이나 쥔 화면이 놓을 때까지 남는다.
    * **놓은 것이 있었으면 `true`.**
    */
-  releasePages(projectId: string, pageIds: readonly string[]): boolean
+  releasePages(room: RoomKey, pageIds: readonly string[]): boolean
   /** 그 프로젝트에서 지금 살아 있는 잠금 전부. 넣은 순서를 지킨다(`Map`의 반복 순서). */
-  liveIn(projectId: string): LiveLock[]
+  liveIn(room: RoomKey): LiveLock[]
   /** 살아 있는 잠금(서브트리)의 수. 누수를 재는 자리가 쓴다. */
   liveCount(): number
   /** 목록 세대를 들고 있는 프로젝트의 수 — 잠금이 있는 프로젝트만이어야 한다(누수를 재는 자리가 쓴다). */
@@ -129,25 +130,25 @@ export function createLockStore(
   now: () => number = Date.now,
   ttlMs: number = LOCK_TTL_MS,
   /** 만료로 걷힌 연결의 집합 하나마다 — 그 집합의 프로젝트. **던지지 않아야 한다**(걷는 도중에 불린다). */
-  onExpired: (projectId: string) => void = () => {},
+  onExpired: (room: RoomKey) => void = () => {},
 ): LockStore {
   const held = new Map<string, LockRecord>()
   /**
    * 프로젝트마다 «밖에서 보이는 살아 있는 잠금이 바뀐 수» — 집합이 바뀌는 `hold` · 놓은 `release` · 걷힌 만료가 올린다. 하트비트(같은 집합)는
    * 안 올린다. 남의 잠금이 안 바뀌었다는 증거로 쓴다(`isJudged`).
    */
-  const generations = new Map<string, number>()
-  const bump = (projectId: string): void => {
-    generations.set(projectId, (generations.get(projectId) ?? 0) + 1)
+  const generations = new Map<RoomKey, number>()
+  const bump = (room: RoomKey): void => {
+    generations.set(room, (generations.get(room) ?? 0) + 1)
   }
   /**
    * **놓을 것이 없어진 프로젝트의 세대를 지운다** — 안 지우면 표가 프로세스 수명 동안 다룬 프로젝트 수만큼 자란다. 지워도 되는 까닭: 세대를 읽는 자리는
    * 도장을 쥔 잠금(`isJudged`)과 새 도장을 찍는 `hold` 뿐인데, 그 프로젝트에 잠금이 없으면 읽을 도장이 없고 새 `hold` 는 `bump` 로 다시 시작한다.
    * 공개 연산이 끝나는 자리마다 부른다(`bump` 가 만든 항목이 잠금 없이 남지 않게).
    */
-  const tidy = (projectId: string): void => {
-    for (const record of held.values()) if (record.projectId === projectId) return
-    generations.delete(projectId)
+  const tidy = (room: RoomKey): void => {
+    for (const record of held.values()) if (record.room === room) return
+    generations.delete(room)
   }
 
   /** 만료됐으면 그 자리에서 지우고 `undefined`. **걷는 자리는 여기 하나다** — 알림도 여기서 나간다. */
@@ -156,9 +157,9 @@ export function createLockStore(
     if (record === undefined) return undefined
     if (record.expiresAt <= at) {
       held.delete(connectionId)
-      bump(record.projectId)
-      tidy(record.projectId)
-      onExpired(record.projectId)
+      bump(record.room)
+      tidy(record.room)
+      onExpired(record.room)
       return undefined
     }
     return record
@@ -171,18 +172,18 @@ export function createLockStore(
       const nodeIds = [...claim.nodeIds]
       if (nodeIds.length === 0) {
         held.delete(claim.connectionId)
-        if (before !== undefined) bump(claim.projectId)
-        tidy(claim.projectId)
+        if (before !== undefined) bump(claim.room)
+        tidy(claim.room)
         return before !== undefined
       }
       // 앞의 것이 같은 페이지의 같은 집합이었으면 밖에서 보이는 것은 그대로다.
       const changed = before === undefined || before.pageId !== claim.pageId || !sameSet(before.nodeIds, nodeIds)
-      if (changed) bump(claim.projectId)
+      if (changed) bump(claim.room)
       // **도장은 이 `hold` 가 올린 세대에 찍는다** — 판정과 `hold` 가 한 틱이라 그 사이 남의 변경이 끼지 못한다.
       const judged =
         judgedAtStructureSeq === undefined
           ? undefined
-          : { structureSeq: judgedAtStructureSeq, generation: generations.get(claim.projectId) ?? 0 }
+          : { structureSeq: judgedAtStructureSeq, generation: generations.get(claim.room) ?? 0 }
       held.set(claim.connectionId, { ...claim, nodeIds, expiresAt: at + ttlMs, ...(judged ? { judged } : {}) })
       return changed
     },
@@ -194,7 +195,7 @@ export function createLockStore(
         record.pageId === pageId &&
         sameSet(record.nodeIds, nodeIds) &&
         record.judged.structureSeq === structureSeq &&
-        record.judged.generation === (generations.get(record.projectId) ?? 0)
+        record.judged.generation === (generations.get(record.room) ?? 0)
       )
     },
 
@@ -208,33 +209,33 @@ export function createLockStore(
       const live = liveAt(connectionId, at)
       held.delete(connectionId)
       if (live !== undefined) {
-        bump(live.projectId)
-        tidy(live.projectId)
+        bump(live.room)
+        tidy(live.room)
       }
       return live !== undefined
     },
 
-    releasePages: (projectId, pageIds) => {
+    releasePages: (room, pageIds) => {
       const gone = new Set(pageIds)
       const at = now()
       let released = false
       for (const connectionId of [...held.keys()]) {
         const record = liveAt(connectionId, at)
-        if (record === undefined || record.projectId !== projectId || !gone.has(record.pageId)) continue
+        if (record === undefined || record.room !== room || !gone.has(record.pageId)) continue
         held.delete(connectionId)
         released = true
       }
-      if (released) bump(projectId)
-      tidy(projectId)
+      if (released) bump(room)
+      tidy(room)
       return released
     },
 
-    liveIn: (projectId) => {
+    liveIn: (room) => {
       const at = now()
       const found: LiveLock[] = []
       for (const connectionId of [...held.keys()]) {
         const record = liveAt(connectionId, at)
-        if (record === undefined || record.projectId !== projectId) continue
+        if (record === undefined || record.room !== room) continue
         for (const nodeId of record.nodeIds) {
           found.push({ pageId: record.pageId, nodeId, userId: record.userId, userName: record.userName })
         }

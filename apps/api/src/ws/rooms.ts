@@ -29,6 +29,7 @@
  * 인터페이스도 `RoomRegistry`와 마찬가지로 위 표의 전부를 덮지는 않는다.)
  */
 import type { Tenant } from '../tenant'
+import type { RoomKey } from './room-key'
 
 /** 룸에 들어와 있는 연결 하나. 소켓 자체를 모른다 — `send`·`close` 두 함수로만 만난다. */
 export interface RoomConnection {
@@ -36,6 +37,8 @@ export interface RoomConnection {
   /** 이 연결이 붙은 조직. 권한 확인과 프레임의 쓰기가 이것으로 한다. */
   readonly tenant: Tenant
   readonly projectId: string
+  /** `roomOf(tenant, projectId)` — 붙은 룸이자 쥔 잠금이 사는 곳. */
+  readonly room: RoomKey
   readonly userId: string
   readonly userName: string
   /**
@@ -69,9 +72,9 @@ export interface RoomConnection {
 export interface RoomRegistry {
   join(connection: RoomConnection): void
   /** 없는 id를 지워도 조용히 지난다 — 닫힘이 두 번 오는 경로가 있다. */
-  leave(projectId: string, connectionId: string): void
+  leave(key: RoomKey, connectionId: string): void
   /** 그 프로젝트 룸의 참가자. **넣은 순서를 지킨다**(`Map`의 반복 순서). */
-  membersOf(projectId: string): RoomConnection[]
+  membersOf(key: RoomKey): RoomConnection[]
   /** 참가자가 하나라도 있는 룸의 수. 빈 룸은 세지 않는다 — 지워지기 때문이다. */
   roomCount(): number
   /** 그 세션(`RoomConnection.sessionId`)으로 붙은 연결 — 모든 룸에서. 로그아웃이 닫는다(`ws/notify.ts`의 `closeSessionConnections`). */
@@ -86,28 +89,28 @@ export interface RoomRegistry {
  * 자라는 누수다.
  */
 export class InMemoryRoomRegistry implements RoomRegistry {
-  readonly #rooms = new Map<string, Map<string, RoomConnection>>()
+  readonly #rooms = new Map<RoomKey, Map<string, RoomConnection>>()
 
   join(connection: RoomConnection): void {
-    let room = this.#rooms.get(connection.projectId)
+    let room = this.#rooms.get(connection.room)
     if (!room) {
       room = new Map()
-      this.#rooms.set(connection.projectId, room)
+      this.#rooms.set(connection.room, room)
     }
     room.set(connection.id, connection)
   }
 
-  leave(projectId: string, connectionId: string): void {
-    const room = this.#rooms.get(projectId)
+  leave(key: RoomKey, connectionId: string): void {
+    const room = this.#rooms.get(key)
     if (!room) return
     room.delete(connectionId)
     if (room.size === 0) {
-      this.#rooms.delete(projectId)
+      this.#rooms.delete(key)
     }
   }
 
-  membersOf(projectId: string): RoomConnection[] {
-    const room = this.#rooms.get(projectId)
+  membersOf(key: RoomKey): RoomConnection[] {
+    const room = this.#rooms.get(key)
     return room ? [...room.values()] : []
   }
 

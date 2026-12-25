@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { LOCK_TTL_MS, createLockStore, type LockClaim, type LockStore } from '../src/lock/store'
+import { roomOf } from '../src/ws/room-key'
 
 /** 손으로 미는 시계. */
 function fakeClock(start = 1_000_000): { now: () => number; advance: (ms: number) => void } {
@@ -22,8 +23,8 @@ function fakeClock(start = 1_000_000): { now: () => number; advance: (ms: number
   }
 }
 
-const PROJECT = 'p_1'
-const OTHER_PROJECT = 'p_2'
+const PROJECT = roomOf({ orgId: 'o_1' }, 'p_1')
+const OTHER_PROJECT = roomOf({ orgId: 'o_1' }, 'p_2')
 const PAGE = 'pg_1'
 const OTHER_PAGE = 'pg_2'
 
@@ -31,7 +32,7 @@ const OTHER_PAGE = 'pg_2'
 function claim(over: Partial<Omit<LockClaim, 'nodeIds'>> & { nodeId?: string; nodeIds?: readonly string[] } = {}): LockClaim {
   const { nodeId = 'n_a', nodeIds, ...rest } = over
   return {
-    projectId: PROJECT,
+    room: PROJECT,
     pageId: PAGE,
     nodeIds: nodeIds ?? [nodeId],
     connectionId: 'wsc_1',
@@ -41,8 +42,8 @@ function claim(over: Partial<Omit<LockClaim, 'nodeIds'>> & { nodeId?: string; no
   }
 }
 
-function nodeIdsIn(store: LockStore, projectId = PROJECT): string[] {
-  return store.liveIn(projectId).map((lock) => lock.nodeId)
+function nodeIdsIn(store: LockStore, room = PROJECT): string[] {
+  return store.liveIn(room).map((lock) => lock.nodeId)
 }
 
 describe('잡고 놓는다', () => {
@@ -83,8 +84,8 @@ describe('잡고 놓는다', () => {
   it('다른 프로젝트의 잠금은 안 보인다', () => {
     const store = createLockStore(fakeClock().now)
 
-    store.hold(claim({ connectionId: 'wsc_1', projectId: PROJECT, nodeId: 'n_a' }))
-    store.hold(claim({ connectionId: 'wsc_2', projectId: OTHER_PROJECT, nodeId: 'n_b' }))
+    store.hold(claim({ connectionId: 'wsc_1', room: PROJECT, nodeId: 'n_a' }))
+    store.hold(claim({ connectionId: 'wsc_2', room: OTHER_PROJECT, nodeId: 'n_b' }))
 
     expect(nodeIdsIn(store, PROJECT)).toEqual(['n_a'])
     expect(nodeIdsIn(store, OTHER_PROJECT)).toEqual(['n_b'])
@@ -244,7 +245,7 @@ describe('TTL 30초 — 읽을 때 판정한다', () => {
     const clock = fakeClock()
     const store = createLockStore(clock.now)
     store.hold(claim({ connectionId: 'wsc_1' }))
-    store.hold(claim({ connectionId: 'wsc_2', projectId: OTHER_PROJECT }))
+    store.hold(claim({ connectionId: 'wsc_2', room: OTHER_PROJECT }))
 
     clock.advance(LOCK_TTL_MS)
     // 한 프로젝트만 읽어도 **훑은 것 전부**에서 만료를 걷어 낸다.
@@ -275,7 +276,7 @@ describe('만료를 알린다', () => {
     const expired: string[] = []
     const store = createLockStore(clock.now, LOCK_TTL_MS, (projectId) => expired.push(projectId))
     store.hold(claim({ connectionId: 'wsc_1' }))
-    store.hold(claim({ connectionId: 'wsc_2', projectId: OTHER_PROJECT }))
+    store.hold(claim({ connectionId: 'wsc_2', room: OTHER_PROJECT }))
     store.hold(claim({ connectionId: 'wsc_3' }))
 
     store.sweep()
@@ -403,7 +404,7 @@ describe('판정을 지난 그대로인가 — 하트비트가 문서를 안 읽
     const store = createLockStore(fakeClock().now)
     store.hold(claim(), HEAD)
 
-    store.hold(claim({ connectionId: 'wsc_9', projectId: OTHER_PROJECT, nodeId: 'n_q' }))
+    store.hold(claim({ connectionId: 'wsc_9', room: OTHER_PROJECT, nodeId: 'n_q' }))
 
     expect(judged(store)).toBe(true)
   })
@@ -433,7 +434,7 @@ describe('지운 페이지의 잠금을 놓는다(`releasePages`)', () => {
 
   it('놓을 것이 없으면 false 이고 다른 프로젝트의 같은 페이지 id 는 안 건드린다', () => {
     const store = createLockStore(fakeClock().now)
-    store.hold(claim({ connectionId: 'wsc_1', projectId: OTHER_PROJECT, pageId: PAGE, nodeId: 'n_a' }))
+    store.hold(claim({ connectionId: 'wsc_1', room: OTHER_PROJECT, pageId: PAGE, nodeId: 'n_a' }))
 
     expect(store.releasePages(PROJECT, [PAGE])).toBe(false)
     expect(nodeIdsIn(store, OTHER_PROJECT)).toEqual(['n_a'])
@@ -474,7 +475,7 @@ describe('목록 세대 표는 잠금이 있는 프로젝트만 든다(`generati
 
     // 만료 — 스위퍼가 걷는다
     store.hold(claim({ connectionId: 'wsc_1' }))
-    store.hold(claim({ connectionId: 'wsc_2', projectId: OTHER_PROJECT }))
+    store.hold(claim({ connectionId: 'wsc_2', room: OTHER_PROJECT }))
     expect(store.generationCount()).toBe(2)
     clock.advance(LOCK_TTL_MS)
     store.sweep()

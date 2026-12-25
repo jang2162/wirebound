@@ -36,6 +36,7 @@ import type { Tenant } from '../tenant'
 import { releaseLocksOnPages } from '../ws/lock'
 import { notifyMenuChanged } from '../ws/notify'
 import { LOST_COMMIT_PROBE_MS, runConfirmedTransaction } from './lost-commit'
+import { roomOf } from '../ws/room-key'
 
 export async function runTreeTransaction<T>(
   app: FastifyInstance,
@@ -47,11 +48,11 @@ export async function runTreeTransaction<T>(
 ): Promise<T> {
   const releaseGone = (result: T): void => {
     const gone = goneOf?.(result) ?? []
-    if (gone.length > 0) releaseLocksOnPages(app, projectId, gone)
+    if (gone.length > 0) releaseLocksOnPages(app, roomOf(tenant, projectId), gone)
   }
   const signal = async (ms: number): Promise<void> => {
     const rev = await readMenuRevWithin(tenant, projectId, ms)
-    if (rev !== null) notifyMenuChanged(app, { projectId, rev })
+    if (rev !== null) notifyMenuChanged(app, tenant, { projectId, rev })
   }
   const { result } = await runConfirmedTransaction(
     tenant,

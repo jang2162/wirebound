@@ -133,6 +133,7 @@ import { readSelectionRoot, selectionVerdict } from '../lock/check'
 import { lockPageSharedStructure } from '../repos/pages'
 import type { ClientFrame, ServerFrame } from './protocol'
 import type { RoomConnection } from './rooms'
+import type { RoomKey } from './room-key'
 
 export type LockFrame = Extract<ClientFrame, { type: 'lock' }>
 
@@ -179,10 +180,10 @@ export interface LockTurn {
  * 잠금 목록이 바뀌었으면 룸에 알린다. **던지지 않는다** — 알림이 실패해도 잠금 자체는 섰다
  * (`ws/notify.ts`가 같은 자세를 적었다).
  */
-function announce(app: FastifyInstance, projectId: string, changed: boolean): void {
+function announce(app: FastifyInstance, room: RoomKey, changed: boolean): void {
   if (!changed) return
-  void app.realtime.broadcast.announceLocks(projectId).catch((error: unknown) => {
-    app.log.error({ err: error, projectId }, 'locks 알림 실패')
+  void app.realtime.broadcast.announceLocks(room).catch((error: unknown) => {
+    app.log.error({ err: error, room }, 'locks 알림 실패')
   })
 }
 
@@ -213,7 +214,7 @@ export function denyLock(app: FastifyInstance, connection: RoomConnection, frame
 
 /** 연결이 아직 룸에 있는가 — 닫힘 · 회수가 룸에서 뺀 **뒤에** 놓는다(`ws/routes.ts`). */
 function inRoom(app: FastifyInstance, connection: RoomConnection): boolean {
-  return app.realtime.rooms.membersOf(connection.projectId).includes(connection)
+  return app.realtime.rooms.membersOf(connection.room).includes(connection)
 }
 
 /**
@@ -235,7 +236,7 @@ function settle(
     denyLock(app, connection, frame)
     return 'settled'
   }
-  const base = { projectId: connection.projectId, pageId: frame.pageId, userId: connection.userId }
+  const base = { projectId: connection.projectId, room: connection.room, pageId: frame.pageId, userId: connection.userId }
   // **판정을 지난 그대로면 다시 안 묻는다**(위 «대가는 하트비트의 문서 조회다» 의 줄이는 길) — 같은 집합 · 그 뒤 살아 있는 잠금이 안 바뀜 ·
   // 문서의 구조 번호(노드를 더하고 · 지우고 · 옮긴 편집만 올린다 — `pages.structure_seq`)가 그대로면 판정의 입력이 같다. 만료만 미룬다.
   if (app.realtime.locks.isJudged(connection.id, frame.pageId, frame.nodeIds, structureSeq)) {
@@ -255,7 +256,7 @@ function settle(
     },
     verdict.held.length === 0 ? structureSeq : undefined,
   )
-  announce(app, connection.projectId, changed)
+  announce(app, connection.room, changed)
   sendDenied(connection, frame, verdict.held)
   return 'settled'
 }
@@ -363,8 +364,8 @@ export async function handleLockFrame(app: FastifyInstance, connection: RoomConn
  * **답을 잃은 복원은 안 부른다**(그 방송은 번호 프레임이라 늦게 내지 않는다 — `services/tree-write.ts` 머리말). 남은 잠금은 쥔 화면의 다음 하트비트가
  * 놓는다(`handleLockFrame` — 없는 페이지).
  */
-export function releaseLocksOnPages(app: FastifyInstance, projectId: string, pageIds: readonly string[]): void {
-  announce(app, projectId, app.realtime.locks.releasePages(projectId, pageIds))
+export function releaseLocksOnPages(app: FastifyInstance, room: RoomKey, pageIds: readonly string[]): void {
+  announce(app, room, app.realtime.locks.releasePages(room, pageIds))
 }
 
 /**
@@ -375,5 +376,5 @@ export function releaseLocksOnPages(app: FastifyInstance, projectId: string, pag
  * 남는다. **거절(`denyLock`)도 같은 함수다.**
  */
 export function releaseLocksOf(app: FastifyInstance, connection: RoomConnection): void {
-  announce(app, connection.projectId, app.realtime.locks.release(connection.id))
+  announce(app, connection.room, app.realtime.locks.release(connection.id))
 }

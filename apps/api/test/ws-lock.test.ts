@@ -44,6 +44,7 @@ import { WS_CLOSE, type ServerFrame } from '../src/ws/protocol'
 import { InMemoryRoomRegistry } from '../src/ws/rooms'
 import { WsProbe, joinRoom, locksEmpty, locksUntil, locksWith } from './ws-client'
 import { createTenants, DEFAULT_ORG_ID } from '../src/tenant'
+import { roomOf } from '../src/ws/room-key'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -327,7 +328,7 @@ describe('획득 거절', () => {
   const denials = (probe: WsProbe): ServerFrame[] => probe.received.filter((frame) => frame.type === 'lock-denied')
   const held = (ctx: RealApiContext, projectId: string): string[] =>
     ctx.app.realtime.locks
-      .liveIn(projectId)
+      .liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, projectId))
       .map((lock) => `${lock.userName}:${lock.nodeId}`)
       .sort()
 
@@ -495,7 +496,7 @@ describe('획득 거절', () => {
       await watcher.quiet()
       first.open()
       await watcher.quiet()
-      expect(locks.liveIn(fx.project.id)).toEqual([])
+      expect(locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))).toEqual([])
 
       // `unlock` 이 문 앞에 서 있는 동안 `lock` 이 선다 → 문을 열어도 놓지 않는다.
       const second = arm()
@@ -505,7 +506,7 @@ describe('획득 거절', () => {
       await locksWith(watcher, 'n_c')
       second.open()
       await watcher.quiet()
-      expect(locks.liveIn(fx.project.id).map((lock) => lock.nodeId)).toEqual(['n_c'])
+      expect(locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).map((lock) => lock.nodeId)).toEqual(['n_c'])
     })
   }, 30_000)
 
@@ -549,7 +550,7 @@ describe('획득 거절', () => {
       await opened
       await thirdTab.quiet()
 
-      const onB = ctx.app.realtime.locks.liveIn(fx.project.id).filter((lock) => lock.nodeId !== 'n_c')
+      const onB = ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).filter((lock) => lock.nodeId !== 'n_c')
       expect(onB).toHaveLength(1)
       // 진 쪽은 거절을 받았다. (누구에게 가는지는 위 «남이 쥔 자리» 케이스가 소유한다 — 여기서는 진 쪽만 본다.)
       const loser = onB[0]?.userId === fx.bora.user.id ? dahyeTab : boraTab
@@ -574,6 +575,7 @@ describe('잠금 목록은 보내는 순간 짓는다', () => {
         id: 'c-watch',
         tenant: createTenants(ctx.db, 'roles')(DEFAULT_ORG_ID),
         projectId: fx.project.id,
+        room: roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id),
         userId: fx.bora.user.id,
         userName: fx.bora.user.name,
         sessionId: hashSessionToken(fx.bora.cookie.wb_session),
@@ -587,9 +589,9 @@ describe('잠금 목록은 보내는 순간 짓는다', () => {
       })
       const broadcaster = createBroadcaster(rooms, store)
 
-      const announced = broadcaster.announceLocks(fx.project.id)
+      const announced = broadcaster.announceLocks(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))
       store.hold({
-        projectId: fx.project.id,
+        room: roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id),
         pageId: fx.page.id,
         nodeIds: ['n_b'],
         connectionId: 'c-other',
@@ -678,7 +680,7 @@ describe('편집 커밋과 잠금 획득은 페이지 행에 줄 선다', () => 
     await locksWith(dahyeTab, 'n_c')
     const dahyeSettled = (): boolean =>
       dahyeTab.received.some((frame) => frame.type === 'lock-denied') ||
-      ctx.app.realtime.locks.liveIn(fx.project.id).some((lock) => lock.userId === fx.dahye.user.id)
+      ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).some((lock) => lock.userId === fx.dahye.user.id)
     const moveCIntoB = async (): Promise<void> =>
       boraTab.send(
         JSON.stringify({
@@ -691,7 +693,7 @@ describe('편집 커밋과 잠금 획득은 페이지 행에 줄 선다', () => 
       )
     const held = (): string[] =>
       ctx.app.realtime.locks
-        .liveIn(fx.project.id)
+        .liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))
         .map((lock) => `${lock.userName}:${lock.nodeId}`)
         .sort()
     return { fx, boraTab, dahyeTab, dahyeSettled, moveCIntoB, held }
@@ -768,7 +770,8 @@ describe('편집 커밋과 잠금 획득은 페이지 행에 줄 선다', () => 
       const fx = await board(ctx)
       const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
       const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
-      const dahyeHeld = (): boolean => ctx.app.realtime.locks.liveIn(fx.project.id).some((lock) => lock.userId === fx.dahye.user.id)
+      const dahyeHeld = (): boolean =>
+        ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).some((lock) => lock.userId === fx.dahye.user.id)
       const door = holdInTransaction((trx) =>
         sql`select 1 from project_members where project_id = ${fx.project.id} and user_id = ${fx.bora.user.id} for update`.execute(trx),
       )
@@ -792,7 +795,9 @@ describe('편집 커밋과 잠금 획득은 페이지 행에 줄 선다', () => 
       expect(held()).toEqual([`${fx.dahye.user.name}:n_b1`])
 
       function held(): string[] {
-        return ctx.app.realtime.locks.liveIn(fx.project.id).map((lock) => `${lock.userName}:${lock.nodeId}`)
+        return ctx.app.realtime.locks
+          .liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))
+          .map((lock) => `${lock.userName}:${lock.nodeId}`)
       }
     })
   }, 30_000)
@@ -836,7 +841,8 @@ describe('`lock`의 줄과 실패의 답', () => {
 
   const lockWithId = (pageId: string, nodeId: string, lockId: number): string => JSON.stringify({ type: 'lock', pageId, nodeId, lockId })
   const denials = (probe: WsProbe): ServerFrame[] => probe.received.filter((frame) => frame.type === 'lock-denied')
-  const nodesOf = (ctx: RealApiContext, projectId: string): string[] => ctx.app.realtime.locks.liveIn(projectId).map((lock) => lock.nodeId)
+  const nodesOf = (ctx: RealApiContext, projectId: string): string[] =>
+    ctx.app.realtime.locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, projectId)).map((lock) => lock.nodeId)
 
   /**
    * 행이 쥐인 동안 한 연결이 다섯 번 고른다. 기다리는 트랜잭션은 하나고, 풀리면 **마지막** 선택만 선다. 혼자 죽는 변조: 줄이 도는 중에도
@@ -1034,7 +1040,10 @@ describe('`lock`의 줄과 실패의 답', () => {
         await until('둘째가 자격 확인을 지나 줄에 선다', () => checked === 2)
         dahyeTab.close()
         await dahyeTab.waitClosed()
-        await until('연결이 룸에서 빠진다', () => !rooms.membersOf(fx.project.id).some((member) => member.userId === fx.dahye.user.id))
+        await until(
+          '연결이 룸에서 빠진다',
+          () => !rooms.membersOf(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).some((member) => member.userId === fx.dahye.user.id),
+        )
         await rowA.release()
         waitingOnB = await peak(() => blockedBy(rowB.pid), 400)
       } finally {
@@ -1218,14 +1227,17 @@ describe('거절의 짝 · 만료의 알림 · 닫힌 연결', () => {
       boraTab.close()
       await boraTab.waitClosed()
       const deadline = Date.now() + 3_000
-      while (rooms.membersOf(fx.project.id).some((member) => member.userId === fx.bora.user.id) && Date.now() < deadline) {
+      while (
+        rooms.membersOf(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).some((member) => member.userId === fx.bora.user.id) &&
+        Date.now() < deadline
+      ) {
         await new Promise((resolve) => setTimeout(resolve, 10))
       }
-      expect(rooms.membersOf(fx.project.id).map((member) => member.userId)).toEqual([fx.dahye.user.id])
+      expect(rooms.membersOf(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id)).map((member) => member.userId)).toEqual([fx.dahye.user.id])
       open()
 
       await watcher.quiet()
-      expect(locks.liveIn(fx.project.id)).toEqual([])
+      expect(locks.liveIn(roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id))).toEqual([])
     })
   }, 30_000)
 })
