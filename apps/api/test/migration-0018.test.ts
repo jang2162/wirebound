@@ -16,6 +16,7 @@ import { createDb, createPool } from '../src/db/client'
 import { migrateAll } from '../src/db/migrate'
 import { migrationProvider } from '../src/db/migrations/index'
 import type { DbHandle } from '../src/db/tx'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { signup, TEST_DATABASE_URL, testConfig } from './helpers'
 import { defaultOrg } from './old-schema'
 
@@ -172,7 +173,9 @@ describe('0018 — 옛 JSON 테마 걷기', () => {
     const app = await buildApp({ db, config: testConfig() })
     try {
       const owner = await signup({ app, db })
-      await sql`insert into project_members (project_id, user_id, role) values (${projectId}, ${owner.user.id}, 'owner')`.execute(db)
+      await sql`insert into project_members (org_id, project_id, user_id, role) values (${DEFAULT_ORG_ID}, ${projectId}, ${owner.user.id}, 'owner')`.execute(
+        db,
+      )
 
       const renamed = await app.inject({
         method: 'PATCH',
