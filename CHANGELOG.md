@@ -9,7 +9,14 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 ### Changed
 
+- App: on phones, the editor's toolbar takes two rows instead of four. The screen width moved to the **더 보기** menu.
 - App, API, server commands, and docs: the person who manages the whole server reads 서비스 관리자 instead of 인스턴스 관리자.
+
+### Fixed
+
+- App: on phones, every item of the editor's **더 보기** menu, including sign-out, can be reached by scrolling.
+- App: on iPhone and iPad, Safari no longer zooms in when you tap a small field, such as a member's role.
+- App: on phones, the 컴포넌트 button shows only its icon when the open right panel leaves no room for the text.
 
 ## [0.2.0] - 2026-12-25
 

@@ -6,7 +6,8 @@
  * | `wide` | `HEAD_SHORT_BELOW` 이상 | 로고 글자 «wirebound» · 뷰포트 폭 고르개 앞에 «뷰포트 폭» 글 · 줌 묶음(축소 / 값 / 확대 / 화면 맞춤) |
  * | `short` | 그보다 좁고 `HEAD_TIGHT_BELOW` 이상 | 로고를 아이콘만 남기고(`BrandLink` 의 `compact` — 접근 이름은 그대로) «뷰포트 폭» 글을 눈에서만 감춘다(접근 이름은 그대로 — 고르개의 이름이 그 글이다) |
  * | `tight` | 그보다 좁고 `HEAD_FOLD_BELOW` 이상 | 위에 더해 상태 전환기(`shell/view-state-switcher.tsx`)와 «보기»(`shell/view-menu.tsx` — 편집 모드)를 머리에서 빼고 셸 `…` 의 첫 항목들(상태 목록 · 상태 다루기 · «보기 · <영역>»)로 접는다 |
- * | `folded` | `HEAD_FOLD_BELOW` 보다 좁다 | 위에 더해 줌 묶음을 머리에서 빼고 셸 `…` 의 첫 항목들(축소 · 확대 · 화면 맞춤)로 접는다 · 구분선도 뺀다 |
+ * | `folded` | `HEAD_FOLD_BELOW` 보다 좁고 `PHONE_WIDTH` 이상 | 위에 더해 줌 묶음을 머리에서 빼고 셸 `…` 의 첫 항목들(축소 · 확대 · 화면 맞춤)로 접는다 · 구분선도 뺀다 |
+ * | `phone` | `PHONE_WIDTH`(`shell/sidebar-layout.ts` — 폰 폭) 보다 좁다 | 위에 더해 화면 너비 고르개를 셸 `…` 의 첫 항목들(«화면 너비: <값>»)로 접고, 머리를 두 줄로 세운다 — 첫 줄은 이름과 양 끝의 단추, 둘째 줄은 도구(`editor.css` 의 `.wb-shell-header-phone`). 한 줄에는 어떻게 접어도 안 든다 |
  *
  * 머리의 양 끝에는 단계와 무관하게 좌측 · 우측 접기 토글이 선다(`shell/panel-fold.tsx` — 둘이 82 를 먹는다). 그 폭을 `short` 부터 로고 글자(78)가
  * 내준다.
@@ -26,8 +27,9 @@
  * jsdom 에는 `matchMedia` 가 없다 — 그때는 `wide` 다(접힌 판은 실브라우저 `build-test/editor-head-tools.test.ts` 가 잰다).
  */
 import { useSyncExternalStore } from 'react'
+import { PHONE_WIDTH } from './sidebar-layout'
 
-export type HeadFold = 'wide' | 'short' | 'tight' | 'folded'
+export type HeadFold = 'wide' | 'short' | 'tight' | 'folded' | 'phone'
 
 /**
  * 이보다 좁은 창이면 «뷰포트 폭» 글 · 로고 글자를 감춘다. 잰 값: 글이 선 머리(`wide`)가 한 줄에 드는 최소 창 폭 — 편집 1122 · 뷰 950. 여유 21.
@@ -42,7 +44,7 @@ export const HEAD_TIGHT_BELOW = 1009
 /** 이보다 좁은 창이면 줌 묶음을 `…` 로 접는다. 잰 값: 전환기 · «보기» 를 접은 머리(`tight`)가 한 줄에 드는 최소 창 폭 — 편집 857 · 뷰 731. 여유 21. */
 export const HEAD_FOLD_BELOW = 878
 
-/** 문턱 셋의 미디어 쿼리 — 처음 물을 때 한 번 짓는다. `matchMedia` 가 없으면 `null`. */
+/** 문턱 넷의 미디어 쿼리 — 처음 물을 때 한 번 짓는다. `matchMedia` 가 없으면 `null`. */
 let queries: readonly MediaQueryList[] | null | undefined
 
 function media(): readonly MediaQueryList[] | null {
@@ -54,6 +56,7 @@ function media(): readonly MediaQueryList[] | null {
             window.matchMedia(`(width < ${HEAD_SHORT_BELOW}px)`),
             window.matchMedia(`(width < ${HEAD_TIGHT_BELOW}px)`),
             window.matchMedia(`(width < ${HEAD_FOLD_BELOW}px)`),
+            window.matchMedia(`(width < ${PHONE_WIDTH}px)`),
           ]
   }
   return queries
@@ -71,7 +74,8 @@ function subscribe(onChange: () => void): () => void {
 function snapshot(): HeadFold {
   const lists = media()
   if (lists === null) return 'wide'
-  const [short, tight, folded] = lists
+  const [short, tight, folded, phone] = lists
+  if (phone!.matches) return 'phone'
   if (folded!.matches) return 'folded'
   if (tight!.matches) return 'tight'
   return short!.matches ? 'short' : 'wide'
