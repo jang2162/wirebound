@@ -1,4 +1,4 @@
-# **배포 compose — 앱만(Postgres · 마이그레이션 · DB 권한 · api · 입구 web).** TLS · 도메인은 각자의 프록시가 맡고, 그 프록시에 맞춘 차이는
+# **배포 compose — 앱만(Postgres · 올리기 전 백업 · 마이그레이션 · DB 권한 · api · 입구 web).** TLS · 도메인은 각자의 프록시가 맡고, 그 프록시에 맞춘 차이는
 # 서버마다 쓰는 `compose.override.yaml`(커밋하지 않는다)이 갖는다. 절차 · 환경 변수 · override 예 · 잰 값은
 # `docs/guides/deploy-docker.md` 가 갖는다. 저장소 뿌리에서 친다:
 #
@@ -13,6 +13,21 @@ name: wirebound-prod
 # **배포 값(`.env`)을 둔 자리에서만 돈다** — `down` 도 이 줄을 보간한다. 이름이 고정이라 어느 체크아웃의 뿌리에서 친 맨 `docker compose down -v`
 # 도 이 기계의 운영 볼륨에 닿는다 — `POSTGRES_PASSWORD` 는 셸에 있을 수 있어 그것으로는 못 막는다.
 x-deploy-guard: ${WIREBOUND_DEPLOY:?.env 에 WIREBOUND_DEPLOY=1 을 적은 배포 자리에서만 친다 — 개발 DB 는 pnpm db up -d}
+
+# **0.1.2 까지의 이름만 남아 있으면 멈춘다** — 옛 값을 받지는 않는다. 말없이 기본값이 되면 쿠키 이름이 바뀌어 모두가 다시 로그인한다. compose 가
+# 값을 풀 때 멈추므로 떠 있는 서비스는 그대로다. `WIREBOUND_RENAMED` 는 문장을 내려고 쓰는 이름이라 어디에도 적지 않는다.
+# `SEED_USER_*` 는 뺐다 — 최초 계정이 있는 서버에서는 하는 일이 없다.
+x-renamed-guard:
+  - ${WIREBOUND_SESSION_COOKIE_NAME:-${SESSION_COOKIE_NAME:+${WIREBOUND_RENAMED:?SESSION_COOKIE_NAME 의 이름이 WIREBOUND_SESSION_COOKIE_NAME 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_SESSION_TTL_HOURS:-${SESSION_TTL_HOURS:+${WIREBOUND_RENAMED:?SESSION_TTL_HOURS 의 이름이 WIREBOUND_SESSION_TTL_HOURS 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_PASSWORD_SCRYPT_N:-${PASSWORD_SCRYPT_N:+${WIREBOUND_RENAMED:?PASSWORD_SCRYPT_N 의 이름이 WIREBOUND_PASSWORD_SCRYPT_N 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_ASSET_FILE_MAX_BYTES:-${ASSET_FILE_MAX_BYTES:+${WIREBOUND_RENAMED:?ASSET_FILE_MAX_BYTES 의 이름이 WIREBOUND_ASSET_FILE_MAX_BYTES 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_ASSET_PROJECT_MAX_BYTES:-${ASSET_PROJECT_MAX_BYTES:+${WIREBOUND_RENAMED:?ASSET_PROJECT_MAX_BYTES 의 이름이 WIREBOUND_ASSET_PROJECT_MAX_BYTES 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_ASSET_PERSONAL_MAX_BYTES:-${ASSET_PERSONAL_MAX_BYTES:+${WIREBOUND_RENAMED:?ASSET_PERSONAL_MAX_BYTES 의 이름이 WIREBOUND_ASSET_PERSONAL_MAX_BYTES 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_EXPORT_RENDER_LIMIT:-${EXPORT_RENDER_LIMIT:+${WIREBOUND_RENAMED:?EXPORT_RENDER_LIMIT 의 이름이 WIREBOUND_EXPORT_RENDER_LIMIT 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS:-${DB_IDLE_IN_TRANSACTION_TIMEOUT_MS:+${WIREBOUND_RENAMED:?DB_IDLE_IN_TRANSACTION_TIMEOUT_MS 의 이름이 WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS:-${DB_POOL_WAIT_TIMEOUT_MS:+${WIREBOUND_RENAMED:?DB_POOL_WAIT_TIMEOUT_MS 의 이름이 WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS 로 바뀌었다. .env 에서 이름만 고친다}}}
+  - ${WIREBOUND_DB_KEEPALIVE_IDLE_MS:-${DB_KEEPALIVE_IDLE_MS:+${WIREBOUND_RENAMED:?DB_KEEPALIVE_IDLE_MS 의 이름이 WIREBOUND_DB_KEEPALIVE_IDLE_MS 로 바뀌었다. .env 에서 이름만 고친다}}}
 
 # 이미지를 짓는 서비스는 `migrate` 하나다. 셋이 다 지으면 같은 태그를 동시에 내보내다 `already exists` 로 실패할 수 있다.
 x-api-image: &api-image
@@ -48,7 +63,7 @@ x-owner-db: &owner-db
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: &postgres-image postgres:16-alpine
     environment:
       POSTGRES_USER: wirebound
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env 에 POSTGRES_PASSWORD 를 적는다 — 개발 DB 는 pnpm db up -d}
@@ -65,6 +80,39 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # **0.2.0 의 마이그레이션을 처음 돌리기 전에 DB 를 볼륨 `backups` 에 떠 둔다.** 그림과 테마도 DB 에 있어 함께 든다. 새 설치와 이미 올린 DB
+  # 에서는 아무것도 하지 않는다. compose 가 옛 api 를 먼저 내려 뜨는 동안 쌓이는 것이 없다. 실패하면 migrate 로 넘어가지 않는다.
+  # 이미지가 서버와 같아야 `pg_dump` 의 판이 맞는다. 꺼내고 되돌리는 법은 `docs/guides/deploy-docker.md` 「올리기 전 백업」.
+  backup:
+    image: *postgres-image
+    environment:
+      PGHOST: postgres
+      PGUSER: wirebound
+      PGDATABASE: wirebound
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    entrypoint: ['sh', '-euc']
+    command:
+      - |
+        umask 077
+        file=/backups/before-0.2.0.dump
+        if [ -s "$$file" ]; then echo "이미 떠 둔 것이 있습니다: $$file ($$(date -r "$$file" '+%F %T'))"; exit 0; fi
+        todo=$$(psql -XAtc "select to_regclass('public.kysely_migration') is not null")
+        if [ "$$todo" = t ]; then todo=$$(psql -XAtc "select not exists (select from public.kysely_migration where name = '0040-org-id')"); fi
+        if [ "$$todo" != t ]; then echo "뜰 것이 없습니다(새 설치이거나 이미 올린 DB)"; exit 0; fi
+        echo "뜹니다: DB $$(psql -XAtc 'select pg_size_pretty(pg_database_size(current_database()))') · 빈 자리 $$(df -h /backups | awk 'NR==2 {print $$4}')"
+        # 반쪽 파일을 남기지 않는다. 자리가 모자라 실패했으면 그 자리부터 돌려준다.
+        trap 'rm -f "$$file.part"' EXIT
+        pg_dump -Fc -f "$$file.part"
+        mv "$$file.part" "$$file"
+        echo "떠 두었습니다: $$file ($$(stat -c %s "$$file")바이트)"
+    volumes:
+      - backups:/backups
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
   # **마이그레이션 · 최초 계정 — 기동 전에 한 번 돌고 끝난다.** api 는 이것이 종료 0 으로 끝나야 뜬다. api 는 뜰 때 올리지
   # 않고 견주기만 한다 — 뒤처진 DB 면 안 뜬다(`apps/api/src/db/schema-version.ts`). `up` 마다 다시 돌고, 다 올라간 DB 에는
   # 아무것도 안 한다.
@@ -75,7 +123,8 @@ services:
       target: api
     # 레지스트리 이미지가 아니다 — pull 을 건너뛰고 `up` 마다 저장소 코드로 짓는다(Komodo 의 Deploy 가 pull 을 먼저 부른다).
     pull_policy: build
-    command: ['migrate']
+    # 슈퍼유저가 아니면 아무것도 바꾸기 전에 멈춘다 — 아래 `grant` 가 로그인을 나누지 못하는데, 첫 마이그레이션이 정한 모드는 못 바꾼다.
+    command: ['migrate', '--require-roles']
     environment:
       <<: [*server-env, *owner-db]
       WIREBOUND_SEED_USER_EMAIL: ${WIREBOUND_SEED_USER_EMAIL:-}
@@ -84,8 +133,8 @@ services:
       WIREBOUND_SEED_USER_ADMIN: ${WIREBOUND_SEED_USER_ADMIN:-}
     networks: [backend]
     depends_on:
-      postgres:
-        condition: service_healthy
+      backup:
+        condition: service_completed_successfully
     restart: 'no'
 
   # api 의 로그인이 없으면 만들고, 비밀번호를 `POSTGRES_PASSWORD` 로 맞추고, 필요한 권한만 준다. `up` 마다 돈다. 초기화 스크립트와 달리
@@ -169,3 +218,4 @@ networks:
 
 volumes:
   pgdata:
+  backups:

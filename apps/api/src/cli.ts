@@ -4,12 +4,13 @@ import { getDbMode, getMigrationStatus, MigrationError } from '@sillplate/db'
 import type { Pool } from 'pg'
 import { type ApiConfig, checkServerConfig, loadConfig, schema } from './config'
 import { createDb, createPool } from './db/client'
-import { CORE_SOURCES, grantAppLogin, main as migrate, pendingMigrations } from './db/migrate'
+import { assertRolesPossible, CORE_SOURCES, grantAppLogin, main as migrate, pendingMigrations } from './db/migrate'
 import type { DbHandle } from './db/tx'
 
 const USAGE = `사용법: wirebound-server [명령]
   serve                      서버를 띄운다(기본)
-  migrate                    DB 를 올리고 최초 계정을 만든다
+  migrate [--require-roles]  DB 를 올리고 최초 계정을 만든다. --require-roles 면 앱의 로그인을 나눌 수 없는 DB(single 모드)에서
+                             아무것도 바꾸지 않고 멈춘다
   migrate status             적용한 것과 남은 것을 보인다. 아무것도 바꾸지 않는다
   config check               설정을 검사하고 최종 값을 보인다(비밀 값은 가린다)
   grant-app-login <로그인>    앱 전용 DB 로그인에 필요한 권한을 준다. migrate 를 돌린 로그인으로 부른다.
@@ -64,7 +65,10 @@ async function run(args: string[], afterStop: () => Promise<void>): Promise<bool
     return false
   }
   if (command === 'migrate') await migrate('latest')
-  else if (command === 'migrate status') await migrationStatus()
+  else if (command === 'migrate --require-roles') {
+    await withDatabase((db) => assertRolesPossible(db))
+    await migrate('latest')
+  } else if (command === 'migrate status') await migrationStatus()
   else if (command === 'config check') process.exitCode = await configCheck()
   else if (name === 'grant-app-login' && rest.length === 1) {
     await withDatabase(async (db, _pool, config) => {

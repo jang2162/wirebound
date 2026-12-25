@@ -160,6 +160,30 @@ describe('wirebound-server', () => {
     }
   }, 90_000)
 
+  it('migrate --require-roles 는 역할을 못 만드는 로그인이면 아무것도 바꾸기 전에 멈춘다 — 안 주면 single 로 올라간다', async () => {
+    const plain = `plain_${randomUUID().replaceAll('-', '')}`
+    const target = new URL(url)
+    target.username = plain
+    target.password = 'pw'
+    const as = { DATABASE_URL: target.href }
+    try {
+      await onServer(name, `create role ${plain} login password 'pw'`)
+      await onServer(name, `grant create on database ${name} to ${plain}`)
+      await onServer(name, `grant all on schema public to ${plain}`)
+      const refused = await cli(['migrate', '--require-roles'], as)
+      expect([refused.code, refused.err]).toEqual([1, expect.stringMatching(new RegExp(`${plain}.*슈퍼유저`))])
+      const tables = `select count(*)::int n from pg_class where relnamespace::regnamespace::text in ('public', 'core')`
+      expect(await onServer(name, tables)).toEqual([{ n: 0 }])
+
+      const single = await cli(['migrate'], as)
+      expect([single.code, single.out]).toEqual([0, expect.stringContaining('DB 모드: single')])
+      expect((await cli(['migrate', '--require-roles'], as)).code, '이미 single').toBe(1)
+    } finally {
+      await onServer(name, `drop owned by ${plain} cascade`).catch(() => {})
+      await onServer(name, `drop role if exists ${plain}`)
+    }
+  }, 90_000)
+
   it('config check 는 비밀 값을 가리고, 틀린 설정과 모르는 명령은 0 이 아니다', async () => {
     const secret = randomUUID()
     const ok = await cli(['config', 'check'], { WIREBOUND_SEED_USER_PASSWORD: secret })

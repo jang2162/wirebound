@@ -10,6 +10,7 @@ The `compose.yaml` file at the repository root starts the application only. TLS 
 | Service | What it does | Host port |
 | --- | --- | --- |
 | `postgres` | PostgreSQL 16. Data lives in the volume `wirebound-prod_pgdata`. | none |
+| `backup` | Saves the database to the volume `wirebound-prod_backups` once, before the first upgrade from 0.1.2, then exits. Otherwise it does nothing. | none |
 | `migrate` | Applies database migrations and creates the seed account, then exits. It runs on every `up`. | none |
 | `grant` | Creates the database login that `api` uses and gives it only the rights it needs, then exits. It runs on every `up`. | none |
 | `api` | The REST and WebSocket server. It starts only after `migrate` and `grant` exit with code 0. | none |

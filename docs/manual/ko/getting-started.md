@@ -37,7 +37,7 @@
    docker compose up -d --build
    ```
 
-   첫 빌드는 몇 분 걸립니다. 스택은 서비스 다섯(`postgres` · `migrate` · `grant` · `api` · `web`)입니다.
+   첫 빌드는 몇 분 걸립니다. 스택은 서비스 여섯(`postgres` · `backup` · `migrate` · `grant` · `api` · `web`)입니다.
 
 4. 서버가 답하는지 확인하세요.
 

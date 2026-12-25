@@ -1,6 +1,6 @@
 # Docker 로 배포하기
 
-저장소 뿌리의 `compose.yaml` 이 **앱만** 올린다 — Postgres · 마이그레이션 · DB 권한 · api · 입구(`web`). 입구는 HTTP 포트 하나를 열고, 에디터 정적 번들을
+저장소 뿌리의 `compose.yaml` 이 **앱만** 올린다 — Postgres · 올리기 전 백업 · 마이그레이션 · DB 권한 · api · 입구(`web`). 입구는 HTTP 포트 하나를 열고, 에디터 정적 번들을
 서빙하고, `/api` 와 `/health` · `/ready` 를 api 로 넘긴다. **TLS · 도메인은 각자의 프록시가 맡는다** — 그 프록시에 맞춘 차이(포트를 닫기 · 프록시의
 네트워크에 붙기)는 서버마다 쓰는 `compose.override.yaml` 이 갖는다(아래 「앞에 프록시를 세운다」).
 
@@ -12,7 +12,7 @@
 
 | 파일 | 무엇 | 커밋 |
 | --- | --- | --- |
-| `compose.yaml` | 배포 compose. 프로젝트 이름 `wirebound-prod` · 볼륨 `wirebound-prod_pgdata` 로 고정 | 한다 |
+| `compose.yaml` | 배포 compose. 프로젝트 이름 `wirebound-prod` · 볼륨 `wirebound-prod_pgdata` · `wirebound-prod_backups` 로 고정 | 한다 |
 | `Dockerfile` · `.dockerignore` | 이미지 둘(`api` · `web`) — 빌드 문맥은 저장소 뿌리 | 한다 |
 | `docker/web/Caddyfile` | 입구의 설정 — 이미지에 구워진다 | 한다 |
 | `.env.example` | 아래 환경 변수의 템플릿 | 한다 |
@@ -67,6 +67,7 @@ docker compose up -d --build
 | 서비스 | 무엇 | 바깥 포트 |
 | --- | --- | --- |
 | `postgres` | `postgres:16-alpine` · 데이터는 볼륨 `wirebound-prod_pgdata` | 없음 |
+| `backup` | 0.2.0 의 마이그레이션을 처음 돌리기 전에 DB 를 볼륨 `wirebound-prod_backups` 에 떠 두고 끝난다(아래 「올리기 전 백업」). 새 설치와 이미 올린 DB 에서는 아무것도 안 한다 | 없음 |
 | `migrate` | api 이미지로 `wirebound-server migrate` 를 한 번 돌고 끝난다 — 마이그레이션을 올리고 `WIREBOUND_SEED_USER_*` 로 최초 계정을 만든다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
 | `grant` | api 의 DB 로그인 `wirebound_app` 을 만들고, 비밀번호를 맞추고, 필요한 권한만 준다. `up` 마다 돌고 끝난다. **api 는 슈퍼유저로 붙지 않는다** | 없음 |
 | `api` | `migrate` 와 `grant` 가 종료 0 으로 끝나야 뜬다. 뜰 때 견주기만 하므로 뒤처진 DB 로는 안 뜬다 — `migrate` 가 죽으면 `docker compose logs migrate` 에 까닭이 있다 | 없음 |
@@ -90,7 +91,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/projects/x    # 2
 curl -s -o /dev/null -w '%{http_code} %{content_type}\n' http://localhost:8080/llms.txt   # 200 text/plain — 에이전트용 안내(text/html 이면 번들에 그 파일이 없어 index.html 로 돌아간 것)
 curl -s -H 'Accept: text/markdown, text/html, */*' http://localhost:8080/ | head -1   # «# wirebound» — 에이전트의 읽기 도구는 뿌리에서도 안내를 받는다
 curl -s -H 'Accept: text/html,*/*;q=0.8' http://localhost:8080/ | head -1              # «<!doctype html>» — 브라우저는 그대로다
-docker compose ps -a                            # api 가 healthy · migrate 와 grant 가 Exited (0)(끝난 컨테이너는 -a 에만 나온다)
+docker compose ps -a                            # api 가 healthy · backup · migrate · grant 가 Exited (0)(끝난 컨테이너는 -a 에만 나온다)
 ```
 
 **로그인은 TLS 너머에서만 선다.** 이미지는 `NODE_ENV=production` 이라 세션 쿠키가 `Secure` 다 — 맨 HTTP 로 연 화면에서는 로그인 200 뒤
@@ -230,7 +231,7 @@ docker compose up -d
 
 `node --import tsx src/db/reset-password.ts` 처럼 파일을 부르던 옛 명령도 그대로 된다.
 
-- **`docker compose down -v` 는 운영 DB(`wirebound-prod_pgdata`)를 지운다** — 프로젝트 이름이 고정이라 그 기계의 어느 디렉터리에서 쳐도 같은
+- **`docker compose down -v` 는 운영 DB(`wirebound-prod_pgdata`)와 떠 둔 백업을 지운다** — 프로젝트 이름이 고정이라 그 기계의 어느 디렉터리에서 쳐도 같은
   볼륨이다. 배포 값(`WIREBOUND_DEPLOY`)이 없는 자리에서는 멈추지만, `-p wirebound-prod` · `COMPOSE_PROJECT_NAME=wirebound-prod` 로 이름을 밖에서 주면
   compose 는 파일 없이 그 이름의 라벨로 지운다(멈추지 않는다). 컨테이너만 내리려면 `docker compose down`(볼륨 남김)이다.
 - **사람을 더 만들려면** 관리자 화면의 초대 링크를 쓴다. 명령으로는 `docker compose run --rm -e WIREBOUND_SEED_USER_EMAIL=… -e WIREBOUND_SEED_USER_PASSWORD=…
@@ -243,6 +244,21 @@ docker compose up -d
   컨테이너에 닿는다(`exec` · `logs` · `ps` 부류). `up` · `run --rm … migrate` 처럼 compose 파일이 필요한 명령은 뿌리에서 친다 — `-p` 만 주면
   `no configuration file provided` 로 멈춘다.
 - 올리는 동안 WS 는 끊겼다 다시 붙는다(에디터가 스스로) — api 가 바뀌는 몇 초 동안 입구는 502 를 낸다.
+
+## 올리기 전 백업
+
+`backup` 서비스는 0.1.2 까지의 DB 를 처음 올릴 때 한 번 `/backups/before-0.2.0.dump` 를 뜬다. 그림과 테마도 DB 에 있어 함께 든다. 파일이 이미
+있으면 덮어쓰지 않는다. 옛 api 가 내려간 뒤에 뜨므로 빠지는 것이 없고, 다 뜬 것만 그 이름을 갖는다. **평소의 백업이 아니다** — 그것은 위 `pg_dump` 다.
+
+```bash
+# 파일로 꺼낸다
+docker run --rm -v wirebound-prod_backups:/backups:ro postgres:16-alpine cat /backups/before-0.2.0.dump > before-0.2.0.dump
+```
+
+- **디스크에 DB 크기만큼 빈 자리가 있어야 한다.** 그림은 거의 줄지 않는다. `backup` 의 로그가 DB 크기와 빈 자리를 말한다. 모자라면
+  `No space left on device` 로 실패하고, 반쪽 파일을 지우고, `migrate` 로 넘어가지 않는다. DB 는 그대로이지만 **`api` 와 `web` 은 내려가 있다** — 자리를
+  만들고 다시 올린다.
+- 필요 없어지면 지운다: `docker run --rm -v wirebound-prod_backups:/backups postgres:16-alpine rm /backups/before-0.2.0.dump`.
 
 ## 이미 올린 서버가 알아 둘 것
 

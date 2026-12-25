@@ -36,7 +36,7 @@ It is for the person who sets wirebound up for a team. Allow about 15 minutes, m
    docker compose up -d --build
    ```
 
-   The first build takes a few minutes. The stack has five services: `postgres`, `migrate`, `grant`, `api`, and `web`.
+   The first build takes a few minutes. The stack has six services: `postgres`, `backup`, `migrate`, `grant`, `api`, and `web`.
 
 4. Check that the server answers.
 

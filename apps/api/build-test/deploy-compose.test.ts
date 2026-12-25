@@ -40,6 +40,8 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 interface ComposeService {
   build?: unknown
+  image?: string
+  depends_on?: Record<string, { condition: string }>
   command?: string[]
   pull_policy?: string
   stop_grace_period?: string
@@ -67,11 +69,11 @@ if (skip) {
  * 배포 compose 를 뿌리 `.env` 없이 푼다 — 필수 값만 채운 `.env` 를 임시 디렉터리에 두고 compose 파일을 옮겨 부른다. **docker 가 도는데
  * `config` 가 실패하면 던진다** — 건너뛰면 고장 난 compose 가 «건너뜀» 으로 지나간다.
  */
-function resolvedConfig(): ComposeConfig {
+function resolvedConfig(env = ''): ComposeConfig {
   const dir = mkdtempSync(join(tmpdir(), 'wb-deploy-compose-'))
   try {
     copyFileSync(join(ROOT, 'compose.yaml'), join(dir, 'compose.yaml'))
-    writeFileSync(join(dir, '.env'), `WIREBOUND_DEPLOY=1\nPOSTGRES_PASSWORD='${PASSWORD}'\n`)
+    writeFileSync(join(dir, '.env'), `WIREBOUND_DEPLOY=1\nPOSTGRES_PASSWORD='${PASSWORD}'\n${env}`)
     const run = spawnSync('docker', ['compose', '-f', join(dir, 'compose.yaml'), 'config', '--format', 'json'], { encoding: 'utf8' })
     if (run.error !== undefined || run.status !== 0)
       throw new Error(`docker compose config 이 실패한다: ${run.error?.message ?? run.stderr.trim()}`)
@@ -220,7 +222,7 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
     expect(server().listen).toEqual([':80'])
     expect(server().tls_connection_policies).toBeUndefined()
     expect(c.services.web?.volumes ?? []).toEqual([])
-    expect(Object.keys(c.volumes ?? {})).toEqual(['pgdata'])
+    expect(Object.keys(c.volumes ?? {}).sort()).toEqual(['backups', 'pgdata'])
   })
 
   it('입구가 믿는 앞단의 기본값은 «아무도» 다 — 값을 주면 그 범위만 믿는다', () => {
@@ -312,6 +314,32 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
       expect(environment, service).not.toHaveProperty('POSTGRES_PASSWORD')
     }
   })
+
+  it('올리기 전에 떠 둔다 — postgres → backup → migrate → grant → api → web 이고, pg_dump 는 서버와 같은 이미지의 것이다', () => {
+    const after = (service: string) => c.services[service]?.depends_on ?? {}
+    expect(after('backup')).toMatchObject({ postgres: { condition: 'service_healthy' } })
+    expect(after('migrate')).toMatchObject({ backup: { condition: 'service_completed_successfully' } })
+    expect(after('grant')).toMatchObject({ migrate: { condition: 'service_completed_successfully' } })
+    expect(after('api')).toMatchObject({ grant: { condition: 'service_completed_successfully' } })
+    expect(after('web')).toMatchObject({ api: { condition: 'service_healthy' } })
+    expect(c.services.backup?.image).toBe(c.services.postgres?.image)
+    expect(c.volumes?.backups?.name).toBe('wirebound-prod_backups')
+    expect(c.services.migrate?.command).toEqual(['migrate', '--require-roles'])
+  })
+
+  it('옛 이름만 남은 환경은 아무 서비스도 건드리기 전에 멈추고 새 이름을 말한다', () => {
+    const renamed = Object.keys(schema.shape).filter((name) => name.startsWith('WIREBOUND_'))
+    // 이 넷은 compose 가 받지 않거나, 있는 계정에는 하는 일이 없다.
+    const free = /^WIREBOUND_(SEED_USER_|SCREEN_CHROMIUM_PATH|SYSTEM_THEMES_DIR|THEME_TEMPLATE_ZIP)/
+    const guarded = renamed.filter((name) => !free.test(name))
+    expect(guarded.length).toBeGreaterThanOrEqual(10)
+    for (const name of guarded) {
+      const old = name.replace('WIREBOUND_', '')
+      expect(() => resolvedConfig(`${old}=1\n`), old).toThrow(name)
+      expect(resolvedConfig(`${old}=1\n${name}=2\n`).services.api?.environment?.[name]).toBe('2')
+    }
+    expect(() => resolvedConfig('SEED_USER_EMAIL=a@example.com\n')).not.toThrow()
+  }, 120_000)
 
   it('이미지를 짓는 서비스는 태그마다 하나이고, 나머지는 받아 오지 않는다', () => {
     const built = Object.entries(c.services).filter(([, service]) => service.build !== undefined)

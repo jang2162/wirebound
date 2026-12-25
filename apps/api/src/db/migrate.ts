@@ -1,9 +1,10 @@
 import { pathToFileURL } from 'node:url'
-import { coreDbSource, runMigrations, type MigrationSource, type ServiceMigrator } from '@sillplate/db'
+import { coreDbSource, MigrationError, runMigrations, type MigrationSource, type ServiceMigrator } from '@sillplate/db'
 import { sql } from 'kysely'
 import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely/migration'
 import type { Pool } from 'pg'
 import { loadConfig, loadSeedEnv, type ApiConfig } from '../config'
+import { readDbMode } from '../tenant'
 import { createDb, createPool, verifyDbTimeLimits } from './client'
 import { describeDatabaseTarget } from './describe-target'
 import { runSeedStep, type SeedReporter } from './seed-user'
@@ -78,6 +79,25 @@ export function serviceMigrator(db: DbHandle): ServiceMigrator {
  */
 export async function migrateAll(db: DbHandle, pool: Pool, log: (line: string) => void = console.log): Promise<void> {
   await runMigrations({ pool, sources: CORE_SOURCES, service: serviceMigrator(db), log })
+}
+
+/**
+ * DB 모드가 `roles` 거나 그렇게 정해질 수 있는가. 아니면 까닭을 말하며 던진다. **첫 마이그레이션이 정한 모드는 바꿀 수 없어** 그 전에 묻는다.
+ * 정하는 규칙은 `@sillplate/db` 의 것이다 — 슈퍼유저거나, 역할 셋이 이미 있고 모두 쓸 수 있다.
+ */
+export async function assertRolesPossible(db: DbHandle): Promise<void> {
+  const { rows } = await sql<{ login: string; ok: boolean }>`
+    select current_user as login,
+      (select rolsuper from pg_roles where rolname = current_user)
+      or (select count(*) = 3 from pg_roles
+          where rolname in ('app_owner', 'app_user', 'app_system') and pg_has_role(current_user, oid, 'SET')) as ok`.execute(db)
+  const mode = await readDbMode(db)
+  if (mode === 'roles' || (mode === null && rows[0]!.ok)) return
+  throw new MigrationError(
+    mode === 'single'
+      ? '이 DB 는 single 모드로 정해져 있어 앱의 로그인을 나눌 수 없습니다. 아무것도 바꾸지 않았습니다.'
+      : `DB 로그인 ${rows[0]!.login} 이 슈퍼유저가 아니라 앱의 로그인을 나눌 수 없습니다. 아무것도 바꾸지 않았습니다. 슈퍼유저로 접속하게 고칩니다.`,
+  )
 }
 
 /**

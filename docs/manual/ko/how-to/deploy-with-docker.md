@@ -11,6 +11,7 @@
 | 서비스 | 하는 일 | 호스트 포트 |
 | --- | --- | --- |
 | `postgres` | PostgreSQL 16. 데이터는 볼륨 `wirebound-prod_pgdata` 에 삽니다. | 없음 |
+| `backup` | 0.1.2 에서 처음 올리기 전에 데이터베이스를 볼륨 `wirebound-prod_backups` 에 한 번 백업하고 끝납니다. 그 밖에는 아무 일도 하지 않습니다. | 없음 |
 | `migrate` | 데이터베이스 마이그레이션을 올리고 시딩 계정을 만든 뒤 끝납니다. `up` 마다 돕니다. | 없음 |
 | `grant` | `api` 가 쓸 데이터베이스 로그인을 만들고 필요한 권한만 준 뒤 끝납니다. `up` 마다 돕니다. | 없음 |
 | `api` | REST · WebSocket 서버. `migrate` 와 `grant` 가 종료 코드 0 으로 끝나야 뜹니다. | 없음 |
