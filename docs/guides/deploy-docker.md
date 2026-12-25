@@ -1,6 +1,6 @@
 # Docker 로 배포하기
 
-저장소 뿌리의 `compose.yaml` 이 **앱만** 올린다 — Postgres · 올리기 전 백업 · 마이그레이션 · DB 권한 · api · 입구(`web`). 입구는 HTTP 포트 하나를 열고, 에디터 정적 번들을
+저장소 뿌리의 `compose.yaml` 이 **앱만** 올린다 — Postgres · 업데이트 전 백업 · 마이그레이션 · DB 권한 · api · 입구(`web`). 입구는 HTTP 포트 하나를 열고, 에디터 정적 번들을
 서빙하고, `/api` 와 `/health` · `/ready` 를 api 로 넘긴다. **TLS · 도메인은 각자의 프록시가 맡는다** — 그 프록시에 맞춘 차이(포트를 닫기 · 프록시의
 네트워크에 붙기)는 서버마다 쓰는 `compose.override.yaml` 이 갖는다(아래 「앞에 프록시를 세운다」).
 
@@ -67,7 +67,7 @@ docker compose up -d --build
 | 서비스 | 무엇 | 바깥 포트 |
 | --- | --- | --- |
 | `postgres` | `postgres:16-alpine` · 데이터는 볼륨 `wirebound-prod_pgdata` | 없음 |
-| `backup` | 0.2.0 과 0.3.0 의 마이그레이션을 처음 돌리기 전에 DB 를 볼륨 `wirebound-prod_backups` 에 떠 두고 끝난다(아래 「올리기 전 백업」). 새 설치와 이미 올린 DB 에서는 아무것도 안 한다 | 없음 |
+| `backup` | 0.2.0 과 0.3.0 의 마이그레이션을 처음 돌리기 전에 DB 를 볼륨 `wirebound-prod_backups` 에 백업하고 끝난다(아래 「업데이트 전 백업」). 새 설치와 이미 업데이트한 DB 에서는 아무것도 안 한다 | 없음 |
 | `migrate` | api 이미지로 `wirebound-server migrate` 를 한 번 돌고 끝난다 — 마이그레이션을 올리고 `WIREBOUND_SEED_USER_*` 로 최초 계정을 만든다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
 | `grant` | api 의 DB 로그인 `wirebound_app` 을 만들고, 비밀번호를 맞추고, 필요한 권한만 준다. `up` 마다 돌고 끝난다. **api 는 슈퍼유저로 붙지 않는다** | 없음 |
 | `api` | `migrate` 와 `grant` 가 종료 0 으로 끝나야 뜬다. 뜰 때 견주기만 하므로 뒤처진 DB 로는 안 뜬다 — `migrate` 가 죽으면 `docker compose logs migrate` 에 까닭이 있다 | 없음 |
@@ -245,21 +245,21 @@ docker compose up -d
   `no configuration file provided` 로 멈춘다.
 - 올리는 동안 WS 는 끊겼다 다시 붙는다(에디터가 스스로) — api 가 바뀌는 몇 초 동안 입구는 502 를 낸다.
 
-## 올리기 전 백업
+## 업데이트 전 백업
 
-`backup` 서비스는 올리기 전의 DB 를 판마다 한 번 뜬다. 0.1.2 까지의 DB 면 `/backups/before-0.2.0.dump`, 0.2.0 의 DB 면
-`/backups/before-0.3.0.dump` 다. 그림과 테마도 DB 에 있어 함께 든다. 파일이 이미 있으면 덮어쓰지 않는다. 옛 api 가 내려간 뒤에 뜨므로 빠지는 것이 없고, 다 뜬 것만 그 이름을 갖는다. **평소의 백업이 아니다** — 그것은 위 `pg_dump` 다.
+`backup` 서비스는 업데이트하기 전의 DB 를 버전마다 한 번 백업한다. 0.1.2 까지의 DB 면 `/backups/before-0.2.0.dump`, 0.2.0 의 DB 면
+`/backups/before-0.3.0.dump` 다. 이미지와 테마도 DB 에 있어 함께 든다. 파일이 이미 있으면 덮어쓰지 않는다. 이전 api 가 내려간 뒤에 백업하므로 누락되는 것이 없고, 끝까지 만든 것만 그 이름을 갖는다. **평소의 백업이 아니다** — 그것은 위 `pg_dump` 다.
 
 ```bash
 # 파일로 꺼낸다
 docker run --rm -v wirebound-prod_backups:/backups:ro postgres:16-alpine cat /backups/before-0.3.0.dump > before-0.3.0.dump
 ```
 
-- **디스크에 DB 크기만큼 빈 자리가 있어야 한다.** 그림은 거의 줄지 않는다. `backup` 의 로그가 DB 크기와 빈 자리를 말한다. 모자라면
-  `No space left on device` 로 실패하고, 반쪽 파일을 지우고, `migrate` 로 넘어가지 않는다. DB 는 그대로이지만 **`api` 와 `web` 은 내려가 있다** — 자리를
-  만들고 다시 올린다.
-- **올리다 실패해 며칠 더 쓰다가 다시 올리면** 그 파일은 며칠 전의 것이다. `backup` 의 로그가 뜬 시각을 말한다. 새로 뜨려면 옛 파일을 지우거나 이름을 바꾼다.
-- 필요 없어지면 지운다: `docker run --rm -v wirebound-prod_backups:/backups postgres:16-alpine rm /backups/before-0.2.0.dump`.
+- **디스크에 DB 크기만큼 빈 공간이 있어야 한다.** 이미지는 거의 줄지 않는다. `backup` 의 로그가 DB 크기와 남은 공간을 말한다. 모자라면
+  `No space left on device` 로 실패하고, 덜 만든 파일을 삭제하고, `migrate` 로 넘어가지 않는다. DB 는 그대로이지만 **`api` 와 `web` 은 내려가 있다** — 공간을
+  만들고 다시 업데이트한다.
+- **업데이트에 실패해 며칠 더 쓰다가 다시 업데이트하면** 그 파일은 며칠 전의 것이다. `backup` 의 로그가 백업한 시각을 말한다. 새로 백업하려면 이전 파일을 삭제하거나 이름을 바꾼다.
+- 필요 없어지면 삭제한다: `docker run --rm -v wirebound-prod_backups:/backups postgres:16-alpine rm /backups/before-0.2.0.dump`.
 
 ## 이미 올린 서버가 알아 둘 것
 

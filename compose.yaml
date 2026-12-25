@@ -1,4 +1,4 @@
-# **배포 compose — 앱만(Postgres · 올리기 전 백업 · 마이그레이션 · DB 권한 · api · 입구 web).** TLS · 도메인은 각자의 프록시가 맡고, 그 프록시에 맞춘 차이는
+# **배포 compose — 앱만(Postgres · 업데이트 전 백업 · 마이그레이션 · DB 권한 · api · 입구 web).** TLS · 도메인은 각자의 프록시가 맡고, 그 프록시에 맞춘 차이는
 # 서버마다 쓰는 `compose.override.yaml`(커밋하지 않는다)이 갖는다. 절차 · 환경 변수 · override 예 · 잰 값은
 # `docs/guides/deploy-docker.md` 가 갖는다. 저장소 뿌리에서 친다:
 #
@@ -80,10 +80,10 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # **조직을 넣는 마이그레이션(0.2.0)과 격리를 켜는 마이그레이션(0.3.0)을 돌리기 전에 DB 를 볼륨 `backups` 에 떠 둔다.** 그림과 테마도 DB 에
-  # 있어 함께 든다. 새 설치와 다 올린 DB 에서는 아무것도 하지 않는다. compose 가 옛 api 를 먼저 내려 뜨는 동안 쌓이는 것이 없다. 실패하면
+  # **조직을 넣는 마이그레이션(0.2.0)과 격리를 켜는 마이그레이션(0.3.0)을 돌리기 전에 DB 를 볼륨 `backups` 에 백업한다.** 이미지와 테마도 DB 에
+  # 있어 함께 든다. 새 설치와 다 업데이트한 DB 에서는 아무것도 하지 않는다. compose 가 이전 api 를 먼저 내려 백업하는 동안 쌓이는 것이 없다. 실패하면
   # migrate 로 넘어가지 않는다. 이미지가 서버와 같아야 `pg_dump` 의 판이 맞는다. 꺼내고 되돌리는 법은 `docs/guides/deploy-docker.md`
-  # 「올리기 전 백업」.
+  # 「업데이트 전 백업」.
   backup:
     image: *postgres-image
     environment:
@@ -95,7 +95,7 @@ services:
     command:
       - |
         umask 077
-        # 아직 안 돈 마이그레이션 가운데 앞의 것이 파일의 이름을 정한다. 그 버전으로 올리기 전의 DB 다.
+        # 아직 안 돈 마이그레이션 가운데 앞의 것이 파일의 이름을 정한다. 그 버전으로 업데이트하기 전의 DB 다.
         has=$$(psql -XAtc "select to_regclass('public.kysely_migration') is not null")
         applied() { psql -XAtc "select exists (select from public.kysely_migration where name = '$$1')"; }
         if [ "$$has" != t ]; then echo "백업할 것이 없습니다(새 설치)"; exit 0; fi
