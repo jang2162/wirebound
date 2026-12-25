@@ -49,15 +49,15 @@ import { bundled, countColor, inlineTheme, jobOf, packageTheme, raw, type Entry 
 installCatalog()
 
 /**
- * **서버가 띄우는 그 브라우저로 잰다** — `SCREEN_CHROMIUM_PATH` 를 서버와 같은 순서(셸 → `apps/api/.env`, `--env-file-if-exists`
+ * **서버가 띄우는 그 브라우저로 잰다** — `WIREBOUND_SCREEN_CHROMIUM_PATH` 를 서버와 같은 순서(셸 → `apps/api/.env`, `--env-file-if-exists`
  * 와 같다)로 읽고, 비면 playwright-core 캐시다(`config.ts` 가 빈 문자열을 안 준 것으로 보는 것과 같다).
  *
- * 안 보면 배포판 chromium 을 쓰는 기계(`SCREEN_CHROMIUM_PATH=/usr/bin/chromium`)에서 캐시가 비었다며 **전부 건너뛰고 초록**이다 —
+ * 안 보면 배포판 chromium 을 쓰는 기계(`WIREBOUND_SCREEN_CHROMIUM_PATH=/usr/bin/chromium`)에서 캐시가 비었다며 **전부 건너뛰고 초록**이다 —
  * 그 브라우저가 한글 글꼴이 없어 서버가 한 장도 못 그려도 그렇다(`node:22-slim` + `apt-get install chromium` 컨테이너에서
  * 쟀다: 2 통과 · 13 건너뜀). docs/guides/development.md 「배포하려면」이 이 스모크를 배포할 이미지 안에서 돌리라고 든다.
  */
 function screenChromiumPath(): string | undefined {
-  const value = process.env.SCREEN_CHROMIUM_PATH ?? readApiEnvFile().SCREEN_CHROMIUM_PATH
+  const value = process.env.WIREBOUND_SCREEN_CHROMIUM_PATH ?? readApiEnvFile().WIREBOUND_SCREEN_CHROMIUM_PATH
   return value === undefined || value === '' ? undefined : value
 }
 
@@ -94,7 +94,7 @@ if (!있다) {
   console.log(
     EXECUTABLE_PATH === undefined
       ? '[screen-chromium 스모크] Chromium 을 띄우지 못해 건너뛴다 — 넣는 법: `node apps/api/node_modules/playwright-core/cli.js install chromium --only-shell`(docs/guides/development.md 「넣는 법」 절)'
-      : `[screen-chromium 스모크] SCREEN_CHROMIUM_PATH(${EXECUTABLE_PATH})를 띄우지 못해 건너뛴다 — 서버도 그 경로로는 못 그린다(docs/guides/development.md 「기계에 이미 있는 브라우저를 쓰기」 절)`,
+      : `[screen-chromium 스모크] WIREBOUND_SCREEN_CHROMIUM_PATH(${EXECUTABLE_PATH})를 띄우지 못해 건너뛴다 — 서버도 그 경로로는 못 그린다(docs/guides/development.md 「기계에 이미 있는 브라우저를 쓰기」 절)`,
   )
 }
 
@@ -452,7 +452,7 @@ describe('바이너리가 없으면', () => {
 /**
  * 이 워커 밑에서 도는 브라우저 프로세스 수 — **이 프로세스의 자손**을 센다. **자를 여기 둔다 — 소스에 두지 않는다.**
  *
- * 실행 파일 이름으로 세지 않는다 — `SCREEN_CHROMIUM_PATH` 의 배포판 chromium 은 셸 스크립트가 다른 경로의 실행 파일을 띄워
+ * 실행 파일 이름으로 세지 않는다 — `WIREBOUND_SCREEN_CHROMIUM_PATH` 의 배포판 chromium 은 셸 스크립트가 다른 경로의 실행 파일을 띄워
  * 이름이 안 맞는다. **리눅스는 `/proc` 을 읽는다** — `node:22-slim` 컨테이너에는 `ps` 가 없어 `ps` 로 세면 늘 0 이고, 그때 아래
  * 수명 케이스는 `browser.close()` 를 떼도 초록이다(그 컨테이너에서 쟀다). 좀비는 세지 않는다 — 거둘 차례만 남은 것이다.
  */

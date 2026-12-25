@@ -28,7 +28,7 @@ export type PoolErrorSink = (error: unknown) => void
 
 /**
  * **풀과 연결에 거는 시간 제한** — `createPool`의 머리말 «네트워크 분할». 값은 env 로 바꾼다(`config.ts`의
- * `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` · `DB_POOL_WAIT_TIMEOUT_MS` · `DB_KEEPALIVE_IDLE_MS`). **0 은 싣지 않는다 — 서버·DB 설정을
+ * `WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` · `WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS` · `WIREBOUND_DB_KEEPALIVE_IDLE_MS`). **0 은 싣지 않는다 — 서버·DB 설정을
  * 따른다**(idle 은 `ALTER DATABASE … SET` 부류가 있으면 그 값이 걸린다 · 풀 대기는 pg 기본인 끝없음 · keepalive 는 OS 기본).
  * 범위는 `config.ts`의 `dbTimeLimitEnv`.
  */
@@ -129,6 +129,7 @@ export function createPool(
   databaseUrl: string,
   onError: PoolErrorSink = writeToStderr,
   limits: DbTimeLimits = DEFAULT_DB_TIME_LIMITS,
+  max = 10,
 ): Pool {
   refuseClientSideQueryTimeout(databaseUrl)
   refuseUrlLevelIdleTimeout(databaseUrl)
@@ -169,7 +170,7 @@ function refuseClientSideQueryTimeout(databaseUrl: string): void {
 /**
  * **접속 문자열의 `idle_in_transaction_session_timeout`은 받지 않는다** — pg 는 접속 문자열의 검색 인자를 설정 **위에**
  * 얹으므로(`ConnectionParameters`의 `Object.assign(config, parse(connectionString))`) `?…=0` 한 줄이 env 값을 조용히 이긴다.
- * 값은 한 자리(`DB_IDLE_IN_TRANSACTION_TIMEOUT_MS`)에서만 온다. `?options=-c …`는 막지 않는다 — 기동 인자가 그것보다 늦게 적용돼 이긴다.
+ * 값은 한 자리(`WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS`)에서만 온다. `?options=-c …`는 막지 않는다 — 기동 인자가 그것보다 늦게 적용돼 이긴다.
  */
 function refuseUrlLevelIdleTimeout(databaseUrl: string): void {
   const resolved = (
@@ -182,7 +183,7 @@ function refuseUrlLevelIdleTimeout(databaseUrl: string): void {
   if (fromUrl !== undefined && fromUrl !== false) {
     throw new Error(
       `DB 접속 설정에 idle_in_transaction_session_timeout(${String(fromUrl)})이 있습니다 — ` +
-        'env 의 DB_IDLE_IN_TRANSACTION_TIMEOUT_MS 로 주십시오(apps/api/src/db/client.ts 의 createPool)',
+        'env 의 WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS 로 주십시오(apps/api/src/db/client.ts 의 createPool)',
     )
   }
 }
@@ -231,7 +232,7 @@ export async function verifyDbTimeLimits(pool: Pool, limits: DbTimeLimits, warn:
   if (applied !== limits.idleInTransactionMs) {
     warn(
       `DB 세션의 idle_in_transaction_session_timeout 이 ${applied}ms 입니다 — 실은 값은 ${limits.idleInTransactionMs}ms ` +
-        '(DB_IDLE_IN_TRANSACTION_TIMEOUT_MS). 앞단(풀러)이 기동 인자를 버렸을 수 있습니다(pgbouncer 의 ignore_startup_parameters). ' +
+        '(WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS). 앞단(풀러)이 기동 인자를 버렸을 수 있습니다(pgbouncer 의 ignore_startup_parameters). ' +
         '분할에 남은 고아 백엔드를 이 값대로 끝내지 못합니다 — 서버·DB 쪽(ALTER DATABASE … SET · postgresql.conf)에 거십시오',
     )
   }
@@ -261,7 +262,7 @@ function describeStartupRejection(parameter: string): string {
   }
   return (
     head +
-    '둘 중 하나를 하십시오: ① DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=0 — 이 값을 싣지 않고 서버·DB 설정을 따릅니다 ' +
+    '둘 중 하나를 하십시오: ① WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=0 — 이 값을 싣지 않고 서버·DB 설정을 따릅니다 ' +
     '② 풀러의 ignore_startup_parameters 에 idle_in_transaction_session_timeout 을 더한다 — 풀러가 그 값을 버리므로 ' +
     '서버·DB 쪽(ALTER DATABASE … SET)에 따로 거십시오(안 걸면 기동 때 경고가 납니다). 근거: apps/api/src/db/client.ts 의 verifyDbTimeLimits'
   )

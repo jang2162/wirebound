@@ -24,9 +24,9 @@ It is for the person who sets wirebound up for a team. Allow about 15 minutes, m
    | Key | Value |
    | --- | --- |
    | `POSTGRES_PASSWORD` | A database password. Use letters and digits only. |
-   | `SEED_USER_EMAIL` | The email of the first account. |
-   | `SEED_USER_PASSWORD` | The password of the first account, 8 characters or more. |
-   | `SEED_USER_ADMIN` | `1`. It makes the first account the instance admin, who can invite other people. |
+   | `WIREBOUND_SEED_USER_EMAIL` | The email of the first account. |
+   | `WIREBOUND_SEED_USER_PASSWORD` | The password of the first account, 8 characters or more. |
+   | `WIREBOUND_SEED_USER_ADMIN` | `1`. It makes the first account the instance admin, who can invite other people. |
 
    Leave `WIREBOUND_DEPLOY=1` as it is. The other keys are described in [Configuration](configuration.md).
 

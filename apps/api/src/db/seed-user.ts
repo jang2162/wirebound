@@ -32,17 +32,22 @@ import type { DbHandle } from './tx'
  * 템플릿에 안 적으면 거기서 죽는다.
  */
 const SeedEnvSchema = z.object({
-  SEED_USER_EMAIL: NormalizedEmail,
-  SEED_USER_NAME: DisplayName.optional(),
-  SEED_USER_PASSWORD: NewPassword,
-  SEED_USER_ADMIN: z.literal('1', { error: 'SEED_USER_ADMIN 은 1 이거나 비워 둡니다' }).optional(),
+  WIREBOUND_SEED_USER_EMAIL: NormalizedEmail,
+  WIREBOUND_SEED_USER_NAME: DisplayName.optional(),
+  WIREBOUND_SEED_USER_PASSWORD: NewPassword,
+  WIREBOUND_SEED_USER_ADMIN: z.literal('1', { error: 'WIREBOUND_SEED_USER_ADMIN 은 1 이거나 비워 둡니다' }).optional(),
 })
 
 /** 시딩을 켜는 값 둘. **이름은 없어도 된다**(이메일에서 만든다). */
-const REQUIRED_KEYS = ['SEED_USER_EMAIL', 'SEED_USER_PASSWORD'] as const
+const REQUIRED_KEYS = ['WIREBOUND_SEED_USER_EMAIL', 'WIREBOUND_SEED_USER_PASSWORD'] as const
 
 /** 이름 · 관리자 표시까지 포함한 전부. 하나라도 있으면 *"시딩할 뜻이 있다"*로 읽는다. */
-const ALL_KEYS = ['SEED_USER_EMAIL', 'SEED_USER_NAME', 'SEED_USER_PASSWORD', 'SEED_USER_ADMIN'] as const
+const ALL_KEYS = [
+  'WIREBOUND_SEED_USER_EMAIL',
+  'WIREBOUND_SEED_USER_NAME',
+  'WIREBOUND_SEED_USER_PASSWORD',
+  'WIREBOUND_SEED_USER_ADMIN',
+] as const
 
 /**
  * 시딩이 값 때문에 멈췄을 때 던진다. **`message`에 비밀번호를 담지 않는다** —
@@ -59,7 +64,7 @@ export class SeedUserError extends Error {
 export type SeedUserOutcome =
   | { kind: 'skipped' }
   | { kind: 'created'; email: string; admin?: true }
-  /** `adminNotChanged` — 관리자로 만들라 했지만 이미 있는 계정이라 바꾸지 않았다(`SEED_USER_ADMIN` 의 머리말). */
+  /** `adminNotChanged` — 관리자로 만들라 했지만 이미 있는 계정이라 바꾸지 않았다(`WIREBOUND_SEED_USER_ADMIN` 의 머리말). */
   | { kind: 'already-exists'; email: string; adminNotChanged?: true }
 
 export interface SeedUserInput {
@@ -67,7 +72,7 @@ export interface SeedUserInput {
   name: string
   password: string
   /**
-   * 새로 만든 계정을 인스턴스 관리자로 만든다(`SEED_USER_ADMIN=1`). **이미 있는 계정은 바꾸지 않는다** — 비밀번호를 덮어쓰지 않는
+   * 새로 만든 계정을 인스턴스 관리자로 만든다(`WIREBOUND_SEED_USER_ADMIN=1`). **이미 있는 계정은 바꾸지 않는다** — 비밀번호를 덮어쓰지 않는
    * 것과 같은 판정이다. `migrate` 를 다시 돌린 것으로 권한이 바뀌면 안 된다. 그 계정을 관리자로 만드는 길은 `admin grant` 다.
    */
   admin?: boolean
@@ -90,7 +95,7 @@ function issueLines(error: z.ZodError): string {
  * 사람은 계정이 생겼다고 믿을 텐데 아무 일도 안 일어난다. 그 갈래는 실수이지
  * *"시딩을 안 하겠다"*가 아니다.
  */
-export function readSeedUserEnv(env: NodeJS.ProcessEnv): SeedUserInput | undefined {
+export function readSeedUserEnv(env: Readonly<Record<string, string | undefined>>): SeedUserInput | undefined {
   const given = ALL_KEYS.filter((key) => present(env[key]))
   if (given.length === 0) {
     return undefined
@@ -106,10 +111,10 @@ export function readSeedUserEnv(env: NodeJS.ProcessEnv): SeedUserInput | undefin
 
   const parsed = SeedEnvSchema.safeParse(
     {
-      SEED_USER_EMAIL: env.SEED_USER_EMAIL,
-      SEED_USER_NAME: present(env.SEED_USER_NAME) ? env.SEED_USER_NAME : undefined,
-      SEED_USER_PASSWORD: env.SEED_USER_PASSWORD,
-      SEED_USER_ADMIN: present(env.SEED_USER_ADMIN) ? env.SEED_USER_ADMIN : undefined,
+      WIREBOUND_SEED_USER_EMAIL: env.WIREBOUND_SEED_USER_EMAIL,
+      WIREBOUND_SEED_USER_NAME: present(env.WIREBOUND_SEED_USER_NAME) ? env.WIREBOUND_SEED_USER_NAME : undefined,
+      WIREBOUND_SEED_USER_PASSWORD: env.WIREBOUND_SEED_USER_PASSWORD,
+      WIREBOUND_SEED_USER_ADMIN: present(env.WIREBOUND_SEED_USER_ADMIN) ? env.WIREBOUND_SEED_USER_ADMIN : undefined,
     },
     { error: getKoreanErrorMap() },
   )
@@ -118,10 +123,10 @@ export function readSeedUserEnv(env: NodeJS.ProcessEnv): SeedUserInput | undefin
   }
 
   return {
-    email: parsed.data.SEED_USER_EMAIL,
-    name: parsed.data.SEED_USER_NAME ?? defaultNameFor(parsed.data.SEED_USER_EMAIL),
-    password: parsed.data.SEED_USER_PASSWORD,
-    ...(parsed.data.SEED_USER_ADMIN === '1' ? { admin: true } : {}),
+    email: parsed.data.WIREBOUND_SEED_USER_EMAIL,
+    name: parsed.data.WIREBOUND_SEED_USER_NAME ?? defaultNameFor(parsed.data.WIREBOUND_SEED_USER_EMAIL),
+    password: parsed.data.WIREBOUND_SEED_USER_PASSWORD,
+    ...(parsed.data.WIREBOUND_SEED_USER_ADMIN === '1' ? { admin: true } : {}),
   }
 }
 
@@ -134,8 +139,8 @@ function defaultNameFor(email: string): string {
   const parsed = DisplayName.safeParse(local, { error: getKoreanErrorMap() })
   if (!parsed.success) {
     throw new SeedUserError(
-      `SEED_USER_NAME 이 없어 이메일에서 이름을 만들려 했지만 쓸 수 없습니다 — ${issueLines(parsed.error)}.` +
-        ' SEED_USER_NAME 을 직접 준다.',
+      `WIREBOUND_SEED_USER_NAME 이 없어 이메일에서 이름을 만들려 했지만 쓸 수 없습니다 — ${issueLines(parsed.error)}.` +
+        ' WIREBOUND_SEED_USER_NAME 을 직접 준다.',
     )
   }
   return parsed.data
@@ -187,7 +192,11 @@ function validateInput(input: SeedUserInput): SeedUserInput {
 }
 
 /** 환경변수를 읽어 시딩한다. **없으면 건너뛴다.** */
-export async function seedUserFromEnv(db: DbHandle, env: NodeJS.ProcessEnv, scryptN: number): Promise<SeedUserOutcome> {
+export async function seedUserFromEnv(
+  db: DbHandle,
+  env: Readonly<Record<string, string | undefined>>,
+  scryptN: number,
+): Promise<SeedUserOutcome> {
   const input = readSeedUserEnv(env)
   if (input === undefined) {
     return { kind: 'skipped' }
@@ -230,7 +239,12 @@ export interface SeedReporter {
  * 스키마가 이미 최신인 자리라, 그냥 *"실패"*라고만 하면 사람이 마이그레이션을 다시
  * 돌려야 하는지 알 수 없다.
  */
-export async function runSeedStep(db: DbHandle, env: NodeJS.ProcessEnv, scryptN: number, report: SeedReporter): Promise<boolean> {
+export async function runSeedStep(
+  db: DbHandle,
+  env: Readonly<Record<string, string | undefined>>,
+  scryptN: number,
+  report: SeedReporter,
+): Promise<boolean> {
   try {
     report.log(describeSeedOutcome(await seedUserFromEnv(db, env, scryptN)))
     return true

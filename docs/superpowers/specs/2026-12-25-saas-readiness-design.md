@@ -59,7 +59,7 @@ wirebound 를 sillplate(`@sillplate/*`) 규칙에 맞춰, 직접 설치해 쓰�
 | --- | --- | --- |
 | `DATABASE_URL` | 필수 | 그대로(core). 비밀이라 `_FILE` 도 받는다 |
 | `HOST`, `PORT` | `127.0.0.1`, `3001` | 이름은 그대로(core). core 의 기본값은 `0.0.0.0`, `3000` 이라 `selfhostDefault` 로 지금 값을 지킨다 |
-| `TRUST_PROXY` | 없음 | 이름은 그대로(core). 지금의 더 엄격한 확인 하나를 뒤에 더한다(「설정에서 다르게 하는 것」) |
+| `TRUST_PROXY` | 없음 | 이름은 그대로. 지금의 더 엄격한 검증을 그대로 둔다(「설정에서 다르게 하는 것」) |
 | `LOG_LEVEL` | `info`, 시험은 `silent` | 이름은 그대로. core 에 없는 `silent` 를 받도록 다시 선언한다 |
 | `NODE_ENV` | `development` | 그대로. 쿠키의 `Secure` 가 이것으로 정해진다 |
 | `SESSION_COOKIE_NAME`, `SESSION_TTL_HOURS`, `PASSWORD_SCRYPT_N` | `wb_session`, `720`, `32768` | `WIREBOUND_` 를 붙인다. 옛 이름은 받지 않는다 |
@@ -315,7 +315,7 @@ export type Tenant = {
 
 ### 설정에서 다르게 하는 것
 
-- **`TRUST_PROXY` 에 확인 하나를 더한다.** core 는 항목마다 보고, 지금의 코드는 `0.0.0.0/1,128.0.0.0/1` 처럼 합쳐서 모든 IPv4 가 되는 목록도 거절한다. core 의 검증을 지난 값에 이 확인을 한 번 더 한다.
+- **`TRUST_PROXY` 는 core 의 것을 빼고 지금의 검증을 그대로 선언한다.** core 는 항목마다 보고, 지금의 코드는 `0.0.0.0/1,128.0.0.0/1` 처럼 합쳐서 모든 IPv4 가 되는 목록도 거절한다. 사람에게 보이는 거절의 문구도 지금 것이 더 자세하다.
 - **`SECRET_ENCRYPTION_KEYS` 와 `AUTH_SECRET` 은 넣지 않는다.** 원문이 다시 필요한 비밀을 DB 에 저장하지 않는다. 쓰지 않는 필수 변수가 생기면 지금의 설치가 뜨지 않는다.
 - **`DEPLOYMENT_MODE=cloud` 면 뜨지 않는다.** 조직 기능 없이 띄우면 모든 고객이 기본 조직 하나에 모인다.
 - **`apps/api/.env.example` 과 설정 문서는 스키마에서 만든다.** 루트의 `.env.example` 은 compose 의 값 목록이라 손으로 쓴 채 둔다.
@@ -358,7 +358,7 @@ export type Tenant = {
 ### 1. 의존성과 설정
 
 - **하는 일:** Kysely, pg, zod 를 올린다(이것만 먼저 커밋한다). `loadConfig` 를 `@sillplate/config` 로 바꾼다. 옛 이름이 있으면 바뀐 이름을 모두 알리고 멈춘다. `apps/api/.env.example` 과 설정 문서를 스키마에서 만든다.
-- **파일:** `apps/api/package.json`, `pnpm-lock.yaml`, `apps/api/src/config.ts`, `apps/api/src/db/seed-user.ts`, `apps/api/src/db/migrate.ts`, `apps/api/src/db/migrations/`(타입의 가져오는 자리만), `scripts/gen-config.ts`(새 파일), `apps/api/.env.example`, `docs/guides/configuration.md`(새 파일), `apps/api/test/env-example-census.test.ts`, `apps/api/test/helpers.ts`
+- **파일:** `apps/api/package.json`, `pnpm-lock.yaml`, `apps/api/src/config.ts`, `apps/api/src/db/seed-user.ts`, `apps/api/src/db/migrate.ts`, `apps/api/src/db/migrations/`(타입의 가져오는 자리만), `apps/api/scripts/gen-config.ts`(새 파일), `apps/api/.env.example`, `docs/guides/configuration.md`(새 파일), `apps/api/test/env-example-census.test.ts`, `apps/api/test/helpers.ts`
 - **위험**
   - Kysely 0.29 에서 커밋 문장의 글자가 달라지면 커밋의 답을 잃은 것을 가려내지 못한다. 0.29.10 의 소스에서 `commit` 그대로인 것을 확인했다. 시험이 이미 지킨다.
   - zod 가 올라가며 공개 패키지의 오류 문구가 달라지는 것.
@@ -607,3 +607,9 @@ sillplate 의 인증과 조직이 나온 뒤에 한다.
 - `pull_policy: build` 인 서비스를 `--no-build` 로 옛 이미지에서 띄우는 것(9단계).
 - 텔레메트리의 진입점이 `tsx` 와 함께 도는 것(2단계).
 - 운영 환경에 관한 모든 것.
+
+## 구현하며 달라진 것
+
+단계를 만들며 계획과 달라진 것이다. 위의 본문과 다르면 여기가 맞다.
+
+- **1단계.** zod 4.6 은 글자 수를 코드 포인트로 센다. 이모지가 든 비밀번호가 짧다고 거절될 수 있어, 비밀번호의 길이만 직접 UTF-16 단위로 잰다. 이미 정한 비밀번호로 로그인이 막히지 않는다. 다른 상한은 이모지가 든 글에서 조금 넉넉해진다.

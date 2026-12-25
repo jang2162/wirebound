@@ -23,11 +23,11 @@ import { closeOnSignals } from './shutdown'
  *
  * **그래서 브라우저 실행 파일을 넘기는 자리도 여기뿐이다.** `chromiumScreenRenderer`의
  * `executablePath` 옵션은 여기서 채우지 않으면 **바깥에서 닿을 수 없다** —
- * `SCREEN_CHROMIUM_PATH`가 그 길이다(`config.ts`의 주석이 왜 필요한지 든다).
+ * `WIREBOUND_SCREEN_CHROMIUM_PATH`가 그 길이다(`config.ts`의 주석이 왜 필요한지 든다).
  */
 async function main(): Promise<void> {
   const config = loadConfig()
-  const pool = createPool(config.databaseUrl, undefined, config.dbTimeLimits)
+  const pool = createPool(config.databaseUrl, undefined, config.dbTimeLimits, config.databasePoolMax)
   // 실은 시간 제한이 걸리는지 한 번 잰다 — 앞단이 거절하면 여기서 멈춘다(`db/client.ts`의 `verifyDbTimeLimits`).
   await verifyDbTimeLimits(pool, config.dbTimeLimits, (message) => console.warn(message))
   const db = createDb(pool)
@@ -55,7 +55,7 @@ async function listen(config: ReturnType<typeof loadConfig>, db: ReturnType<type
   const app = await buildApp({
     db,
     config,
-    // **`SCREEN_CHROMIUM_PATH`가 비면 인자를 안 준다** — 그때 `playwright-core`가 자기
+    // **`WIREBOUND_SCREEN_CHROMIUM_PATH`가 비면 인자를 안 준다** — 그때 `playwright-core`가 자기
     // 캐시에서 찾는 것이 기본 길이다. 값이 있으면 그 실행 파일을 쓴다(`ApiConfig`의 주석).
     screenRenderer: chromiumScreenRenderer(
       config.screenChromiumPath === undefined ? undefined : { executablePath: config.screenChromiumPath },

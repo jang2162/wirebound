@@ -15,7 +15,7 @@
  * # 한도가 있는 까닭
  *
  * `app.close()`는 도는 요청이 다 끝나야 끝난다. 그리기의 각 단계에는 시간 한도가 있지만(`SCREEN_DEFAULTS.timeoutMs` · playwright
- * 의 띄우기 한도 180s) 합은 길다 — 멈춘 브라우저 실행 파일로 잰 값(`SCREEN_CHROMIUM_PATH` 가 `sleep` 인 판 · pptx 하나를 보내고
+ * 의 띄우기 한도 180s) 합은 길다 — 멈춘 브라우저 실행 파일로 잰 값(`WIREBOUND_SCREEN_CHROMIUM_PATH` 가 `sleep` 인 판 · pptx 하나를 보내고
  * 1s 뒤 SIGTERM): 종료까지 **179s**. 한도가 지나면 도는 요청을 버리고 종료 1 로 끝낸다 — `process.exit`에 playwright 의 `exit`
  * 처리기가 띄운 브라우저를 죽인다.
  *

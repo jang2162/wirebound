@@ -35,7 +35,7 @@ import { bundled, inlineTheme, jobOf } from './screen-jobs'
 installCatalog()
 
 function screenChromiumPath(): string | undefined {
-  const value = process.env.SCREEN_CHROMIUM_PATH ?? readApiEnvFile().SCREEN_CHROMIUM_PATH
+  const value = process.env.WIREBOUND_SCREEN_CHROMIUM_PATH ?? readApiEnvFile().WIREBOUND_SCREEN_CHROMIUM_PATH
   return value === undefined || value === '' ? undefined : value
 }
 const EXECUTABLE_PATH = screenChromiumPath()

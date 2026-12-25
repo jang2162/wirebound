@@ -1,5 +1,5 @@
 /**
- * **`EXPORT_RENDER_LIMIT` — 동시에 뜨는 화면 그리기 브라우저 수를 env 로 준다.**
+ * **`WIREBOUND_EXPORT_RENDER_LIMIT` — 동시에 뜨는 화면 그리기 브라우저 수를 env 로 준다.**
  *
  * 칸 자체(줄 서기 · 칸 순서)는 `services/export-worker.ts`의 «칸이 둘이다»가 갖고 `test/export-worker.test.ts`가 잰다. 여기서
  * 재는 것은 **env 에서 풀까지의 배선** — 값이 `ApiConfig`에 어떤 모양으로 앉는가와, 앉은 값이 라우트의 풀에 닿는가다. 풀에 안
@@ -19,20 +19,20 @@ const BASE = {
   DATABASE_URL: 'postgres://wirebound:wirebound@127.0.0.1:5433/wirebound_test',
 } as const
 
-describe('EXPORT_RENDER_LIMIT 을 읽는다', () => {
+describe('WIREBOUND_EXPORT_RENDER_LIMIT 을 읽는다', () => {
   it('안 주거나 비우면 `EXPORT_RENDER_LIMIT` 이다 — 주석만 푼 줄을 기동 거절하지 않는다', () => {
     expect(loadConfig({ ...BASE }).exportRenderLimit).toBe(EXPORT_RENDER_LIMIT)
-    expect(loadConfig({ ...BASE, EXPORT_RENDER_LIMIT: '' }).exportRenderLimit).toBe(EXPORT_RENDER_LIMIT)
+    expect(loadConfig({ ...BASE, WIREBOUND_EXPORT_RENDER_LIMIT: '' }).exportRenderLimit).toBe(EXPORT_RENDER_LIMIT)
   })
 
   it('주면 그 수다', () => {
-    expect(loadConfig({ ...BASE, EXPORT_RENDER_LIMIT: '1' }).exportRenderLimit).toBe(1)
-    expect(loadConfig({ ...BASE, EXPORT_RENDER_LIMIT: '4' }).exportRenderLimit).toBe(4)
+    expect(loadConfig({ ...BASE, WIREBOUND_EXPORT_RENDER_LIMIT: '1' }).exportRenderLimit).toBe(1)
+    expect(loadConfig({ ...BASE, WIREBOUND_EXPORT_RENDER_LIMIT: '4' }).exportRenderLimit).toBe(4)
   })
 
   it('0 · 숫자가 아닌 값은 기동 거절이다 — 0 을 받으면 풀이 1 로 올려 읽어 적은 값과 다른 수로 돈다', () => {
-    expect(() => loadConfig({ ...BASE, EXPORT_RENDER_LIMIT: '0' })).toThrow(/EXPORT_RENDER_LIMIT은 1 이상/)
-    expect(() => loadConfig({ ...BASE, EXPORT_RENDER_LIMIT: 'two' })).toThrow(/EXPORT_RENDER_LIMIT은 숫자/)
+    expect(() => loadConfig({ ...BASE, WIREBOUND_EXPORT_RENDER_LIMIT: '0' })).toThrow(/WIREBOUND_EXPORT_RENDER_LIMIT은 1 이상/)
+    expect(() => loadConfig({ ...BASE, WIREBOUND_EXPORT_RENDER_LIMIT: 'two' })).toThrow(/WIREBOUND_EXPORT_RENDER_LIMIT은 숫자/)
   })
 })
 
@@ -107,7 +107,7 @@ async function overlapWith(exportRenderLimit: number): Promise<OverlapRenderer> 
   return renderer
 }
 
-describe('EXPORT_RENDER_LIMIT 이 라우트의 풀에 닿는다', () => {
+describe('WIREBOUND_EXPORT_RENDER_LIMIT 이 라우트의 풀에 닿는다', () => {
   it('1 이면 pptx 둘의 그리기가 안 겹친다', async () => {
     const renderer = await overlapWith(1)
     expect([renderer.calls, renderer.maxActive]).toEqual([2, 1])

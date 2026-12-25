@@ -113,7 +113,7 @@ describe('계정을 만드는 사슬 — 층마다 호출자가 정해져 있다
 })
 
 describe('`migrate:down` 은 계정을 안 건드린다', () => {
-  const ENV = { SEED_USER_EMAIL: 'downtest@example.com', SEED_USER_PASSWORD: 'password1234' }
+  const ENV = { WIREBOUND_SEED_USER_EMAIL: 'downtest@example.com', WIREBOUND_SEED_USER_PASSWORD: 'password1234' }
   const TEST_SCRYPT_N = 1024
 
   function sink(): { report: { log: (l: string) => void; error: (l: string) => void }; text: () => string } {

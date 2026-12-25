@@ -1,5 +1,5 @@
 /**
- * **인스턴스 관리자 명령**(`src/db/admin.ts`) · 시딩의 `SEED_USER_ADMIN` · `GET /api/auth/me` 의 `isInstanceAdmin`.
+ * **인스턴스 관리자 명령**(`src/db/admin.ts`) · 시딩의 `WIREBOUND_SEED_USER_ADMIN` · `GET /api/auth/me` 의 `isInstanceAdmin`.
  *
  * 관리자를 주고 거두는 길은 서버에 손이 닿는 사람의 명령 · 시딩뿐이다 — API 에 그 라우트가 없다(spec 「인스턴스 관리자」).
  */
@@ -151,12 +151,12 @@ describe('저장소 함수', () => {
   })
 })
 
-describe('시딩의 SEED_USER_ADMIN', () => {
-  const BASE = { SEED_USER_EMAIL: 'seed@example.com', SEED_USER_PASSWORD: 'password1234' }
+describe('시딩의 WIREBOUND_SEED_USER_ADMIN', () => {
+  const BASE = { WIREBOUND_SEED_USER_EMAIL: 'seed@example.com', WIREBOUND_SEED_USER_PASSWORD: 'password1234' }
 
   it('1 이면 새로 만든 계정을 관리자로 만든다', async () => {
     await withApi(async (ctx) => {
-      const outcome = await seedUserFromEnv(ctx.db, { ...BASE, SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)
+      const outcome = await seedUserFromEnv(ctx.db, { ...BASE, WIREBOUND_SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)
       expect(outcome).toEqual({ kind: 'created', email: 'seed@example.com', admin: true })
       expect(await adminFlag(ctx, 'seed@example.com')).toBe(true)
       expect(describeSeedOutcome(outcome)).toBe('계정 시딩: 만들었습니다 — seed@example.com (인스턴스 관리자)')
@@ -173,7 +173,7 @@ describe('시딩의 SEED_USER_ADMIN', () => {
   it('이미 있는 계정은 바꾸지 않고 명령을 말한다', async () => {
     await withApi(async (ctx) => {
       await seedUser(ctx.db, { email: 'seed@example.com', name: '처음', password: 'password1234' }, TEST_SCRYPT_N)
-      const outcome = await seedUserFromEnv(ctx.db, { ...BASE, SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)
+      const outcome = await seedUserFromEnv(ctx.db, { ...BASE, WIREBOUND_SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)
       expect(outcome).toEqual({ kind: 'already-exists', email: 'seed@example.com', adminNotChanged: true })
       expect(await adminFlag(ctx, 'seed@example.com')).toBe(false)
       expect(describeSeedOutcome(outcome)).toContain('관리자로 만들려면 `pnpm --filter @wirebound/api admin grant seed@example.com`')
@@ -182,16 +182,16 @@ describe('시딩의 SEED_USER_ADMIN', () => {
 
   it('1 도 빈 값도 아니면 던진다 — 계정도 안 만든다', async () => {
     await withApi(async (ctx) => {
-      await expect(seedUserFromEnv(ctx.db, { ...BASE, SEED_USER_ADMIN: 'yes' }, TEST_SCRYPT_N)).rejects.toThrow(
-        'SEED_USER_ADMIN 은 1 이거나 비워 둡니다',
+      await expect(seedUserFromEnv(ctx.db, { ...BASE, WIREBOUND_SEED_USER_ADMIN: 'yes' }, TEST_SCRYPT_N)).rejects.toThrow(
+        'WIREBOUND_SEED_USER_ADMIN 은 1 이거나 비워 둡니다',
       )
       expect(await ctx.db.selectFrom('users').select('id').execute()).toEqual([])
     })
   })
 
-  it('SEED_USER_ADMIN 만 주면 이메일 · 비밀번호가 없다고 죽는다 — 시딩할 뜻이다', async () => {
+  it('WIREBOUND_SEED_USER_ADMIN 만 주면 이메일 · 비밀번호가 없다고 죽는다 — 시딩할 뜻이다', async () => {
     await withApi(async (ctx) => {
-      await expect(seedUserFromEnv(ctx.db, { SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)).rejects.toThrow(
+      await expect(seedUserFromEnv(ctx.db, { WIREBOUND_SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)).rejects.toThrow(
         '계정 시딩에 필요한 환경변수가 없습니다',
       )
     })

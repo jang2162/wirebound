@@ -7,7 +7,7 @@ It is for anyone who runs or uses a wirebound server. Commands assume the Docker
 
 The message means "incorrect email or password". It is the same for a wrong password and for an account that does not exist.
 
-- **No account yet.** The seed account is created only when `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` are set.
+- **No account yet.** The seed account is created only when `WIREBOUND_SEED_USER_EMAIL` and `WIREBOUND_SEED_USER_PASSWORD` are set.
   Check the output of the `migrate` service:
 
   ```bash
@@ -59,7 +59,7 @@ To see the reason, open **프로젝트 내보내기** (Export project) in the ed
 | Reason in the preview | Fix |
 | --- | --- |
 | No Korean font on the server ("한글 글꼴이 없어") | The Docker image includes `fonts-noto-cjk`. On your own image, install a Korean font. |
-| The browser could not start ("브라우저를 띄우지 못했습니다") | The Docker image includes Chromium. On your own setup, set `SCREEN_CHROMIUM_PATH` to a Chromium binary. |
+| The browser could not start ("브라우저를 띄우지 못했습니다") | The Docker image includes Chromium. On your own setup, set `WIREBOUND_SCREEN_CHROMIUM_PATH` to a Chromium binary. |
 | The page is too large ("페이지가 너무 커") | Pages taller than about 200 grid rows are skipped on purpose. Split the page. |
 
 `wireb export --format pptx` prints the number of missing images as a warning and exits with 0.

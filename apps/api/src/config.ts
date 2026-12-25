@@ -1,8 +1,21 @@
 import { createRequire } from 'node:module'
 import { isIP } from 'node:net'
 import { fileURLToPath } from 'node:url'
+import {
+  ConfigError,
+  checkConfig,
+  coreBase,
+  env,
+  extendFragment,
+  mergeFragments,
+  publicConfig,
+  type CheckResult,
+  type ConfigFragment,
+  type ConfigIssue,
+} from '@sillplate/config'
+import { dbConfig } from '@sillplate/db'
+import { telemetryConfig } from '@sillplate/telemetry/config'
 import { z } from 'zod'
-import { getKoreanErrorMap } from '@wirebound/schema'
 import { DEFAULT_DB_TIME_LIMITS, type DbTimeLimits } from './db/client'
 import { portAgreementError } from './db/port-agreement'
 import { EXPORT_RENDER_LIMIT } from './services/export-worker'
@@ -15,7 +28,12 @@ export interface ApiConfig {
   nodeEnv: 'development' | 'test' | 'production'
   host: string
   port: number
+  /** 사람들이 여는 주소. 끝의 `/` 는 뗀 값이다. */
+  publicUrl: string
   databaseUrl: string
+  databasePoolMax: number
+  /** 뜨면서 마이그레이션을 먼저 돌린다. DB 로그인을 나눈 배포에서는 못 쓴다 — 앱의 로그인에는 그 권한이 없다. */
+  migrateOnStart: boolean
   sessionCookieName: string
   sessionTtlHours: number
   passwordScryptN: number
@@ -51,6 +69,8 @@ export interface ApiConfig {
   themeTemplateZip: string
   /** 그림 한도(바이트) — 파일 하나 · 프로젝트 전체 · 사람 하나(`routes/assets.ts`). 기본값은 `DEFAULT_ASSET_LIMITS`. */
   assetLimits: AssetLimits
+  /** `GET /api/config` 가 내는 것 — 스키마에서 `public` 으로 적은 것뿐이다. */
+  publicValues: Record<string, unknown>
 }
 
 export interface AssetLimits {
@@ -88,14 +108,11 @@ function numericEnv(fieldName: string) {
     .transform((value) => Number.parseInt(value, 10))
 }
 
-/** 그림 한도 env — 비면 기본값 · 1 이상(0 은 올리기를 끄는 값이 아니다). */
-function assetLimitEnv(fieldName: string, fallback: number) {
-  return z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    numericEnv(fieldName)
-      .refine((limit) => limit >= 1, `${fieldName}은 1 이상이어야 합니다`)
-      .default(fallback),
-  )
+/** 1 이상의 정수 env. */
+function atLeastOneEnv(fieldName: string, fallback: number) {
+  return numericEnv(fieldName)
+    .refine((limit) => limit >= 1, `${fieldName}은 1 이상이어야 합니다`)
+    .default(fallback)
 }
 
 /**
@@ -116,12 +133,9 @@ const DB_KEEPALIVE_IDLE_MAX_MS = 32_767_000
 
 function dbTimeLimitEnv(fieldName: string, fallback: number, min: number, max: number) {
   const range = min === 1 ? `${max} 이하` : `${min} 이상 ${max} 이하`
-  return z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    numericEnv(fieldName)
-      .refine((ms) => ms === 0 || (ms >= min && ms <= max), `${fieldName}은 0(싣지 않음) 또는 ${range}의 ms 여야 합니다`)
-      .default(fallback),
-  )
+  return numericEnv(fieldName)
+    .refine((ms) => ms === 0 || (ms >= min && ms <= max), `${fieldName}은 0(싣지 않음) 또는 ${range}의 ms 여야 합니다`)
+    .default(fallback)
 }
 
 /**
@@ -257,127 +271,195 @@ interface IpAddress {
 const ipaddr = createRequire(fastifyRequire.resolve('@fastify/proxy-addr'))('ipaddr.js') as { parse(text: string): IpAddress }
 const IPV4_MAPPED = ipaddr.parse('::ffff:0:0')
 
-const DATABASE_URL_MESSAGE = 'DATABASE_URL이 필요합니다'
-
 /**
- * DATABASE_URL은 필수다. `z.string().min(1, ...)`만 쓰면 값이 아예 없을 때(undefined)
- * `.min()`이 아니라 base 타입 체크(invalid_type)가 먼저 걸려 로케일의 일반 메시지가 나가고,
- * 우리가 원하는 메시지는 빈 문자열("")을 넣었을 때만 나온다 — 실제 운영 실수(키 자체가 없는
- * 경우)에서는 정작 이 메시지를 보지 못한다. undefined를 빈 문자열로 미리
- * 치환해 두 경우 모두 같은 `.min()` 검사 하나로 수렴시킨다.
+ * 비운 값(`KEY=`)은 없는 것으로 읽는다 — `@sillplate/config` 가 검증 앞에서 뺀다. 그래서 아래 어디도 빈 글자를 따로 다루지 않는다.
+ *
+ * core 의 조각에서 셋을 빼고 여기서 다시 선언한다. `TRUST_PROXY` 는 합쳐서 모든 IPv4 가 되는 목록까지 거절하고(core 는 항목마다만 본다),
+ * `LOG_LEVEL` 은 시험이 쓰는 `silent` 를 받고, `DEPLOYMENT_MODE` 는 `cloud` 를 거절한다.
  */
-const RequiredDatabaseUrl = z.preprocess((value) => (value === undefined ? '' : value), z.string().min(1, DATABASE_URL_MESSAGE))
+const core: ConfigFragment[] = [
+  extendFragment(coreBase.omit({ TRUST_PROXY: true, LOG_LEVEL: true, DEPLOYMENT_MODE: true }), {
+    // core 의 기본값(0.0.0.0 · 3000)은 새 서비스의 것이다. 이미 설치한 서버의 자리가 말없이 바뀌지 않게 한다.
+    HOST: { selfhostDefault: '127.0.0.1' },
+    PORT: { selfhostDefault: '3001' },
+    PUBLIC_URL: { selfhostDefault: 'http://localhost:3001' },
+  }),
+  dbConfig,
+  telemetryConfig,
+]
 
-const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  HOST: z.string().default('127.0.0.1'),
-  PORT: numericEnv('PORT').default(3001),
-  DATABASE_URL: RequiredDatabaseUrl,
-  SESSION_COOKIE_NAME: z.string().default('wb_session'),
-  SESSION_TTL_HOURS: numericEnv('SESSION_TTL_HOURS').default(720),
-  PASSWORD_SCRYPT_N: numericEnv('PASSWORD_SCRYPT_N').default(32768),
-  LOG_LEVEL: z.enum(LOG_LEVELS).optional(),
-  SCREEN_CHROMIUM_PATH: z.string().optional(),
-  /** 믿는 앞단 — `ApiConfig.trustProxy` · `TrustProxyEnv`. */
-  TRUST_PROXY: TrustProxyEnv,
-  /** 그림 한도(바이트) — `ApiConfig.assetLimits`. 비면 기본값이다. 0 은 거절한다(올리기를 끄는 값이 아니다). */
-  ASSET_FILE_MAX_BYTES: assetLimitEnv('ASSET_FILE_MAX_BYTES', DEFAULT_ASSET_LIMITS.fileBytes),
-  ASSET_PROJECT_MAX_BYTES: assetLimitEnv('ASSET_PROJECT_MAX_BYTES', DEFAULT_ASSET_LIMITS.projectBytes),
-  ASSET_PERSONAL_MAX_BYTES: assetLimitEnv('ASSET_PERSONAL_MAX_BYTES', DEFAULT_ASSET_LIMITS.personalBytes),
-  /** 그리기 칸 수 — `ApiConfig.exportRenderLimit`. 비면 기본값이다(`dbTimeLimitEnv`와 같은 까닭). 0 은 거절한다 — 그리기를 끄는 값이 아니고, 받으면 풀이 1 로 올려 읽어(`ExportWorkerPool`) 적은 값과 다른 수로 돈다. */
-  EXPORT_RENDER_LIMIT: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    numericEnv('EXPORT_RENDER_LIMIT')
-      .refine((limit) => limit >= 1, 'EXPORT_RENDER_LIMIT은 1 이상이어야 합니다')
-      .default(EXPORT_RENDER_LIMIT),
+const service = z.object({
+  DEPLOYMENT_MODE: env(
+    z
+      .enum(['selfhost', 'cloud'])
+      // 조직 기능이 없어 모두의 데이터가 기본 조직 하나에 모인다.
+      .refine((mode) => mode !== 'cloud', '이 버전은 cloud 를 지원하지 않습니다 — selfhost 로 둡니다')
+      .default('selfhost'),
+    { description: '배포 형태. 이 버전은 selfhost 만 된다.', public: 'deploymentMode' },
   ),
-  /**
-   * **`docker compose` 가 여는 호스트 포트.** 이 서버가 쓰는 값이 아니라 **`DATABASE_URL`
-   * 안의 포트와 맞는지 재기 위해서만** 읽는다 — 그래서 `ApiConfig` 에 안 실린다.
-   * 어긋나면 서버가 남의 컨테이너에 붙는데 붙는 데는 성공한다(`db/port-agreement.ts`).
-   * **없으면 아무것도 안 잰다** — 자기 Postgres 를 쓰는 사람이 깨지면 안 된다.
-   */
-  POSTGRES_PORT: z.string().optional(),
-  /** `ApiConfig.systemThemesDir`. 비면 기본값이다. */
-  SYSTEM_THEMES_DIR: z.string().optional(),
-  /** `ApiConfig.themeTemplateZip`. 비면 기본값이다. */
-  THEME_TEMPLATE_ZIP: z.string().optional(),
-  /**
-   * `db/client.ts`의 `DbTimeLimits` — 없거나 비면 `DEFAULT_DB_TIME_LIMITS`. **0 은 싣지 않는다 — 서버·DB 설정을 따른다.**
-   * 범위는 `dbTimeLimitEnv`의 머리말.
-   */
-  DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: dbTimeLimitEnv(
-    'DB_IDLE_IN_TRANSACTION_TIMEOUT_MS',
-    DEFAULT_DB_TIME_LIMITS.idleInTransactionMs,
-    1,
-    DB_TIME_LIMIT_MAX_MS,
+  NODE_ENV: env(z.enum(['development', 'test', 'production']).default('development'), {
+    description: 'production 이면 세션 쿠키에 Secure 가 붙는다(development, test, production). 배포 이미지는 production 이다.',
+  }),
+  LOG_LEVEL: env(z.enum(LOG_LEVELS).optional(), {
+    description: '로그 수준(fatal, error, warn, info, debug, trace, silent). 비우면 info 다.',
+    example: 'info',
+  }),
+  TRUST_PROXY: env(TrustProxyEnv, {
+    description:
+      '믿는 앞단(리버스 프록시)의 주소 — 쉼표로 가른 IP 또는 CIDR. 비우면 아무도 안 믿는다. 클라이언트가 닿는 대역을 적지 않는다. 모든 주소(접두 0, true, 홉 수)는 받지 않는다.',
+    example: '10.0.0.2',
+  }),
+  POSTGRES_PORT: env(z.string().optional(), {
+    description: '개발 DB(pnpm db)가 여는 호스트 포트. 있으면 DATABASE_URL 의 포트와 견주고, 어긋나면 뜨지 않는다.',
+    example: '5433',
+  }),
+  WIREBOUND_SESSION_COOKIE_NAME: env(z.string().default('wb_session'), { description: '세션 쿠키의 이름.' }),
+  WIREBOUND_SESSION_TTL_HOURS: env(numericEnv('WIREBOUND_SESSION_TTL_HOURS').default(720), {
+    description: '로그인이 유지되는 시간(시간 단위).',
+  }),
+  WIREBOUND_PASSWORD_SCRYPT_N: env(numericEnv('WIREBOUND_PASSWORD_SCRYPT_N').default(32768), {
+    description: '비밀번호 해시(scrypt)의 비용 N.',
+  }),
+  WIREBOUND_SEED_USER_EMAIL: env(z.string().optional(), {
+    description: '최초 계정의 이메일. migrate 가 만들고, 이미 있으면 그대로 둔다. 비밀번호와 함께 준다.',
+    example: 'me@example.com',
+  }),
+  WIREBOUND_SEED_USER_NAME: env(z.string().optional(), { description: '최초 계정의 이름. 비우면 이메일의 앞부분을 쓴다.' }),
+  WIREBOUND_SEED_USER_PASSWORD: env(z.string().optional(), { description: '최초 계정의 비밀번호(8–200자).', secret: true }),
+  WIREBOUND_SEED_USER_ADMIN: env(z.string().optional(), {
+    description:
+      '1 이면 새로 만드는 계정을 인스턴스 관리자로 만든다. 새로 세운 서버의 첫 계정에는 1 을 적는다. 이미 있는 계정은 바꾸지 않는다.',
+    example: '1',
+  }),
+  WIREBOUND_ASSET_FILE_MAX_BYTES: env(atLeastOneEnv('WIREBOUND_ASSET_FILE_MAX_BYTES', DEFAULT_ASSET_LIMITS.fileBytes), {
+    description: '올리는 그림 하나의 한도(바이트). 그림은 DB 에 산다.',
+  }),
+  WIREBOUND_ASSET_PROJECT_MAX_BYTES: env(atLeastOneEnv('WIREBOUND_ASSET_PROJECT_MAX_BYTES', DEFAULT_ASSET_LIMITS.projectBytes), {
+    description: '프로젝트 하나가 갖는 그림의 한도(바이트).',
+  }),
+  WIREBOUND_ASSET_PERSONAL_MAX_BYTES: env(atLeastOneEnv('WIREBOUND_ASSET_PERSONAL_MAX_BYTES', DEFAULT_ASSET_LIMITS.personalBytes), {
+    description: '사람 하나의 개인 모듈이 갖는 그림의 한도(바이트).',
+  }),
+  WIREBOUND_EXPORT_RENDER_LIMIT: env(atLeastOneEnv('WIREBOUND_EXPORT_RENDER_LIMIT', EXPORT_RENDER_LIMIT), {
+    description: '동시에 뜨는 화면 그리기 브라우저 수(pptx). 하나가 수백 MB 를 먹는다.',
+  }),
+  WIREBOUND_SCREEN_CHROMIUM_PATH: env(z.string().optional(), {
+    description: 'pptx 의 화면을 그릴 브라우저 실행 파일. 비우면 Playwright 의 캐시에서 찾는다.',
+    example: '/usr/bin/chromium',
+  }),
+  WIREBOUND_SYSTEM_THEMES_DIR: env(z.string().optional(), {
+    description: '시스템 테마 산출물(<디렉터리>/*/dist/*.wbtheme)을 찾는 곳. 비우면 저장소의 system-themes. 산출물이 없으면 뜨지 않는다.',
+  }),
+  WIREBOUND_THEME_TEMPLATE_ZIP: env(z.string().optional(), {
+    description: '관리자가 내려받는 테마 스타터 zip. 비우면 pnpm build:template 이 짓는 자리.',
+  }),
+  WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: env(
+    dbTimeLimitEnv('WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS', DEFAULT_DB_TIME_LIMITS.idleInTransactionMs, 1, DB_TIME_LIMIT_MAX_MS),
+    { description: '서버가 트랜잭션 안에서 이만큼 쉰 DB 세션을 끝낸다(ms). 0 은 싣지 않는다. 풀러(pgbouncer 등) 뒤라면 0 으로 둔다.' },
   ),
-  DB_POOL_WAIT_TIMEOUT_MS: dbTimeLimitEnv('DB_POOL_WAIT_TIMEOUT_MS', DEFAULT_DB_TIME_LIMITS.poolWaitMs, 1, DB_TIME_LIMIT_MAX_MS),
-  DB_KEEPALIVE_IDLE_MS: dbTimeLimitEnv(
-    'DB_KEEPALIVE_IDLE_MS',
-    DEFAULT_DB_TIME_LIMITS.keepAliveIdleMs,
-    DB_KEEPALIVE_IDLE_MIN_MS,
-    DB_KEEPALIVE_IDLE_MAX_MS,
+  WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS: env(
+    dbTimeLimitEnv('WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS', DEFAULT_DB_TIME_LIMITS.poolWaitMs, 1, DB_TIME_LIMIT_MAX_MS),
+    { description: '풀에서 DB 연결을 이만큼 못 얻으면 503 으로 답한다(ms). 0 은 끝없이 기다린다.' },
+  ),
+  WIREBOUND_DB_KEEPALIVE_IDLE_MS: env(
+    dbTimeLimitEnv(
+      'WIREBOUND_DB_KEEPALIVE_IDLE_MS',
+      DEFAULT_DB_TIME_LIMITS.keepAliveIdleMs,
+      DB_KEEPALIVE_IDLE_MIN_MS,
+      DB_KEEPALIVE_IDLE_MAX_MS,
+    ),
+    { description: 'DB 소켓의 TCP keepalive 첫 탐침까지(ms). 0 은 싣지 않는다.' },
   ),
 })
 
-/**
- * 환경변수를 검증해 `ApiConfig`로 만든다.
- * 실패하면 zod 이슈를 한 줄씩 붙인 한국어 메시지로 `Error`를 던진다.
- */
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
-  const parsed = EnvSchema.safeParse(env, { error: getKoreanErrorMap() })
-  if (!parsed.success) {
-    const detail = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('\n')
-    throw new Error(`설정을 읽을 수 없습니다:\n${detail}`)
+/** `.env.example` · 설정 문서 · `config check` 의 원본 */
+export const schema: ConfigFragment = mergeFragments(core, service)
+
+/** 이름이 바뀐 변수. **옛 이름은 받지 않는다** — 있으면 조용히 기본값으로 뜨지 않고 멈춘다. 1.0.0 에서 걷는다. */
+export const RENAMED: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.keys(service.shape)
+    .filter((key) => key.startsWith('WIREBOUND_'))
+    .map((key) => [key.slice('WIREBOUND_'.length), key]),
+)
+
+type Env = Readonly<Record<string, string | undefined>>
+type Warn = (message: string) => void
+const warnToStderr: Warn = (message) => console.warn(`경고: ${message}`)
+
+/** 던지지 않고 틀린 것을 모두 모아 돌려준다 — `config check` 와 아래 둘이 쓴다. */
+export function checkServerConfig(source: Env): CheckResult<typeof service> {
+  const result = checkConfig({ core, service, env: source })
+  const extra: ConfigIssue[] = Object.entries(RENAMED)
+    .filter(([old]) => source[old])
+    .map(([old, now]) => ({ key: old, message: `${old} 은 ${now} 으로 바뀌었습니다 — 이름을 바꿔 적습니다` }))
+  if (result.ok) {
+    const disagreement = portAgreementError({
+      postgresPort: result.values.POSTGRES_PORT,
+      urls: { DATABASE_URL: String(result.values.DATABASE_URL) },
+    })
+    if (disagreement !== undefined) extra.push({ key: 'POSTGRES_PORT', message: disagreement })
   }
+  if (extra.length === 0) return result
+  return { ok: false, issues: [...extra, ...(result.ok ? [] : result.issues)], warnings: result.warnings }
+}
 
-  const data = parsed.data
+/** core 조각은 값의 타입을 지워 내보낸다. 위에서 고른 조각과 같은 모양을 여기서만 적는다. */
+type Values = z.output<typeof service> & {
+  DATABASE_URL: string
+  DATABASE_POOL_MAX: number
+  MIGRATE_ON_START: boolean
+  PUBLIC_URL: string
+  HOST: string
+  PORT: number
+}
 
-  // **포트가 어긋나면 여기서 멈춘다.** 조용히 뜨면 옆 워크트리의 DB 를 열어 놓고
-  // "잘 떴다"고 읽게 된다 — `db/port-agreement.ts` 의 머리말이 그 고장 방식을 든다.
-  // **`TEST_DATABASE_URL` 은 여기서 안 잰다** — 그 값은 `pnpm test` 만 쓰므로
-  // 재는 자리도 거기다(`test/test-database-url.ts`). 테스트 값 하나 때문에 도는
-  // 서버가 안 뜨면 그것대로 잘못이다.
-  const disagreement = portAgreementError({
-    postgresPort: data.POSTGRES_PORT,
-    urls: { DATABASE_URL: data.DATABASE_URL },
-  })
-  if (disagreement !== undefined) {
-    throw new Error(disagreement)
-  }
+function checked(source: Env, onWarning: Warn): Values {
+  const result = checkServerConfig(source)
+  for (const warning of result.warnings) onWarning(warning)
+  if (!result.ok) throw new ConfigError(result.issues)
+  return result.values as unknown as Values
+}
 
-  // LOG_LEVEL 기본값은 NODE_ENV에 따라 달라지므로 zod 기본값이 아니라 여기서 채운다.
-  const logLevel = data.LOG_LEVEL ?? (data.NODE_ENV === 'test' ? 'silent' : 'info')
-
+/** 서버의 설정. 환경 변수의 문자열을 다루는 것은 여기까지다. */
+export function loadConfig(source: Env = process.env, onWarning: Warn = warnToStderr): ApiConfig {
+  const data = checked(source, onWarning)
   return {
     nodeEnv: data.NODE_ENV,
     host: data.HOST,
     port: data.PORT,
+    publicUrl: data.PUBLIC_URL,
     databaseUrl: data.DATABASE_URL,
-    sessionCookieName: data.SESSION_COOKIE_NAME,
-    sessionTtlHours: data.SESSION_TTL_HOURS,
-    passwordScryptN: data.PASSWORD_SCRYPT_N,
-    logLevel,
-    // **빈 문자열은 "안 줬다"와 같은 뜻이다.** `.env.example`이 주석으로 든 줄을 사람이
-    // 주석만 풀고 값을 안 채우는 자리이고, 그대로 넘기면 `executablePath: ''`가 되어
-    // *"Executable doesn't exist at "*라는 끝이 잘린 문장이 나온다.
-    screenChromiumPath: data.SCREEN_CHROMIUM_PATH === undefined || data.SCREEN_CHROMIUM_PATH === '' ? undefined : data.SCREEN_CHROMIUM_PATH,
+    databasePoolMax: data.DATABASE_POOL_MAX,
+    migrateOnStart: data.MIGRATE_ON_START,
+    sessionCookieName: data.WIREBOUND_SESSION_COOKIE_NAME,
+    sessionTtlHours: data.WIREBOUND_SESSION_TTL_HOURS,
+    passwordScryptN: data.WIREBOUND_PASSWORD_SCRYPT_N,
+    // 테스트 중에는 의도적으로 실패시키는 요청이 많아 info로 두면 출력이 묻힌다.
+    logLevel: data.LOG_LEVEL ?? (data.NODE_ENV === 'test' ? 'silent' : 'info'),
+    screenChromiumPath: data.WIREBOUND_SCREEN_CHROMIUM_PATH,
     dbTimeLimits: {
-      idleInTransactionMs: data.DB_IDLE_IN_TRANSACTION_TIMEOUT_MS,
-      poolWaitMs: data.DB_POOL_WAIT_TIMEOUT_MS,
-      keepAliveIdleMs: data.DB_KEEPALIVE_IDLE_MS,
+      idleInTransactionMs: data.WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS,
+      poolWaitMs: data.WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS,
+      keepAliveIdleMs: data.WIREBOUND_DB_KEEPALIVE_IDLE_MS,
     },
     trustProxy: data.TRUST_PROXY,
-    exportRenderLimit: data.EXPORT_RENDER_LIMIT,
-    systemThemesDir:
-      data.SYSTEM_THEMES_DIR === undefined || data.SYSTEM_THEMES_DIR === '' ? DEFAULT_SYSTEM_THEMES_DIR : data.SYSTEM_THEMES_DIR,
-    themeTemplateZip:
-      data.THEME_TEMPLATE_ZIP === undefined || data.THEME_TEMPLATE_ZIP === '' ? DEFAULT_THEME_TEMPLATE_ZIP : data.THEME_TEMPLATE_ZIP,
+    exportRenderLimit: data.WIREBOUND_EXPORT_RENDER_LIMIT,
+    systemThemesDir: data.WIREBOUND_SYSTEM_THEMES_DIR ?? DEFAULT_SYSTEM_THEMES_DIR,
+    themeTemplateZip: data.WIREBOUND_THEME_TEMPLATE_ZIP ?? DEFAULT_THEME_TEMPLATE_ZIP,
     assetLimits: {
-      fileBytes: data.ASSET_FILE_MAX_BYTES,
-      projectBytes: data.ASSET_PROJECT_MAX_BYTES,
-      personalBytes: data.ASSET_PERSONAL_MAX_BYTES,
+      fileBytes: data.WIREBOUND_ASSET_FILE_MAX_BYTES,
+      projectBytes: data.WIREBOUND_ASSET_PROJECT_MAX_BYTES,
+      personalBytes: data.WIREBOUND_ASSET_PERSONAL_MAX_BYTES,
     },
+    publicValues: publicConfig(data, schema),
   }
+}
+
+/** 최초 계정의 네 값(`db/seed-user.ts` 의 `readSeedUserEnv` 가 읽는 꼴). `migrate` 만 부른다 — 비밀번호가 서버의 설정에 실리지 않는다. */
+export function loadSeedEnv(source: Env = process.env): Record<string, string | undefined> {
+  const data = checked(source, () => {})
+  return Object.fromEntries(Object.entries(data).filter(([key]) => key.startsWith('WIREBOUND_SEED_USER_'))) as Record<
+    string,
+    string | undefined
+  >
 }

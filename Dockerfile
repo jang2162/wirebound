@@ -47,7 +47,7 @@ WORKDIR /app/apps/api
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3001 \
-    SCREEN_CHROMIUM_PATH=/usr/bin/chromium
+    WIREBOUND_SCREEN_CHROMIUM_PATH=/usr/bin/chromium
 # 루트가 아닌 사용자 — node 이미지의 `node`(uid 1000). 앱은 디스크에 안 쓴다(로그는 표준출력 · 브라우저 프로필은 /tmp).
 USER node
 EXPOSE 3001

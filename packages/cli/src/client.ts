@@ -27,7 +27,7 @@
  * 같으며, 리다이렉트 사이에서도 이어지지 않는다. 그래서 `login`이 응답에서 꺼내 다음
  * 요청에 직접 싣는다(`cookieHeader`).
  *
- * **쿠키 이름을 안 본다.** 서버의 `SESSION_COOKIE_NAME`이 설정값이라(`apps/api/src/config.ts`)
+ * **쿠키 이름을 안 본다.** 서버의 `WIREBOUND_SESSION_COOKIE_NAME`이 설정값이라(`apps/api/src/config.ts`)
  * `wb_session`을 여기 적으면 그 설정을 바꾼 배포에서 조용히 로그인이 안 된다. 받은 것을
  * 전부 그대로 되돌려 보낸다.
  *

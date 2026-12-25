@@ -42,7 +42,7 @@
  * 것을 COMMIT 까지 한 판으로 재기 때문이다 — 그 방향이 이 값(10s)을 짧게 잡아도 되는 근거다.
  *
  * `main.ts`·`migrate.ts`가 `config.dbTimeLimits`를 넘기는 자리는 케이스가 못 닿는다(그 파일은 부팅해야 돈다) — api 스크립트로
- * 쟀다: `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=300`으로 띄운 api 에서 내보내기가 루프를 멈추는 동안 편집 12/12 가 503 · 기본값으로는
+ * 쟀다: `WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=300`으로 띄운 api 에서 내보내기가 루프를 멈추는 동안 편집 12/12 가 503 · 기본값으로는
  * 12/12 가 200.
  */
 import net from 'node:net'
@@ -276,18 +276,20 @@ describe('설정 — 값은 한 자리에서 온다', () => {
     expect(
       loadConfig({
         ...base,
-        DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: '1500',
-        DB_POOL_WAIT_TIMEOUT_MS: '0',
-        DB_KEEPALIVE_IDLE_MS: '7000',
+        WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: '1500',
+        WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS: '0',
+        WIREBOUND_DB_KEEPALIVE_IDLE_MS: '7000',
       }).dbTimeLimits,
     ).toEqual({ idleInTransactionMs: 1500, poolWaitMs: 0, keepAliveIdleMs: 7000 })
-    expect(() => loadConfig({ ...base, DB_POOL_WAIT_TIMEOUT_MS: '5s' })).toThrow(/DB_POOL_WAIT_TIMEOUT_MS/)
+    expect(() => loadConfig({ ...base, WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS: '5s' })).toThrow(/WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS/)
   })
 
   it('접속 문자열에 idle_in_transaction_session_timeout 이 있으면 풀을 만들지 않는다 — 그 값이 env 를 조용히 이긴다', () => {
     const url = new URL(TEST_DATABASE_URL)
     url.searchParams.set('idle_in_transaction_session_timeout', '0')
-    expect(() => createPool(url.toString())).toThrow(/idle_in_transaction_session_timeout\(0\).*DB_IDLE_IN_TRANSACTION_TIMEOUT_MS/)
+    expect(() => createPool(url.toString())).toThrow(
+      /idle_in_transaction_session_timeout\(0\).*WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS/,
+    )
   })
 })
 
@@ -296,7 +298,12 @@ describe('설정 — env 값의 범위', () => {
 
   it('시간 제한 env 를 비우면(KEY=) 기본값이다 — .env.example 의 «비우면 기본값»과 같은 말', () => {
     expect(
-      loadConfig({ ...base, DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: '', DB_POOL_WAIT_TIMEOUT_MS: '', DB_KEEPALIVE_IDLE_MS: '' }).dbTimeLimits,
+      loadConfig({
+        ...base,
+        WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: '',
+        WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS: '',
+        WIREBOUND_DB_KEEPALIVE_IDLE_MS: '',
+      }).dbTimeLimits,
     ).toEqual(DEFAULT_DB_TIME_LIMITS)
   })
 
@@ -311,27 +318,27 @@ describe('설정 — env 값의 범위', () => {
     }
     const table = Object.fromEntries(
       [
-        ['DB_IDLE_IN_TRANSACTION_TIMEOUT_MS', '2147483647'],
-        ['DB_IDLE_IN_TRANSACTION_TIMEOUT_MS', '2147483648'],
-        ['DB_POOL_WAIT_TIMEOUT_MS', '2147483647'],
-        ['DB_POOL_WAIT_TIMEOUT_MS', '3000000000'],
-        ['DB_KEEPALIVE_IDLE_MS', '0'],
-        ['DB_KEEPALIVE_IDLE_MS', '999'],
-        ['DB_KEEPALIVE_IDLE_MS', '1000'],
-        ['DB_KEEPALIVE_IDLE_MS', '32767000'],
-        ['DB_KEEPALIVE_IDLE_MS', '32767001'],
+        ['WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS', '2147483647'],
+        ['WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS', '2147483648'],
+        ['WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS', '2147483647'],
+        ['WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS', '3000000000'],
+        ['WIREBOUND_DB_KEEPALIVE_IDLE_MS', '0'],
+        ['WIREBOUND_DB_KEEPALIVE_IDLE_MS', '999'],
+        ['WIREBOUND_DB_KEEPALIVE_IDLE_MS', '1000'],
+        ['WIREBOUND_DB_KEEPALIVE_IDLE_MS', '32767000'],
+        ['WIREBOUND_DB_KEEPALIVE_IDLE_MS', '32767001'],
       ].map(([name, value]) => [`${name}=${value}`, outcome(name as string, value as string)]),
     )
     expect(table).toEqual({
-      'DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=2147483647': 'ok',
-      'DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=2147483648': 'refused',
-      'DB_POOL_WAIT_TIMEOUT_MS=2147483647': 'ok',
-      'DB_POOL_WAIT_TIMEOUT_MS=3000000000': 'refused',
-      'DB_KEEPALIVE_IDLE_MS=0': 'ok',
-      'DB_KEEPALIVE_IDLE_MS=999': 'refused',
-      'DB_KEEPALIVE_IDLE_MS=1000': 'ok',
-      'DB_KEEPALIVE_IDLE_MS=32767000': 'ok',
-      'DB_KEEPALIVE_IDLE_MS=32767001': 'refused',
+      'WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=2147483647': 'ok',
+      'WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=2147483648': 'refused',
+      'WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS=2147483647': 'ok',
+      'WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS=3000000000': 'refused',
+      'WIREBOUND_DB_KEEPALIVE_IDLE_MS=0': 'ok',
+      'WIREBOUND_DB_KEEPALIVE_IDLE_MS=999': 'refused',
+      'WIREBOUND_DB_KEEPALIVE_IDLE_MS=1000': 'ok',
+      'WIREBOUND_DB_KEEPALIVE_IDLE_MS=32767000': 'ok',
+      'WIREBOUND_DB_KEEPALIVE_IDLE_MS=32767001': 'refused',
     })
   })
 })
@@ -355,7 +362,7 @@ describe('기동 점검 — 실은 idle 제한이 걸렸는가', () => {
       const { message, cause } = failure as Error & { cause?: { code?: string } }
       // 첫 줄에 — 무엇이(그 인자) · 무엇을 하라(0 · ignore_startup_parameters). 원문(08P01)은 cause 에 둔다.
       expect(message).toMatch(
-        new RegExp(`^DB 앞단.*기동 인자 ${IDLE} 을 거절.*DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=0.*ignore_startup_parameters`),
+        new RegExp(`^DB 앞단.*기동 인자 ${IDLE} 을 거절.*WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=0.*ignore_startup_parameters`),
       )
       expect(cause?.code).toBe('08P01')
       expect(warned).toEqual([])

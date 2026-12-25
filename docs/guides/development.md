@@ -55,14 +55,14 @@ pnpm db port postgres 5432                        # 포트를 찍어야 한다 �
 pnpm build
 
 # 5. 마이그레이션을 올리면서 **첫 계정을 만든다** — 다른 사람은 그 뒤 초대 링크로 들어온다
-SEED_USER_EMAIL=me@example.com SEED_USER_PASSWORD='고른-비밀번호' \
+WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-비밀번호' \
   pnpm --filter @wirebound/api migrate
 ```
 
 > **5번의 두 환경변수가 새로 세운 서버에서 첫 계정을 만드는 길이다.** 공개 가입 경로는
 > 없다 — 그 뒤의 사람은 **인스턴스 관리자가 만든 초대 링크**(`/invite/…`)를 열어 스스로 계정을 만든다
 > (`apps/api/README.md` «계정 — 초대 · 비활성화 · 재설정 · 기록»). 그래서 첫 계정은 관리자로 만든다 —
-> `SEED_USER_ADMIN=1` 을 함께 준다(이미 있는 계정이면 `pnpm --filter @wirebound/api admin grant <이메일>`). 값을 비우고 돌리면
+> `WIREBOUND_SEED_USER_ADMIN=1` 을 함께 준다(이미 있는 계정이면 `pnpm --filter @wirebound/api admin grant <이메일>`). 값을 비우고 돌리면
 > 마이그레이션만 올리고 *"계정 시딩 건너뜀"*을 한 줄 찍는다(그때 로그인할 계정이 없다).
 >
 > **`apps/api/.env` 에 적어도 된다**(그 파일은 gitignore 된다 — `migrate` 가 읽는다).
@@ -72,7 +72,7 @@ SEED_USER_EMAIL=me@example.com SEED_USER_PASSWORD='고른-비밀번호' \
 > **다시 돌려도 안전하다.** 그 이메일이 이미 있으면 그대로 두고 **비밀번호를 덮어쓰지
 > 않는다** — 비밀번호를 잊었으면 「비밀번호를 잊었다」 절이다. **값을 바꿔 다시 돌리면 계정이 하나 는다** — 서버에 손이 닿는 사람이
 > 사람을 더 만드는 길이다(멤버 초대는 이미 계정이 있는 사람만 대상이다 · 보통은 초대 링크를 쓴다). 이름을 정하려면
-> `SEED_USER_NAME` 을 함께 준다(비우면 이메일의 로컬 파트를 쓴다).
+> `WIREBOUND_SEED_USER_NAME` 을 함께 준다(비우면 이메일의 로컬 파트를 쓴다).
 >
 > **이메일 형식이나 비밀번호 길이(8자 이상)가 어긋나면 종료 1 이고, 무엇이 됐고 무엇이
 > 안 됐는지 말한다** — 마이그레이션은 이미 올라간 뒤다. **비밀번호는 어느 갈래에서도
@@ -141,7 +141,7 @@ pnpm --filter @wirebound/web dev
 계정을 안 만들었으면 지금 만든다(그 명령 하나면 되고, 서버를 내릴 필요도 없다):
 
 ```bash
-SEED_USER_EMAIL=me@example.com SEED_USER_PASSWORD='고른-비밀번호' \
+WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-비밀번호' \
   pnpm --filter @wirebound/api migrate
 ```
 
@@ -209,7 +209,7 @@ git 워크트리를 여럿 두고 각자 서버를 띄우면 **부딪히는 자�
 | 운영 DB | **조용하다.** 한쪽 마이그레이션이 다른 쪽 스키마를 바꾼다 | `DATABASE_URL` 의 **포트와 DB 이름** |
 | 테스트 DB | **조용하다.** 동시에 `pnpm test` 를 돌리면 서로의 판을 지운다 | `TEST_DATABASE_URL` |
 | 에디터 → API | **가장 조용하다.** B 의 화면이 A 의 API 에 붙는다 | (자동 — `PORT` 를 따라간다) |
-| 세션 쿠키 | **조용하다.** 쿠키는 포트를 가르지 않아서 한 브라우저로 B 에 로그인하면 A 의 세션이 덮인다 | `SESSION_COOKIE_NAME` |
+| 세션 쿠키 | **조용하다.** 쿠키는 포트를 가르지 않아서 한 브라우저로 B 에 로그인하면 A 의 세션이 덮인다 | `WIREBOUND_SESSION_COOKIE_NAME` |
 
 **컨테이너를 가른다.** 워크트리마다 `pnpm db up -d` 를 자기 체크아웃에서 친다 —
 컨테이너 이름도 볼륨도 **프로젝트 이름(체크아웃 디렉터리 이름)을 따라 저절로 갈린다**(「컨테이너를 못 찾는다」).
@@ -239,7 +239,7 @@ cp apps/api/.env.example apps/api/.env
 #      DATABASE_URL=…<포트>/wb_<이름>                 ← 포트를 위와 같게
 #      TEST_DATABASE_URL=…<포트>/wb_<이름>_test       ← 주석 처리되어 있다. 주석을 푼다
 #      PORT=3002                                     ← 워크트리마다 다른 수
-#      SESSION_COOKIE_NAME=wb_session_3002           ← PORT 를 붙인다 — 에디터는 손댈 곳이 없다
+#      WIREBOUND_SESSION_COOKIE_NAME=wb_session_3002           ← PORT 를 붙인다 — 에디터는 손댈 곳이 없다
 
 # 4. 이 워크트리의 컨테이너를 띄운다 — 이 디렉터리에서(또는 pnpm -C <워크트리> db …)
 pnpm db up -d
@@ -251,7 +251,7 @@ pnpm db exec postgres psql -U wirebound -d postgres -c 'CREATE DATABASE wb_<이�
 pnpm db exec postgres psql -U wirebound -d postgres -c 'CREATE DATABASE wb_<이름>_test;'
 
 # 6. 마이그레이션 — 계정도 여기서 만든다(「세우기」 절 5번과 같다)
-SEED_USER_EMAIL=me@example.com SEED_USER_PASSWORD='고른-비밀번호' \
+WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-비밀번호' \
   pnpm --filter @wirebound/api migrate
 ```
 
@@ -307,7 +307,7 @@ apps/api/.env 에서 포트를 한 수로 맞춘다. 자기 Postgres 를 쓰면 
 | `PORT` | 둘째 서버가 `Error: listen EADDRINUSE: address already in use 127.0.0.1:3031` 로 죽는다. **종료 코드 1** |
 | `POSTGRES_PORT` | 둘째 `up -d` 가 `Bind for 0.0.0.0:<포트> failed: port is already allocated` 로 죽는다. **그런데 그대로 한 번 더 치면 종료 0 으로 "Started" 를 찍고 컨테이너가 뜬다 — 포트 없이.** 그때 `pnpm db ps` 의 `PORTS` 칸이 **비어 있고**, 그 포트에 붙는 것은 전부 **옆 워크트리의 컨테이너**다(「컨테이너를 못 찾는다」) |
 | `DATABASE_URL` | 워크트리 B 에서 `migrate:down` 을 한 번 돌리자 **A 의 살아 있는 서버가** `500 {"error":{"code":"internal"}}` 을 내기 시작했다. A 의 로그에만 `relation "api_tokens" does not exist` 가 남았고 **B 는 아무 말도 안 했다**(한 컨테이너를 공유할 때의 값이다 — 워크트리마다 컨테이너를 가르면 이 갈래는 포트가 먼저 막는다) |
-| `SESSION_COOKIE_NAME` | 한 브라우저로 워크트리의 에디터에 로그인하자 같은 호스트에 있던 `wb_session`(다른 체크아웃의 세션)이 **새 세션으로 바뀌었다** — 에러도 경고도 없다. 이름을 가르면 그 쿠키가 그대로 남고, 에디터는 로그인 200 · 새로고침 뒤 `/api/auth/me` 200 이다(헤드리스 Chrome · 에디터 프록시 경유). **에디터는 이름을 몰라도 된다** — 같은 출처로 쿠키를 싣기만 한다(`credentials: 'same-origin'`) |
+| `WIREBOUND_SESSION_COOKIE_NAME` | 한 브라우저로 워크트리의 에디터에 로그인하자 같은 호스트에 있던 `wb_session`(다른 체크아웃의 세션)이 **새 세션으로 바뀌었다** — 에러도 경고도 없다. 이름을 가르면 그 쿠키가 그대로 남고, 에디터는 로그인 200 · 새로고침 뒤 `/api/auth/me` 200 이다(헤드리스 Chrome · 에디터 프록시 경유). **에디터는 이름을 몰라도 된다** — 같은 출처로 쿠키를 싣기만 한다(`credentials: 'same-origin'`) |
 | `TEST_DATABASE_URL` | 워크트리 둘이 동시에 `pnpm test` 를 돌리면 **둘 다 종료 코드 1**로 죽는다. **가르면 둘 다 전 케이스 통과 · 종료 0** 이고, 벽시계가 **혼자 돌리는 것보다 길지 않게 나오기도 한다** — 느려지는지는 기계와 부하가 정한다(재는 법: 두 워크트리에서 `time pnpm test` 를 동시에 돌려 혼자 돌린 값과 견준다). 깨지는 꼴은 셋이다 — 상대의 `globalSetup` 이 판을 내려서 나는 `relation "…" does not exist` · 상대가 커밋한 행과 부딪히는 `409` · 상대의 정리가 지워서 나는 FK 위반. **몇 개가 죽는지는 판마다 다르다**(경쟁 상태다) — **안 낡는 값은 종료 코드뿐이라 그것만 적는다** |
 
 > **`apps/api/.env`를 고쳤으면 서버 둘을 **다** 다시 띄워라.** `tsx watch`는 **소스만 본다** —
@@ -726,11 +726,11 @@ pnpm db exec postgres psql -U wirebound -d postgres -c 'CREATE DATABASE wireboun
 사용자가 0명**인 채로 로그인 화면을 보고 있다.
 
 **가르는 법.** `migrate` 를 돌린 터미널이 그때 무엇을 했는지 한 줄로 말했다:
-*"계정 시딩 건너뜀 — SEED_USER_EMAIL·SEED_USER_PASSWORD 가 없습니다"*. 그 줄을
+*"계정 시딩 건너뜀 — WIREBOUND_SEED_USER_EMAIL·WIREBOUND_SEED_USER_PASSWORD 가 없습니다"*. 그 줄을
 지나쳤으면 지금 다시 돌려도 된다(**이미 있는 계정은 안 건드린다**):
 
 ```bash
-SEED_USER_EMAIL=me@example.com SEED_USER_PASSWORD='고른-비밀번호' \
+WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-비밀번호' \
   pnpm --filter @wirebound/api migrate
 ```
 
@@ -854,7 +854,7 @@ API 토큰(wireb login)은 그대로입니다 — 2개:
 - **비밀번호는 명령이 터미널에서 숨겨 묻는다** — 인자 · 환경변수 · 파이프로는 안 받는다(셋 다 셸 기록이나 `ps` 에 남는
   길이다). 표준입력이 터미널이 아니면 묻지 않고 끝난다. 해시도 명령 글자에 안 실린다.
 - **서버와 같은 규칙 · 같은 함수를 지난다** — 이메일은 서버처럼 소문자로 맞추고, 비밀번호는 정하는 규칙(완성형(NFC)으로 맞춘
-  판이 8–200자)을 먼저 지난다. 해시 비용도 서버의 `PASSWORD_SCRYPT_N` 이다. **완성형으로 맞춰 해시하므로** 한글을 조합형으로 쳐도
+  판이 8–200자)을 먼저 지난다. 해시 비용도 서버의 `WIREBOUND_PASSWORD_SCRYPT_N` 이다. **완성형으로 맞춰 해시하므로** 한글을 조합형으로 쳐도
   (붙여넣기 · 입력기에 따라 온다) 로그인이 받는다 — 맞추기 전에 정한 비밀번호도 그때 친 꼴 · 완성형 · 조합형으로 받는다.
 - **그 사람의 세션을 함께 지운다** — 옛 비밀번호로 로그인해 둔 브라우저는 다시 로그인해야 한다. 서버는 내리지 않아도 된다.
 - **`wireb login` 으로 받은 API 토큰은 지우지 않고 센다** — 프로젝트마다 이름 · id · 수와 토큰 이름을 찍는다(토큰 원문은
@@ -1038,13 +1038,13 @@ node apps/api/node_modules/playwright-core/cli.js install chromium
 **이 기계에서 그 왕복을 그대로 돌려 확인했다** — 빈 캐시로 실패시키고, 위 명령으로 채우고,
 같은 요청이 이미지를 실었다.
 
-### 8.3 기계에 이미 있는 브라우저를 쓰기 — `SCREEN_CHROMIUM_PATH`
+### 8.3 기계에 이미 있는 브라우저를 쓰기 — `WIREBOUND_SCREEN_CHROMIUM_PATH`
 
 배포판 chromium(`/usr/bin/chromium` 부류)이 이미 있으면 그 경로를 준다.
 
 ```bash
 # apps/api/.env
-SCREEN_CHROMIUM_PATH=/usr/bin/chromium
+WIREBOUND_SCREEN_CHROMIUM_PATH=/usr/bin/chromium
 ```
 
 **이 줄이 없으면 그 브라우저를 쓸 길이 없다.** `playwright-core`(1.62.1)는 실행 파일을
@@ -1129,7 +1129,7 @@ pnpm test:browser  # 그 가운데 에디터를 실브라우저로 모는 판만
 
 > **브라우저가 없을 때 `test:build`가 찍는 줄은 「넣는 법」 절의 명령을 권한다.** 그 스모크
 > (`apps/api/build-test/screen-chromium.test.ts`)는 **브라우저를 실제로 띄워 보고** 안 뜨면 건너뛴다 — `--only-shell` 만
-> 넣은 기계에서도 돈다. **서버가 쓰는 브라우저로 돈다** — `SCREEN_CHROMIUM_PATH` 를 서버와 같은 순서(셸 → `apps/api/.env`)로
+> 넣은 기계에서도 돈다. **서버가 쓰는 브라우저로 돈다** — `WIREBOUND_SCREEN_CHROMIUM_PATH` 를 서버와 같은 순서(셸 → `apps/api/.env`)로
 > 읽고, 비면 playwright-core 캐시다(「기계에 이미 있는 브라우저를 쓰기」 절). 그 경로를 못 띄우면 건너뛰며 그 경로를 말한다.
 > `npx playwright install` 은 쓰지 마라 — 이 저장소는 `playwright` 패키지를 일부러 안 들인다(그것이 브라우저를 내려받는
 > postinstall 을 달고 온다).
@@ -1147,7 +1147,7 @@ pnpm test:browser  # 그 가운데 에디터를 실브라우저로 모는 판만
 
 ```bash
 # 저장소 뿌리에서
-cp .env.example .env      # POSTGRES_PASSWORD · SEED_USER_* 를 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
+cp .env.example .env      # POSTGRES_PASSWORD · WIREBOUND_SEED_USER_* 를 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
 docker compose up -d --build
 ```
 
@@ -1183,7 +1183,7 @@ compose 가 여는 포트 — 있으면 접속 문자열과 포트가 맞는지 
 
 ### 10.3 pptx 의 화면 이미지 — 브라우저와 **한글 글꼴**
 
-**이미지는 배포판 `chromium` + `fonts-noto-cjk` 를 넣고 `SCREEN_CHROMIUM_PATH=/usr/bin/chromium` 을 둔다**(아래 표의 다섯째 줄). playwright
+**이미지는 배포판 `chromium` + `fonts-noto-cjk` 를 넣고 `WIREBOUND_SCREEN_CHROMIUM_PATH=/usr/bin/chromium` 을 둔다**(아래 표의 다섯째 줄). playwright
 캐시(`cli.js install --with-deps --only-shell`)를 고르지 않은 까닭: 보안 갱신이 apt 로 오고 의존 라이브러리를 패키지 관리자가 맞춘다.
 대가는 판이 `playwright-core` 가 맞춰 지은 리비전이 아니라는 것이다 — 그래서 **이미지를 새로 지으면 그 안에서 스모크를 돌린다**(`docs/guides/deploy-docker.md`
 「다시 재는 법」).
@@ -1193,7 +1193,7 @@ compose 가 여는 포트 — 있으면 접속 문자열과 포트가 맞는지 
 | `install --with-deps --only-shell chromium` | playwright 캐시의 headless shell | **`--with-deps` 가 함께 깐다** — `fonts-wqy-zenhei` · `fonts-unifont`(그리고 한글이 없는 `fonts-ipafont-gothic`) | 그린다(WenQuanYi 로) |
 | 위에서 그 셋을 걷음 | 〃 | 없다 | `fontWarning: 이 서버에 한글 글꼴이 없어 화면 이미지를 그리지 않았습니다` · pptx **200** · `ppt/media` **0** · `x-wb-screen-failures: 1`. 가드 없이 찍으면 한글이 **□** 다 |
 | 걷은 뒤 `fonts-noto-cjk` | 〃 | Noto Sans CJK KR | 그린다 |
-| `apt-get install chromium` + `SCREEN_CHROMIUM_PATH=/usr/bin/chromium` | 배포판 chromium | 없다 | 위 «없다» 줄과 같다 |
+| `apt-get install chromium` + `WIREBOUND_SCREEN_CHROMIUM_PATH=/usr/bin/chromium` | 배포판 chromium | 없다 | 위 «없다» 줄과 같다 |
 | 위 + `fonts-noto-cjk` — **`Dockerfile` 의 판** | 〃 | Noto Sans CJK KR | 그린다 |
 
 - **한글 글꼴은 명시해서 넣는다**(`fonts-noto-cjk`). `--with-deps` 가 주는 한글은 playwright 의 의존 목록에 딸려 온
@@ -1234,7 +1234,7 @@ pptx 의 화면은 요청마다 브라우저를 띄워 그린다 — **서버 �
 
 | 무엇 | 값 | 넘으면 |
 |---|---|---|
-| 동시에 뜨는 브라우저 수 | env **`EXPORT_RENDER_LIMIT`**(비우면 **2**) | **줄을 서서 기다린다** — 사람에게 되돌려 보내지 않는다. 줄의 길이는 떠 있는 내보내기 8 · 사람마다 2 가 묶고 그것을 넘은 요청만 503 + `Retry-After` 다(`apps/api/src/services/export-worker.ts` 머리말 «줄은 길이로 묶는다» · «한 사람이 줄을 다 쥐지 않는다»). 되돌려 보내지 않는 까닭: 기다림이 «앞 일 수 × 일 하나»로 묶이고, 거절하면 그 사람이 같은 줄에 다시 서야 한다. 사람이 떠나면 웹이 요청을 끊고 끊긴 일은 줄에서 빠진다 |
+| 동시에 뜨는 브라우저 수 | env **`WIREBOUND_EXPORT_RENDER_LIMIT`**(비우면 **2**) | **줄을 서서 기다린다** — 사람에게 되돌려 보내지 않는다. 줄의 길이는 떠 있는 내보내기 8 · 사람마다 2 가 묶고 그것을 넘은 요청만 503 + `Retry-After` 다(`apps/api/src/services/export-worker.ts` 머리말 «줄은 길이로 묶는다» · «한 사람이 줄을 다 쥐지 않는다»). 되돌려 보내지 않는 까닭: 기다림이 «앞 일 수 × 일 하나»로 묶이고, 거절하면 그 사람이 같은 줄에 다시 서야 한다. 사람이 떠나면 웹이 요청을 끊고 끊긴 일은 줄에서 빠진다 |
 | 한 장의 넓이 | 뷰포트 폭 × **8192 CSS px**(`SCREEN_DEFAULTS.maxArea` — 200행 남짓) | 그 장을 **안 그린다** — 슬라이드에 «화면 이미지가 실리지 않았습니다», 미리보기의 이유에 `페이지가 너무 커 화면을 그리지 않았습니다 — 720×145577px(상한 720×8192px 넓이)`. **자르지 않는다** — 잘린 목업은 멀쩡한 한 장으로 읽힌다. **재는 상태와 찍는 상태가 같다** — 테마의 전이 · 애니메이션을 끄고 글꼴을 기다린 뒤 재고, 잰 크기로 묶어 찍는다. 그래도 찍는 사이에 커진 장은 안 그린다(`페이지가 그리는 동안 커져 화면을 그리지 않았습니다 — …`). **준비(테마 적재 · 글꼴 · 첫 렌더)도 한 장의 한도(`SCREEN_DEFAULTS.timeoutMs`) 안에서 기다린다** — 막힌 원본을 줄줄이 단 테마는 받기가 원본 수만큼 길어진다. 넘은 장은 안 그린다(`한 장의 한도 안에 준비되지 않았습니다 — 10000ms`) |
 | 장 수 | **200**(`SCREEN_DEFAULTS.maxPages`) | 넘은 장이 실패가 되고 이유가 분모를 말한다 |
 
@@ -1258,7 +1258,7 @@ pptx 의 화면은 요청마다 브라우저를 띄워 그린다 — **서버 �
 | **상한 바로 밑 8장 × 200행 pptx 넷(최악)** | 2 | **3.13GB** | 4.1–8.0s |
 | 같은 것 | 1 | **1.93GB** | 3.1–10.8s |
 
-**그래서 `EXPORT_RENDER_LIMIT` 는 서버 메모리로 고른다** — 최악(상한 바로 밑 페이지로만 된 pptx 가 칸마다 도는 판)이 칸 2 에서 api
+**그래서 `WIREBOUND_EXPORT_RENDER_LIMIT` 는 서버 메모리로 고른다** — 최악(상한 바로 밑 페이지로만 된 pptx 가 칸마다 도는 판)이 칸 2 에서 api
 3.1GB · 칸 1 에서 1.9GB 다. **메모리 4GB 미만이면 1 로 둔다.** 칸을 늘려도 CPU 수를 넘으면 빨라지지 않는다(위 표의 넷째 줄).
 `mem_limit` 로 api 컨테이너를 묶지 않은 까닭: 넘으면 커널이 api 의 node 를 죽여 모든 사람의 편집 연결이 함께 끊긴다 — 입력(칸 ·
 넓이 · 장 수)을 묶는 쪽을 골랐다.
@@ -1278,7 +1278,7 @@ pptx 의 화면은 요청마다 브라우저를 띄워 그린다 — **서버 �
 | **첫 설치의 내려받기 시간** | 「세우기」 절의 `pnpm install` 값은 **스토어가 따뜻한 기계**의 것이다 |
 | **워크트리 셋 이상** | 「워크트리를 여럿 띄울 때」 절의 값은 전부 **워크트리 둘**로 쟀다 |
 | **옛 볼륨을 새 이름으로 옮기기** | **사용자 볼륨으로는 안 돌렸다** — 「옛 볼륨을 새 이름으로 복사한다」 절의 명령은 임시 compose 프로젝트 둘로만 돌려 봤다(복사이지 이동이 아니다) |
-| **`SCREEN_CHROMIUM_PATH`의 성공 방향이 게이트에 없다** | *"틀린 경로면 실패한다"*는 `apps/api/build-test/screen-chromium.test.ts`가 잰다. *"옳은 경로를 주면 그 실행 파일로 그린다"*는 **그 스모크를 그 값을 준 기계에서 돌릴 때만** 잰다(배포판 chromium 컨테이너에서 15 통과 — 「배포하려면」 절). 이 기계의 게이트는 그 값을 안 주고 돈다 |
+| **`WIREBOUND_SCREEN_CHROMIUM_PATH`의 성공 방향이 게이트에 없다** | *"틀린 경로면 실패한다"*는 `apps/api/build-test/screen-chromium.test.ts`가 잰다. *"옳은 경로를 주면 그 실행 파일로 그린다"*는 **그 스모크를 그 값을 준 기계에서 돌릴 때만** 잰다(배포판 chromium 컨테이너에서 15 통과 — 「배포하려면」 절). 이 기계의 게이트는 그 값을 안 주고 돈다 |
 
 ---
 

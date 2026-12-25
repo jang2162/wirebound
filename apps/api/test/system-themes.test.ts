@@ -151,7 +151,7 @@ describe('seedSystemThemes', () => {
     await expect(seedSystemThemes(db, join(empty, 'nope'))).rejects.toThrow('시스템 테마 산출물이 없습니다')
   })
 
-  it('산출물이 package.json 없는 디렉터리에만 있으면 던지고 그 규칙을 말한다 — SYSTEM_THEMES_DIR 에 산출물만 옮긴 판', async () => {
+  it('산출물이 package.json 없는 디렉터리에만 있으면 던지고 그 규칙을 말한다 — WIREBOUND_SYSTEM_THEMES_DIR 에 산출물만 옮긴 판', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'wb-system-themes-bare-'))
     scratch.push(dir)
     writeArtifacts(dir, [{ manifest: manifest('system-bare', '1.0.0'), withPackage: false }])
@@ -243,15 +243,20 @@ describe('기동', () => {
     expect(row).toEqual({ theme_id: 'system-admin', theme_version: SYSTEM_ADMIN.version })
   })
 
-  it('산출물 없는 SYSTEM_THEMES_DIR 로는 buildApp 이 던진다', async () => {
+  it('산출물 없는 WIREBOUND_SYSTEM_THEMES_DIR 로는 buildApp 이 던진다', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'wb-system-themes-empty-'))
     scratch.push(empty)
-    const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: url, PASSWORD_SCRYPT_N: '1024', SYSTEM_THEMES_DIR: empty })
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      DATABASE_URL: url,
+      WIREBOUND_PASSWORD_SCRYPT_N: '1024',
+      WIREBOUND_SYSTEM_THEMES_DIR: empty,
+    })
     await expect(buildApp({ db, config })).rejects.toThrow('시스템 테마 산출물이 없습니다')
   })
 
-  it('SYSTEM_THEMES_DIR 을 비우면 저장소의 system-themes 다', () => {
-    expect(loadConfig({ DATABASE_URL: url, SYSTEM_THEMES_DIR: '' }).systemThemesDir).toBe(REPO_SYSTEM_THEMES)
+  it('WIREBOUND_SYSTEM_THEMES_DIR 을 비우면 저장소의 system-themes 다', () => {
+    expect(loadConfig({ DATABASE_URL: url, WIREBOUND_SYSTEM_THEMES_DIR: '' }).systemThemesDir).toBe(REPO_SYSTEM_THEMES)
     expect(REPO_SYSTEM_THEMES.endsWith('/system-themes')).toBe(true)
   })
 })

@@ -25,9 +25,9 @@
    | 키 | 값 |
    | --- | --- |
    | `POSTGRES_PASSWORD` | 데이터베이스 비밀번호. 영문자와 숫자만 씁니다. |
-   | `SEED_USER_EMAIL` | 첫 계정의 이메일. |
-   | `SEED_USER_PASSWORD` | 첫 계정의 비밀번호, 8자 이상. |
-   | `SEED_USER_ADMIN` | `1`. 첫 계정을 다른 사람을 초대할 수 있는 인스턴스 관리자로 만듭니다. |
+   | `WIREBOUND_SEED_USER_EMAIL` | 첫 계정의 이메일. |
+   | `WIREBOUND_SEED_USER_PASSWORD` | 첫 계정의 비밀번호, 8자 이상. |
+   | `WIREBOUND_SEED_USER_ADMIN` | `1`. 첫 계정을 다른 사람을 초대할 수 있는 인스턴스 관리자로 만듭니다. |
 
    `WIREBOUND_DEPLOY=1` 은 그대로 둡니다. 나머지 키는 [설정](configuration.md)에 있습니다.
 

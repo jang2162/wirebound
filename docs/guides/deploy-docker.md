@@ -29,42 +29,42 @@
 | --- | --- | --- | --- |
 | `WIREBOUND_DEPLOY` | 필수(`1`) | 이 자리가 배포 자리라는 표지 — 없으면 `up` · `down` 을 비롯한 `docker compose` 가 멈춘다(아래 「운영 명령」의 `down -v`) | `1` |
 | `POSTGRES_PASSWORD` | 필수(비밀) | Postgres 비밀번호. **영숫자로** — 접속 문자열에 그대로 끼운다. 빈 볼륨에서 처음 뜰 때만 읽힌다(뒤에 바꿔도 DB 는 안 바뀐다) | |
-| `SEED_USER_EMAIL` | 선택 | 최초 계정의 이메일 — `migrate` 가 만든다(이미 있으면 그대로 둔다). 가입 화면이 없어 첫 계정은 이 길뿐이다 | `me@example.com` |
-| `SEED_USER_NAME` | 선택(이메일의 로컬 파트) | 최초 계정의 이름 | |
-| `SEED_USER_PASSWORD` | 선택(비밀) | 최초 계정의 비밀번호(8자 이상). api 컨테이너는 시딩 넷을 빈 값으로 받는다 | |
-| `SEED_USER_ADMIN` | 선택(비움) — **첫 계정에는 `1`** | 새로 만드는 계정을 인스턴스 관리자로 만든다(`1` 이거나 비운다). 비운 채 세우면 초대 링크를 만들 관리자가 없는 서버가 된다 — 이미 만든 계정은 이 값으로 안 바뀌므로 아래 「운영 명령」의 `admin.ts grant` 로 올린다 | `1` |
-| `SESSION_COOKIE_NAME` | 선택(`wb_session`) | 세션 쿠키 이름 | |
-| `SESSION_TTL_HOURS` | 선택(`720`) | 세션 만료(시간) | |
+| `WIREBOUND_SEED_USER_EMAIL` | 선택 | 최초 계정의 이메일 — `migrate` 가 만든다(이미 있으면 그대로 둔다). 가입 화면이 없어 첫 계정은 이 길뿐이다 | `me@example.com` |
+| `WIREBOUND_SEED_USER_NAME` | 선택(이메일의 로컬 파트) | 최초 계정의 이름 | |
+| `WIREBOUND_SEED_USER_PASSWORD` | 선택(비밀) | 최초 계정의 비밀번호(8자 이상). api 컨테이너는 시딩 넷을 빈 값으로 받는다 | |
+| `WIREBOUND_SEED_USER_ADMIN` | 선택(비움) — **첫 계정에는 `1`** | 새로 만드는 계정을 인스턴스 관리자로 만든다(`1` 이거나 비운다). 비운 채 세우면 초대 링크를 만들 관리자가 없는 서버가 된다 — 이미 만든 계정은 이 값으로 안 바뀌므로 아래 「운영 명령」의 `admin.ts grant` 로 올린다 | `1` |
+| `WIREBOUND_SESSION_COOKIE_NAME` | 선택(`wb_session`) | 세션 쿠키 이름 | |
+| `WIREBOUND_SESSION_TTL_HOURS` | 선택(`720`) | 세션 만료(시간) | |
 | `LOG_LEVEL` | 선택(`info`) | api 로그 수준 | `debug` |
-| `EXPORT_RENDER_LIMIT` | 선택(`2`) | 동시에 뜨는 화면 그리기 브라우저 수 — 서버 메모리로 고른다(docs/guides/development.md 「화면 그리기 상한」) | `1` |
-| `ASSET_FILE_MAX_BYTES` | 선택(`5242880` — 5 MB) | 그림 파일 하나의 상한(바이트) — 넘으면 413 | `10485760` |
-| `ASSET_PROJECT_MAX_BYTES` | 선택(`209715200` — 200 MB) | 프로젝트 하나가 가진 그림의 합 — 넘으면 409 `asset-quota`. **그림은 DB 에 산다** — 이 값이 DB 볼륨 · 백업이 그림 때문에 자라는 폭을 묶는다 | |
-| `ASSET_PERSONAL_MAX_BYTES` | 선택(`104857600` — 100 MB) | 사람 하나의 개인 몫(개인 모듈이 든 그림)의 합 | |
+| `WIREBOUND_EXPORT_RENDER_LIMIT` | 선택(`2`) | 동시에 뜨는 화면 그리기 브라우저 수 — 서버 메모리로 고른다(docs/guides/development.md 「화면 그리기 상한」) | `1` |
+| `WIREBOUND_ASSET_FILE_MAX_BYTES` | 선택(`5242880` — 5 MB) | 그림 파일 하나의 상한(바이트) — 넘으면 413 | `10485760` |
+| `WIREBOUND_ASSET_PROJECT_MAX_BYTES` | 선택(`209715200` — 200 MB) | 프로젝트 하나가 가진 그림의 합 — 넘으면 409 `asset-quota`. **그림은 DB 에 산다** — 이 값이 DB 볼륨 · 백업이 그림 때문에 자라는 폭을 묶는다 | |
+| `WIREBOUND_ASSET_PERSONAL_MAX_BYTES` | 선택(`104857600` — 100 MB) | 사람 하나의 개인 몫(개인 모듈이 든 그림)의 합 | |
 | `APP_PORT` | 선택(`8080`) | 입구가 호스트에 여는 HTTP 포트 | `8080` |
 | `TRUSTED_PROXIES` | 선택(비움 = 아무도 안 믿음) | 입구 앞에 선 프록시의 주소 — 공백으로 가른 IP · CIDR(아래 「믿는 앞단」) | `172.20.0.5` |
 | `BACKEND_SUBNET` · `BACKEND_IP_RANGE` · `EDGE_IP` | 선택(`10.231.47.0/24` · `10.231.47.128/25` · `10.231.47.2`) | compose 네트워크의 대역 · 다른 컨테이너가 받는 범위 · 입구의 고정 주소. api 가 믿는 앞단이 `EDGE_IP` 다. 서버의 다른 네트워크와 겹칠 때만 셋을 함께 바꾼다(입구 주소는 대역 안 · 범위 밖) | |
 | `WIREBOUND_TAG` | 선택(`local`) | 지은 이미지의 태그(`wirebound-api:<값>` · `wirebound-web:<값>`) | |
 | `PROXY_NETWORK` | `compose.override.yaml` 을 아래 ⓐ 꼴로 쓰면 필수 | 프록시 컨테이너가 쓰는 도커 네트워크의 이름. `compose.yaml` 은 안 읽는다 | `proxy` |
 
-- **계정을 만든 뒤 시딩 값을 비우려면 넷(`SEED_USER_*`)을 함께 비운다** — 하나라도 남고 이메일이나 비밀번호가 비면 `migrate` 가 «계정 시딩에
+- **계정을 만든 뒤 시딩 값을 비우려면 넷(`WIREBOUND_SEED_USER_*`)을 함께 비운다** — 하나라도 남고 이메일이나 비밀번호가 비면 `migrate` 가 «계정 시딩에
   필요한 환경변수가 없습니다» 로 멈추고 api 가 안 뜬다.
 - **적지 않는 것:** `HOST` · `PORT` · `NODE_ENV`(이미지가 정한다) · `DATABASE_URL` · `TRUST_PROXY`(compose 가 위 값으로 짓는다) ·
   `POSTGRES_PORT`(개발 compose 의 값 — 있으면 api 가 접속 문자열과 견준다).
-- **api 가 읽는 그 밖의 키**(`PASSWORD_SCRYPT_N` · DB 연결 시간 제한 등 — 목록과 뜻은 `apps/api/.env.example`)도 `.env` 에 적으면 api 가 받는다(`env_file`).
+- **api 가 읽는 그 밖의 키**(`WIREBOUND_PASSWORD_SCRYPT_N` · DB 연결 시간 제한 등 — 목록과 뜻은 `apps/api/.env.example`)도 `.env` 에 적으면 api 가 받는다(`env_file`).
 - **이미지에는 비밀이 없다** — `.dockerignore` 가 `.env` 를 빌드 문맥에서 빼고, 값은 기동 때 온다.
 
 ## 올리기
 
 ```bash
 # 저장소 뿌리에서
-cp .env.example .env          # POSTGRES_PASSWORD · SEED_USER_EMAIL · SEED_USER_PASSWORD · SEED_USER_ADMIN=1 을 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
+cp .env.example .env          # POSTGRES_PASSWORD · WIREBOUND_SEED_USER_EMAIL · WIREBOUND_SEED_USER_PASSWORD · WIREBOUND_SEED_USER_ADMIN=1 을 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
 docker compose up -d --build
 ```
 
 | 서비스 | 무엇 | 바깥 포트 |
 | --- | --- | --- |
 | `postgres` | `postgres:16-alpine` · 데이터는 볼륨 `wirebound-prod_pgdata` | 없음 |
-| `migrate` | api 이미지로 `src/db/migrate.ts latest` 를 한 번 돌고 끝난다 — 마이그레이션을 올리고 `SEED_USER_*` 로 최초 계정을 만든다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
+| `migrate` | api 이미지로 `src/db/migrate.ts latest` 를 한 번 돌고 끝난다 — 마이그레이션을 올리고 `WIREBOUND_SEED_USER_*` 로 최초 계정을 만든다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
 | `api` | `migrate` 가 종료 0 으로 끝나야 뜬다. 뜰 때 견주기만 하므로 뒤처진 DB 로는 안 뜬다 — `migrate` 가 죽으면 `docker compose logs migrate` 에 까닭이 있다 | 없음 |
 | `web` | 입구(Caddy) — 정적 번들 · `/api/*` 와 `/health` 를 api 로. TLS 를 끝내지 않는다 | `${APP_PORT:-8080}` → 80 |
 
@@ -219,9 +219,9 @@ docker compose exec api node --import tsx src/auth/unlock-login.ts me@example.co
 - **`docker compose down -v` 는 운영 DB(`wirebound-prod_pgdata`)를 지운다** — 프로젝트 이름이 고정이라 그 기계의 어느 디렉터리에서 쳐도 같은
   볼륨이다. 배포 값(`WIREBOUND_DEPLOY`)이 없는 자리에서는 멈추지만, `-p wirebound-prod` · `COMPOSE_PROJECT_NAME=wirebound-prod` 로 이름을 밖에서 주면
   compose 는 파일 없이 그 이름의 라벨로 지운다(멈추지 않는다). 컨테이너만 내리려면 `docker compose down`(볼륨 남김)이다.
-- **사람을 더 만들려면** 관리자 화면의 초대 링크를 쓴다. 명령으로는 `docker compose run --rm -e SEED_USER_EMAIL=… -e SEED_USER_PASSWORD=…
-  -e SEED_USER_NAME= -e SEED_USER_ADMIN= migrate` 다 — 시딩은 이미 있는 이메일을 그대로 두므로 값을 바꿔 다시 돌리면 계정이 하나 는다. **뒤의 둘을
-  빼면 `.env` 의 값이 남아** 새 계정이 첫 계정의 이름을 받고, `SEED_USER_ADMIN=1` 이 남았으면 관리자가 된다. 비밀번호가 셸 기록에 남는다 — 곧 위 재설정으로 바꾼다. **`run` 도 `pull_policy: build` 라 api 이미지를
+- **사람을 더 만들려면** 관리자 화면의 초대 링크를 쓴다. 명령으로는 `docker compose run --rm -e WIREBOUND_SEED_USER_EMAIL=… -e WIREBOUND_SEED_USER_PASSWORD=…
+  -e WIREBOUND_SEED_USER_NAME= -e WIREBOUND_SEED_USER_ADMIN= migrate` 다 — 시딩은 이미 있는 이메일을 그대로 두므로 값을 바꿔 다시 돌리면 계정이 하나 는다. **뒤의 둘을
+  빼면 `.env` 의 값이 남아** 새 계정이 첫 계정의 이름을 받고, `WIREBOUND_SEED_USER_ADMIN=1` 이 남았으면 관리자가 된다. 비밀번호가 셸 기록에 남는다 — 곧 위 재설정으로 바꾼다. **`run` 도 `pull_policy: build` 라 api 이미지를
   다시 짓는다** — 받아 둔 새 코드가 있으면 `wirebound-api:local` 태그가 새 코드로 바뀐다(떠 있는 api 는 옛 이미지 그대로 · 다음 `up` 이 새 것을 띄운다).
 - **막힘 풀기 · 재설정은 api 가 든 그 컨테이너 · 그 사용자로 친다** — `exec -u root` · `run --rm api …` 로 치면 입구를 못 찾는다(docs/guides/development.md 「api 가
   필요로 하는 것」).
@@ -333,7 +333,7 @@ Komodo 에서 고르고 이 표에 적지 않는다. **Stack 을 바꾸면 같�
 
   ```
   POSTGRES_PASSWORD=[[WIREBOUND_POSTGRES_PASSWORD]]
-  SEED_USER_PASSWORD=[[WIREBOUND_SEED_USER_PASSWORD]]
+  WIREBOUND_SEED_USER_PASSWORD=[[WIREBOUND_SEED_USER_PASSWORD]]
   ```
 
 - **Environment 를 바꾼 뒤에는 Deploy 를 다시 한다** — 떠 있는 컨테이너의 환경은 `up` 때 정해진다.

@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url'
 import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely/migration'
-import { loadConfig } from '../config'
+import { loadConfig, loadSeedEnv } from '../config'
 import { createDb, createPool, verifyDbTimeLimits } from './client'
 import { describeDatabaseTarget } from './describe-target'
 import { runSeedStep, type SeedReporter } from './seed-user'
@@ -94,7 +94,7 @@ export async function migrateToNone(db: DbHandle): Promise<void> {
 export async function seedAfterMigration(
   direction: MigrateDirection,
   db: DbHandle,
-  env: NodeJS.ProcessEnv,
+  env: Readonly<Record<string, string | undefined>>,
   scryptN: number,
   report: SeedReporter,
 ): Promise<boolean> {
@@ -160,7 +160,7 @@ async function main(): Promise<void> {
     //
     // **위 `try` 안에 넣지 않는다.** 시딩 실패를 *"마이그레이션 실패"* 로 찍으면 사람이
     // 마이그레이션을 다시 돌려야 하는지 알 수 없다 — 그 문장은 `runSeedStep` 이 소유한다.
-    if (!(await seedAfterMigration(direction, db, process.env, config.passwordScryptN, console))) {
+    if (!(await seedAfterMigration(direction, db, loadSeedEnv(), config.passwordScryptN, console))) {
       process.exitCode = 1
     }
   } finally {

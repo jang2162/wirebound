@@ -60,7 +60,7 @@ docker compose config --quiet
 
 ## PPTX 화면 이미지의 메모리 상한을 고릅니다
 
-PPTX 내보내기는 화면마다 헤드리스 브라우저를 띄웁니다. `EXPORT_RENDER_LIMIT` 가 동시에 도는 수를 묶습니다(기본 `2`).
+PPTX 내보내기는 화면마다 헤드리스 브라우저를 띄웁니다. `WIREBOUND_EXPORT_RENDER_LIMIT` 가 동시에 도는 수를 묶습니다(기본 `2`).
 이 프로젝트가 잰 값으로 최악의 경우가 `2` 에서 3.1 GB, `1` 에서 1.9 GB 쯤 썼습니다.
 메모리가 4 GB 보다 적은 서버에서는 `1` 로 두세요.
 

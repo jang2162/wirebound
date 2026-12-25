@@ -18,6 +18,10 @@
   "dependencies": {
     "@fastify/cookie": "^11.0.0",
     "@fastify/websocket": "^11.3.0",
+    "@sillplate/config": "0.2.0",
+    "@sillplate/db": "0.2.0",
+    "@sillplate/http": "0.2.1",
+    "@sillplate/telemetry": "0.1.1",
     "@wirebound/exporter": "workspace:*",
     "@wirebound/schema": "workspace:*",
     "@wirebound/theme-sdk": "workspace:*",

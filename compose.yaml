@@ -63,10 +63,10 @@ services:
       # 믿는 앞단은 `web` 하나다 — 아래 `web` 의 고정 주소. 클라이언트 주소는 web 이 고쳐 적어 넘긴다(`docker/web/Caddyfile`).
       TRUST_PROXY: ${EDGE_IP:-10.231.47.2}
       # 시딩 값은 `migrate` 만 읽는다 — api 의 환경에 비밀번호를 남기지 않는다.
-      SEED_USER_EMAIL: ''
-      SEED_USER_NAME: ''
-      SEED_USER_PASSWORD: ''
-      SEED_USER_ADMIN: ''
+      WIREBOUND_SEED_USER_EMAIL: ''
+      WIREBOUND_SEED_USER_NAME: ''
+      WIREBOUND_SEED_USER_PASSWORD: ''
+      WIREBOUND_SEED_USER_ADMIN: ''
     networks: [backend]
     depends_on:
       migrate:

@@ -279,6 +279,6 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
   })
 
   it('시딩 비밀번호는 api 의 환경에 안 남는다', () => {
-    expect(c.services.api?.environment?.SEED_USER_PASSWORD).toBe('')
+    expect(c.services.api?.environment?.WIREBOUND_SEED_USER_PASSWORD).toBe('')
   })
 })

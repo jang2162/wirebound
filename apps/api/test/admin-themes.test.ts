@@ -274,7 +274,12 @@ describe('템플릿', () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
   const configWith = (file: string) =>
-    loadConfig({ NODE_ENV: 'test', DATABASE_URL: TEST_DATABASE_URL, PASSWORD_SCRYPT_N: '1024', THEME_TEMPLATE_ZIP: file })
+    loadConfig({
+      NODE_ENV: 'test',
+      DATABASE_URL: TEST_DATABASE_URL,
+      WIREBOUND_PASSWORD_SCRYPT_N: '1024',
+      WIREBOUND_THEME_TEMPLATE_ZIP: file,
+    })
 
   it('파일이 있으면 200 application/zip · 내려받기 이름', async () => {
     const file = join(dir, 'starter.zip')
@@ -306,7 +311,7 @@ describe('템플릿', () => {
     )
   })
 
-  it('THEME_TEMPLATE_ZIP 을 비우면 kit 의 dist 다', () => {
+  it('WIREBOUND_THEME_TEMPLATE_ZIP 을 비우면 kit 의 dist 다', () => {
     const config = configWith('')
     expect(config.themeTemplateZip.endsWith('/packages/theme-kit/dist/wirebound-theme-starter.zip')).toBe(true)
   })

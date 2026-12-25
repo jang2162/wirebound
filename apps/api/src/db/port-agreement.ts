@@ -48,7 +48,7 @@ export interface PortAgreementSources {
   urls: Record<string, string | undefined>
 }
 
-/** 빈 문자열은 **"안 줬다"와 같은 뜻이다** — 이 저장소가 `PORT`·`SCREEN_CHROMIUM_PATH` 에 쓰는 규칙과 같다. */
+/** 빈 문자열은 **"안 줬다"와 같은 뜻이다** — 이 저장소가 `PORT`·`WIREBOUND_SCREEN_CHROMIUM_PATH` 에 쓰는 규칙과 같다. */
 function pick(value: string | undefined): string | undefined {
   return value === undefined || value === '' ? undefined : value
 }

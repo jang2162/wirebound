@@ -45,49 +45,62 @@ describe('환경변수 읽기', () => {
   })
 
   it('빈 문자열·공백만 든 값은 "안 줬다"와 같다', () => {
-    expect(readSeedUserEnv({ SEED_USER_EMAIL: '', SEED_USER_PASSWORD: '   ' })).toBeUndefined()
+    expect(readSeedUserEnv({ WIREBOUND_SEED_USER_EMAIL: '', WIREBOUND_SEED_USER_PASSWORD: '   ' })).toBeUndefined()
   })
 
   it('이메일만 주면 죽는다 — 조용히 건너뛰면 계정이 생긴 줄 안다', () => {
-    expect(() => readSeedUserEnv({ SEED_USER_EMAIL: 'a@example.com' })).toThrow(SeedUserError)
-    expect(() => readSeedUserEnv({ SEED_USER_EMAIL: 'a@example.com' })).toThrow(/SEED_USER_PASSWORD/)
+    expect(() => readSeedUserEnv({ WIREBOUND_SEED_USER_EMAIL: 'a@example.com' })).toThrow(SeedUserError)
+    expect(() => readSeedUserEnv({ WIREBOUND_SEED_USER_EMAIL: 'a@example.com' })).toThrow(/WIREBOUND_SEED_USER_PASSWORD/)
   })
 
   it('비밀번호만 주면 죽는다', () => {
-    expect(() => readSeedUserEnv({ SEED_USER_PASSWORD: 'password1234' })).toThrow(/SEED_USER_EMAIL/)
+    expect(() => readSeedUserEnv({ WIREBOUND_SEED_USER_PASSWORD: 'password1234' })).toThrow(/WIREBOUND_SEED_USER_EMAIL/)
   })
 
   it('이름만 주면 죽는다 — 그것도 "시딩할 뜻"이다', () => {
-    expect(() => readSeedUserEnv({ SEED_USER_NAME: '관리자' })).toThrow(SeedUserError)
+    expect(() => readSeedUserEnv({ WIREBOUND_SEED_USER_NAME: '관리자' })).toThrow(SeedUserError)
   })
 
   it('이메일을 소문자로 정규화한다', () => {
-    expect(readSeedUserEnv({ SEED_USER_EMAIL: 'Admin@Example.COM', SEED_USER_PASSWORD: 'password1234' })?.email).toBe('admin@example.com')
+    expect(readSeedUserEnv({ WIREBOUND_SEED_USER_EMAIL: 'Admin@Example.COM', WIREBOUND_SEED_USER_PASSWORD: 'password1234' })?.email).toBe(
+      'admin@example.com',
+    )
   })
 
   it('이름을 안 주면 이메일의 로컬 파트를 쓴다', () => {
-    expect(readSeedUserEnv({ SEED_USER_EMAIL: 'Admin@Example.com', SEED_USER_PASSWORD: 'password1234' })?.name).toBe('admin')
+    expect(readSeedUserEnv({ WIREBOUND_SEED_USER_EMAIL: 'Admin@Example.com', WIREBOUND_SEED_USER_PASSWORD: 'password1234' })?.name).toBe(
+      'admin',
+    )
   })
 
   it('로컬 파트가 80자를 넘으면 자르지 않고 죽는다 — 사람이 안 정한 이름을 남기지 않는다', () => {
     const long = `${'a'.repeat(81)}@example.com`
-    expect(() => readSeedUserEnv({ SEED_USER_EMAIL: long, SEED_USER_PASSWORD: 'password1234' })).toThrow(/SEED_USER_NAME/)
+    expect(() => readSeedUserEnv({ WIREBOUND_SEED_USER_EMAIL: long, WIREBOUND_SEED_USER_PASSWORD: 'password1234' })).toThrow(
+      /WIREBOUND_SEED_USER_NAME/,
+    )
   })
 
   it.each([
-    ['이메일 형식', { SEED_USER_EMAIL: '골뱅이없음', SEED_USER_PASSWORD: 'password1234' }],
-    ['짧은 비밀번호', { SEED_USER_EMAIL: 'a@example.com', SEED_USER_PASSWORD: '1234567' }],
-    ['긴 비밀번호', { SEED_USER_EMAIL: 'a@example.com', SEED_USER_PASSWORD: 'a'.repeat(201) }],
-    ['긴 이름', { SEED_USER_EMAIL: 'a@example.com', SEED_USER_NAME: '가'.repeat(81), SEED_USER_PASSWORD: 'password1234' }],
+    ['이메일 형식', { WIREBOUND_SEED_USER_EMAIL: '골뱅이없음', WIREBOUND_SEED_USER_PASSWORD: 'password1234' }],
+    ['짧은 비밀번호', { WIREBOUND_SEED_USER_EMAIL: 'a@example.com', WIREBOUND_SEED_USER_PASSWORD: '1234567' }],
+    ['긴 비밀번호', { WIREBOUND_SEED_USER_EMAIL: 'a@example.com', WIREBOUND_SEED_USER_PASSWORD: 'a'.repeat(201) }],
+    [
+      '긴 이름',
+      {
+        WIREBOUND_SEED_USER_EMAIL: 'a@example.com',
+        WIREBOUND_SEED_USER_NAME: '가'.repeat(81),
+        WIREBOUND_SEED_USER_PASSWORD: 'password1234',
+      },
+    ],
   ])('%s은 죽는다', (_label, env) => {
     expect(() => readSeedUserEnv(env)).toThrow(SeedUserError)
   })
 
   it('공백만 든 이름은 "안 줬다"라 이메일에서 만든다 — 빈 이름이 DB로 가지 않는다', () => {
     const input = readSeedUserEnv({
-      SEED_USER_EMAIL: 'a@example.com',
-      SEED_USER_NAME: '   ',
-      SEED_USER_PASSWORD: 'password1234',
+      WIREBOUND_SEED_USER_EMAIL: 'a@example.com',
+      WIREBOUND_SEED_USER_NAME: '   ',
+      WIREBOUND_SEED_USER_PASSWORD: 'password1234',
     })
     expect(input?.name).toBe('a')
   })
@@ -105,7 +118,11 @@ describe('시딩 — 없으면 만들고 이미 있으면 그대로 둔다', () 
     await withApi(async ({ db }) => {
       const outcome = await seedUserFromEnv(
         db,
-        { SEED_USER_EMAIL: 'Seed@Example.COM', SEED_USER_NAME: '시딩계정', SEED_USER_PASSWORD: 'password1234' },
+        {
+          WIREBOUND_SEED_USER_EMAIL: 'Seed@Example.COM',
+          WIREBOUND_SEED_USER_NAME: '시딩계정',
+          WIREBOUND_SEED_USER_PASSWORD: 'password1234',
+        },
         TEST_SCRYPT_N,
       )
       expect(outcome).toEqual({ kind: 'created', email: 'seed@example.com' })
@@ -157,7 +174,7 @@ describe('시딩 — 없으면 만들고 이미 있으면 그대로 둔다', () 
   it('값이 나쁘면 던지고 행을 안 남긴다', async () => {
     await withApi(async ({ db }) => {
       await expect(
-        seedUserFromEnv(db, { SEED_USER_EMAIL: '골뱅이없음', SEED_USER_PASSWORD: 'password1234' }, TEST_SCRYPT_N),
+        seedUserFromEnv(db, { WIREBOUND_SEED_USER_EMAIL: '골뱅이없음', WIREBOUND_SEED_USER_PASSWORD: 'password1234' }, TEST_SCRYPT_N),
       ).rejects.toBeInstanceOf(SeedUserError)
       expect(await db.selectFrom('users').selectAll().execute()).toHaveLength(0)
     })
@@ -204,13 +221,13 @@ describe('셋 다 말한다 · 비밀번호는 안 말한다', () => {
       expect(await runSeedStep(db, {}, TEST_SCRYPT_N, sink.report)).toBe(true)
       expect(sink.text()).not.toBe('')
       expect(sink.text()).toMatch(/건너뜀/)
-      expect(sink.text()).toContain('SEED_USER_EMAIL')
+      expect(sink.text()).toContain('WIREBOUND_SEED_USER_EMAIL')
     })
   })
 
   it('만든 갈래와 이미 있는 갈래가 서로 다른 말을 한다', async () => {
     await withApi(async ({ db }) => {
-      const env = { SEED_USER_EMAIL: 'seed@example.com', SEED_USER_PASSWORD: PASSWORD }
+      const env = { WIREBOUND_SEED_USER_EMAIL: 'seed@example.com', WIREBOUND_SEED_USER_PASSWORD: PASSWORD }
 
       const first = collect()
       expect(await runSeedStep(db, env, TEST_SCRYPT_N, first.report)).toBe(true)
@@ -226,22 +243,27 @@ describe('셋 다 말한다 · 비밀번호는 안 말한다', () => {
   it('만든 갈래의 출력에 비밀번호가 없다', async () => {
     await withApi(async ({ db }) => {
       const sink = collect()
-      await runSeedStep(db, { SEED_USER_EMAIL: 'seed@example.com', SEED_USER_PASSWORD: PASSWORD }, TEST_SCRYPT_N, sink.report)
+      await runSeedStep(
+        db,
+        { WIREBOUND_SEED_USER_EMAIL: 'seed@example.com', WIREBOUND_SEED_USER_PASSWORD: PASSWORD },
+        TEST_SCRYPT_N,
+        sink.report,
+      )
       expect(sink.text()).toContain('seed@example.com') // 출력이 실제로 있었는지부터 — 공허한 통과 방지
       expect(sink.text()).not.toContain(PASSWORD)
     })
   })
 
   it.each([
-    ['짧은 비밀번호', { SEED_USER_EMAIL: 'seed@example.com', SEED_USER_PASSWORD: 'short' }],
-    ['나쁜 이메일', { SEED_USER_EMAIL: '골뱅이없음', SEED_USER_PASSWORD: 'MARKER-seed-password-9c31ff' }],
-    ['비밀번호만', { SEED_USER_PASSWORD: 'MARKER-seed-password-9c31ff' }],
+    ['짧은 비밀번호', { WIREBOUND_SEED_USER_EMAIL: 'seed@example.com', WIREBOUND_SEED_USER_PASSWORD: 'short' }],
+    ['나쁜 이메일', { WIREBOUND_SEED_USER_EMAIL: '골뱅이없음', WIREBOUND_SEED_USER_PASSWORD: 'MARKER-seed-password-9c31ff' }],
+    ['비밀번호만', { WIREBOUND_SEED_USER_PASSWORD: 'MARKER-seed-password-9c31ff' }],
   ])('실패한 갈래(%s)의 출력에도 비밀번호가 없다 — 그리고 `false`다', async (_label, env) => {
     await withApi(async ({ db }) => {
       const sink = collect()
       expect(await runSeedStep(db, env, TEST_SCRYPT_N, sink.report)).toBe(false)
       expect(sink.text()).toMatch(/마이그레이션은 올렸고/) // 무엇이 됐고 무엇이 안 됐는지 말한다
-      expect(sink.text()).not.toContain(env.SEED_USER_PASSWORD)
+      expect(sink.text()).not.toContain(env.WIREBOUND_SEED_USER_PASSWORD)
       expect(sink.text()).not.toContain('short')
     })
   })
@@ -382,13 +404,13 @@ describe('시딩은 마이그레이션이 아니다', () => {
     const db = getTestDb()
     const before = await db.selectFrom('users').select('id').execute()
 
-    process.env.SEED_USER_EMAIL = 'never-seeded-by-migrator@example.com'
-    process.env.SEED_USER_PASSWORD = 'password1234'
+    process.env.WIREBOUND_SEED_USER_EMAIL = 'never-seeded-by-migrator@example.com'
+    process.env.WIREBOUND_SEED_USER_PASSWORD = 'password1234'
     try {
       await migrateToLatest(db)
     } finally {
-      delete process.env.SEED_USER_EMAIL
-      delete process.env.SEED_USER_PASSWORD
+      delete process.env.WIREBOUND_SEED_USER_EMAIL
+      delete process.env.WIREBOUND_SEED_USER_PASSWORD
     }
 
     expect(await db.selectFrom('users').select('id').execute()).toHaveLength(before.length)

@@ -25,7 +25,7 @@ installCatalog()
 
 /** 서버가 띄우는 그 브라우저(`screen-chromium.test.ts` 의 `screenChromiumPath` 와 같은 차례). */
 const EXECUTABLE = (() => {
-  const value = process.env.SCREEN_CHROMIUM_PATH ?? readApiEnvFile().SCREEN_CHROMIUM_PATH
+  const value = process.env.WIREBOUND_SCREEN_CHROMIUM_PATH ?? readApiEnvFile().WIREBOUND_SCREEN_CHROMIUM_PATH
   return value === undefined || value === '' ? undefined : value
 })()
 const LAUNCH = EXECUTABLE === undefined ? {} : { executablePath: EXECUTABLE }

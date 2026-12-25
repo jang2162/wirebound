@@ -26,7 +26,7 @@ export const NormalizedEmail = z.email().transform((value) => value.toLowerCase(
 
 /**
  * 사용자 표시 이름. `users.name`이 `NOT NULL`이라 빈 문자열을 받지 않는다. **숨는 글자(제어 · 방향 제어 · 폭 없는 글자)를 거절한다** —
- * 표와 범위는 `./hidden-chars.ts`. 이 자를 지나는 입구: 초대 링크 가입 · 시딩(`SEED_USER_NAME` · 이메일에서 지은 이름 · 픽스처).
+ * 표와 범위는 `./hidden-chars.ts`. 이 자를 지나는 입구: 초대 링크 가입 · 시딩(`WIREBOUND_SEED_USER_NAME` · 이메일에서 지은 이름 · 픽스처).
  */
 export const DisplayName = z
   .string()

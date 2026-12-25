@@ -25,7 +25,7 @@ English terms used in the manual and their Korean translations. The Korean colum
 | default theme | 기본테마 | The built-in theme |
 | design token | 토큰 | |
 | version | 버전 | Of a theme or a package |
-| seed account | 시딩 계정 | The first account, created from the `SEED_USER_*` values |
+| seed account | 시딩 계정 | The first account, created from the `WIREBOUND_SEED_USER_*` values |
 | instance admin | 인스턴스 관리자 | |
 | invite link | 초대 링크 | |
 | reset link | 재설정 링크 | |

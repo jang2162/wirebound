@@ -59,7 +59,7 @@ Run these from the repository root, where `compose.yaml` and `.env` are.
 
 ## Choose the memory limit for PPTX screen images
 
-Each PPTX export opens a headless browser per screen. `EXPORT_RENDER_LIMIT` caps how many run at once (default `2`).
+Each PPTX export opens a headless browser per screen. `WIREBOUND_EXPORT_RENDER_LIMIT` caps how many run at once (default `2`).
 In the project's measurements, the worst case used about 3.1 GB at `2` and 1.9 GB at `1`.
 Set it to `1` on servers with less than 4 GB of memory.
 

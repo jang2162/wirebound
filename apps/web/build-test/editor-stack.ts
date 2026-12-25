@@ -10,7 +10,7 @@
  * | 무엇 | 어디 | 왜 그렇게 |
  * |---|---|---|
  * | DB | `apps/api/.env`(셸이 이긴다)의 `DATABASE_URL` 이 가리키는 컨테이너에 **새 DB 하나** | 워크트리 dev DB · 테스트 DB 를 안 건드린다. 끝에 `DROP … WITH (FORCE)` |
- * | 계정 | `migrate latest` 의 시딩(`SEED_USER_*`) — 서버와 같은 길 | 비밀번호는 `randomBytes` 로 만들어 자식의 `env` 로만 넘긴다. 명령 글자에 안 싣는다 |
+ * | 계정 | `migrate latest` 의 시딩(`WIREBOUND_SEED_USER_*`) — 서버와 같은 길 | 비밀번호는 `randomBytes` 로 만들어 자식의 `env` 로만 넘긴다. 명령 글자에 안 싣는다 |
  * | api | `tsx --conditions=development src/main.ts` · 빈 포트 | 패키지를 `dist` 가 아니라 소스로 읽는다 — `pnpm test:build` 의 다른 파일이 `dist` 를 비웠다 채우는 것과 무관하다 |
  * | 웹 | `vite --port <빈 포트> --strictPort`(운영 번들 판이면 `vite preview`) · 셸 `PORT` 로 프록시 대상을 준다 | 셸이 `apps/api/.env` 를 이긴다(`config/api-proxy-target.ts`) |
  * | 브라우저 | `playwright-core` + 아래 `chromeCandidates` 가운데 **실제로 뜨는 것** | 사람의 브라우저 · 공유 프로필을 안 쓴다 |
@@ -316,7 +316,7 @@ function groupSize(pgid: number): number {
 function childEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {}
   for (const [key, value] of Object.entries(process.env)) {
-    if (/^(VITEST|TEST_|NODE_ENV$|DATABASE_URL$|POSTGRES_PORT$|PORT$|SESSION_COOKIE_NAME$|SEED_USER_)/.test(key)) continue
+    if (/^(VITEST|TEST_|NODE_ENV$|DATABASE_URL$|POSTGRES_PORT$|PORT$|WIREBOUND_SESSION_COOKIE_NAME$|SEED_USER_)/.test(key)) continue
     env[key] = value
   }
   return { ...env, ...extra }
@@ -529,9 +529,9 @@ export async function startEditorStack(
         cwd: API_DIR,
         env: childEnv({
           DATABASE_URL: databaseUrl,
-          SEED_USER_EMAIL: user.email,
-          SEED_USER_NAME: user.name,
-          SEED_USER_PASSWORD: user.password,
+          WIREBOUND_SEED_USER_EMAIL: user.email,
+          WIREBOUND_SEED_USER_NAME: user.name,
+          WIREBOUND_SEED_USER_PASSWORD: user.password,
         }),
         encoding: 'utf8',
         timeout: 60_000,
@@ -565,7 +565,7 @@ export async function startEditorStack(
         HOST: '127.0.0.1',
         PORT: String(apiPort),
         DATABASE_URL: apiDatabaseUrl,
-        SESSION_COOKIE_NAME: `wb_browser_${apiPort}`,
+        WIREBOUND_SESSION_COOKIE_NAME: `wb_browser_${apiPort}`,
         LOG_LEVEL: 'warn',
       }),
     )

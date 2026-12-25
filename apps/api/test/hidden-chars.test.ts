@@ -3,7 +3,7 @@
  * 리뷰 `docs/superpowers/plans/2026-11-01-rv-ad-report.md` M1 · 대응 `2026-11-01-fx-ad-report.md`.
  *
  * 입구(`DisplayName` · 링크 이름을 지나는 자리 — `git grep -n "DisplayName\|admin-invites" apps/api/src`): 초대 링크 가입 · 초대 링크 만들기 ·
- * 시딩의 `SEED_USER_NAME` · 시딩 함수(픽스처). 계정 이름을 바꾸는 입구는 없다(계정 화면은 이름을 보이기만 한다).
+ * 시딩의 `WIREBOUND_SEED_USER_NAME` · 시딩 함수(픽스처). 계정 이름을 바꾸는 입구는 없다(계정 화면은 이름을 보이기만 한다).
  *
  * 숨는 글자는 `String.fromCharCode` 로 짓는다 — 파일에 날 글자가 안 들게(`docs/guides/writing-checks.md` «숨은 글자를 이스케이프로 쓴 파일은 …»).
  */
@@ -98,8 +98,12 @@ describe('입구마다 400', () => {
     })
   })
 
-  it('시딩 — `SEED_USER_NAME` 에 숨는 글자가 들면 죽는다 · 보이는 이름은 받는다', () => {
-    const env = (name: string) => ({ SEED_USER_EMAIL: 'a@example.com', SEED_USER_NAME: name, SEED_USER_PASSWORD: 'password1234' })
+  it('시딩 — `WIREBOUND_SEED_USER_NAME` 에 숨는 글자가 들면 죽는다 · 보이는 이름은 받는다', () => {
+    const env = (name: string) => ({
+      WIREBOUND_SEED_USER_EMAIL: 'a@example.com',
+      WIREBOUND_SEED_USER_NAME: name,
+      WIREBOUND_SEED_USER_PASSWORD: 'password1234',
+    })
     const survived = HIDDEN.filter(([, code]) => {
       try {
         readSeedUserEnv(env(`관리${ch(code)}자`))

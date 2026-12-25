@@ -47,14 +47,14 @@ export async function closeTestDb(): Promise<void> {
   }
 }
 
-/** `PASSWORD_SCRYPT_N`을 1024로 낮춘 테스트용 `ApiConfig`.
+/** `WIREBOUND_PASSWORD_SCRYPT_N`을 1024로 낮춘 테스트용 `ApiConfig`.
  * 기본값(32768)은 scrypt 해시 한 번에 50ms 이상 걸려, 로그인이 등장하는
  * 테스트마다 그 비용이 누적되면 스위트 전체가 느려진다. */
 export function testConfig(): ApiConfig {
   return loadConfig({
     NODE_ENV: 'test',
     DATABASE_URL: TEST_DATABASE_URL,
-    PASSWORD_SCRYPT_N: '1024',
+    WIREBOUND_PASSWORD_SCRYPT_N: '1024',
   })
 }
 

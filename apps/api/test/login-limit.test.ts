@@ -459,7 +459,7 @@ describe('키 수의 상한', () => {
 })
 
 describe('믿는 앞단(TRUST_PROXY)', () => {
-  const base = { NODE_ENV: 'test', DATABASE_URL: TEST_DATABASE_URL, PASSWORD_SCRYPT_N: '1024' }
+  const base = { NODE_ENV: 'test', DATABASE_URL: TEST_DATABASE_URL, WIREBOUND_PASSWORD_SCRYPT_N: '1024' }
 
   it('비면 아무도 안 믿는다 · 주소와 CIDR 을 받는다 · true 와 홉 수는 기동 거절이다', () => {
     expect(loadConfig(base).trustProxy).toEqual([])

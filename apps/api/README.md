@@ -22,9 +22,9 @@ pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # �
 
 ### `migrate` 가 첫 계정을 만든다 — **링크 없는 가입 라우트가 없기 때문이다**
 
-`migrate` 는 마이그레이션을 **다 올린 뒤** `SEED_USER_EMAIL`·`SEED_USER_PASSWORD` 가
+`migrate` 는 마이그레이션을 **다 올린 뒤** `WIREBOUND_SEED_USER_EMAIL`·`WIREBOUND_SEED_USER_PASSWORD` 가
 있으면 계정 하나를 만든다. **계정이 생기는 길은 이것과 인스턴스 관리자가 만든 초대 링크로 하는 가입(아래 «계정 — 초대 · 비활성화 ·
-재설정 · 기록») 둘이다** — 새로 세운 서버의 첫 관리자는 이 길로만 선다(`SEED_USER_ADMIN`). 값 넷의 설명은 `.env.example` 이 소유한다
+재설정 · 기록») 둘이다** — 새로 세운 서버의 첫 관리자는 이 길로만 선다(`WIREBOUND_SEED_USER_ADMIN`). 값 넷의 설명은 `.env.example` 이 소유한다
 — 여기 두 벌로 적지 않는다.
 
 | 무엇이 있나 | 무엇을 하나 | 종료 코드 |
@@ -117,7 +117,7 @@ pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # �
 
 | 길 | 무엇 |
 |---|---|
-| `SEED_USER_ADMIN=1` (시딩과 함께) | **새로 만든** 계정을 관리자로 만든다. 이미 있는 계정은 바꾸지 않고 `admin grant` 명령을 말한다(비밀번호를 덮어쓰지 않는 것과 같은 판정) |
+| `WIREBOUND_SEED_USER_ADMIN=1` (시딩과 함께) | **새로 만든** 계정을 관리자로 만든다. 이미 있는 계정은 바꾸지 않고 `admin grant` 명령을 말한다(비밀번호를 덮어쓰지 않는 것과 같은 판정) |
 | `admin grant <이메일>` · `admin revoke <이메일>` · `admin list` | 대상 DB 를 먼저 말한다. 0 바꿨다 · 1 바꾸지 않았다(이미 그렇다 · 계정 없음 · 비활성 계정의 지정 · 이메일 형식 아님) · 2 인자가 어긋났다. 관리자가 0 명일 때 되살리는 길이다 — 해제는 API 와 같은 함수라 그 사람이 만든 링크를 거두고, 둘 다 기록에 «서버 명령» 으로 남는다 |
 | `POST · DELETE /api/admin/users/:userId/admin` | 이미 관리자인 사람이 한다. 자기 자신 · 비활성 사용자는 안 된다 |
 
@@ -130,7 +130,7 @@ pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # �
 저장소 빌드(`pnpm build`)가 `system-themes/<이름>/dist/<id>-<version>.wbtheme` 를 낸다 — 지금 시스템 테마는 `system-admin`(보이는 이름
 «기본테마») 하나다. **api 는 기동할 때 그 파일들 가운데 DB 에 없는 `id@version` 만 넣고**(올린 사람 없음), 테마가 빈 프로젝트를
 `system-admin` 의 최신판으로 채운다(`src/services/system-themes.ts`). 테스트 앱도 `buildApp` 으로 서므로 같은 길을 탄다. 찾는 곳은
-`SYSTEM_THEMES_DIR`(비우면 저장소의 `system-themes`)이고, **`package.json` 이 있는 테마 디렉터리만** 읽는다 — 저장소에서 걷은 테마는
+`WIREBOUND_SYSTEM_THEMES_DIR`(비우면 저장소의 `system-themes`)이고, **`package.json` 이 있는 테마 디렉터리만** 읽는다 — 저장소에서 걷은 테마는
 체크아웃에 무시된 `dist` 를 남기는데(`git pull` 은 추적 파일만 지운다), 그것을 읽으면 걷은 테마가 새 DB 에 숨김 없이 다시 들어온다.
 
 **저장소가 더는 내지 않는 시스템 테마**(`system-commerce` · `system-docs` · `system-portal` · `system-saas-marketing`)는 패키지 행이 남고
@@ -142,7 +142,7 @@ pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # �
 
 | 기동이 멈추는 갈래 | 문장 | 고치는 법 |
 |---|---|---|
-| 산출물이 하나도 없다 | «시스템 테마 산출물이 없습니다 … `pnpm build` 를 먼저» | 저장소 뿌리에서 `pnpm build` · `SYSTEM_THEMES_DIR` 를 줬으면 그 아래 테마 디렉터리마다 `package.json` 이 있는지 본다 |
+| 산출물이 하나도 없다 | «시스템 테마 산출물이 없습니다 … `pnpm build` 를 먼저» | 저장소 뿌리에서 `pnpm build` · `WIREBOUND_SYSTEM_THEMES_DIR` 를 줬으면 그 아래 테마 디렉터리마다 `package.json` 이 있는지 본다 |
 | 같은 `id@version` 인데 sha256 이 다르다 | «이미 올린 버전의 내용이 바뀌었습니다: system-admin@0.1.0 — 판을 올리십시오» | 그 테마의 `version` 을 올린다 — 이미 그 판에 고정한 프로젝트 · 스냅샷이 «그때 그 화면» 을 잃지 않게 |
 | 검증을 못 지난다(이슈 · `system-` 이 아닌 id · SDK 범위 밖) | 까닭과 파일 경로 | 테마를 고친다 |
 
@@ -159,7 +159,7 @@ sha256 이 macOS 빌드와 같은 `5ff20aed…` 였다(`docs/superpowers/plans/2
 `docker build --target build -t <이름> .` 뒤 `docker run --rm <이름> sha256sum /app/system-themes/admin/dist/system-admin-0.1.0.wbtheme` 를
 `system-themes/admin/checksums.json` 의 그 줄과 견준다. 같은 입력이면 빌드가 같은 바이트를 낸다(`packWbtheme` 이 항목 시각 · 차례를 고정한다) — 다시 빌드한 것만으로는 sha256 이 안 바뀐다. 운영
 이미지는 `Dockerfile` 의 빌드 단계가 `pnpm build` · `pnpm build:template` 을 돌리고 `/app` 을 통째로 옮겨 싣는다. 관리자가 내려받는
-스타터 템플릿 zip 은 `pnpm build:template` 이 `packages/theme-kit/dist/wirebound-theme-starter.zip` 에 짓는다(`THEME_TEMPLATE_ZIP` 으로
+스타터 템플릿 zip 은 `pnpm build:template` 이 `packages/theme-kit/dist/wirebound-theme-starter.zip` 에 짓는다(`WIREBOUND_THEME_TEMPLATE_ZIP` 으로
 바꾼다 — 없으면 내려받기가 404 로 그 명령을 말한다).
 
 ### 이 서버가 env 를 읽는 방식
@@ -185,14 +185,14 @@ sha256 이 macOS 빌드와 같은 `5ff20aed…` 였다(`docs/superpowers/plans/2
 
 | env | 기본 | 하는 일 |
 |---|---|---|
-| `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` | 10000 | 서버가 트랜잭션 안에서 이만큼 쉰 세션을 끝낸다 — 고아 백엔드가 이것으로 죽는다. **`DATABASE_URL`에 `?idle_in_transaction_session_timeout=`을 붙이면 api 가 뜨지 않는다**(값이 두 자리에서 오면 접속 문자열이 조용히 이긴다) |
-| `DB_POOL_WAIT_TIMEOUT_MS` | 5000 | 풀에서 연결을 이만큼 못 얻으면 **503** |
-| `DB_KEEPALIVE_IDLE_MS` | 10000 | DB 소켓의 TCP keepalive 첫 탐침까지. 진짜 분할에서 api 가 끊긴 줄을 아는 길이 이것뿐이다 — 걸리는 시간은 여기에 libuv 가 거는 간격 × 횟수(1s × 10)가 붙는다 — OS 의 기본값(리눅스 75s × 9)이 아니다. 잰 값과 재는 법은 `src/db/client.ts`의 `createPool` 머리말 «네트워크 분할» |
+| `WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` | 10000 | 서버가 트랜잭션 안에서 이만큼 쉰 세션을 끝낸다 — 고아 백엔드가 이것으로 죽는다. **`DATABASE_URL`에 `?idle_in_transaction_session_timeout=`을 붙이면 api 가 뜨지 않는다**(값이 두 자리에서 오면 접속 문자열이 조용히 이긴다) |
+| `WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS` | 5000 | 풀에서 연결을 이만큼 못 얻으면 **503** |
+| `WIREBOUND_DB_KEEPALIVE_IDLE_MS` | 10000 | DB 소켓의 TCP keepalive 첫 탐침까지. 진짜 분할에서 api 가 끊긴 줄을 아는 길이 이것뿐이다 — 걸리는 시간은 여기에 libuv 가 거는 간격 × 횟수(1s × 10)가 붙는다 — OS 의 기본값(리눅스 75s × 9)이 아니다. 잰 값과 재는 법은 `src/db/client.ts`의 `createPool` 머리말 «네트워크 분할» |
 
 비우면 기본값, **0 은 싣지 않는다 — 서버·DB 설정을 따른다**(범위 밖이면 api 가 뜨지 않는다 — `config.ts`의 `dbTimeLimitEnv`).
 **풀러(pgbouncer 부류) 뒤라면** 첫째 값은 기동 인자라 풀러가 거절하거나 버린다 — api·`migrate`가 기동 때 재서 거절이면
 무엇을 하라고 말하고 멈추고, 버렸으면 경고하고 뜬다(`src/db/client.ts`의 `verifyDbTimeLimits`). DB 에 닿지 못해 재지 못했으면
-(분할이면 `DB_POOL_WAIT_TIMEOUT_MS`만큼 쓴다) «기동 점검을 건너뜁니다»를 경고하고 뜬다 — 이 점검은 기동 때 한 번뿐이다. `lock_timeout`·`statement_timeout`은 **걸지 않는다** — 이 앱은 페이지 행 잠금에 일부러 줄을 서므로 정당한
+(분할이면 `WIREBOUND_DB_POOL_WAIT_TIMEOUT_MS`만큼 쓴다) «기동 점검을 건너뜁니다»를 경고하고 뜬다 — 이 점검은 기동 때 한 번뿐이다. `lock_timeout`·`statement_timeout`은 **걸지 않는다** — 이 앱은 페이지 행 잠금에 일부러 줄을 서므로 정당한
 기다림이 봉투 500 으로 끊긴다. 값의 근거(잰 값)와 판정은 `src/db/client.ts`의 `createPool` 머리말 «네트워크 분할»이 갖는다.
 
 **그 플래그가 안 붙는 자리가 둘이고, 둘 다 이 파일을 따로 읽는다.**
@@ -324,9 +324,9 @@ latest 한 사이클을 돌려 `down` 방향까지 검증한다) — 따로 `mig
 | `conflict` | 409 | 유니크 제약 위반, 마지막 owner 제거 시도, 자식이 있는 메뉴 삭제 시도, **스냅샷 태그 중복**, **스냅샷 수집 중 프로젝트 변경**, **복원의 네 갈래**(지문 불일치·안전망 태그 중복·코멘트 작성자 없음·테마 패키지 없음), **같은 테마 패키지 판 재업로드**, **테마 바인딩의 `rev` 불일치**(본문에 `current` — 아래 «테마 패키지와 프로젝트 테마») 등 |
 | `locked` | **423** | **다른 사용자가 편집 중인 노드**(설계서 「소프트 잠금」)를 건드렸다. `message`가 누가 잡고 있는지 말한다. **`conflict`(409)와 갈라 둔 것이 계약이다** — 아래 *"소프트 잠금"* 참고 |
 | `rate-limited` | **429** + `Retry-After` | **로그인 시도가 너무 많다**(`POST /api/auth/login` · `POST /api/auth/password` — 둘이 같은 기록에 센다). 비밀번호를 견주지 않았다 — 옳은 비밀번호도 이 답이다. `Retry-After`(초) 뒤에 풀린다 — 서버에 손이 닿는 사람이 명령으로 먼저 풀 수 있다. 규칙은 아래 «로그인 시도 제한» |
-| `too-large` | **413** | **그림 파일이 한도(`ASSET_FILE_MAX_BYTES`)를 넘었다**(`POST …/assets`) — 문장이 한도와 그 파일의 크기를 말한다(«그림은 5 MB 까지 올릴 수 있습니다(이 파일 7.2 MB)»). 본문은 읽기 전에 끊긴다(`content-length`). 다른 라우트의 본문 상한은 위 `bad-request` 413 이다 |
+| `too-large` | **413** | **그림 파일이 한도(`WIREBOUND_ASSET_FILE_MAX_BYTES`)를 넘었다**(`POST …/assets`) — 문장이 한도와 그 파일의 크기를 말한다(«그림은 5 MB 까지 올릴 수 있습니다(이 파일 7.2 MB)»). 본문은 읽기 전에 끊긴다(`content-length`). 다른 라우트의 본문 상한은 위 `bad-request` 413 이다 |
 | `unsupported-media` | **415** | **받지 않는 그림 꼴** — 바이트가 PNG · JPEG · WebP · GIF · SVG 가 아니다(`POST …/assets`). 꼴은 머리 바이트로 가른다 — `Content-Type` · 확장자를 안 믿는다 |
-| `asset-quota` | **409** | **그림 공간이 찼다** — 프로젝트(`ASSET_PROJECT_MAX_BYTES`) · 사람(`ASSET_PERSONAL_MAX_BYTES`). `conflict` 와 갈라 둔다(화면이 이 코드로 «공간이 찼다» 를 말한다) |
+| `asset-quota` | **409** | **그림 공간이 찼다** — 프로젝트(`WIREBOUND_ASSET_PROJECT_MAX_BYTES`) · 사람(`WIREBOUND_ASSET_PERSONAL_MAX_BYTES`). `conflict` 와 갈라 둔다(화면이 이 코드로 «공간이 찼다» 를 말한다) |
 | `validation-failed` | 422 | 봉투는 유효하지만 카탈로그 규칙(컴포넌트 타입·props·variant 등)을 위반함. `issues`에 `ValidationIssue[]`. **테마 패키지 · 바인딩의 거절도 이 줄이다** — `issues[].code` 가 까닭을 가른다(아래 «테마 패키지와 프로젝트 테마») |
 | `internal` | 500 | 예상하지 못한 서버 오류. **그 요청은 커밋 전이다**(웹의 코멘트 게시가 그렇게 읽는다). COMMIT 답을 잃은 쓰기가 **커밋 안 된 것을 확인한** 판도 이 줄이다 — «…요청이 반영되지 않았습니다 — 다시 시도하세요»(아래 «COMMIT 답을 잃은 편집») |
 | `internal` | **503** | **DB 가 답하지 않았다** — 연결이 끊겼거나 닿지 못했거나, **COMMIT 에 서버의 답이 아닌 거절이 왔다**. **그 요청이 반영됐는지 모른다**(COMMIT 의 답만 잃었을 수 있다). 500 과 갈라 둔 것이 계약이다 — 경계는 `src/db/connection-loss.ts`, 번역은 `src/http/error-handler.ts`. **문장은 메서드로 갈린다** — 쓰는 요청은 «…요청이 반영됐는지 알 수 없습니다», GET · HEAD · OPTIONS 는 «…불러오지 못했습니다 — 잠시 뒤 다시 시도하세요»(읽기는 «반영»을 말하지 않는다). WS `patch`의 `patch-error`도 같은 판에 같은 `status` · 쓰기 문장이다(`http/error-handler.ts`의 `dbUnreachableFailure`). 가르는 값은 숫자다 — 문장은 사람에게만 간다. **편집(`PATCH .../ops` · WS `patch`)은 COMMIT 답을 잃으면 먼저 확인한다** — 아래 "편집 파이프라인"의 «COMMIT 답을 잃은 편집» |
@@ -648,7 +648,7 @@ ppt/notesSlides/notesSlideN.xml   같은 것의 **전문**
 | 화소 | 뷰포트 720×552 · 배율 2배 → **1440×1104**. 페이지가 길면 **전체를 찍으므로 높이가 는다**. 서브페이지 장도 같은 폭이다 — 레이아웃 틀(GNB · LNB · 브레드크럼브 · 제목)이 다 켠 채 함께 찍혀 높이만 그만큼 늘고 내용 칸은 LNB 를 뺀 좁은 꼴이다. 팝업 장은 막 없이 상자만이다(SDK `CAPTURE_CSS`). 실브라우저 판은 `build-test/screen-layout.test.ts` |
 | 상한 | 페이지 **200장**. 넘은 장은 실패가 되고 **이유가 분모를 함께 말한다**. 한 장의 **넓이**도 묶는다 — 뷰포트 폭 × 8192(CSS px², `SCREEN_DEFAULTS.maxArea`). 넘은 장은 찍지 않고 실패가 되며 이유가 크기와 상한을 말한다(`페이지가 너무 커 화면을 그리지 않았습니다 — 720×145577px(상한 720×8192px 넓이)`). **재는 상태와 찍는 상태가 같다** — 테마의 전이 · 애니메이션을 끄고(`FREEZE_MOTION`) 글꼴을 기다린 뒤 재고, 잰 크기로 묶어 찍는다. 찍는 사이에 커진 장은 위쪽만 내지 않고 실패가 된다(`페이지가 그리는 동안 커져 화면을 그리지 않았습니다 — …`). **준비를 기다리는 것도 한 장의 한도(`SCREEN_DEFAULTS.timeoutMs`) 안이다** — 테마 적재 · 글꼴 · 첫 렌더가 여기 든다. 넘은 장은 실패가 된다(`한 장의 한도 안에 준비되지 않았습니다 — 10000ms`). 번들 런타임이 테마를 못 쓴 장(`data-wb-failed`)도 찍지 않고 그 까닭이 실패 이유가 된다(`테마 번들이 등록하지 않았습니다(id@판)` · `테마 번들이 다른 테마를 등록했습니다(…)` · `테마 뷰가 던졌습니다: <노드 id>`) |
 | 동시성·타임아웃 | 동시 **4장** · 한 장 **10초**. 브라우저는 내보내기 **한 번의 수명**이다 |
-| **요청끼리는 둘까지** | 위의 4장은 **한 번의 내보내기 안**이다. 요청끼리는 `services/export-worker.ts`의 풀이 가른다 — **그리기 칸**(env `EXPORT_RENDER_LIMIT` — 비우면 2)이 따로 있어 **동시에 뜨는 브라우저는 그 수까지**이고, 넘은 pptx 는 **조립 전에** 줄을 선다(워커도 CPU 칸도 안 쥔다). **그리는 동안은 CPU 칸을 내놓는다** — pptx 가 몇이 그리거나 기다리든 다른 내보내기(html 미리보기 포함)는 CPU 칸(`EXPORT_WORKER_LIMIT` — 2, 코어가 둘 이하면 1)만 기다린다(그 파일 머리말 «칸이 둘이다»). 줄의 길이는 위 «떠 있는 내보내기» 한도가 묶는다 |
+| **요청끼리는 둘까지** | 위의 4장은 **한 번의 내보내기 안**이다. 요청끼리는 `services/export-worker.ts`의 풀이 가른다 — **그리기 칸**(env `WIREBOUND_EXPORT_RENDER_LIMIT` — 비우면 2)이 따로 있어 **동시에 뜨는 브라우저는 그 수까지**이고, 넘은 pptx 는 **조립 전에** 줄을 선다(워커도 CPU 칸도 안 쥔다). **그리는 동안은 CPU 칸을 내놓는다** — pptx 가 몇이 그리거나 기다리든 다른 내보내기(html 미리보기 포함)는 CPU 칸(`EXPORT_WORKER_LIMIT` — 2, 코어가 둘 이하면 1)만 기다린다(그 파일 머리말 «칸이 둘이다»). 줄의 길이는 위 «떠 있는 내보내기» 한도가 묶는다 |
 | **긴 페이지** | 화면 전체를 찍으므로 **높이가 내용을 따라간다.** 200행짜리 페이지는 1440×**16112**가 되고 슬라이드 위에서 폭 **≈37pt**(자리의 7%)로 줄어든다 — 던지지 않고 **조용히 실오라기가 된다.** 그보다 긴 페이지는 위 «상한»의 넓이에 걸려 안 그린다 — 비트맵이 높이만큼 자라 한 장이 수 GB 를 먹는다(잰 값은 `SCREEN_DEFAULTS.maxArea`의 주석). 바이트 상한은 따로 없다 — 장 수 · 넓이 · 그리기 칸이 묶는다(docs/guides/development.md 「배포하려면」의 「화면 그리기 상한」) |
 | 무엇을 여나 | **HTML 번들의 그 페이지 그대로.** 번들 파일을 디스크에 쓰지 않고 가짜 origin(`https://export.wirebound.invalid`)에서 메모리로 내준다(번들에 없는 경로는 404). 페이지는 `#wb-screen` 으로 열어 셸을 숨기고 목업만 찍는다. 번들 런타임이 `<html data-wb-ready>` 를 세우기를 기다린다 |
 | 바깥 요청 | **끊는다** — 가짜 origin 밖은 전부. 테마의 코드 · `@font-face` · `url()`은 관리자가 올린 것이라 서버가 그것이 가리키는 곳으로 요청을 보내면 안 된다. `data:`는 네트워크를 안 타므로 그대로 산다. 원격 웹폰트는 대체 글꼴로 그려진다 — 테마는 글꼴을 패키지에 싣는다. **요청 가로채기가 못 보는 소켓(WebSocket · WebRTC · WebTransport · 공유 워커의 요청)도 막는다** — 브라우저를 모든 연결이 막다른 프록시로 가고 이름 풀이가 실패하게 띄우고(주), 문서마다 소켓 생성자를 지운다(보조). 막는 셋과 각각이 못 보는 길은 `src/services/screen-render-chromium.ts` 머리말 「바깥으로 나가는 요청을 막는다」 |
@@ -1448,9 +1448,9 @@ CASCADE가 그 페이지의 이력을 함께 데려간다. 그래서 복원은 *
 
   | env | 기본 | 넘으면 |
   |---|---|---|
-  | `ASSET_FILE_MAX_BYTES` | 5242880(5 MB) | 413 `too-large` |
-  | `ASSET_PROJECT_MAX_BYTES` | 209715200(200 MB) — 그 프로젝트 소유 행의 덩이 크기 합 | 409 `asset-quota` |
-  | `ASSET_PERSONAL_MAX_BYTES` | 104857600(100 MB) — 개인 몫의 합 | 409 `asset-quota`(가져오기의 `failed[].reason` 은 `quota`) |
+  | `WIREBOUND_ASSET_FILE_MAX_BYTES` | 5242880(5 MB) | 413 `too-large` |
+  | `WIREBOUND_ASSET_PROJECT_MAX_BYTES` | 209715200(200 MB) — 그 프로젝트 소유 행의 덩이 크기 합 | 409 `asset-quota` |
+  | `WIREBOUND_ASSET_PERSONAL_MAX_BYTES` | 104857600(100 MB) — 개인 몫의 합 | 409 `asset-quota`(가져오기의 `failed[].reason` 은 `quota`) |
 
   같은 덩이를 두 프로젝트가 가지면 두 프로젝트에 다 센다. 한도는 소유자마다의 자물쇠(`pg_advisory_xact_lock`) 안에서 센다 — 둘이 동시에 올려도
   넘지 않는다(`test/assets-race.test.ts`).

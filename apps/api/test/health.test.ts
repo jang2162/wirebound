@@ -9,20 +9,27 @@ const testEnv = {
 }
 
 describe('loadConfig', () => {
-  it('DATABASE_URL이 없으면 한국어 메시지로 던진다', () => {
-    // 부분 문자열이 아니라 실제로 던져지는 문구 그 자체를 확인한다 — "DATABASE_URL"이라는
-    // 글자만 어딘가 들어 있으면 통과하는 검증은 zod의 일반 메시지가 우연히 필드 경로를
-    // 포함하는 것만으로도 속아 넘어간다.
-    expect(() => loadConfig({ NODE_ENV: 'test' })).toThrow('DATABASE_URL이 필요합니다')
-    try {
-      loadConfig({ NODE_ENV: 'test' })
-    } catch (error) {
-      expect((error as Error).message).toMatch(/[가-힣]/)
-    }
+  it('DATABASE_URL이 없거나 비면 필수라고 말한다', () => {
+    expect(() => loadConfig({ NODE_ENV: 'test' })).toThrow('DATABASE_URL: 필수입니다')
+    expect(() => loadConfig({ ...testEnv, DATABASE_URL: '' })).toThrow('DATABASE_URL: 필수입니다')
   })
 
-  it('DATABASE_URL이 빈 문자열이어도 같은 메시지로 던진다', () => {
-    expect(() => loadConfig({ ...testEnv, DATABASE_URL: '' })).toThrow('DATABASE_URL이 필요합니다')
+  it('틀린 값을 한 번에 다 말한다', () => {
+    expect(() => loadConfig({ NODE_ENV: 'staging', PORT: '포트', WIREBOUND_SESSION_TTL_HOURS: '하루' })).toThrow(
+      /(?=[\s\S]*NODE_ENV)(?=[\s\S]*PORT)(?=[\s\S]*WIREBOUND_SESSION_TTL_HOURS은 숫자)(?=[\s\S]*DATABASE_URL)/,
+    )
+  })
+
+  it('옛 이름이 있으면 새 이름을 모두 말하고 뜨지 않는다 — 새 이름이 함께 있어도', () => {
+    const old = { ...testEnv, SESSION_TTL_HOURS: '24', SEED_USER_EMAIL: 'me@example.com', WIREBOUND_SESSION_TTL_HOURS: '24' }
+    expect(() => loadConfig(old)).toThrow(/SESSION_TTL_HOURS 은 WIREBOUND_SESSION_TTL_HOURS 으로 바뀌었습니다/)
+    expect(() => loadConfig(old)).toThrow(/SEED_USER_EMAIL 은 WIREBOUND_SEED_USER_EMAIL 으로 바뀌었습니다/)
+    // compose 는 안 적은 값을 빈 글자로 넘긴다
+    expect(loadConfig({ ...testEnv, SEED_USER_EMAIL: '' }).port).toBe(3001)
+  })
+
+  it('cloud 로는 뜨지 않는다', () => {
+    expect(() => loadConfig({ ...testEnv, DEPLOYMENT_MODE: 'cloud' })).toThrow(/cloud 를 지원하지 않습니다/)
   })
 
   it('기본값을 채운다', () => {
@@ -31,10 +38,12 @@ describe('loadConfig', () => {
     expect(config.host).toBe('127.0.0.1')
     expect(config.sessionCookieName).toBe('wb_session')
     expect(config.nodeEnv).toBe('test')
+    expect(config.publicUrl).toBe('http://localhost:3001')
+    expect(config.publicValues).toEqual({ deploymentMode: 'selfhost', publicUrl: 'http://localhost:3001' })
   })
 
   it('숫자 env를 숫자로 만든다', () => {
-    const config = loadConfig({ ...testEnv, PORT: '4000', SESSION_TTL_HOURS: '24' })
+    const config = loadConfig({ ...testEnv, PORT: '4000', WIREBOUND_SESSION_TTL_HOURS: '24' })
     expect(config.port).toBe(4000)
     expect(config.sessionTtlHours).toBe(24)
   })

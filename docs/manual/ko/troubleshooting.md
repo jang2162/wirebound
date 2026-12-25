@@ -8,7 +8,7 @@ wirebound 서버를 운영하거나 쓰는 사람 누구나 대상입니다. 명
 
 비밀번호가 틀렸을 때와 계정이 없을 때 같은 문장이 나옵니다.
 
-- **계정이 아직 없습니다.** 시딩 계정은 `SEED_USER_EMAIL` 과 `SEED_USER_PASSWORD` 가 있을 때만 만들어집니다.
+- **계정이 아직 없습니다.** 시딩 계정은 `WIREBOUND_SEED_USER_EMAIL` 과 `WIREBOUND_SEED_USER_PASSWORD` 가 있을 때만 만들어집니다.
   `migrate` 서비스의 출력을 보세요:
 
   ```bash
@@ -59,7 +59,7 @@ HTTPS 리버스 프록시를 거쳐 열거나, 서버 자신에서 `http://local
 | 미리보기의 까닭 | 해결 |
 | --- | --- |
 | 서버에 한글 글꼴이 없음(«한글 글꼴이 없어») | Docker 이미지에는 `fonts-noto-cjk` 가 듭니다. 직접 지은 이미지라면 한글 글꼴을 설치하세요. |
-| 브라우저를 못 띄움(«브라우저를 띄우지 못했습니다») | Docker 이미지에는 Chromium 이 듭니다. 직접 세운 환경이라면 `SCREEN_CHROMIUM_PATH` 에 Chromium 실행 파일을 적으세요. |
+| 브라우저를 못 띄움(«브라우저를 띄우지 못했습니다») | Docker 이미지에는 Chromium 이 듭니다. 직접 세운 환경이라면 `WIREBOUND_SCREEN_CHROMIUM_PATH` 에 Chromium 실행 파일을 적으세요. |
 | 페이지가 너무 큼(«페이지가 너무 커») | 그리드 200행 남짓보다 긴 페이지는 일부러 건너뜁니다. 페이지를 나누세요. |
 
 `wireb export --format pptx` 는 빠진 이미지 수를 경고로 찍고 종료 코드 0 으로 끝납니다.

@@ -48,8 +48,8 @@ cd wirebound
 cp .env.example .env
 ```
 
-Open `.env`, fill in `POSTGRES_PASSWORD` (letters and digits only), `SEED_USER_EMAIL`, and `SEED_USER_PASSWORD` (8 characters or more), and set `SEED_USER_ADMIN=1`.
-The first account is created from these values. `SEED_USER_ADMIN=1` makes it the instance admin, who invites everyone else. Then build and start the stack:
+Open `.env`, fill in `POSTGRES_PASSWORD` (letters and digits only), `WIREBOUND_SEED_USER_EMAIL`, and `WIREBOUND_SEED_USER_PASSWORD` (8 characters or more), and set `WIREBOUND_SEED_USER_ADMIN=1`.
+The first account is created from these values. `WIREBOUND_SEED_USER_ADMIN=1` makes it the instance admin, who invites everyone else. Then build and start the stack:
 
 ```bash
 docker compose up -d --build

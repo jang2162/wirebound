@@ -56,14 +56,14 @@ export const ERROR_STATUS: Record<ApiErrorCode, number> = {
    */
   'rate-limited': 429,
   /**
-   * 그림 파일이 한도(`ASSET_FILE_MAX_BYTES`)를 넘었다(`routes/assets.ts`). 문장이 한도와 그 파일의 크기를 말한다 — Fastify 가 본문 상한에서 끊는
+   * 그림 파일이 한도(`WIREBOUND_ASSET_FILE_MAX_BYTES`)를 넘었다(`routes/assets.ts`). 문장이 한도와 그 파일의 크기를 말한다 — Fastify 가 본문 상한에서 끊는
    * 413(`http/error-handler.ts` 의 «요청 본문이 너무 큽니다» · `bad-request`)과 갈라 둔다: 이것은 길이를 알고 읽기 전에 끊은 것이다.
    */
   'too-large': 413,
   /** 받지 않는 그림 꼴 — 바이트가 PNG · JPEG · WebP · GIF · SVG 가 아니다(`services/asset-format.ts`). */
   'unsupported-media': 415,
   /**
-   * 그림 공간이 찼다 — 프로젝트(`ASSET_PROJECT_MAX_BYTES`) · 사람(`ASSET_PERSONAL_MAX_BYTES`). `conflict` 와 갈라 둔다: 편집 경로가 `409` + `conflict` 로
+   * 그림 공간이 찼다 — 프로젝트(`WIREBOUND_ASSET_PROJECT_MAX_BYTES`) · 사람(`WIREBOUND_ASSET_PERSONAL_MAX_BYTES`). `conflict` 와 갈라 둔다: 편집 경로가 `409` + `conflict` 로
    * 리베이스를 하고, 화면은 이 코드일 때 «공간이 찼다» 를 말한다(`apps/web/src/panels/controls/image-control.tsx`).
    */
   'asset-quota': 409,

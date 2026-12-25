@@ -23,7 +23,7 @@ pnpm install
 pnpm db up -d
 pnpm db port postgres 5432
 pnpm build
-SEED_USER_EMAIL=<YOUR_EMAIL> SEED_USER_PASSWORD='<PASSWORD>' SEED_USER_ADMIN=1 pnpm --filter @wirebound/api migrate
+WIREBOUND_SEED_USER_EMAIL=<YOUR_EMAIL> WIREBOUND_SEED_USER_PASSWORD='<PASSWORD>' WIREBOUND_SEED_USER_ADMIN=1 pnpm --filter @wirebound/api migrate
 ```
 
 - `pnpm db …` wraps the development Compose file `docker/dev/compose.yaml`. The plain `docker compose` at the root is the production stack.

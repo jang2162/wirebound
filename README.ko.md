@@ -48,8 +48,8 @@ cd wirebound
 cp .env.example .env
 ```
 
-`.env` 를 열어 `POSTGRES_PASSWORD`(영문자와 숫자만) · `SEED_USER_EMAIL` · `SEED_USER_PASSWORD`(8자 이상)를 채우고, `SEED_USER_ADMIN=1` 로 두세요.
-첫 계정이 이 값으로 만들어집니다. `SEED_USER_ADMIN=1` 은 그 계정을 다른 사람을 초대하는 인스턴스 관리자로 만듭니다. 그다음 스택을 짓고 띄웁니다:
+`.env` 를 열어 `POSTGRES_PASSWORD`(영문자와 숫자만) · `WIREBOUND_SEED_USER_EMAIL` · `WIREBOUND_SEED_USER_PASSWORD`(8자 이상)를 채우고, `WIREBOUND_SEED_USER_ADMIN=1` 로 두세요.
+첫 계정이 이 값으로 만들어집니다. `WIREBOUND_SEED_USER_ADMIN=1` 은 그 계정을 다른 사람을 초대하는 인스턴스 관리자로 만듭니다. 그다음 스택을 짓고 띄웁니다:
 
 ```bash
 docker compose up -d --build

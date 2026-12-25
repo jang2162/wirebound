@@ -8,7 +8,7 @@
  * ```
  *
  * 관리자는 테마 패키지를 올리고 숨기고, 사람을 들이고(초대 링크) 내보낸다(spec `docs/superpowers/specs/2026-10-31-workspace-admin-design.md`).
- * 관리자를 주는 길은 셋이다 — 이 명령 · 시딩의 `SEED_USER_ADMIN`(`db/seed-user.ts`) · **이미 관리자인 사람**의 API(`routes/admin-users.ts`).
+ * 관리자를 주는 길은 셋이다 — 이 명령 · 시딩의 `WIREBOUND_SEED_USER_ADMIN`(`db/seed-user.ts`) · **이미 관리자인 사람**의 API(`routes/admin-users.ts`).
  * 관리자가 아닌 사람이 요청으로 관리자가 되는 길은 없다 — 올라온 테마 코드는 같은 origin 에서 신뢰 코드로 돌므로 그 권한이 신뢰 경계다.
  * 이 명령은 관리자가 0 명일 때 되살리는 길이다(API 는 마지막 관리자를 해제 · 비활성화하지 않는다).
  *
