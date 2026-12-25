@@ -7,6 +7,12 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 ## [Unreleased]
 
+### Changed
+
+- Self-hosting: the database keeps each organization's data apart with PostgreSQL row-level security. There is still one organization, and nothing on screen changes. No new settings are needed.
+- Self-hosting: before this upgrade, the `backup` service saves the database again, to `before-0.3.0.dump` in the volume `wirebound-prod_backups`. You need free disk space of about the database size.
+- Self-hosting: after this upgrade you can go back to 0.2.0 with the same database, but not to 0.1.2. For that, restore a backup.
+
 ## [0.2.0] - 2026-12-25
 
 `@wirebound/cli` and `@wirebound/mcp` 0.2.0. `@wirebound/schema`, `@wirebound/themes`, `@wirebound/renderer`, `@wirebound/theme-gallery`, and `@wirebound/theme-kit` 0.1.3. `@wirebound/theme-sdk` stays at 1.10.2.
