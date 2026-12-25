@@ -3,7 +3,7 @@ import { Inflate, strFromU8, unzipSync, type UnzipFileInfo } from 'fflate'
 import type { ManifestIssue, ManifestIssueCode } from '../manifest/schema'
 import { validateManifest } from '../manifest/schema'
 
-/** spec 「업로드 · 버전 · 인스턴스 관리자」의 «저장» 이 정한 상한 — 압축 10 MB · 풀었을 때 50 MB · 항목 500. */
+/** spec 「업로드 · 버전 · 서비스 관리자」의 «저장» 이 정한 상한 — 압축 10 MB · 풀었을 때 50 MB · 항목 500. */
 export const WBTHEME_LIMITS = { zipBytes: 10_485_760, unzippedBytes: 52_428_800, entries: 500 } as const
 
 export type WbthemeIssueCode =

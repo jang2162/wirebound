@@ -909,12 +909,13 @@ function EditorShell(props: {
   const [menuHead, setMenuHead] = useState<HTMLDivElement | null>(null)
   /** 구조 트리 제목 줄의 행동 자리 — 같은 까닭. */
   const [structureHead, setStructureHead] = useState<HTMLDivElement | null>(null)
-  /** 머리가 좁은 창에서 접힌 단계(`shell/head-fold.ts`) — `folded` 면 줌 묶음이 `…` 의 첫 항목들이 된다. */
+  /** 머리가 좁은 창에서 접힌 단계(`shell/head-fold.ts`) — `folded` 면 줌 묶음이, `phone` 이면 화면 너비까지 `…` 의 첫 항목들이 된다. */
   const fold = useHeadFold()
   const zoomCommands = useZoomCommands(canvasRef)
   const zoom = useEditorStore(store, (s) => s.zoom)
   const zoomFitted = useEditorStore(store, (s) => s.zoomFit && s.zoom < 1)
-  /** 상태 전환기가 머리에 서는가 — `tight` · `folded` 면 `…` 로 접힌다(`shell/head-fold.ts`). */
+  const viewportWidth = useEditorStore(store, (s) => s.viewportWidth)
+  /** 상태 전환기가 머리에 서는가 — `tight` 부터 `…` 로 접힌다(`shell/head-fold.ts`). */
   const switcherInHead = fold === 'wide' || fold === 'short'
   const viewStateChoice = useViewState(props.pageId)
   // 주소 `?state=` — 열 때 읽고 뷰 모드 · viewer 에서 쓴다(`shell/view-state-address.ts`).
@@ -926,7 +927,16 @@ function EditorShell(props: {
    * (편집 모드)가 그다음에 선다. 끌 영역이 없으면 «보기» 는 꺼진 한 줄로 까닭을 말한다.
    */
   const menuItems: ActionMenuItem[] = [
-    ...(fold === 'folded'
+    // 폰 폭의 화면 너비 — 고르개가 머리에서 빠진다. 줌보다 앞에 둔다: 상태 항목과 이어지면 «하나만 고르는» 두 무리가 한 무리로 묶인다(`shell/action-menu.tsx`).
+    ...(fold === 'phone'
+      ? VIEWPORT_PRESETS.map((width) => ({
+          key: `viewport-${width}`,
+          label: `화면 너비: ${width}px`,
+          checked: width === viewportWidth,
+          onSelect: () => store.setViewportWidth(width),
+        }))
+      : []),
+    ...(fold === 'folded' || fold === 'phone'
       ? [
           // 줌 묶음이 머리에서 빠지면 지금 배율이 어디에도 안 보인다 — 눌리지 않는 한 줄로 알린다(항목 이름 «축소» · «확대» 는 그대로다).
           { key: 'zoom-value', label: `배율 ${Math.round(zoom * 100)}%${zoomFitted ? ` · ${ZOOM_FITTED}` : ''}`, disabled: true },
@@ -972,7 +982,7 @@ function EditorShell(props: {
               .filter(Boolean)
               .join(' ')}
           >
-            <header className="wb-shell-header">
+            <header className={fold === 'phone' ? 'wb-shell-header wb-shell-header-phone' : 'wb-shell-header'}>
               {/* **머리의 왼쪽은 *"어디에 있고 어디로 나가는가"*다.** 가운데 도구들 · 오른쪽 끝의 `…` 와 갈리는 축이
               이것이라, 둘을 한 묶음으로 싸서 `space-between`이 사이를 벌리지 못하게 한다.
 
@@ -982,7 +992,7 @@ function EditorShell(props: {
               **제목 자체를 링크로 만들지 않는다.** 링크의 글자는 **갈 곳**을 말해야 하는데
               제목은 *"지금 여기"*를 말한다 — `관리자 콘솔 설계서`를 눌렀더니 프로젝트
               **목록**으로 가는 것은 그 계약을 어긴다. 제목은 `<h1>` 글자라 접근성 트리에서도 `heading`이다. */}
-              <div className="wb-shell-lead">
+              <div className={fold === 'phone' ? 'wb-shell-lead wb-shell-lead-phone' : 'wb-shell-lead'}>
                 {/* **좌측 접기**는 머리 왼쪽 끝 — 접는 쪽과 같은 편이다(`shell/panel-fold.tsx`). */}
                 <PanelFoldToggle side="side" folded={layout.sideFolded} controls={sideId} onToggle={layout.toggleSide} />
                 {/* 접힌 머리(`short` · `folded`)에서는 로고 글자를 뺀다 — 좌우 접기 토글이 든 머리가 그 폭(78)으로 한 줄에 든다(`shell/head-fold.ts`). */}
@@ -993,7 +1003,7 @@ function EditorShell(props: {
               </div>
               {/* **가운데 — 설계서와 캔버스를 다루는 도구.** 되돌리기 · 다시 실행 · 배치 선 · 모드(편집/뷰) 다음에 구분선, 그 뒤가 캔버스를
               다루는 도구(뷰포트 폭 · 줌)다. 캔버스 도구는 두 모드 다에 선다 — 보는 폭과 배율은 모드가 아니라 사람의 화면에 대한 값이다. 좁은
-              창에서는 «뷰포트 폭» 글을 감추고, 더 좁으면 상태 전환기를, 그보다 좁으면 줌 묶음도 오른쪽 끝 `…` 로 접는다(`shell/head-fold.ts` 의 단계 표).
+              창에서는 «뷰포트 폭» 글을 감추고, 더 좁으면 상태 전환기를, 그보다 좁으면 줌 묶음도, 폰 폭이면 화면 너비도 오른쪽 끝 `…` 로 접는다(`shell/head-fold.ts` 의 단계 표).
 
               **되돌리기·다시 실행은 편집 모드에만 있다**.
               「설계서 화면 구조」가 뷰 모드에서 구조 트리를 접고 «컴포넌트» 탭을 빼는 것과 같은
@@ -1010,7 +1020,7 @@ function EditorShell(props: {
               **원인을 없애는 쪽이 정의가 필요 없다.**
 
               **viewer 에게는 없다**(`canEdit` — 되돌릴 것은 제 편집뿐이고 viewer 는 편집을 못 낸다). */}
-              <div className="wb-shell-head-tools">
+              <div className={fold === 'phone' ? 'wb-shell-head-tools wb-shell-head-tools-phone' : 'wb-shell-head-tools'}>
                 {/* **상태 전환기**(`shell/view-state-switcher.tsx`) — 두 모드 · 모든 역할에 선다(고르기는 읽기다). 상태를 다루는 것은 메뉴 트리의 상태 줄이다. */}
                 {switcherInHead && <ViewStateSwitcher projectId={props.project.id} pageId={props.pageId} />}
                 {mode === 'edit' && canEdit && <UndoTools projectId={props.project.id} pageId={props.pageId} />}
@@ -1020,8 +1030,8 @@ function EditorShell(props: {
                 {mode === 'edit' && switcherInHead && <ViewMenu pageId={props.pageId} />}
                 <ModeTools />
                 {/* 접힌 머리에서는 구분선도 뺀다 — 뒤에 고르개 하나만 남아 가를 무리가 없고, 그 폭(선 1 + 틈 16)이 창 700 의 여유다(`shell/head-fold.ts`). */}
-                {fold !== 'folded' && <Divider orientation="vertical" />}
-                <CanvasTools canvasRef={canvasRef} fold={fold} />
+                {fold !== 'folded' && fold !== 'phone' && <Divider orientation="vertical" />}
+                {fold !== 'phone' && <CanvasTools canvasRef={canvasRef} fold={fold} />}
               </div>
               {/* **오른쪽 끝의 `…`** — 이 프로젝트 전체 · 계정을 다루는 일(spec 「`…` 메뉴」). **역할로 감추지 않는다** — 항목 다섯이 모든 역할에게
               선다: 스냅샷 목록 · 내보내기 · 설정(읽기 전용 칸)은 viewer 도 본다(설계서 「권한 모델」 — 막는 것은 그 안의 생성 · 복원이고 그 판정은

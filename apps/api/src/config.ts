@@ -328,17 +328,17 @@ const service = z.object({
   WIREBOUND_SEED_USER_PASSWORD: env(z.string().optional(), { description: '최초 계정의 비밀번호(8–200자).', secret: true }),
   WIREBOUND_SEED_USER_ADMIN: env(z.string().optional(), {
     description:
-      '1 이면 새로 만드는 계정을 인스턴스 관리자로 만든다. 새로 세운 서버의 첫 계정에는 1 을 적는다. 이미 있는 계정은 바꾸지 않는다.',
+      '1 이면 새로 만드는 계정을 서비스 관리자로 만든다. 새로 세운 서버의 첫 계정에는 1 을 적는다. 이미 있는 계정은 바꾸지 않는다.',
     example: '1',
   }),
   WIREBOUND_ASSET_FILE_MAX_BYTES: env(atLeastOneEnv('WIREBOUND_ASSET_FILE_MAX_BYTES', DEFAULT_ASSET_LIMITS.fileBytes), {
-    description: '올리는 그림 하나의 한도(바이트). 그림은 DB 에 산다.',
+    description: '올리는 이미지 하나의 한도(바이트). 이미지는 DB 에 저장된다.',
   }),
   WIREBOUND_ASSET_PROJECT_MAX_BYTES: env(atLeastOneEnv('WIREBOUND_ASSET_PROJECT_MAX_BYTES', DEFAULT_ASSET_LIMITS.projectBytes), {
-    description: '프로젝트 하나가 갖는 그림의 한도(바이트).',
+    description: '프로젝트 하나가 갖는 이미지의 한도(바이트).',
   }),
   WIREBOUND_ASSET_PERSONAL_MAX_BYTES: env(atLeastOneEnv('WIREBOUND_ASSET_PERSONAL_MAX_BYTES', DEFAULT_ASSET_LIMITS.personalBytes), {
-    description: '사람 하나의 개인 모듈이 갖는 그림의 한도(바이트).',
+    description: '사람 하나의 개인 모듈이 갖는 이미지의 한도(바이트).',
   }),
   WIREBOUND_EXPORT_RENDER_LIMIT: env(atLeastOneEnv('WIREBOUND_EXPORT_RENDER_LIMIT', EXPORT_RENDER_LIMIT), {
     description: '동시에 뜨는 화면 그리기 브라우저 수(pptx). 하나가 수백 MB 를 먹는다.',
@@ -351,7 +351,7 @@ const service = z.object({
     description: '시스템 테마 산출물(<디렉터리>/*/dist/*.wbtheme)을 찾는 곳. 비우면 저장소의 system-themes. 산출물이 없으면 뜨지 않는다.',
   }),
   WIREBOUND_THEME_TEMPLATE_ZIP: env(z.string().optional(), {
-    description: '관리자가 내려받는 테마 스타터 zip. 비우면 pnpm build:template 이 짓는 자리.',
+    description: '관리자가 내려받는 테마 스타터 zip. 비우면 pnpm build:template 이 만드는 위치.',
   }),
   WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: env(
     dbTimeLimitEnv('WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS', DEFAULT_DB_TIME_LIMITS.idleInTransactionMs, 1, DB_TIME_LIMIT_MAX_MS),

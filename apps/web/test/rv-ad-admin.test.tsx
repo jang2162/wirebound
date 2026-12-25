@@ -178,14 +178,14 @@ describe('RV-AD — 관리자 아님(지금 참인 성질)', () => {
       }
       server.client.me = async () => MEMBER
       open(server, route)
-      await screen.findByText('인스턴스 관리자만 볼 수 있습니다')
+      await screen.findByText('서비스 관리자만 볼 수 있습니다')
       await new Promise((done) => setTimeout(done, 50))
       expect(calls).toEqual([])
     },
   )
 })
 
-const DENIED = '인스턴스 관리자만 할 수 있습니다'
+const DENIED = '서비스 관리자만 할 수 있습니다'
 
 /** 강등된 판 — 첫 목록 뒤로는 관리자 API 가 모두 403 이다(실서버와 같다: 쓰기 뒤의 다시 받기도 막힌다). */
 function demoted(): AdminServer {

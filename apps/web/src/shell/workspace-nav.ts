@@ -17,7 +17,7 @@ export const MAIN_NAV: readonly WorkspaceNavItem<'projects' | 'account'>[] = [
   { key: 'account', label: '계정', to: '/account', icon: 'account' },
 ]
 
-/** 인스턴스 관리자에게만 있는 칸. */
+/** 서비스 관리자에게만 있는 칸. */
 export const ADMIN_NAV: readonly WorkspaceNavItem<'users' | 'invites' | 'projects' | 'themes' | 'audit'>[] = [
   { key: 'users', label: '사용자', to: '/admin/users', icon: 'navUsers' },
   { key: 'invites', label: '초대 링크', to: '/admin/invites', icon: 'navInvites' },

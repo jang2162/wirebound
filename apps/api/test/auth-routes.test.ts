@@ -56,7 +56,7 @@ describe('POST /api/auth/login', () => {
     })
   })
 
-  it('인스턴스 관리자면 로그인 응답의 isInstanceAdmin 이 true 다', async () => {
+  it('서비스 관리자면 로그인 응답의 isInstanceAdmin 이 true 다', async () => {
     await withApi(async (ctx) => {
       await signup(ctx, 계정)
       await setInstanceAdmin(ctx.db, 'signup@example.com', true)

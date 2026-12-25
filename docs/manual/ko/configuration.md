@@ -16,7 +16,7 @@ Docker 배포는 저장소 뿌리의 `.env` 를 읽습니다. `cp .env.example .
 | `WIREBOUND_SEED_USER_EMAIL` | 이메일 | 비움 | 첫 계정의 이메일. `migrate` 가 만들고, 이미 있는 계정은 그대로 둡니다. |
 | `WIREBOUND_SEED_USER_NAME` | 글자 | 이메일의 로컬 파트 | 첫 계정의 표시 이름. |
 | `WIREBOUND_SEED_USER_PASSWORD` | 글자 | 비움 | 첫 계정의 비밀번호, 8–200자. 계정이 생긴 뒤 시딩 값을 비우려면 `WIREBOUND_SEED_USER_*` 네 개를 모두 비우세요. 일부만 남으면 `migrate` 가 오류로 멈추고 API 가 뜨지 않습니다. |
-| `WIREBOUND_SEED_USER_ADMIN` | `1` | 비움 | 새로 만드는 시딩 계정을 인스턴스 관리자로 만듭니다. 이미 있는 계정은 바꾸지 않습니다. |
+| `WIREBOUND_SEED_USER_ADMIN` | `1` | 비움 | 새로 만드는 시딩 계정을 서비스 관리자로 만듭니다. 이미 있는 계정은 바꾸지 않습니다. |
 | `WIREBOUND_SESSION_COOKIE_NAME` | 글자 | `wb_session` | 세션 쿠키 이름. |
 | `WIREBOUND_SESSION_TTL_HOURS` | 수 | `720` | 세션 수명(시간). |
 | `LOG_LEVEL` | 글자 | `info` | API 로그 수준. 예: `debug`. |

@@ -1,7 +1,7 @@
 /**
  * **관리자가 올린 테마로 바꾼다** — 실브라우저 판(`routes/admin-themes.tsx` · `settings/theme-chooser.tsx` · 캔버스의 번들 적재).
  *
- * alice(인스턴스 관리자 · owner)가 관리자 화면에서 kit 으로 지은 `sample@1.0.0` 을 올리고(파일 칸에 바이트 그대로), 설정 페이지에서 그
+ * alice(서비스 관리자 · owner)가 관리자 화면에서 kit 으로 지은 `sample@1.0.0` 을 올리고(파일 칸에 바이트 그대로), 설정 페이지에서 그
  * 테마로 바꾼다(확인 창의 수) → bob(editor)의 열린 캔버스가 새 `theme.js` 를 싣고 그 테마의 뷰(«샘플 카드»)로 그린다.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

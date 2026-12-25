@@ -521,7 +521,7 @@ export function PaletteToggle(props: { open: boolean; onToggle: () => void; inse
       aria-controls={PALETTE_ID}
       onClick={props.onToggle}
     >
-      {paletteNames(props.insertable).toggle}
+      <span className="wb-shell-palette-toggle-text">{paletteNames(props.insertable).toggle}</span>
     </Button>
   )
 }

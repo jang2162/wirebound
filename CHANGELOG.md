@@ -12,6 +12,14 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 - Self-hosting: the database keeps each organization's data apart with PostgreSQL row-level security. There is still one organization, and nothing on screen changes. No new settings are needed.
 - Self-hosting: before this upgrade, the `backup` service saves the database again, to `before-0.3.0.dump` in the volume `wirebound-prod_backups`. You need free disk space of about the database size.
 - Self-hosting: after this upgrade you can go back to 0.2.0 with the same database, but not to 0.1.2. For that, restore a backup.
+- App: on phones, the editor's toolbar takes two rows instead of four. The screen width moved to the **더 보기** menu.
+- App, API, server commands, and docs: the person who manages the whole server reads 서비스 관리자 instead of 인스턴스 관리자.
+
+### Fixed
+
+- App: on phones, every item of the editor's **더 보기** menu, including sign-out, can be reached by scrolling.
+- App: on iPhone and iPad, Safari no longer zooms in when you tap a small field, such as a member's role.
+- App: on phones, the 컴포넌트 button shows only its icon when the open right panel leaves no room for the text.
 
 ## [0.2.0] - 2026-12-25
 

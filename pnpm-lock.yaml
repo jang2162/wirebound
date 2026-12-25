@@ -143,8 +143,8 @@ importers:
   apps/web:
     dependencies:
       '@develma/ui':
-        specifier: ^0.11.0
-        version: 0.11.0(react-aria-components@1.23.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-aria@3.54.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3)
+        specifier: ^0.11.1
+        version: 0.11.1(react-aria-components@1.23.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-aria@3.54.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3)
       '@wirebound/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
@@ -668,8 +668,8 @@ packages:
     resolution: {integrity: sha512-Vd/9EVDiu6PPJt9yAh6roZP6El1xHrdvIVGjyBsHR0RYwNHgL7FJPyIIW4fANJNG6FtyZfvlRPpFI4ZM/lubvw==}
     engines: {node: '>=18'}
 
-  '@develma/ui@0.11.0':
-    resolution: {integrity: sha512-+rRD01N95FFU9oAS/hTl9pH/aHBhSo3b8zfuwNP1AXms7pHFPEHchqdsCwM85Mg8GEIKQ91lMOZ9DY9FzY8iuw==}
+  '@develma/ui@0.11.1':
+    resolution: {integrity: sha512-AW4kN5nls0JwxuqAHu7tGZNa5DnSB+23fAFS3umOxReqc+y0fo93zyC4tSb+uzpoMGRIx9SWYFpzM/NjgaicvQ==}
     hasBin: true
     peerDependencies:
       '@storybook/addon-docs': '>=10.5.10'
@@ -4188,7 +4188,7 @@ snapshots:
 
   '@csstools/css-tokenizer@3.0.4': {}
 
-  '@develma/ui@0.11.0(react-aria-components@1.23.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-aria@3.54.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3)':
+  '@develma/ui@0.11.1(react-aria-components@1.23.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-aria@3.54.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3)':
     dependencies:
       '@internationalized/date': 3.12.4
       cva: 1.0.0-beta.12(typescript@5.9.3)

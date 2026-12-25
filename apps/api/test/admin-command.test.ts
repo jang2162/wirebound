@@ -1,5 +1,5 @@
 /**
- * **인스턴스 관리자 명령**(`src/db/admin.ts`) · 시딩의 `WIREBOUND_SEED_USER_ADMIN` · `GET /api/auth/me` 의 `isInstanceAdmin`.
+ * **서비스 관리자 명령**(`src/db/admin.ts`) · 시딩의 `WIREBOUND_SEED_USER_ADMIN` · `GET /api/auth/me` 의 `isInstanceAdmin`.
  *
  * 관리자를 주고 거두는 길은 서버에 손이 닿는 사람의 명령 · 시딩뿐이다 — API 에 그 라우트가 없다(spec 「인스턴스 관리자」).
  */
@@ -34,7 +34,7 @@ describe('admin grant · revoke · list', () => {
       await signup(ctx, { email: 'a@example.com' })
       const first = terminal()
       expect(await runAdmin(['grant', 'a@example.com'], target(ctx), first.io)).toBe(0)
-      expect(first.out[0]).toBe('인스턴스 관리자 대상 DB: 127.0.0.1:5999/wb_admin')
+      expect(first.out[0]).toBe('서비스 관리자 대상 DB: 127.0.0.1:5999/wb_admin')
       expect(first.out.join('\n')).not.toContain('비밀')
       expect(await adminFlag(ctx, 'a@example.com')).toBe(true)
 
@@ -87,7 +87,7 @@ describe('admin grant · revoke · list', () => {
 
       const t = terminal()
       expect(await runAdmin(['list'], target(ctx), t.io)).toBe(0)
-      expect(t.out).toEqual(['인스턴스 관리자 대상 DB: 127.0.0.1:5999/wb_admin', 'a@example.com', 'b@example.com'])
+      expect(t.out).toEqual(['서비스 관리자 대상 DB: 127.0.0.1:5999/wb_admin', 'a@example.com', 'b@example.com'])
     })
   })
 
@@ -159,7 +159,7 @@ describe('시딩의 WIREBOUND_SEED_USER_ADMIN', () => {
       const outcome = await seedUserFromEnv(ctx.db, { ...BASE, WIREBOUND_SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)
       expect(outcome).toEqual({ kind: 'created', email: 'seed@example.com', admin: true })
       expect(await adminFlag(ctx, 'seed@example.com')).toBe(true)
-      expect(describeSeedOutcome(outcome)).toBe('최초 계정을 만들었습니다: seed@example.com (인스턴스 관리자)')
+      expect(describeSeedOutcome(outcome)).toBe('최초 계정을 만들었습니다: seed@example.com (서비스 관리자)')
     })
   })
 

@@ -1,5 +1,5 @@
 /**
- * **0019 — 테마 패키지 표 · 인스턴스 관리자 칸 · 프로젝트의 테마 바인딩**(`src/db/migrations/0019-theme-packages.ts`).
+ * **0019 — 테마 패키지 표 · 서비스 관리자 칸 · 프로젝트의 테마 바인딩**(`src/db/migrations/0019-theme-packages.ts`).
  *
  * **이 파일은 제 DB 를 만든다** — `migration-0018.test.ts` 와 같은 까닭(마이그레이션을 오르내리면 다른 파일의 판이 깨진다).
  */

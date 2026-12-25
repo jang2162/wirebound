@@ -17,7 +17,7 @@ pnpm --filter @wirebound/api migrate        # 마이그레이션 최신화 + 계
 pnpm --filter @wirebound/api migrate:down   # 가장 최근 것 하나만 내린다 (0040 부터는 내릴 수 없다)
 pnpm --filter @wirebound/api reset-password <이메일>   # 비밀번호를 바꾼다 — 터미널에서 숨겨 묻는다 (docs/guides/development.md 「비밀번호를 잊었다」)
 pnpm --filter @wirebound/api unlock-login <이메일>     # 로그인 막힘을 푼다 — 떠 있는 api 에 보낸다 (docs/guides/development.md 「에디터가 뜨는데 로그인이 안 된다」의 ⓓ)
-pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # 인스턴스 관리자를 주고 거둔다 (아래 «인스턴스 관리자»)
+pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # 서비스 관리자를 주고 거둔다 (아래 «서비스 관리자»)
 ```
 
 ### `migrate` 가 첫 계정을 만든다 — **링크 없는 가입 라우트가 없기 때문이다**
@@ -28,7 +28,7 @@ core 마이그레이션을 먼저 올리고 이 앱의 것을 올린다. `serve`
 `migrate` 와 같은 일을 한다.
 
 `migrate` 는 마이그레이션을 **다 올린 뒤** `WIREBOUND_SEED_USER_EMAIL`·`WIREBOUND_SEED_USER_PASSWORD` 가
-있으면 계정 하나를 만든다. **계정이 생기는 길은 이것과 인스턴스 관리자가 만든 초대 링크로 하는 가입(아래 «계정 — 초대 · 비활성화 ·
+있으면 계정 하나를 만든다. **계정이 생기는 길은 이것과 서비스 관리자가 만든 초대 링크로 하는 가입(아래 «계정 — 초대 · 비활성화 ·
 재설정 · 기록») 둘이다** — 새로 세운 서버의 첫 관리자는 이 길로만 선다(`WIREBOUND_SEED_USER_ADMIN`). 값 넷의 설명은 `.env.example` 이 소유한다
 — 여기 두 벌로 적지 않는다.
 
@@ -114,7 +114,7 @@ core 마이그레이션을 먼저 올리고 이 앱의 것을 올린다. `serve`
 진입점에 있기 때문이다 — 계정을 마이그레이션 파일로 만들면 롤백이 남의
 계정을 지우게 된다(`src/db/seed-user.ts` 의 머리말이 그 판정을 든다).
 
-### 인스턴스 관리자
+### 서비스 관리자
 
 테마 패키지를 올리고 숨기고 스타터 템플릿을 내려받고, 사람을 들이고 내보내는 사람이다(spec `docs/superpowers/specs/2026-09-27-code-themes-design.md`
 「인스턴스 관리자」 · `docs/superpowers/specs/2026-10-31-workspace-admin-design.md`). 프로젝트 역할과 별개이고 프로젝트 권한을 넓히지 않는다
@@ -420,7 +420,7 @@ id가 존재를 흘리면 안 되기 때문이다. 멤버이지만 역할이 모
 | `/api/auth/login` | POST | (없음, 공개) | `{ email, password }` | 200 `{ id, email, name, isInstanceAdmin }`(`/me` 와 같은 모양 — 로그인 직후 화면이 관리자 링크를 세운다), 세션 쿠키 설정. 틀리면 401(없는 계정과 같은 답). **세션은 견준 해시가 아직 그 사람의 해시일 때만 선다** — 견주는 사이 비밀번호 바꾸기 · 재설정이 커밋됐으면 같은 401 · 같은 문장이고 한도에는 실패로 센다(`src/auth/session.ts` 의 `createLoginSession`). 시도가 한도를 넘으면 429 + `Retry-After`(아래 «로그인 시도 제한») |
 | `/api/auth/logout` | POST | 로그인만 | — | 204. **그 세션의 WS 연결을 곧바로 닫고(4403) 그 연결의 잠금을 놓는다** — 같은 사람의 다른 로그인 · 남의 연결은 그대로다 |
 | `/api/auth/password` | POST | 로그인만(세션) | `{ currentPassword, newPassword }` | 204. **이 세션만 남기고 그 사람의 다른 세션을 지우고 그 세션들의 WS 를 곧바로 닫는다(4403)** — API 토큰은 그대로다. 새 비밀번호는 시딩 · 재설정 명령과 같은 규칙(8–200자 · NFC — 밖이면 400). 지금 비밀번호가 틀리면 401 + 이슈 `wrong-password`(세션은 그대로). 견주는 시도는 로그인과 같은 한도에 센다 — 넘으면 옳은 비밀번호도 429 + `Retry-After`(아래 «로그인 시도 제한»). 커밋 직전에 세션을 다시 본다(그 사이 로그아웃했으면 401 · 아무것도 안 바뀜). 토큰으로 부르면 401 |
-| `/api/auth/me` | GET | 로그인만 | — | 200 `{ id, email, name, isInstanceAdmin }` — `isInstanceAdmin` 은 요청마다 DB 에서 읽는다(위 «인스턴스 관리자») |
+| `/api/auth/me` | GET | 로그인만 | — | 200 `{ id, email, name, isInstanceAdmin }` — `isInstanceAdmin` 은 요청마다 DB 에서 읽는다(위 «서비스 관리자») |
 | `/api/auth/tokens` | GET | 로그인만(세션) | — | 200 `{ id, name, createdAt, lastUsedAt, projectId, projectName, member }[]` — **로그인한 사람의 토큰 전부**(프로젝트를 가리지 않는다), 오래된 것 먼저. 멤버가 아닌 프로젝트의 줄은 `projectName: null` · `member: false`. 아래 "API 토큰". 토큰으로 부르면 401 |
 | `/api/auth/tokens/:tokenId` | DELETE | 로그인만(세션) | — | 204 — 어느 프로젝트의 것이든. 남의 토큰·없는 id는 404. 토큰으로 부르면 401 |
 | `/api/auth/tokens` | DELETE | 로그인만(세션) | — | 200 `{ revoked }` — 그 순간의 내 토큰 전부를 폐기한 수. 토큰으로 부르면 401 |
@@ -496,25 +496,25 @@ id가 존재를 흘리면 안 되기 때문이다. 멤버이지만 역할이 모
 | `/api/theme-packages` | GET | 로그인만(세션) | — | 200 `[{ themeId, name, description, latest, versions: [{ themeId, version, name, preview, hidden, size, uploadedAt, uploadedBy: { id, name } \| null }] }]` — 테마 id 순, 판은 semver 가 큰 것부터. **숨긴 판은 관리자에게만 실린다**(비관리자에게는 판이 다 숨은 테마가 통째로 없다). 토큰으로 부르면 401 |
 | `/api/theme-packages/:themeId/:version/manifest` | GET | 로그인만(세션) | — | 200 manifest 전문(작성자의 키 순서 그대로) — 숨긴 판도. 없는 판 404 |
 | `/api/theme-packages/:themeId/:version/files/*` | GET | 로그인만(세션) | — | 200 패키지 안의 파일(`theme.js` · `theme.css` · `manifest.json` · `assets/**`) — 숨긴 판도. `Cache-Control: private, max-age=31536000, immutable` · `X-Content-Type-Options: nosniff` · 확장자에 맞는 `Content-Type`(텍스트는 `charset=utf-8`). **zip 안 이름과 정확히 같을 때만 낸다** — `..` · `./` · 대소문자가 다른 이름 · 디렉터리는 404 |
-| `/api/admin/theme-packages` | POST | **인스턴스 관리자**(세션) | 본문 = `.wbtheme` zip 바이트(`Content-Type: application/zip` 또는 `application/octet-stream`) | 201 `{ themeId, version, name, sha256, size }` · 409 같은 `id@version` · 413 10 MB 초과 · 415 다른 형식 · 422 `issues`(아래) · 비관리자 403 · 토큰 401 |
-| `/api/admin/theme-packages/:themeId/:version` | PATCH | 인스턴스 관리자(세션) | `{ hidden: boolean }` | 200 그 판(`versions[]` 한 줄과 같은 모양) · 없는 판 404 |
-| `/api/admin/theme-template.zip` | GET | 인스턴스 관리자(세션) | — | 200 `application/zip`(`Content-Disposition: attachment; filename="wirebound-theme-starter.zip"`) · 짓지 않았으면 404 «템플릿이 빌드되지 않았습니다. `pnpm build:template`을 실행하세요.» |
+| `/api/admin/theme-packages` | POST | **서비스 관리자**(세션) | 본문 = `.wbtheme` zip 바이트(`Content-Type: application/zip` 또는 `application/octet-stream`) | 201 `{ themeId, version, name, sha256, size }` · 409 같은 `id@version` · 413 10 MB 초과 · 415 다른 형식 · 422 `issues`(아래) · 비관리자 403 · 토큰 401 |
+| `/api/admin/theme-packages/:themeId/:version` | PATCH | 서비스 관리자(세션) | `{ hidden: boolean }` | 200 그 판(`versions[]` 한 줄과 같은 모양) · 없는 판 404 |
+| `/api/admin/theme-template.zip` | GET | 서비스 관리자(세션) | — | 200 `application/zip`(`Content-Disposition: attachment; filename="wirebound-theme-starter.zip"`) · 짓지 않았으면 404 «템플릿이 빌드되지 않았습니다. `pnpm build:template`을 실행하세요.» |
 | `/api/auth/invites/:token` | GET | (없음, 공개) | — | 200 `{ usable: true }` · 못 쓰는 링크 404(아래 «계정 — …») |
 | `/api/auth/invites/:token/signup` | POST | (없음, 공개) | `{ email, name, password }` — `name` 1–80자 · 숨는 글자(제어 · 방향 제어 · 폭 없는 글자 — `src/auth/hidden-chars.ts`)는 400 | 201 — `/login` 과 같은 몸 · 같은 세션 쿠키. 못 쓰는 링크 404 · 이미 있는 이메일 409 «이미 가입한 이메일입니다. 로그인하세요.» · 형식 400 · 한도 429 |
 | `/api/auth/resets/:token` | GET | (없음, 공개) | — | 200 `{ email, name }` · 못 쓰는 링크 404 |
 | `/api/auth/resets/:token` | POST | (없음, 공개) | `{ password }` | 204 — 그 사람의 세션 전부 삭제 · WS 연결 닫힘(4403) · API 토큰은 그대로. 404 · 400 · 429 |
-| `/api/admin/users` | GET | 인스턴스 관리자(세션) | — | 200 `AdminUser[]` — `{ id, email, name, isInstanceAdmin, active, createdAt, lastSeenAt, projectCount, invite: { id, name } \| null }`, 가입 차례 |
-| `/api/admin/users/:userId/deactivate` | POST | 인스턴스 관리자(세션) | — | 200 `{ user, revokedLinks, ownerlessProjects }` · 409 자기 자신 · 이미 비활성 · 마지막 관리자 · 없는 사람 404 |
-| `/api/admin/users/:userId/activate` | POST | 인스턴스 관리자(세션) | — | 200 `{ user }` · 409 이미 활성 |
-| `/api/admin/users/:userId/admin` | POST | 인스턴스 관리자(세션) | — | 200 `{ user }` · 409 비활성 · 이미 관리자 |
-| `/api/admin/users/:userId/admin` | DELETE | 인스턴스 관리자(세션) | — | 200 `{ user, revokedLinks }` · 409 자기 자신 · 마지막 관리자 · 관리자 아님 |
-| `/api/admin/users/:userId/reset-links` | POST | 인스턴스 관리자(세션) | — | 201 `{ token, expiresAt }` — 원문은 이 응답에만 있다 · 409 비활성 |
-| `/api/admin/invites` | GET | 인스턴스 관리자(세션) | — | 200 `AdminInvite[]` — `{ id, name, kind, expiresAt, state, signups, createdAt, createdBy: { id, name } }`, 최신이 위. `state` 는 `usable` · `expired` · `revoked` · `used-up`. 원문 · 해시는 없다 |
-| `/api/admin/invites` | POST | 인스턴스 관리자(세션) | `{ name: 1–60자(숨는 글자는 400 — 가입의 이름과 같은 표), kind: 'single' \| 'multi', expiresInDays?: 1–90(기본 7) }` | 201 `{ invite, token }` — 원문은 이 응답에만 있다 · 400 |
-| `/api/admin/invites/:inviteId/revoke` | POST | 인스턴스 관리자(세션) | — | 200 `{ invite }` · 409 이미 못 쓰는 링크 · 404 |
-| `/api/admin/projects` | GET | 인스턴스 관리자(세션) | — | 200 `AdminProject[]` — `{ id, name, slug, owners: [{ id, name, active }], hasActiveOwner, memberCount, updatedAt }`(`updatedAt` = `greatest(projects.updated_at, max(pages.updated_at))`), 만든 차례. 관리자가 멤버가 아닌 프로젝트도 든다 — 내용 라우트는 여전히 404 다 |
-| `/api/admin/projects/:id/owner` | POST | 인스턴스 관리자(세션) | `{ userId }` | 200 `{ project }` — 활성 owner 가 없는 프로젝트만. 멤버가 아니면 owner 로 넣고 멤버면 올린다(자기 자신도 된다). 409 활성 owner 있음 · 400 대상 비활성 · 404 |
-| `/api/admin/audit` | GET | 인스턴스 관리자(세션) | 질의 `?action=&actorId=&before=<ISO>&limit=<1–200, 기본 50>` | 200 `{ entries: AuditEntry[], next }` — 최신이 위. `next` 를 다음 쪽의 `before` 로 그대로 넘긴다(마이크로초까지 적은 ISO) |
+| `/api/admin/users` | GET | 서비스 관리자(세션) | — | 200 `AdminUser[]` — `{ id, email, name, isInstanceAdmin, active, createdAt, lastSeenAt, projectCount, invite: { id, name } \| null }`, 가입 차례 |
+| `/api/admin/users/:userId/deactivate` | POST | 서비스 관리자(세션) | — | 200 `{ user, revokedLinks, ownerlessProjects }` · 409 자기 자신 · 이미 비활성 · 마지막 관리자 · 없는 사람 404 |
+| `/api/admin/users/:userId/activate` | POST | 서비스 관리자(세션) | — | 200 `{ user }` · 409 이미 활성 |
+| `/api/admin/users/:userId/admin` | POST | 서비스 관리자(세션) | — | 200 `{ user }` · 409 비활성 · 이미 관리자 |
+| `/api/admin/users/:userId/admin` | DELETE | 서비스 관리자(세션) | — | 200 `{ user, revokedLinks }` · 409 자기 자신 · 마지막 관리자 · 관리자 아님 |
+| `/api/admin/users/:userId/reset-links` | POST | 서비스 관리자(세션) | — | 201 `{ token, expiresAt }` — 원문은 이 응답에만 있다 · 409 비활성 |
+| `/api/admin/invites` | GET | 서비스 관리자(세션) | — | 200 `AdminInvite[]` — `{ id, name, kind, expiresAt, state, signups, createdAt, createdBy: { id, name } }`, 최신이 위. `state` 는 `usable` · `expired` · `revoked` · `used-up`. 원문 · 해시는 없다 |
+| `/api/admin/invites` | POST | 서비스 관리자(세션) | `{ name: 1–60자(숨는 글자는 400 — 가입의 이름과 같은 표), kind: 'single' \| 'multi', expiresInDays?: 1–90(기본 7) }` | 201 `{ invite, token }` — 원문은 이 응답에만 있다 · 400 |
+| `/api/admin/invites/:inviteId/revoke` | POST | 서비스 관리자(세션) | — | 200 `{ invite }` · 409 이미 못 쓰는 링크 · 404 |
+| `/api/admin/projects` | GET | 서비스 관리자(세션) | — | 200 `AdminProject[]` — `{ id, name, slug, owners: [{ id, name, active }], hasActiveOwner, memberCount, updatedAt }`(`updatedAt` = `greatest(projects.updated_at, max(pages.updated_at))`), 만든 차례. 관리자가 멤버가 아닌 프로젝트도 든다 — 내용 라우트는 여전히 404 다 |
+| `/api/admin/projects/:id/owner` | POST | 서비스 관리자(세션) | `{ userId }` | 200 `{ project }` — 활성 owner 가 없는 프로젝트만. 멤버가 아니면 owner 로 넣고 멤버면 올린다(자기 자신도 된다). 409 활성 owner 있음 · 400 대상 비활성 · 404 |
+| `/api/admin/audit` | GET | 서비스 관리자(세션) | 질의 `?action=&actorId=&before=<ISO>&limit=<1–200, 기본 50>` | 200 `{ entries: AuditEntry[], next }` — 최신이 위. `next` 를 다음 쪽의 `before` 로 그대로 넘긴다(마이크로초까지 적은 ISO) |
 | `/health` | GET | (없음, 공개) | — | 200 `{ status: 'ok' }` |
 | `/ready` | GET | (없음, 공개) | — | 200 `{ status: 'ready', checks }` · DB 에 못 닿거나 core 마이그레이션이 밀렸으면 503(`application/problem+json`) |
 | `/api/config` | GET | (없음, 공개) | — | 200 `{ deploymentMode, publicUrl }` — 공개로 표시한 설정만 |
@@ -1924,7 +1924,7 @@ pnpm --filter @wirebound/api migrate               # 마이그레이션 최신�
 pnpm --filter @wirebound/api migrate:down          # 마이그레이션 하나 내리기(0040 부터는 내릴 수 없다)
 pnpm --filter @wirebound/api reset-password <이메일>  # 비밀번호 바꾸기(터미널에서 숨겨 묻는다)
 pnpm --filter @wirebound/api unlock-login <이메일>    # 로그인 막힘 풀기(떠 있는 api 에 보낸다 · --address <주소>)
-pnpm --filter @wirebound/api admin grant <이메일>     # 인스턴스 관리자 주기(revoke · list — 위 «인스턴스 관리자»)
+pnpm --filter @wirebound/api admin grant <이메일>     # 서비스 관리자 주기(revoke · list — 위 «서비스 관리자»)
 pnpm vitest run --project api                      # api 테스트만 실행 (컨테이너 필요)
 ```
 
