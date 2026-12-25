@@ -173,7 +173,8 @@ describe.skipIf(!전제.ok)('행동 메뉴 자리 — 실브라우저', () => {
   async function openRowMenu(row: Locator, block: 'end' | 'center', name: RegExp): Promise<number> {
     await row.evaluate((element, where) => element.scrollIntoView({ block: where }), block)
     await row.locator('button').first().click()
-    const toggle = row.getByRole('button', { name })
+    // 목록이 열린 동안 바깥은 `aria-hidden` 이다(`@develma/ui`) — 연 뒤에도 같은 단추의 자리를 재려고 가려진 것까지 찾는다.
+    const toggle = row.getByRole('button', { name, includeHidden: true })
     const before = (await toggle.boundingBox())!.y
     await toggle.click()
     await row.page().getByRole('menu').waitFor()

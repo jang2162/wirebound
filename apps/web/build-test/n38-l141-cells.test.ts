@@ -408,8 +408,8 @@ describe.skipIf(!전제.ok)('L-141 — 이 기계에서 잰 칸', () => {
       // eslint-disable-next-line no-console
       console.log(`[보내지 않은 편집 · 받는 쪽] ${JSON.stringify({ heldBefore, deleted: deleted.status, early, alerts })}`)
       expect({ held: heldBefore >= 1, deleted: deleted.status, early }).toEqual({ held: true, deleted: 204, early: [] })
-      expect(alerts.join(' | ')).toContain('보낸 편집 1개는 답을 받기 전이라 서버에 반영됐는지 알 수 없습니다')
-      expect(alerts.join(' | ')).toContain('저장하지 않은 편집 1개가 취소됐습니다')
+      expect(alerts.join(' | ')).toContain('편집 1개가 저장됐는지 확인하지 못했습니다')
+      expect(alerts.join(' | ')).toContain('저장하지 않은 편집 1개가 취소되었습니다')
     } finally {
       await context.close()
     }

@@ -181,7 +181,7 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
         () => server(P),
         (root) => (find(root, r2)?.children ?? []).length > 0,
       )
-      steps['직접 편집'] = {
+      steps['커스텀'] = {
         rows: rowsOf(custom, grid.id).map(([, cells]) => cells),
         pieces: find(custom, r2)!.children!.map((cell) => (cell.children ?? []).map((piece) => piece.type)),
         checked: await contentGroup(page).getByRole('radio', { checked: true }).textContent(),

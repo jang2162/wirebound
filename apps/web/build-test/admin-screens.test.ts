@@ -139,9 +139,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       await ask.getByText('활성 소유자가 없어지는 프로젝트는 없습니다.').waitFor()
       await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await ask.getByRole('button', { name: '비활성화' }).click()
-      await page
-        .getByText(new RegExp(`^${isolate('이브')} — 비활성화했습니다\\. 거둔 링크 0개 · 활성 owner 가 없어진 프로젝트 0개\\.`))
-        .waitFor()
+      await page.getByText(`${isolate('이브')} 님을 비활성화했습니다.`, { exact: true }).waitFor()
 
       // 이브의 열린 에디터 탭 — 로그인 화면으로.
       await poll(
@@ -216,7 +214,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       expect({ sent: sent.length, off: await active(), open: await ask.isVisible() }).toEqual({ sent: 0, off: false, open: true })
 
       await ask.getByRole('button', { name: '비활성화' }).dblclick()
-      await page.getByText(new RegExp(`^${isolate('지나')} — 비활성화했습니다\\.`)).waitFor()
+      await page.getByText(`${isolate('지나')} 님을 비활성화했습니다.`, { exact: true }).waitFor()
       await page.waitForTimeout(600)
       expect({ sent: sent.length, off: await active() }).toEqual({ sent: 1, off: true })
     } finally {

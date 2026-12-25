@@ -709,7 +709,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       const sentences = await dialog.locator('[data-wb-sentence]').allTextContents()
       const removed = await dialog.locator('[data-node-id]').evaluateAll((els) => els.map((el) => el.getAttribute('data-node-id')))
       expect({ sentences, removed }).toEqual({
-        sentences: ['"로그인" 상태와 하위 상태 1개(관리자)를 지웁니다.', '노드 2개가 함께 삭제됩니다.'],
+        sentences: ['‘로그인’ 상태와 하위 상태 1개(관리자)를 삭제합니다.', '노드 2개가 함께 삭제됩니다.'],
         removed: ['n_login', 'n_admin'],
       })
       expect({ off: await danger.getAttribute('aria-disabled'), why: await described() }).toEqual({

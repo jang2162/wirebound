@@ -10,11 +10,11 @@
  * | M1 | 390 에서 긴 «주문 목록» 을 끝까지 굴린 채 LNB «대시보드» 를 누르면 · 긴 대시보드를 끝까지 굴린 채 장 이름 줄 «주문 상세» 를 누르면 새 장의 맨 위가 상자 위 끝에 안 선다 |
  * | M1b | 390 에서 바깥 칸을 굴려 미리보기 틀 위 끝이 창 밖일 때(틀 밑 내용은 바깥 칸의 아래 여백으로 흉내) 이음으로 장을 옮겨도 틀 위 끝이 창 밖에 남는다 |
  * | M2 | 390 에서 «토큰 저장» 의 409 나란히 보기가 창 안에 안 선다 |
- * | M2b | 390 에서 «토큰 저장» 이 다른 탭의 422 를 받으면 «고칠 칸이 있습니다» 문장이 창 안에 안 선다 |
+ * | M2b | 390 에서 «토큰 저장» 이 다른 탭의 422 를 받으면 «값을 확인하세요» 문장이 창 안에 안 선다 |
  * | M2c | 390 에서 «토큰 저장» 이 성공하면 «토큰을 저장했습니다» 문장이 창 안에 안 선다 |
  * | L1 | 예제 이음(문서 안 이음 · 틀 링크)의 가운데 단추 누름이 새 탭을 연다 |
  * | 기록 | Enter · Cmd · Shift 누름을 섞어도 `history.length` · 바깥 주소 · 탭 수가 그대로다 |
- * | 다른 탭의 422 | «모양» 탭에 선 채 «색» 칸이 서버에서 거절되면 그 탭 이름이 «색 — 고칠 칸 있음» · 문장이 그 칸을 말하고 창 안 · 저장 꺼짐 · 키보드로 그 탭에 닿는다 |
+ * | 다른 탭의 422 | «모양» 탭에 선 채 «색» 칸이 서버에서 거절되면 그 탭 이름이 «색, 입력 오류» · 문장이 그 칸을 말하고 창 안 · 저장 꺼짐 · 키보드로 그 탭에 닿는다 |
  */
 import type { FrameLocator, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -329,12 +329,12 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
           reached,
           focused,
         }).toEqual({
-          names: ['색 — 입력 오류', '모양', '글자', '밀도'],
+          names: ['색, 입력 오류', '모양', '글자', '밀도'],
           text: '값을 확인하세요: 주색',
           inView: true,
           disabled: true,
           reached: 'tab',
-          focused: '색 — 입력 오류',
+          focused: '색, 입력 오류',
         })
       } finally {
         await context.close()
@@ -342,7 +342,7 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
     }
   })
 
-  it('M2b — 390 에서 «토큰 저장» 이 다른 탭의 422 를 받으면 «고칠 칸이 있습니다» 문장이 창 안에 선다', async () => {
+  it('M2b — 390 에서 «토큰 저장» 이 다른 탭의 422 를 받으면 «값을 확인하세요» 문장이 창 안에 선다', async () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 390, height: 844 } })
     try {
       await page.route(`**/api/projects/${projectId}/theme`, async (route) => {

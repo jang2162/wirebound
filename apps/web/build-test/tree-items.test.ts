@@ -249,7 +249,7 @@ describe.skipIf(!전제.ok)('트리 항목 칸(실브라우저)', () => {
         )
         undone.push(true)
       }
-      steps['실행 취소'] = undone.length
+      steps['되돌리기'] = undone.length
 
       expect(steps).toEqual({
         '항목 추가': 1,

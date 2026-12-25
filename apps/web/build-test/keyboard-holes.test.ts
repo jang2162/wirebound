@@ -432,6 +432,17 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         await cdp.send('Accessibility.enable')
         /** 비-무시 마디 가운데 이름이 그것인 것 — 역할 · `expanded` · `pressed`. */
         const ax = async (names: string[]) => {
+          /** 접근성 트리에 선 «트리의» 펼침 단추 수 — «컴포넌트» 탭의 «펼치기» 단추와 이름이 같아 DOM 의 표지로 가른다. */
+          const treeToggles = async (nodes: any[]): Promise<number> => {
+            const named = nodes.filter((node) => ['접기', '펼치기'].includes(node.name?.value) && node.backendDOMNodeId !== undefined)
+            const attributes = await Promise.all(
+              named.map(async (node) => {
+                const { node: dom } = (await cdp.send('DOM.describeNode', { backendNodeId: node.backendDOMNodeId })) as { node: any }
+                return (dom.attributes ?? []) as string[]
+              }),
+            )
+            return attributes.filter((list) => list.includes('data-tree-toggle')).length
+          }
           const { nodes } = (await cdp.send('Accessibility.getFullAXTree')) as { nodes: any[] }
           const live = nodes.filter((node) => node.ignored !== true)
           const read = (node: any, key: string) => node.properties?.find((p: any) => p.name === key)?.value?.value
@@ -449,7 +460,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
                 ]
               }),
             ),
-            toggles: live.filter((node) => ['접기', '펼치기'].includes(node.name?.value)).length,
+            toggles: await treeToggles(live),
           }
         }
         const before = await ax(['가', '다', '나', '가2'])

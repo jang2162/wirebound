@@ -126,7 +126,7 @@ describe.skipIf(!전제.ok)('N2 정보 통지 — 실브라우저', () => {
     const { page, close } = await open(P, { width: 1280, height: 800 })
     try {
       await page.locator('[data-tree-id="n_card00000001"] > button').first().click()
-      await page.getByRole('button', { name: '좌측 패널 접기' }).click()
+      await page.getByRole('button', { name: '왼쪽 패널 접기' }).click()
       const side = page.locator('.wb-shell-side')
       await poll(
         '좌측이 접힌다',

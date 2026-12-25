@@ -240,7 +240,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
       await title.waitFor()
       const seen = await page.evaluate(() => {
         const left = (el: Element | null) => Math.round(el!.getBoundingClientRect().left)
-        const words = ['페이지 이름', '파일의 레이아웃(', '페이지 설명']
+        const words = ['페이지 이름', '레이아웃', '페이지 설명']
         const labels = [...document.querySelectorAll('[role="tabpanel"] *')].filter(
           (el) => el.childElementCount === 0 && words.includes(el.textContent ?? '') && el.getBoundingClientRect().width > 1,
         )
@@ -265,7 +265,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
       // 값 칸의 왼끝이 한 줄이다(고르개와 글 칸은 테두리 안에서 시작해 몇 px 안쪽이다).
       expect(Math.max(...valueLeft) - Math.min(...valueLeft)).toBeLessThanOrEqual(10)
       expect(rest).toEqual({
-        labels: ['페이지 이름', '파일의 레이아웃(', '페이지 설명'],
+        labels: ['페이지 이름', '레이아웃', '페이지 설명'],
         labelLeft: [seen.labelLeft[0]],
         dirty: 0,
       })

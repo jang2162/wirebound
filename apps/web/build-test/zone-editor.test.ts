@@ -481,7 +481,7 @@ describe.skipIf(!전제.ok)('구역 에디터 — 실브라우저', () => {
       await selectRow(tab.page, 'n_bare')
       await zoneRow(tab.page, 'n_bare', 'footer').click()
       const current = await zoneRow(tab.page, 'n_bare', 'footer').getAttribute('aria-current')
-      const heading = await tab.page.getByRole('heading', { name: 'Card · 바닥' }).count()
+      const heading = await tab.page.getByRole('heading', { name: 'Card · 푸터' }).count()
       await showOnly(tab.page, 'Divider')
       await tab.page.locator('[data-wb-palette-card="Divider"] .wb-shell-palette-add').click()
       const footer = await poll(

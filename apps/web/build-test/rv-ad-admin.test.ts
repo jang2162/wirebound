@@ -611,7 +611,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
       const options = await pick.locator('option').allTextContents()
       // 그새 다른 관리자가 넘긴다.
       expect((await stack.request(alice, 'POST', `/admin/projects/${first.id}/owner`, { userId: other.id })).status).toBe(200)
-      await pick.selectOption({ label: options.find((label) => label.includes('— 나'))! })
+      await pick.selectOption({ label: options.find((label) => label.includes('(나)'))! })
       await dialog.getByRole('button', { name: '지정' }).click()
       const conflict = await dialog.getByRole('alert').textContent()
       await dialog.getByRole('button', { name: '취소' }).click()

@@ -262,7 +262,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
           await preview(page).locator('[data-wb-popup-frame]').waitFor({ state: 'detached' })
         }
         seen[name] = {
-          notice: (await page.locator(`${PREVIEW_BOX} [role="status"]`).allTextContents()).map((t) => t.split(' — ')[0]),
+          notice: (await page.locator(`${PREVIEW_BOX} [role="status"]`).allTextContents()).map((t) => t.split('. ')[0]),
           example: await shownExample(page),
           opened,
           left: await preview(page).locator('[data-wb-popup-frame]').count(),

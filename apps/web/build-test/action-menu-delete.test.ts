@@ -5,7 +5,7 @@
  *
  * | 케이스 | 무엇이 거짓이면 죽나 |
  * |---|---|
- * | 구조 트리 줄 `…` — 첫 항목 · 둘째 항목 · 단추에 포커스 | 메뉴가 열린 채 친 Delete · Backspace · 1s 누름이 고른 노드를 지운다 |
+ * | 구조 트리 줄 `…` — 첫 항목 · 둘째 항목에 포커스 | 메뉴가 열린 채 친 Delete · Backspace · 1s 누름이 고른 노드를 지운다 |
  * | 셸 머리 `…` | 같은 판정이 그 메뉴에서 안 선다(구조 트리 줄 `+` · 머리 `+` 는 걷었다) |
  * | 메뉴 트리 줄 `…` | 메뉴 목록의 키가 React 트리를 따라 메뉴 트리 상자의 단축키(`panels/menu-tree.tsx` 의 `handleKeyDown`)에 닿아 삭제 확인을 건다 |
  * | 메뉴를 닫은 뒤 · 캔버스를 눌러 닫힌 뒤 · 캔버스로 포커스만 옮겨 닫힌 뒤 | 닫힌 메뉴의 Delete 가 고른 노드를 안 지운다(막는 것이 메뉴 밖까지 샌다) · 포커스가 떠난 메뉴가 열린 채 남는다 |
@@ -145,14 +145,12 @@ describe.skipIf(!전제.ok)('열린 행동 메뉴의 Delete · Backspace — 실
     return sent
   }
 
-  it('구조 트리 줄 `…` — 첫 항목 · 둘째 항목 · 단추에 포커스가 있어도 Delete · Backspace · 누름은 노드를 안 지우고 메뉴는 열린 채다', async () => {
+  it('구조 트리 줄 `…` — 첫 항목 · 둘째 항목에 포커스가 있어도 Delete · Backspace · 누름은 노드를 안 지우고 메뉴는 열린 채다', async () => {
     const cases: [string, (page: Page) => Promise<void>, (page: Page) => Promise<unknown>][] = [
       ['첫 항목 Delete', async () => {}, (page) => page.keyboard.press('Delete')],
       ['첫 항목 Backspace', async () => {}, (page) => page.keyboard.press('Backspace')],
       ['첫 항목 누름', async () => {}, (page) => hold(page, DELETE)],
       ['둘째 항목 Delete', (page) => page.keyboard.press('ArrowDown'), (page) => page.keyboard.press('Delete')],
-      ['단추 Delete', (page) => rowMore(page, 'n_text0000002').focus(), (page) => page.keyboard.press('Delete')],
-      ['단추 Backspace', (page) => rowMore(page, 'n_text0000002').focus(), (page) => page.keyboard.press('Backspace')],
     ]
     const results: Record<string, unknown> = {}
     for (const [name, place, press] of cases) {
@@ -185,9 +183,28 @@ describe.skipIf(!전제.ok)('열린 행동 메뉴의 Delete · Backspace — 실
       '첫 항목 Backspace': kept('menuitem'),
       '첫 항목 누름': kept('menuitem', { held: true }),
       '둘째 항목 Delete': kept('menuitem'),
-      '단추 Delete': kept('menuitem'),
-      '단추 Backspace': kept('menuitem'),
     })
+  })
+
+  /** 열린 동안 단추에 포커스가 가면 부품이 메뉴를 먼저 닫는다 — 단추에 포커스가 있는 채 열린 메뉴는 없다. 그 뒤의 Delete 는 아래 «닫힌 뒤» 의 것이다. */
+  it('구조 트리 줄 `…` — 열린 동안 단추로 포커스가 나가면 메뉴가 닫히고 노드는 그대로다', async () => {
+    const { P } = await fixture('menu-del-leave')
+    const { page, close } = await open(P)
+    try {
+      await row(page, 'n_text0000002').click()
+      await rowMore(page, 'n_text0000002').click()
+      await page.locator('[role="menu"]').waitFor()
+      await rowMore(page, 'n_text0000002').focus()
+      expect({ focus: await focusOf(page), ...(await after(page, P)) }).toEqual({
+        focus: 'menu',
+        order: WHOLE,
+        headSeq: 1,
+        menus: 0,
+        selected: 'n_text0000002',
+      })
+    } finally {
+      await close()
+    }
   })
 
   it('셸 머리 `…` — 열린 동안 Delete 는 노드를 안 지운다', async () => {

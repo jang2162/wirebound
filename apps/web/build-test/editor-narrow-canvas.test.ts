@@ -125,9 +125,9 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
           )
           const open1 = await settled(page)
           // 누른 뒤 한 번 그린 값을 읽는다 — 기다림의 끝 조건에 재는 값을 넣으면 그 값이 틀린 판이 값이 아니라 시간 초과로 죽는다.
-          await page.getByRole('button', { name: '좌측 패널 접기', exact: true }).click()
+          await page.getByRole('button', { name: '왼쪽 패널 접기', exact: true }).click()
           const sideFolded = await settled(page)
-          await page.getByRole('button', { name: '우측 패널 접기', exact: true }).click()
+          await page.getByRole('button', { name: '오른쪽 패널 접기', exact: true }).click()
           const bothFolded = await settled(page)
           await page.reload()
           await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
@@ -136,9 +136,9 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
           const foldedToggles = page.locator('button[aria-expanded="false"][aria-label$=" 패널 펼치기"]')
           for (let left = await foldedToggles.count(); left > 0; left -= 1) await foldedToggles.first().click()
           const back = await settled(page)
-          await page.getByRole('button', { name: '우측 패널 접기', exact: true }).click()
+          await page.getByRole('button', { name: '오른쪽 패널 접기', exact: true }).click()
           const panelFolded = await settled(page)
-          await page.getByRole('button', { name: '우측 패널 펴기', exact: true }).click()
+          await page.getByRole('button', { name: '오른쪽 패널 펼치기', exact: true }).click()
           rows.push(
             `${mode} ${width}: 펼침 ${open1.canvas}(좌 ${open1.side} · 우 ${open1.panel}) · 좌측 접음 ${sideFolded.canvas} · 우측 접음 ${panelFolded.canvas}(좌 ${panelFolded.side}) · 둘 다 ${bothFolded.canvas}`,
           )

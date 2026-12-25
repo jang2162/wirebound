@@ -395,7 +395,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         held: 1,
         canary: { failed: 1 },
         server: '글 1,가기,글 2,가기',
-        alerts: [expect.stringContaining('편집 1개가 취소됐습니다')],
+        alerts: [expect.stringContaining('편집 1개가 취소되었습니다')],
       },
       {
         name: 'V6 V5 의 수습 뒤 페이지 목록 읽기가 실패',

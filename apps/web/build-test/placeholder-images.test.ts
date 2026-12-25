@@ -429,7 +429,7 @@ describe.skipIf(!전제.ok)('자리표시자의 그림 — 실브라우저', () 
         .getByRole('button', { name: /^Placeholder/ })
         .first()
         .click()
-      const field = page.getByRole('group', { name: '그림' })
+      const field = page.getByRole('group', { name: '이미지' })
       await field.waitFor()
       const cdp = await context.newCDPSession(page)
       const drop = async (x: number, y: number) => {

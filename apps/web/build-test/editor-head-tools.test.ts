@@ -130,7 +130,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
     // 상태 전환기 · «보기»(편집 모드)는 창 1440 에만 머리에 선다 — 900 · 700 은 `…` 로 접힌다(`src/shell/head-fold.ts` 의 `tight`).
     // «보기» 는 이 판(빈 레이아웃)에서 꺼진 채 선다 — 꺼져도 자리는 같다.
     const head = (mode: '편집 모드' | '뷰 모드', folded: boolean, switcher: boolean): string[] => [
-      '좌측 패널 접기',
+      '왼쪽 패널 접기',
       'wirebound 프로젝트 목록',
       ...(switcher ? ['화면 상태: 기본'] : []),
       ...(mode === '편집 모드' ? ['실행 취소', '다시 실행', '배치 가이드', ...(switcher ? ['보기'] : [])] : []),
@@ -138,7 +138,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
       '뷰 모드',
       '화면 너비',
       ...(folded ? [] : zoom),
-      '우측 패널 접기',
+      '오른쪽 패널 접기',
       '더 보기',
     ]
     const expected: Record<string, Shape> = {}
@@ -210,7 +210,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
       const afterFit = await scale()
       const fitted = Number(/scale\(([\d.]+)\)/.exec(before)?.[1] ?? NaN)
       expect({
-        items: [/^배율 \d+% · 폭 맞춤$/.test(items[0] ?? ''), ...items.slice(1)],
+        items: [/^배율 \d+% · 너비 맞춤$/.test(items[0] ?? ''), ...items.slice(1)],
         fittedBelowQuarter: fitted < 0.25,
         afterIn,
         afterIn2,

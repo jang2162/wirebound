@@ -318,7 +318,7 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
         (text) => text !== '',
       )
       expect(refused).toBe(base)
-      expect(refused).toBe('행에는 칸만 놓을 수 있습니다')
+      expect(refused).toBe('행에는 셀만 놓을 수 있습니다')
       expect(JSON.stringify(await server(P))).toBe(before)
     } finally {
       await context.close()

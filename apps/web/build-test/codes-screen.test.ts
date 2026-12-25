@@ -150,7 +150,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
         (state) => state !== 'pending',
       )
       expect(outcome).toBe('asked')
-      expect(await dialog.textContent()).toContain('1곳에서 씁니다')
+      expect(await dialog.textContent()).toContain('사용처 1곳')
       expect(await hasItem()).toBe(true)
     } finally {
       await context.close()

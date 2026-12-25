@@ -8,7 +8,7 @@
  *   «관리자로 지정» / «관리자 해제» · «비활성화». 서버도 자기 자신의 비활성화 · 해제를 409 로 막는다 — 화면은 누를 자리를 안 둔다.
  * - **되돌리기 어려운 둘은 확인 상자를 거친다** — 비활성화(로그인 · 세션 · API 토큰이 바로 끊긴다 · 그 사람이 만든 링크를 거둔다 · 그 사람이
  *   마지막 활성 owner 인 프로젝트 수)와 관리자 해제(그 사람이 만든 링크를 거둔다). 지정 · 다시 활성화는 곧바로 보낸다 — 되돌릴 수 있다.
- * - **응답의 수를 한 줄로 말한다** — 비활성화의 `revokedLinks` · `ownerlessProjects`, 해제의 `revokedLinks`.
+ * - **비활성화의 응답은 할 일이 생겼을 때만 수를 말한다** — 활성 소유자가 없어진 프로젝트(`ownerlessProjects`)가 있을 때다.
  *
  * «마지막 활성 owner 인 프로젝트 수» 는 상자를 열 때 관리자 › 프로젝트 목록(`listAdminProjects`)에서 센다 — 활성 owner 가 그 사람 하나인 프로젝트.
  * 서버가 비활성화 뒤에 센 값(`ownerlessProjects`)이 정본이고, 상자의 수는 묻는 순간의 미리보기다.
@@ -255,7 +255,7 @@ export function UsersSection(): ReactElement {
             } else {
               void write(
                 () => api.revokeInstanceAdmin(user.id),
-                (result) => `${isolate(user.name)} 님의 관리자 권한을 해제했습니다.`,
+                () => `${isolate(user.name)} 님의 관리자 권한을 해제했습니다.`,
               )
             }
           }}

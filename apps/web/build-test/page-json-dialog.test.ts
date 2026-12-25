@@ -101,11 +101,11 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
         상자: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         옮겨_간_곳: after === `/projects/${projectId}/pages/${target?.pages[0]?.id}`,
         대상_메뉴의_페이지: target?.pages.map((p) => p.title),
-        통지: notice.includes('’ 페이지를 가져왔습니다. 코멘트 디스크에서 온 목록 — 코멘트 1개'),
+        통지: notice.includes('‘디스크에서 온 목록’ 페이지를 가져왔습니다. 코멘트 1개'),
       }).toEqual({
         대조: 1,
         상자_안_Delete: 0,
-        status: '디스크에서 온 목록 — 노드 2개 · 코멘트 1개',
+        status: '디스크에서 온 목록 · 노드 2개 · 코멘트 1개',
         상자: 0,
         옮겨_간_곳: true,
         대상_메뉴의_페이지: ['디스크에서 온 목록'],
@@ -207,7 +207,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
         요청: requests,
         만든_페이지: made?.title,
         주소: new URL(page.url()).pathname,
-        통지: notice.includes('’ 페이지를 가져왔습니다. 코멘트 닫은 상자의 목록 — 코멘트 1개'),
+        통지: notice.includes('‘닫은 상자의 목록’ 페이지를 가져왔습니다. 코멘트 1개'),
       }).toEqual({
         보내는_중: 1,
         취소_꺼짐: true,

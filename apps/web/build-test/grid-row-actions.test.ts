@@ -4,7 +4,7 @@
  * | 케이스 | 재는 값 |
  * |---|---|
  * | 사본 위 놓기 | 사본(되풀이 줄의 셀 틀 글 · 틀 칸)에 팔레트 카드를 끌면 표시가 없고 «첫 행의 칸에 놓으세요» 가 포인터 곁에 서며 놓아도 편집 0 · 첫 줄 틀 칸의 빈 자리는 그 열의 셀 틀 끝 |
- * | 번호 칸 위 놓기 | 첫 줄 번호 칸은 번호 열의 셀 틀로 안 읽힌다 — 표시 없음 · «행에는 칸만 …» · 편집 0 |
+ * | 번호 칸 위 놓기 | 첫 줄 번호 칸은 번호 열의 셀 틀로 안 읽힌다 — 표시 없음 · «행에는 셀만 …» · 편집 0 |
  * | 흐름 | 열 복제(Cmd+D) · 열을 골라 팔레트 «열 묶음»(그 열 뒤) · 들여쓰기로 묶기 · 내어쓰기로 풀기 · «한 행 떼어 내기» 두 번 → 첫 행 강조 · 둘째 행 딤드 · «열 틀로 칸 짓기» → 칸 고치기(가로 칸 수 · 지우기) · 합계 행 — 걸음마다 서버 문서와 캔버스의 표지 |
  * | 두 사람 — 잠금 | 밥이 열을 쥔 동안 앨리스의 «열 틀로 칸 짓기» 는 꺼진 채 밥의 이름을 들고 안 나가며 «한 행 떼어 내기» 는 나간다 · 밥이 놓은 뒤의 칸 짓기는 밥이 고친 셀 틀을 베끼고 셀 틀은 밥의 것 그대로 |
  * | 두 사람 — 닿기 전 | 밥의 «되풀이» · 셀 틀 고침이 앨리스 화면에 닿기 전(서버 → 브라우저 1.5s)에 앨리스가 떼어 내기 · 칸 짓기를 눌렀을 때 서버에 무엇이 남는지 값으로 · 끝에 화면 = 서버 |
@@ -284,7 +284,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
    * 틀 끝으로 읽으면 화면에 안 나오는 자리(lint `ignored-template`)에 놓인다. 첫 줄 번호 칸 위는 행으로 읽혀 표시가 없다(리뷰 변조 X6 — 번호 열 없는 픽스처의
    * 빈칸).
    */
-  it('첫 줄 번호 칸 위에 끌면 표시 없이 «행에는 칸만 …» · 놓아도 편집 0 — 번호 열의 셀 틀로 안 읽힌다', async () => {
+  it('첫 줄 번호 칸 위에 끌면 표시 없이 «행에는 셀만 …» · 놓아도 편집 0 — 번호 열의 셀 틀로 안 읽힌다', async () => {
     const numbered: Node[] = [
       {
         id: 'd_g',
@@ -320,7 +320,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       // eslint-disable-next-line no-console
       console.log('[번호 칸 위 놓기]', JSON.stringify(outcome))
       expect({ outcome, untouched: JSON.stringify(await server(P)) === before }).toEqual({
-        outcome: { shown: [], refusal: ['행에는 칸만 놓을 수 있습니다'] },
+        outcome: { shown: [], refusal: ['행에는 셀만 놓을 수 있습니다'] },
         untouched: true,
       })
     } finally {
@@ -373,7 +373,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         )
       }
       const indented = await server(P)
-      steps['연결'] = named(columnsOf(find(indented, 'f_g')!))
+      steps['묶기'] = named(columnsOf(find(indented, 'f_g')!))
       await frame.locator(`th[data-wb-id="${group}"][colspan="2"]`).waitFor({ state: 'attached' })
       // 풀기 — B 를 내어쓰기하면 묶음 뒤로.
       await pick(page, 'f_cb')
@@ -383,7 +383,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         () => server(P),
         (root) => (find(root, 'f_g')!.children ?? []).some((child) => child.id === 'f_cb'),
       )
-      steps['연결 해제'] = named(columnsOf(find(outdented, 'f_g')!))
+      steps['풀기'] = named(columnsOf(find(outdented, 'f_g')!))
 
       // 한 행 떼어 내기 두 번 → 첫 행 · 둘째 행 · 나머지 셋.
       await rowAction(page, 'f_r', '행 하나 분리')
@@ -692,7 +692,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
           stale: named['셀 틀 B 고침 뒤 칸 짓기']!.stale,
           cells: named['셀 틀 B 고침 뒤 칸 짓기']!.cells,
           template: named['셀 틀 B 고침 뒤 칸 짓기']!.template,
-          told: named['셀 틀 B 고침 뒤 칸 짓기']!.notices.some((text) => text.includes('버렸습니다')),
+          told: named['셀 틀 B 고침 뒤 칸 짓기']!.notices.some((text) => text.includes('저장하지 못했습니다')),
         },
       }).toEqual({
         split: {
@@ -931,10 +931,10 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         const told = await poll(
           '버린 편집의 알림',
           () => page.locator('[data-wb-notice="info"], [data-wb-notice="edit"]').allTextContents(),
-          (all) => all.some((text) => text.includes('버렸습니다')),
+          (all) => all.some((text) => text.includes('저장하지 못했습니다')),
           3000,
         ).catch(() => page.locator('[data-wb-notice="info"], [data-wb-notice="edit"]').allTextContents())
-        const outcome = { stale, kept: c.read(landed), told: told.some((text) => text.includes('버렸습니다')) }
+        const outcome = { stale, kept: c.read(landed), told: told.some((text) => text.includes('저장하지 못했습니다')) }
         // eslint-disable-next-line no-console
         console.log(`[닿기 전 — ${c.name}]`, JSON.stringify({ ...outcome, notices: told }))
         expect(outcome).toEqual({ stale: true, kept: c.expected, told: true })

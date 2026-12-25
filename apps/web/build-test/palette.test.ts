@@ -248,7 +248,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
         return heights(page)
       }
       const open = await tallestNow()
-      await page.getByRole('button', { name: '좌측 패널 접기', exact: true }).click()
+      await page.getByRole('button', { name: '왼쪽 패널 접기', exact: true }).click()
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       const folded = await tallestNow()
       // eslint-disable-next-line no-console

@@ -11,7 +11,7 @@
  * | 한글 조합 | 검색 칸에 CDP `Input.imeSetComposition` 으로 조합을 세우고 끝낸 뒤 칸 값 · 주소 |
  * | 세션 통지 | 로그아웃 실패 줄이 좁은 창에서도 창 안에 서고, 다른 탭에서 다른 사람이 로그인하면 이름 · 통지가 바뀐다 |
  * | 목록에서 로그아웃 | 에디터에서 보낸 편집이 서버에 붙잡힌 채 목록으로 나와 사이드바 «로그아웃» 을 누른 판의 차례 · 서버 값 · 로그인 화면의 줄 |
- * | 설정 가로 탭 | ← → Home End · 모르는 `?section=` · owner 아님의 «위험 구역» 없음 · 창 320 에서 탭 줄이 안에서 구르고 End 로 간 탭이 줄 안에 보인다 |
+ * | 설정 가로 탭 | ← → Home End · 모르는 `?section=` · owner 아님의 «위험 구역» 없음 · 창 240 에서 탭 줄이 안에서 구르고 End 로 간 탭이 줄 안에 보인다 |
  * | 고친 판 | 리뷰의 skip 셋을 FX-WS 가 뗐다 — 아래 «고친 판» 머리말 |
  * | skip 둘 | 이월 — 아래 «skip» 머리말 |
  */
@@ -29,8 +29,8 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-/** 전환 통지의 앞머리 — 뒤에 새 사람의 이름이 붙는다(`session/session-menu.tsx` 의 `switchedNotice`). */
-const SWITCHED_LEAD = '다른 사람으로 로그인됐습니다'
+/** 전환 통지의 꼬리 — 앞에 새 사람의 이름이 붙는다(`session/session-menu.tsx` 의 `switchedNotice`). */
+const SWITCHED_TAIL = '계정으로 로그인되어 이 탭의 계정도 변경되었습니다'
 const LONG_NAME = '띄어쓰지않은아주긴프로젝트이름이카드한칸을넘치는지재는표본입니다가나다라마바사'
 
 /** 화면 여섯 — 이름 · 주소 · 다 섰다는 표지. */
@@ -506,7 +506,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
     expect(got.lines).toContain('POST logout')
   })
 
-  it('설정 가로 탭 — ← → Home End · 모르는 `?section=` · owner 아님의 «위험 구역» 없음 · 창 320 에서 탭 줄이 안에서 구른다', async () => {
+  it('설정 가로 탭 — ← → Home End · 모르는 `?section=` · owner 아님의 «위험 구역» 없음 · 창 240 에서 탭 줄이 안에서 구른다', async () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     const steps: string[] = []
     try {
@@ -551,14 +551,14 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
       await viewer.context.close()
     }
 
-    const narrow = await stack.openTab(stack.users.alice, { viewport: { width: 320, height: 700 } })
+    const narrow = await stack.openTab(stack.users.alice, { viewport: { width: 240, height: 700 } })
     try {
       await narrow.page.goto(`/projects/${projectId}/settings`)
       await narrow.page.getByRole('region', { name: '일반' }).waitFor()
       const got = await tabRowAfterEnd(narrow.page)
       // eslint-disable-next-line no-console
-      console.log(`[rv-ws 설정 탭 320] ${JSON.stringify(got)}`)
-      // 탭 줄이 넘쳐 안에서 구른다(카나리아 — 320 에서 넘치는 판이다) · 문서 · 뼈대는 안 넘친다 · 탭 줄 밖 글자 노드는 창 안.
+      console.log(`[rv-ws 설정 탭 240] ${JSON.stringify(got)}`)
+      // 탭 줄이 넘쳐 안에서 구른다(카나리아 — 240 에서 넘치는 판이다) · 문서 · 뼈대는 안 넘친다 · 탭 줄 밖 글자 노드는 창 안.
       expect(got.scroll).toBeGreaterThan(0)
       expect({ doc: got.doc <= 0, workspace: got.workspace <= 0, outside: got.outside }).toEqual({
         doc: true,
@@ -575,16 +575,16 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
    * `docs/superpowers/plans/2026-10-31-fx-ws-report.md` 에 있다.
    */
   describe('고친 판 — 설정 탭 줄 · 검색 칸 · 전환 통지', () => {
-    it('창 320 — 설정 탭 줄에서 End 로 고른 탭이 탭 줄 안에 보인다 · 반쯤 보이는 탭을 누르면 세로 스크롤이 그대로다', async () => {
-      const narrow = await stack.openTab(stack.users.alice, { viewport: { width: 320, height: 700 } })
+    it('창 240 — 설정 탭 줄에서 End 로 고른 탭이 탭 줄 안에 보인다 · 반쯤 보이는 탭을 누르면 세로 스크롤이 그대로다', async () => {
+      const narrow = await stack.openTab(stack.users.alice, { viewport: { width: 240, height: 700 } })
       try {
         await narrow.page.goto(`/projects/${projectId}/settings`)
         await narrow.page.getByRole('region', { name: '일반' }).waitFor()
         expect((await tabRowAfterEnd(narrow.page)).inRow).toBe(true)
 
         // 누름 — 반쯤 보이는 «위험 구역» 을 보이는 쪽에서 누른다. playwright 의 `click` 은 누르기 전에 스스로 굴리므로 좌표로 누른다. 창 높이를
-        // 줄여 세로로 구를 자리를 만든다(320×700 의 «일반» 은 안 구른다 — 그 판에서는 «튐» 을 못 잰다).
-        await narrow.page.setViewportSize({ width: 320, height: 360 })
+        // 줄여 세로로 구를 자리를 만든다(240×700 의 «일반» 은 안 구른다 — 그 판에서는 «튐» 을 못 잰다).
+        await narrow.page.setViewportSize({ width: 240, height: 360 })
         await narrow.page.goto(`/projects/${projectId}/settings`)
         await narrow.page.getByRole('region', { name: '일반' }).waitFor()
         const before = await verticalScroll(narrow.page, true)
@@ -602,7 +602,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
         await narrow.page.waitForTimeout(300)
         const after = await verticalScroll(narrow.page)
         // eslint-disable-next-line no-console
-        console.log(`[fx-ws 설정 탭 320 누름] 반쯤 보임 ${point.cut} · 세로 ${JSON.stringify(before)} → ${JSON.stringify(after)}`)
+        console.log(`[fx-ws 설정 탭 240 누름] 반쯤 보임 ${point.cut} · 세로 ${JSON.stringify(before)} → ${JSON.stringify(after)}`)
         // 카나리아 — 누른 탭이 반쯤 보이는 판이고, 세로로 구를 자리가 있는 판이다(없으면 «튐» 을 못 잰다).
         expect(point.cut).toBe(true)
         expect(before.room).toBeGreaterThan(0)
@@ -730,7 +730,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
         await other.getByLabel('이메일').fill(stack.users.bob.email)
         await other.getByLabel('비밀번호', { exact: true }).fill(stack.users.bob.password)
         await other.getByRole('button', { name: '로그인' }).click()
-        const notice = page.locator('main [role="status"]', { hasText: SWITCHED_LEAD })
+        const notice = page.locator('main [role="status"]', { hasText: SWITCHED_TAIL })
         await notice.waitFor()
         // 전환은 이 탭을 목록으로 옮긴다 — 목록이 다 선 뒤에 잰다(옮기는 도중의 판은 통지가 잠깐 창 밖이다).
         await page.waitForURL((url) => url.pathname === '/')

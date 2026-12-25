@@ -28,7 +28,7 @@ const LATE_COMMIT_MS = 4_000
 
 const TREE = '.wb-shell-region[aria-label="메뉴·페이지 트리"]'
 const RESTORED_ALERT = '스냅샷이 복원되었습니다'
-const UNANSWERED_ALERT = '알 수 없습니다'
+const UNANSWERED_ALERT = '복원했는지 확인하지 못했습니다'
 
 describe.skipIf(!전제.ok)('늦게 커밋된 복원의 꼬리', () => {
   let stack: EditorStack

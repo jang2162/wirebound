@@ -368,7 +368,7 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
       const second = await readValue()
       await page.keyboard.press('Escape')
       // 창 700 의 칸은 1280 문서보다 좁아 폭 맞춤(25% 아래) — 확대는 다음 눈금 25% 이고 사람이 고른 배율이라 «폭 맞춤» 이 빠진다.
-      const fitted = /^배율 (\d+)% · 폭 맞춤$/.exec(first.text)
+      const fitted = /^배율 (\d+)% · 너비 맞춤$/.exec(first.text)
       expect({ fitted: fitted !== null && Number(fitted[1]) < 25, disabled: first.disabled, second: second.text }).toEqual({
         fitted: true,
         disabled: true,

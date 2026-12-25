@@ -397,9 +397,9 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
       const boxAfterExpand = await draftBox(page).isVisible()
       await clickCanvasNode(page, 'n_b')
       await poll(
-        'n_b 의 수',
-        () => count.textContent(),
-        (v) => v === '0개',
+        'n_b 의 수 — 0 이면 안 선다',
+        () => count.count(),
+        (n) => n === 0,
       )
       const onB = {
         expanded: await commentsToggle(page).getAttribute('aria-expanded'),
