@@ -5,7 +5,7 @@
  * 움직이며 누른 둘째는 그보다 멀리, 가운데에 선 창의 확정에 떨어질 수 있다 — 되돌릴 수 없는 일이라, 창이 선 뒤 `SETTLE_MS` 동안은 자리를 안
  * 가리고 포인터 누름을 버린다. 그 안에 읽고 누르는 사람은 없다. 키보드로 누른 `click` 은 `detail` 이 0 이라 지난다.
  *
- * TODO(develma-ui): 부품이 창이 선 직후의 누름을 자리와 상관없이 버리면 `dropEarly` 를 지운다. 0.10.1 은 버리지 않는다. 지운 뒤
+ * TODO(develma-ui): 부품이 창이 선 직후의 누름을 자리와 상관없이 버리면 `dropEarly` 를 지운다. 0.11.0 도 버리지 않는다. 지운 뒤
  * `build-test/members-confirm.test.ts` 의 «창이 선 직후 확정 자리에 떨어진 누름은 …»이 통과해야 한다.
  */
 import { useEffect, useRef, type ReactElement } from 'react'

@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@develma/ui": "^0.10.1",
+    "@develma/ui": "^0.11.0",
     "@wirebound/renderer": "workspace:*",
     "@wirebound/schema": "workspace:*",
     "@wirebound/theme-gallery": "workspace:*",
