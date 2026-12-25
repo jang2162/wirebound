@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectRole } from '../src/db/types'
 import { findMembership, projectGuard, requireProjectRole, roleAtLeast, ROLE_RANK } from '../src/auth/roles'
+import { replyWithEnvelope } from '../src/http/error-handler'
 import { withApi, signup } from './helpers'
 import { withTransaction, type DbHandle } from '../src/db/tx'
 
@@ -139,9 +140,13 @@ describe('role CHECK 제약', () => {
 describe('projectGuard', () => {
   it('로그인하지 않았으면 401이다', async () => {
     await withApi(async (ctx) => {
-      ctx.app.get('/__test/projects/:projectId', { preHandler: projectGuard('viewer') }, async (request) => ({
-        role: request.projectRole,
-      }))
+      ctx.app.get(
+        '/__test/projects/:projectId',
+        { preHandler: projectGuard('viewer'), errorHandler: replyWithEnvelope },
+        async (request) => ({
+          role: request.projectRole,
+        }),
+      )
       const { user } = await signup(ctx)
       const projectId = await seedProject(ctx.db, user.id)
 
@@ -153,9 +158,13 @@ describe('projectGuard', () => {
 
   it('충분한 역할이면 request.projectRole을 채우고 통과시킨다', async () => {
     await withApi(async (ctx) => {
-      ctx.app.get('/__test/projects/:projectId', { preHandler: projectGuard('editor') }, async (request) => ({
-        role: request.projectRole,
-      }))
+      ctx.app.get(
+        '/__test/projects/:projectId',
+        { preHandler: projectGuard('editor'), errorHandler: replyWithEnvelope },
+        async (request) => ({
+          role: request.projectRole,
+        }),
+      )
       const { user, cookie } = await signup(ctx)
       const projectId = await seedProject(ctx.db, user.id)
 
@@ -167,7 +176,9 @@ describe('projectGuard', () => {
 
   it('역할이 모자라면 403이다', async () => {
     await withApi(async (ctx) => {
-      ctx.app.get('/__test/projects/:projectId', { preHandler: projectGuard('editor') }, async () => ({ ok: true }))
+      ctx.app.get('/__test/projects/:projectId', { preHandler: projectGuard('editor'), errorHandler: replyWithEnvelope }, async () => ({
+        ok: true,
+      }))
       const owner = await signup(ctx)
       const viewer = await signup(ctx)
       const projectId = await seedProject(ctx.db, owner.user.id)
@@ -185,7 +196,9 @@ describe('projectGuard', () => {
 
   it('비멤버·없는 프로젝트 모두 404다', async () => {
     await withApi(async (ctx) => {
-      ctx.app.get('/__test/projects/:projectId', { preHandler: projectGuard('viewer') }, async () => ({ ok: true }))
+      ctx.app.get('/__test/projects/:projectId', { preHandler: projectGuard('viewer'), errorHandler: replyWithEnvelope }, async () => ({
+        ok: true,
+      }))
       const owner = await signup(ctx)
       const outsider = await signup(ctx)
       const projectId = await seedProject(ctx.db, owner.user.id)
@@ -208,7 +221,9 @@ describe('projectGuard', () => {
 
   it('projectId가 uuid 형식이 아니면 400이다', async () => {
     await withApi(async (ctx) => {
-      ctx.app.get('/__test/projects/:projectId', { preHandler: projectGuard('viewer') }, async () => ({ ok: true }))
+      ctx.app.get('/__test/projects/:projectId', { preHandler: projectGuard('viewer'), errorHandler: replyWithEnvelope }, async () => ({
+        ok: true,
+      }))
       const { cookie } = await signup(ctx)
 
       const res = await ctx.app.inject({ method: 'GET', url: '/__test/projects/not-a-uuid', cookies: cookie })

@@ -1,7 +1,7 @@
 # Docker 로 배포하기
 
 저장소 뿌리의 `compose.yaml` 이 **앱만** 올린다 — Postgres · 마이그레이션 · api · 입구(`web`). 입구는 HTTP 포트 하나를 열고, 에디터 정적 번들을
-서빙하고, `/api` 와 `/health` 를 api 로 넘긴다. **TLS · 도메인은 각자의 프록시가 맡는다** — 그 프록시에 맞춘 차이(포트를 닫기 · 프록시의
+서빙하고, `/api` 와 `/health` · `/ready` 를 api 로 넘긴다. **TLS · 도메인은 각자의 프록시가 맡는다** — 그 프록시에 맞춘 차이(포트를 닫기 · 프록시의
 네트워크에 붙기)는 서버마다 쓰는 `compose.override.yaml` 이 갖는다(아래 「앞에 프록시를 세운다」).
 
 이미지 없이도 지킬 조건(api 가 필요로 하는 것 · 브라우저와 한글 글꼴 · 앞단이 지킬 조건 · 화면 그리기 상한)은 docs/guides/development.md 「배포하려면」 절이
@@ -66,7 +66,7 @@ docker compose up -d --build
 | `postgres` | `postgres:16-alpine` · 데이터는 볼륨 `wirebound-prod_pgdata` | 없음 |
 | `migrate` | api 이미지로 `src/db/migrate.ts latest` 를 한 번 돌고 끝난다 — 마이그레이션을 올리고 `WIREBOUND_SEED_USER_*` 로 최초 계정을 만든다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
 | `api` | `migrate` 가 종료 0 으로 끝나야 뜬다. 뜰 때 견주기만 하므로 뒤처진 DB 로는 안 뜬다 — `migrate` 가 죽으면 `docker compose logs migrate` 에 까닭이 있다 | 없음 |
-| `web` | 입구(Caddy) — 정적 번들 · `/api/*` 와 `/health` 를 api 로. TLS 를 끝내지 않는다 | `${APP_PORT:-8080}` → 80 |
+| `web` | 입구(Caddy) — 정적 번들 · `/api/*` 와 `/health` · `/ready` 를 api 로. TLS 를 끝내지 않는다 | `${APP_PORT:-8080}` → 80 |
 
 - **이미지는 서버에서 짓는다** — `api` · `migrate` · `web` 은 레지스트리 이미지가 아니라 `pull_policy: build` 다(pull 을 건너뛰고 `up` 이 저장소
   코드로 짓는다). 캐시 없는 빌드가 3분 남짓 · api 이미지 2.0GB 안팎이다(아래 「잰 값」).
@@ -80,6 +80,7 @@ docker compose up -d --build
 
 ```bash
 curl -s http://localhost:8080/health            # {"status":"ok"} — 입구 너머 api
+curl -s http://localhost:8080/ready             # {"status":"ready",…} — DB 와 마이그레이션까지
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/auth/me   # 401 — /api 가 api 에 닿는다
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/projects/x    # 200 — 깊은 링크도 index.html
 curl -s -o /dev/null -w '%{http_code} %{content_type}\n' http://localhost:8080/llms.txt   # 200 text/plain — 에이전트용 안내(text/html 이면 번들에 그 파일이 없어 index.html 로 돌아간 것)

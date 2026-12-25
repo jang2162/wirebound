@@ -15,8 +15,8 @@
 }
 
 :80 {
-	# `/health` 도 넘긴다 — 앞에 선 프록시 · 감시가 입구 너머 api 의 생사를 묻는 자리다.
-	@api path /api/* /health
+	# `/health`(생사)와 `/ready`(DB 까지)도 넘긴다 — 앞에 선 프록시 · 감시가 입구 너머 api 를 묻는 자리다.
+	@api path /api/* /health /ready
 	handle @api {
 		reverse_proxy api:3001 {
 			# 이어 붙이지 않고 위에서 고른 클라이언트 주소 하나로 새로 적는다 — api 는 이 입구 하나만 믿으므로(`TRUST_PROXY`) 앞단의

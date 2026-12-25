@@ -17,7 +17,7 @@
  * |---|---|
  * | `:projectId`를 **가진다** | `currentUser`를 채운다. 어느 프로젝트인지는 `tokenProjectId`가 나른다 |
  * | `:projectId`가 **없고** 인증이 필요하다 | 안 채운다 → **`requireAuth`가 401을 낸다**(따로 판정하지 않는다) |
- * | `:projectId`가 **없고** 공개다(`/health`) | 안 채운다 → 아무 일도 없다 |
+ * | `:projectId`가 **없고** 공개다(로그인) | 안 채운다 → 아무 일도 없다 |
  *
  * **훅은 자기 라우트를 안다.**
  * Fastify 5는 라우팅을 마친 뒤에 `onRequest`를 돌리므로 `request.routeOptions.url`에
@@ -59,9 +59,8 @@
  * 잊는 순간 다시 401 이다. 여기서 던지면 **`currentUser === null`은 언제나 «자격이 없다»** 라서 그 자리들이 그대로
  * 참이다.
  *
- * **잃는 것** — DB 가 안 닿는 동안 **쿠키를 실은** 공개 라우트 요청도 실패한다. 공개 라우트는 `/health`·
- * `POST /api/auth/login` 둘이고 로그인은 어차피 DB 가 필요하다. `/health`는 DB 를 안 쓰지만 쿠키를 실어 부르는
- * 자가 없다(웹은 부르지 않는다).
+ * **잃는 것** — DB 가 안 닿는 동안 **쿠키를 실은** 공개 라우트 요청도 실패한다. 공개 라우트는 로그인 · 초대 · 재설정이고 어차피 DB 가
+ * 필요하다. sillplate 의 `/health` · `/ready` · `/api/config` 는 자격을 아예 안 본다.
  *
  * ---
  *
@@ -298,6 +297,8 @@ export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig
   /** 위 훅의 몸 — 자격 하나를 `request`에 채운다. **던지면** 훅이 업그레이드 소켓을 닫고 다시 던진다. */
   async function authenticate(request: FastifyRequest): Promise<void> {
     request.currentUser = null
+    // `/health` · `/ready` · `/api/config` 는 쿠키를 실어 불러도 DB 와 상관없이 답한다.
+    if ((request.routeOptions.config as { sillplateCore?: boolean } | undefined)?.sillplateCore) return
     request.authKind = null
     request.tokenProjectId = null
     request.tokenActor = null

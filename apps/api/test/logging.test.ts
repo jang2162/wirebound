@@ -5,7 +5,6 @@ import { buildLoggerOptions } from '../src/app'
 import { createSession } from '../src/auth/session'
 import { loadConfig } from '../src/config'
 import { registerErrorHandler } from '../src/http/error-handler'
-import { healthRoutes } from '../src/routes/health'
 import { signup, testConfig, withApi } from './helpers'
 
 const testEnv = {
@@ -41,7 +40,7 @@ describe('로그 리다크션', () => {
     const config = { ...loadConfig(testEnv), logLevel: 'info' as const }
     const app = Fastify({ logger: { ...buildLoggerOptions(config), stream } })
     registerErrorHandler(app)
-    await app.register(healthRoutes)
+    app.get('/health', async () => ({ status: 'ok' }))
     await app.ready()
 
     try {

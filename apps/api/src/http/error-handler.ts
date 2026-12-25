@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { DbConnectionLostError } from '../db/connection-loss'
 import { NulByteError } from '../db/nul-guard'
 import { ProjectGoneError } from '../repos/projects'
@@ -91,71 +91,74 @@ function statusCodeOf(error: unknown): number | undefined {
  *   응답 본문에 원본 메시지를 실으면 내부 정보가 새어 나갈 수 있어 절대 쓰지 않는다.
  */
 export function registerErrorHandler(app: FastifyInstance): void {
-  app.setErrorHandler((error: unknown, request, reply) => {
-    if (error instanceof ApiError) {
-      send(reply, error.status, {
-        code: error.code,
-        message: error.message,
-        ...(error.issues ? { issues: error.issues } : {}),
-      })
-      return
-    }
-
-    const statusCode = statusCodeOf(error)
-    if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
-      // **413만 문장을 갈라 적는다.** 나머지 4xx는 *"형식이 올바르지 않다"*가 참인데
-      // 본문이 너무 큰 것은 **형식이 멀쩡한데 크기가 넘은 것**이라 그 문장이 거짓이다.
-      //
-      // **가져오기가 그 갈래를 흔한 것으로 만든다** — 파일 크기를 사용자가 정하기 때문이고,
-      // 경계는 Fastify의 기본 본문 상한 1MiB다(`test/page-import.test.ts`의 *"파일 크기 — 상한은
-      // 이미 하나 있다"*가 양쪽을 잰다). 우리 상한을 새로 두지 않는 것은
-      // 이미 상한이 하나 있고 그것이 **우리 코드에 닿기 전에** 끊기 때문이다 — 두 벌이 되면
-      // 어느 쪽이 끊었는지가 응답에서 갈리지 않는다.
-      // **본문 상한에 문장을 단 라우트**(라우트 옵션 `config.tooLarge` — 그림 올리기)는 그 문장 · `too-large` 로 답한다. 상한을 넘은 본문은
-      // 가드 전에 끊긴다(Fastify 가 `content-length` 를 보고 읽지 않는다) — 다른 라우트의 413 과 같은 자리이고 문장만 다르다.
-      const tooLarge = (request.routeOptions.config as { tooLarge?: (length: number | null) => string } | undefined)?.tooLarge
-      if (statusCode === ERROR_STATUS_PAYLOAD_TOO_LARGE && typeof tooLarge === 'function') {
-        const length = Number(request.headers['content-length'])
-        send(reply, statusCode, { code: 'too-large', message: tooLarge(Number.isFinite(length) ? length : null) })
-        return
-      }
-      const message = statusCode === ERROR_STATUS_PAYLOAD_TOO_LARGE ? '요청 본문이 너무 큽니다' : '요청 형식이 올바르지 않습니다'
-      send(reply, statusCode, { code: 'bad-request', message })
-      return
-    }
-
-    // **DB 가 답하지 않았다 — 결과를 모른다**(위 상수). 아래 500 보다 먼저다.
-    if (error instanceof DbConnectionLostError) {
-      request.log.error(error, 'DB 연결을 잃었다 — 요청의 결과를 모른다')
-      const { status, ...body } = dbUnreachableFailure(READ_METHODS.has(request.method))
-      send(reply, status, body)
-      return
-    }
-
-    if (error instanceof ExportBusyError) {
-      reply.header('retry-after', String(error.retryAfterSeconds))
-      send(reply, ERROR_STATUS_EXPORT_BUSY, { code: 'internal', message: error.message })
-      return
-    }
-
-    // **사용자가 보낸 글자에 NUL 이 있다**(`db/nul-guard.ts`의 `NulByteError`) — 쓰기 전에 거절했다.
-    if (error instanceof NulByteError) {
-      send(reply, ERROR_STATUS['bad-request'], { code: 'bad-request', message: error.message })
-      return
-    }
-
-    // **트리 쓰기가 기다리는 사이 프로젝트가 지워졌다**(`repos/projects.ts`의 `lockProjectTree`) — 가드가 지워진 프로젝트에
-    // 내는 것과 같은 404 다(`auth/roles.ts`).
-    if (error instanceof ProjectGoneError) {
-      send(reply, ERROR_STATUS['not-found'], { code: 'not-found', message: error.message })
-      return
-    }
-
-    request.log.error(error, '처리되지 않은 예외')
-    send(reply, ERROR_STATUS.internal, { code: 'internal', message: '서버 오류가 발생했습니다' })
-  })
+  app.setErrorHandler(replyWithEnvelope)
 
   app.setNotFoundHandler((_request, reply) => {
     send(reply, ERROR_STATUS['not-found'], { code: 'not-found', message: '대상을 찾을 수 없습니다' })
   })
+}
+
+/** 이 앱의 오류 처리기. 표는 `registerErrorHandler` 의 설명이 갖는다. */
+export function replyWithEnvelope(error: unknown, request: FastifyRequest, reply: FastifyReply): void {
+  if (error instanceof ApiError) {
+    send(reply, error.status, {
+      code: error.code,
+      message: error.message,
+      ...(error.issues ? { issues: error.issues } : {}),
+    })
+    return
+  }
+
+  const statusCode = statusCodeOf(error)
+  if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
+    // **413만 문장을 갈라 적는다.** 나머지 4xx는 *"형식이 올바르지 않다"*가 참인데
+    // 본문이 너무 큰 것은 **형식이 멀쩡한데 크기가 넘은 것**이라 그 문장이 거짓이다.
+    //
+    // **가져오기가 그 갈래를 흔한 것으로 만든다** — 파일 크기를 사용자가 정하기 때문이고,
+    // 경계는 Fastify의 기본 본문 상한 1MiB다(`test/page-import.test.ts`의 *"파일 크기 — 상한은
+    // 이미 하나 있다"*가 양쪽을 잰다). 우리 상한을 새로 두지 않는 것은
+    // 이미 상한이 하나 있고 그것이 **우리 코드에 닿기 전에** 끊기 때문이다 — 두 벌이 되면
+    // 어느 쪽이 끊었는지가 응답에서 갈리지 않는다.
+    // **본문 상한에 문장을 단 라우트**(라우트 옵션 `config.tooLarge` — 그림 올리기)는 그 문장 · `too-large` 로 답한다. 상한을 넘은 본문은
+    // 가드 전에 끊긴다(Fastify 가 `content-length` 를 보고 읽지 않는다) — 다른 라우트의 413 과 같은 자리이고 문장만 다르다.
+    const tooLarge = (request.routeOptions.config as { tooLarge?: (length: number | null) => string } | undefined)?.tooLarge
+    if (statusCode === ERROR_STATUS_PAYLOAD_TOO_LARGE && typeof tooLarge === 'function') {
+      const length = Number(request.headers['content-length'])
+      send(reply, statusCode, { code: 'too-large', message: tooLarge(Number.isFinite(length) ? length : null) })
+      return
+    }
+    const message = statusCode === ERROR_STATUS_PAYLOAD_TOO_LARGE ? '요청 본문이 너무 큽니다' : '요청 형식이 올바르지 않습니다'
+    send(reply, statusCode, { code: 'bad-request', message })
+    return
+  }
+
+  // **DB 가 답하지 않았다 — 결과를 모른다**(위 상수). 아래 500 보다 먼저다.
+  if (error instanceof DbConnectionLostError) {
+    request.log.error(error, 'DB 연결을 잃었다 — 요청의 결과를 모른다')
+    const { status, ...body } = dbUnreachableFailure(READ_METHODS.has(request.method))
+    send(reply, status, body)
+    return
+  }
+
+  if (error instanceof ExportBusyError) {
+    reply.header('retry-after', String(error.retryAfterSeconds))
+    send(reply, ERROR_STATUS_EXPORT_BUSY, { code: 'internal', message: error.message })
+    return
+  }
+
+  // **사용자가 보낸 글자에 NUL 이 있다**(`db/nul-guard.ts`의 `NulByteError`) — 쓰기 전에 거절했다.
+  if (error instanceof NulByteError) {
+    send(reply, ERROR_STATUS['bad-request'], { code: 'bad-request', message: error.message })
+    return
+  }
+
+  // **트리 쓰기가 기다리는 사이 프로젝트가 지워졌다**(`repos/projects.ts`의 `lockProjectTree`) — 가드가 지워진 프로젝트에
+  // 내는 것과 같은 404 다(`auth/roles.ts`).
+  if (error instanceof ProjectGoneError) {
+    send(reply, ERROR_STATUS['not-found'], { code: 'not-found', message: error.message })
+    return
+  }
+
+  request.log.error(error, '처리되지 않은 예외')
+  send(reply, ERROR_STATUS.internal, { code: 'internal', message: '서버 오류가 발생했습니다' })
 }

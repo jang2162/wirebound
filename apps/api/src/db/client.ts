@@ -135,6 +135,7 @@ export function createPool(
   refuseUrlLevelIdleTimeout(databaseUrl)
   const pool = new Pool({
     connectionString: databaseUrl,
+    max,
     // pg 가 기동 메시지에 싣는다(`Client.getStartupConf`) — 서버가 그 세션에 건다. 0 이면 안 싣는다(서버 설정을 따른다).
     idle_in_transaction_session_timeout: limits.idleInTransactionMs,
     // pg-pool 이 대기 줄과 새 연결 맺기 둘 다에 쓴다. 0 이면 끝없이 기다린다(pg-pool 의 뜻).
@@ -148,6 +149,16 @@ export function createPool(
       onError(error)
     })
   })
+  pool.on('error', () => undefined)
+  return pool
+}
+
+/**
+ * `/ready` 만 쓰는 연결 하나. 요청의 풀이 다 차도 답한다. core 는 확인을 2초에 끊으므로 멈춘 질의를 그 전에 버려 다음 확인이 새로 연결하게 한다.
+ * 읽기뿐이라 클라이언트 쪽 시간 제한이 안전하다 — 서버 쪽 제한은 기동 인자라 풀러가 거절할 수 있다.
+ */
+export function createProbePool(databaseUrl: string): Pool {
+  const pool = new Pool({ connectionString: databaseUrl, max: 1, connectionTimeoutMillis: 1_000, query_timeout: 800 })
   pool.on('error', () => undefined)
   return pool
 }

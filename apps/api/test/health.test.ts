@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { dbReadiness } from '@sillplate/db'
+import { describe, expect, it, vi } from 'vitest'
+import { buildApp } from '../src/app'
 import { loadConfig } from '../src/config'
+import { createDb, createPool, createProbePool } from '../src/db/client'
+import { CORE_SOURCES } from '../src/db/migrate'
 import { badRequest, conflict, forbidden, notFound, unauthenticated, validationFailed } from '../src/errors'
-import { withApi } from './helpers'
+import { replyWithEnvelope } from '../src/http/error-handler'
+import { getTestDb, TEST_DATABASE_URL, testConfig, withApi } from './helpers'
+import { startFaultProxy } from './pg-fault-proxy'
 
 const testEnv = {
   DATABASE_URL: 'postgres://wirebound:wirebound@127.0.0.1:5433/wirebound_test',
@@ -114,7 +120,7 @@ describe('HTTP 계약', () => {
     // 위에서 임시 라우트를 등록할 수 있다 — withApi가 ready()를 먼저 부르게 바뀌면
     // 이 등록이 거부된다.
     await withApi(async ({ app }) => {
-      app.get('/__boom', async () => {
+      app.get('/__boom', { errorHandler: replyWithEnvelope }, async () => {
         throw new Error('데이터베이스 비밀번호가 담긴 내부 메시지')
       })
       const res = await app.inject({ method: 'GET', url: '/__boom' })
@@ -130,5 +136,64 @@ describe('HTTP 계약', () => {
       // 키 집합을 본다. JSON의 키 순서에 의존하지 않는다.
       expect(Object.keys(res.json().error).sort()).toEqual(['code', 'message'])
     })
+  })
+})
+
+describe('상태 확인과 공개 설정', () => {
+  it('/api/config 는 공개로 표시한 값만 내고, 답마다 요청 ID 가 붙는다', async () => {
+    await withApi(async ({ app }) => {
+      const res = await app.inject({ method: 'GET', url: '/api/config', headers: { 'x-request-id': 'abc-1' } })
+      expect([res.statusCode, res.json()]).toEqual([200, testConfig().publicValues])
+      expect(res.headers['x-request-id']).toBe('abc-1')
+      const other = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { 'x-request-id': '한 줄\n더' } })
+      expect(other.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/)
+      expect(Object.keys(other.json())).toEqual(['error'])
+    })
+  })
+
+  it('주소를 풀 수 없는 요청의 답은 Fastify 의 것 그대로다 — 라우터 앞에서 끝나 봉투를 안 지난다', async () => {
+    await withApi(async ({ app }) => {
+      const res = await app.inject({ method: 'GET', url: '/api/projects/%zz' })
+      expect([res.statusCode, res.json().code]).toEqual([400, 'FST_ERR_BAD_URL'])
+    })
+  })
+
+  it('DB 가 답을 멈추면 /ready 가 몇 초 안에 503 이고 돌아오면 200 이다 — /health 는 쿠키를 실어도 200 이다', async () => {
+    const proxy = await startFaultProxy(TEST_DATABASE_URL)
+    const probe = createProbePool(proxy.url)
+    const app = await buildApp({ db: getTestDb(), config: testConfig(), readiness: dbReadiness(probe, CORE_SOURCES) })
+    try {
+      const ready = () => app.inject({ method: 'GET', url: '/ready' })
+      expect((await ready()).json()).toEqual({ status: 'ready', checks: { db: 'ok', migrations: 'ok' } })
+      const swallowed = proxy.swallowQueries('SELECT')
+      const started = Date.now()
+      expect((await ready()).statusCode).toBe(503)
+      expect(Date.now() - started).toBeLessThan(4_000)
+      expect((await app.inject({ method: 'GET', url: '/health', cookies: { wb_session: 'x' } })).statusCode).toBe(200)
+      swallowed.stop()
+      await vi.waitFor(async () => expect((await ready()).statusCode).toBe(200), { timeout: 10_000, interval: 200 })
+    } finally {
+      await app.close()
+      await probe.end()
+      await proxy.close()
+    }
+  })
+
+  it('요청의 풀이 다 찼어도 /ready 가 답한다', async () => {
+    const pool = createPool(TEST_DATABASE_URL, undefined, undefined, 1)
+    const db = createDb(pool)
+    const probe = createProbePool(TEST_DATABASE_URL)
+    const app = await buildApp({ db, config: testConfig(), readiness: dbReadiness(probe, CORE_SOURCES) })
+    const held = await pool.connect()
+    try {
+      // 풀이 정말 찼다 — `DATABASE_POOL_MAX` 가 풀에 닿는다.
+      expect([pool.options.max, pool.totalCount, pool.idleCount]).toEqual([1, 1, 0])
+      expect((await app.inject({ method: 'GET', url: '/ready' })).statusCode).toBe(200)
+    } finally {
+      held.release()
+      await app.close()
+      await probe.end()
+      await db.destroy()
+    }
   })
 })

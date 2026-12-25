@@ -120,6 +120,4 @@ export async function registerRealtime(app: FastifyInstance, config: ApiConfig):
   const sweeper = setInterval(() => locks.sweep(), LOCK_SWEEP_MS)
   sweeper.unref()
   app.addHook('onClose', async () => clearInterval(sweeper))
-
-  await app.register(wsRoutes(config), { prefix: '/api/projects' })
 }

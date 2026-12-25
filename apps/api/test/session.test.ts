@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createSession, destroySession, destroyUserSessions, hashSessionToken, resolveSession } from '../src/auth/session'
+import { replyWithEnvelope } from '../src/http/error-handler'
 import { withApi } from './helpers'
 import type { DbHandle } from '../src/db/tx'
 
@@ -133,7 +134,7 @@ describe('세션 폐기', () => {
 describe('인증 훅', () => {
   it('쿠키가 없으면 currentUser가 null이고 requireAuth가 401을 낸다', async () => {
     await withApi(async ({ app }) => {
-      app.get('/__me', { preHandler: app.requireAuth }, async (request) => request.currentUser)
+      app.get('/__me', { preHandler: app.requireAuth, errorHandler: replyWithEnvelope }, async (request) => request.currentUser)
       const res = await app.inject({ method: 'GET', url: '/__me' })
       expect(res.statusCode).toBe(401)
       expect(res.json().error.code).toBe('unauthenticated')
@@ -144,7 +145,7 @@ describe('인증 훅', () => {
     await withApi(async ({ app, db }) => {
       const userId = await seedUser(db, 'hook@example.com')
       const { token } = await createSession(db, userId, 24)
-      app.get('/__me', { preHandler: app.requireAuth }, async (request) => request.currentUser)
+      app.get('/__me', { preHandler: app.requireAuth, errorHandler: replyWithEnvelope }, async (request) => request.currentUser)
 
       const res = await app.inject({ method: 'GET', url: '/__me', cookies: { wb_session: token } })
       expect(res.statusCode).toBe(200)
@@ -154,7 +155,7 @@ describe('인증 훅', () => {
 
   it('쓰레기 쿠키는 401이고 500이 아니다', async () => {
     await withApi(async ({ app }) => {
-      app.get('/__me', { preHandler: app.requireAuth }, async (request) => request.currentUser)
+      app.get('/__me', { preHandler: app.requireAuth, errorHandler: replyWithEnvelope }, async (request) => request.currentUser)
       const res = await app.inject({ method: 'GET', url: '/__me', cookies: { wb_session: '!!!쓰레기!!!' } })
       expect(res.statusCode).toBe(401)
     })
@@ -173,7 +174,7 @@ describe('인증 훅', () => {
     await withApi(async ({ app, db }) => {
       const userId = await seedUser(db, 'crash@example.com')
       const { token } = await createSession(db, userId, 24)
-      app.get('/__me', { preHandler: app.requireAuth }, async (request) => request.currentUser)
+      app.get('/__me', { preHandler: app.requireAuth, errorHandler: replyWithEnvelope }, async (request) => request.currentUser)
 
       // withTransaction 없이 raw db로 유니크 위반을 직접 낸다 (db.test.ts가 문서화한
       // 25P02 함정). 이 트랜잭션 위의 모든 이후 쿼리가 내용과 무관하게 실패하는
