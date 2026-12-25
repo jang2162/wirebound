@@ -22,7 +22,7 @@ export function adminAuditRoutes() {
     app.get('/audit', { preHandler: app.requireAuth }, async (request) => {
       await requireInstanceAdmin(app.db, request)
       const query = parseQuery(AuditQuery, request.query)
-      return listAdminActions(app.db, query)
+      return app.system((trx) => listAdminActions(trx, query))
     })
   }
 }

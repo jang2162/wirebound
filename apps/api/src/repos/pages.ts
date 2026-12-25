@@ -36,6 +36,7 @@ import { assertLocking } from '../db/locking'
 import { assertNoNulBytes } from '../db/nul-guard'
 import { deletePageComments } from './comments'
 import { lockProjectTree } from './projects'
+import { currentOrg } from '../tenant'
 
 /** 제목·설명의 NUL 을 거절할 때 문장이 부르는 이름. 가져오기도 같은 문장을 낸다(같은 `insertPage`를 지난다). */
 const PAGE_TEXT = '페이지 제목·설명'
@@ -267,6 +268,7 @@ export async function insertPage(
     const row = await trx
       .insertInto('pages')
       .values({
+        org_id: currentOrg,
         project_id: projectId,
         menu_node_id: input.menuNodeId,
         title: input.title,
@@ -647,6 +649,7 @@ export async function insertPageWithId(
   await trx
     .insertInto('pages')
     .values({
+      org_id: currentOrg,
       id: input.id,
       project_id: projectId,
       menu_node_id: input.menuNodeId,
@@ -677,7 +680,7 @@ export const UNKNOWN_SEQ_FLOOR = 2 ** 32
 export async function recordPageSeqFloor(trx: DbHandle, projectId: string, pageId: string, headSeq: number): Promise<void> {
   await trx
     .insertInto('page_seq_floors')
-    .values({ page_id: pageId, project_id: projectId, head_seq: headSeq })
+    .values({ org_id: currentOrg, page_id: pageId, project_id: projectId, head_seq: headSeq })
     .onConflict((conflict) =>
       conflict.column('page_id').doUpdateSet({ head_seq: sql`greatest(page_seq_floors.head_seq, excluded.head_seq)` }),
     )

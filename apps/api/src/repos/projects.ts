@@ -11,6 +11,7 @@ import { assertNoNulBytes } from '../db/nul-guard'
 import { withTransaction, type DbHandle } from '../db/tx'
 import type { ProjectRole } from '../db/types'
 import { DEFAULT_THEME_ID, latestVisibleVersion } from './theme-packages'
+import { currentOrg } from '../tenant'
 
 export interface ProjectRecord {
   id: string
@@ -75,6 +76,7 @@ export async function insertProject(
       const project = await trx
         .insertInto('projects')
         .values({
+          org_id: currentOrg,
           name: input.name,
           slug: input.slug,
           description: input.description,
@@ -84,7 +86,10 @@ export async function insertProject(
         .returning(['id', 'name', 'slug', 'description'])
         .executeTakeFirstOrThrow()
 
-      await trx.insertInto('project_members').values({ project_id: project.id, user_id: ownerId, role: 'owner' }).execute()
+      await trx
+        .insertInto('project_members')
+        .values({ org_id: currentOrg, project_id: project.id, user_id: ownerId, role: 'owner' })
+        .execute()
 
       return { ...project, role: 'owner' as const }
     })

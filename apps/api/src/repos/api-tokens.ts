@@ -13,6 +13,7 @@ import { hashTokenValue, randomTokenValue } from '../auth/token-hash'
 import { assertLocking } from '../db/locking'
 import type { DbHandle } from '../db/tx'
 import { withTransaction } from '../db/tx'
+import { currentOrg } from '../tenant'
 
 /** 목록·발급 응답이 나르는 한 줄. **원문도 해시도 없다.** */
 export interface ApiTokenRecord {
@@ -78,6 +79,7 @@ export async function insertApiToken(db: DbHandle, input: { projectId: string; u
     const inserted = await trx
       .insertInto('api_tokens')
       .values({
+        org_id: currentOrg,
         project_id: input.projectId,
         user_id: input.userId,
         token_hash: hashTokenValue(value),

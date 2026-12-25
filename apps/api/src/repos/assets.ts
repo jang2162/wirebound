@@ -19,6 +19,7 @@
 import { sql } from 'kysely'
 import type { DbHandle } from '../db/tx'
 import type { AssetFormat } from '../services/asset-format'
+import { currentOrg } from '../tenant'
 
 /** 한도 자물쇠의 갈래 — `pg_advisory_xact_lock(int4, int4)` 의 첫 수. 두 번째 수는 소유자 id 의 `hashtext` 다. */
 const QUOTA_LOCK = { project: 0x77620001, personal: 0x77620002 } as const
@@ -56,8 +57,16 @@ export async function holdBlob(trx: DbHandle, sha256: string, bytes: Uint8Array,
   for (let attempt = 0; attempt < 3; attempt++) {
     await trx
       .insertInto('asset_blobs')
-      .values({ sha256, bytes: Buffer.from(bytes), mime: format.mime, size: bytes.byteLength, width: format.width, height: format.height })
-      .onConflict((oc) => oc.column('sha256').doNothing())
+      .values({
+        org_id: currentOrg,
+        sha256,
+        bytes: Buffer.from(bytes),
+        mime: format.mime,
+        size: bytes.byteLength,
+        width: format.width,
+        height: format.height,
+      })
+      .onConflict((oc) => oc.doNothing())
       .execute()
     if (await holdExistingBlob(trx, sha256)) return
   }
@@ -114,7 +123,7 @@ export async function addProjectAsset(
   if ((await projectAssetBytes(trx, input.projectId)) + input.size > input.limit) return 'quota'
   await trx
     .insertInto('project_assets')
-    .values({ project_id: input.projectId, sha256: input.sha256, name: input.name, uploaded_by: input.uploadedBy })
+    .values({ org_id: currentOrg, project_id: input.projectId, sha256: input.sha256, name: input.name, uploaded_by: input.uploadedBy })
     .execute()
   return 'added'
 }
@@ -132,7 +141,10 @@ export async function addPersonalAsset(
     .executeTakeFirst()
   if (existing !== undefined) return 'exists'
   if ((await personalAssetBytes(trx, input.ownerId)) + input.size > input.limit) return 'quota'
-  await trx.insertInto('personal_assets').values({ owner_id: input.ownerId, sha256: input.sha256, name: input.name }).execute()
+  await trx
+    .insertInto('personal_assets')
+    .values({ org_id: currentOrg, owner_id: input.ownerId, sha256: input.sha256, name: input.name })
+    .execute()
   return 'added'
 }
 

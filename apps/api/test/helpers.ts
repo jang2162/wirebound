@@ -19,12 +19,21 @@ import { resolveTestDatabaseUrlFrom } from './test-database-url'
  */
 export const TEST_DATABASE_URL = resolveTestDatabaseUrlFrom(process.env)
 
+/** 같은 DB 를 앱 전용 로그인으로 여는 주소. 로그인과 권한은 `global-setup.ts` 가 만든다. DB 마다 따로라 나란히 도는 실행이 안 겹친다. */
+export const APP_DATABASE_URL = (() => {
+  const url = new URL(TEST_DATABASE_URL)
+  url.username = `${decodeURIComponent(url.pathname.slice(1))}_app`
+  url.password = 'app-login-for-tests'
+  return url.href
+})()
+
 export interface TestContext {
   app: FastifyInstance
   db: DbHandle
 }
 
 let testDb: DbHandle | undefined
+let appDb: DbHandle | undefined
 
 /**
  * 하네스 풀의 시간 제한 — **idle 제한은 싣지 않는다.** `withApi`는 케이스 전체를 트랜잭션 하나로 감싸므로 붐비는 기계(옆 워커가
@@ -41,12 +50,17 @@ export function getTestDb(): DbHandle {
   return testDb
 }
 
-/** `getTestDb()`가 만든 풀을 닫는다. 테스트 파일 하나가 끝날 때(`afterAll`) 한 번 부른다. */
+/** 앱 전용 로그인의 핸들. 진짜로 커밋하는 하네스의 앱이 쓴다. */
+export function getAppDb(): DbHandle {
+  appDb ??= createDb(createPool(APP_DATABASE_URL, undefined, HARNESS_DB_TIME_LIMITS))
+  return appDb
+}
+
+/** `getTestDb()`와 `getAppDb()`가 만든 풀을 닫는다. 테스트 파일 하나가 끝날 때(`afterAll`) 한 번 부른다. */
 export async function closeTestDb(): Promise<void> {
-  if (testDb) {
-    await testDb.destroy()
-    testDb = undefined
-  }
+  await Promise.all([testDb?.destroy(), appDb?.destroy()])
+  testDb = undefined
+  appDb = undefined
 }
 
 /** `WIREBOUND_PASSWORD_SCRYPT_N`을 1024로 낮춘 테스트용 `ApiConfig`.
@@ -227,7 +241,7 @@ export async function resetRealData(): Promise<void> {
  */
 export async function withRealApi(fn: (ctx: RealApiContext) => Promise<void>, options?: WithRealApiOptions): Promise<void> {
   const db = getTestDb()
-  const app = await buildApp({ db, config: options?.config ?? testConfig(), loggerStream: options?.loggerStream })
+  const app = await buildApp({ db: getAppDb(), config: options?.config ?? testConfig(), loggerStream: options?.loggerStream })
   if (options?.register) {
     await options.register(app)
   }
@@ -263,7 +277,7 @@ export interface ProxiedRealApi extends RealApiContext {
  * 끊거나(COMMIT 답 유실 등) 늦춘다. 포트를 열므로 WS 가 붙는다. 쓰는 것은 진짜로 커밋된다 — 청소는 `withRealApi`처럼 호출자가 한다.
  */
 export async function withProxiedRealApi(fn: (ctx: ProxiedRealApi) => Promise<void>): Promise<void> {
-  const proxy = await startFaultProxy(TEST_DATABASE_URL)
+  const proxy = await startFaultProxy(APP_DATABASE_URL)
   const pool = createPool(proxy.url, () => undefined)
   const db = createDb(pool)
   const app = await buildApp({ db, config: testConfig() })
@@ -280,7 +294,7 @@ export async function withProxiedRealApi(fn: (ctx: ProxiedRealApi) => Promise<vo
     return { appMs: Math.round(appClosed - start), dbMs: Math.round(performance.now() - appClosed) }
   }
   try {
-    await fn({ app, db, port: address.port, proxy, pool, close })
+    await fn({ app, db: getTestDb(), port: address.port, proxy, pool, close })
   } finally {
     if (!closed) await close()
     await proxy.close()

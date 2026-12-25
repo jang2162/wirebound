@@ -22,7 +22,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { recheckInstanceAdmin, requireInstanceAdmin } from '../auth/admin'
-import { withTransaction, type DbHandle } from '../db/tx'
+import { withTransaction, type DbHandle, type LoginDb } from '../db/tx'
 import { conflict, notFound } from '../errors'
 import { parseParams } from '../http/parse'
 import { recordAdminAction } from '../repos/admin-audit'
@@ -55,7 +55,7 @@ export const RESET_INACTIVE = '비활성 사용자에게는 재설정 링크를 
 /**
  * 대상 · 요청자 행을 id 순으로 잡고 재확인한 뒤 대상을 낸다(머리말 «잠금 차례»). 대상이 없으면 404.
  */
-async function lockTarget(trx: DbHandle, request: FastifyRequest, actorId: string, targetId: string): Promise<LockedUser> {
+async function lockTarget(trx: LoginDb, request: FastifyRequest, actorId: string, targetId: string): Promise<LockedUser> {
   const locked = await lockUserRows(trx, [
     { id: targetId, mode: 'update' },
     { id: actorId, mode: 'share' },
@@ -87,7 +87,7 @@ export function adminUserRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/users', { preHandler: app.requireAuth }, async (request) => {
       await requireInstanceAdmin(app.db, request)
-      return listAdminUsers(app.db)
+      return app.system((trx) => listAdminUsers(trx))
     })
 
     /**
@@ -98,7 +98,7 @@ export function adminUserRoutes() {
       const actorId = await requireInstanceAdmin(app.db, request)
       const { userId } = parseParams(UserParams, request.params)
       if (userId === actorId) throw conflict(SELF_DEACTIVATE)
-      const result = await withTransaction(app.db, async (trx) => {
+      const result = await app.system(async (trx) => {
         const target = await lockTarget(trx, request, actorId, userId)
         if (!target.active) throw conflict(ALREADY_INACTIVE)
         if (target.isInstanceAdmin && (await activeAdminCount(trx)) <= 1) throw conflict(LAST_ADMIN)
@@ -130,7 +130,7 @@ export function adminUserRoutes() {
     app.post('/users/:userId/activate', { preHandler: app.requireAuth }, async (request) => {
       const actorId = await requireInstanceAdmin(app.db, request)
       const { userId } = parseParams(UserParams, request.params)
-      const user = await withTransaction(app.db, async (trx) => {
+      const user = await app.system(async (trx) => {
         const target = await lockTarget(trx, request, actorId, userId)
         if (target.active) throw conflict(ALREADY_ACTIVE)
         await activateUser(trx, target, actorId)
@@ -142,7 +142,7 @@ export function adminUserRoutes() {
     app.post('/users/:userId/admin', { preHandler: app.requireAuth }, async (request) => {
       const actorId = await requireInstanceAdmin(app.db, request)
       const { userId } = parseParams(UserParams, request.params)
-      const user = await withTransaction(app.db, async (trx) => {
+      const user = await app.system(async (trx) => {
         const target = await lockTarget(trx, request, actorId, userId)
         if (!target.active) throw conflict(INACTIVE_GRANT)
         if (target.isInstanceAdmin) throw conflict(ALREADY_ADMIN)
@@ -156,7 +156,7 @@ export function adminUserRoutes() {
       const actorId = await requireInstanceAdmin(app.db, request)
       const { userId } = parseParams(UserParams, request.params)
       if (userId === actorId) throw conflict(SELF_REVOKE)
-      return withTransaction(app.db, async (trx) => {
+      return app.system(async (trx) => {
         const target = await lockTarget(trx, request, actorId, userId)
         if (!target.isInstanceAdmin) throw conflict(NOT_ADMIN_TARGET)
         if ((await activeAdminCount(trx)) <= 1) throw conflict(LAST_ADMIN)

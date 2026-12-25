@@ -22,7 +22,7 @@ import type { MenuRow } from '../services/menu-tree'
 import { lockProjectTree } from './projects'
 import { deletePageRow } from './pages'
 import { deletePageComments } from './comments'
-import type { Tenant } from '../tenant'
+import { currentOrg, type Tenant } from '../tenant'
 
 export interface MenuNodeRecord {
   id: string
@@ -356,7 +356,7 @@ export async function insertMenuNode(
 
     const row = await trx
       .insertInto('menu_nodes')
-      .values({ project_id: projectId, parent_id: input.parentId, title: input.title, sort_order: sortOrder })
+      .values({ org_id: currentOrg, project_id: projectId, parent_id: input.parentId, title: input.title, sort_order: sortOrder })
       .returning(['id', 'project_id', 'parent_id', 'title', 'sort_order'])
       .executeTakeFirstOrThrow()
 
@@ -661,6 +661,7 @@ export async function insertMenuNodeWithId(
   await trx
     .insertInto('menu_nodes')
     .values({
+      org_id: currentOrg,
       id: input.id,
       project_id: projectId,
       parent_id: input.parentId,
@@ -721,7 +722,7 @@ export async function bumpMenuRev(trx: DbHandle, projectId: string): Promise<num
   assertLocking(trx, 'bumpMenuRev')
   const row = await trx
     .insertInto('project_menu_revs')
-    .values({ project_id: projectId, rev: 1 })
+    .values({ org_id: currentOrg, project_id: projectId, rev: 1 })
     .onConflict((conflict) => conflict.column('project_id').doUpdateSet({ rev: sql<number>`project_menu_revs.rev + 1` }))
     .returning('rev')
     .executeTakeFirstOrThrow()

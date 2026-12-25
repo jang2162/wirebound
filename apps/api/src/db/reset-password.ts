@@ -31,7 +31,8 @@ import { loadConfig } from '../config'
 import { createDb, createPool } from './client'
 import { DbConnectionLostError } from './connection-loss'
 import { describeDatabaseTarget } from './describe-target'
-import { withTransaction, type DbHandle } from './tx'
+import { withTransaction, type DbHandle, type LoginDb } from './tx'
+import { createSystem } from '../system'
 
 /** 값 때문에 바꾸지 않고 멈췄을 때 던진다. **`message` 에 비밀번호를 담지 않는다** — 그대로 콘솔로 나간다. */
 export class ResetPasswordError extends Error {
@@ -74,7 +75,7 @@ export interface RemainingTokens {
 }
 
 export type ResetPasswordOutcome =
-  | { kind: 'updated'; email: string; sessionsDeleted: number; tokens: RemainingTokens[] }
+  | { kind: 'updated'; email: string; sessionsDeleted: number; tokens: RemainingTokens[] | null }
   | { kind: 'no-user'; email: string }
 
 /** 이메일을 서버의 규칙으로 정규화한다(소문자). 형식이 어긋나면 던진다. */
@@ -120,15 +121,23 @@ export async function resetPassword(db: DbHandle, email: string, password: strin
   const normalized = normalizeEmail(email)
   const passwordHash = await hashPassword(checkPassword(password), { ...DEFAULT_SCRYPT_PARAMS, N: scryptN })
   let reachedCommit = false
+  let replaced: Awaited<ReturnType<typeof replacePassword>>
   try {
-    return await withTransaction(db, async (trx) => {
-      const outcome = await writeReset(trx, normalized, passwordHash)
+    replaced = await withTransaction(db, async (trx) => {
+      const outcome = await replacePassword(trx, { email: normalized }, passwordHash)
       reachedCommit = true
       return outcome
     })
   } catch (error) {
     throw new ResetPasswordWriteError(reachedCommit, error)
   }
+  if (replaced === null) return { kind: 'no-user', email: normalized }
+  // 비밀번호는 이미 바뀌었다. 토큰을 못 읽은 것으로 «못 바꿨다» 고 말하지 않는다.
+  const { userId } = replaced
+  const tokens = await createSystem(db)
+    .then((system) => system((trx) => remainingTokens(trx, userId)))
+    .catch(() => null)
+  return { kind: 'updated', email: normalized, sessionsDeleted: replaced.endedSessions.length, tokens }
 }
 
 /**
@@ -137,7 +146,7 @@ export async function resetPassword(db: DbHandle, email: string, password: strin
  * 지운 세션 id 를 낸다 — 서버 안에서 부른 쪽이 그 WS 를 닫는다(`ws/notify.ts` 의 `closeSessionConnections`).
  */
 export async function replacePassword(
-  trx: DbHandle,
+  trx: LoginDb,
   target: { email: string } | { id: string },
   passwordHash: string,
 ): Promise<{ userId: string; endedSessions: string[] } | null> {
@@ -149,12 +158,8 @@ export async function replacePassword(
   return { userId: updated.id, endedSessions: await destroyUserSessions(trx, updated.id) }
 }
 
-async function writeReset(trx: DbHandle, normalized: string, passwordHash: string): Promise<ResetPasswordOutcome> {
-  const replaced = await replacePassword(trx, { email: normalized }, passwordHash)
-  if (replaced === null) {
-    return { kind: 'no-user', email: normalized }
-  }
-  const updated = { id: replaced.userId }
+/** 그 사람의 남은 API 토큰 — 조직을 가리지 않는다. */
+async function remainingTokens(trx: DbHandle, userId: string): Promise<RemainingTokens[]> {
   const tokens = await trx
     .selectFrom('api_tokens')
     .innerJoin('projects', 'projects.id', 'api_tokens.project_id')
@@ -167,9 +172,9 @@ async function writeReset(trx: DbHandle, normalized: string, passwordHash: strin
       'api_tokens.name as tokenName',
       'project_members.user_id as memberId',
     ])
-    .where('api_tokens.user_id', '=', updated.id)
+    .where('api_tokens.user_id', '=', userId)
     .execute()
-  return { kind: 'updated', email: normalized, sessionsDeleted: replaced.endedSessions.length, tokens: groupTokens(tokens) }
+  return groupTokens(tokens)
 }
 
 /** 프로젝트별로 묶는다. 순서는 DB 정렬(콜레이션)에 안 기대고 코드 포인트로 — 출력이 기계마다 같다. */
@@ -415,6 +420,10 @@ export async function runResetPassword(
     return 1
   }
   io.log(`바꿨습니다 — ${outcome.email} · 로그인해 둔 세션 ${outcome.sessionsDeleted}개를 지웠습니다`)
+  if (outcome.tokens === null) {
+    io.log('남은 API 토큰(wireb login)은 읽지 못했습니다 — 옛 비밀번호가 새어서 바꾼 것이면 에디터의 «API 토큰» 화면(/tokens)에서 거둔다')
+    return 0
+  }
   const tokenCount = outcome.tokens.reduce((sum, group) => sum + group.tokenNames.length, 0)
   if (tokenCount === 0) {
     io.log('API 토큰(wireb login)은 0개입니다')

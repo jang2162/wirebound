@@ -12,6 +12,7 @@ import type { WbNode } from '@wirebound/schema'
 import { containsLoneSurrogate, containsNulByte } from '../db/nul-guard'
 import type { DbHandle } from '../db/tx'
 import { ModuleNulByteError } from './modules'
+import { currentOrg } from '../tenant'
 
 /** 개인 모듈 한 줄. `nodes` 가 목록에도 실리는 까닭은 `repos/modules.ts` 의 `ModuleRecord` 와 같다. */
 export interface PersonalModuleRecord {
@@ -51,7 +52,7 @@ export async function insertPersonalModule(
   assertStorable(input.name, input.nodes)
   const row = await db
     .insertInto('personal_modules')
-    .values({ owner_id: input.ownerId, name: input.name, nodes: JSON.stringify(input.nodes) })
+    .values({ org_id: currentOrg, owner_id: input.ownerId, name: input.name, nodes: JSON.stringify(input.nodes) })
     .returning(COLUMNS)
     .executeTakeFirstOrThrow()
   return toRecord(row as PersonalModuleRow)

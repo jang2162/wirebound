@@ -16,6 +16,7 @@ import { insertSnapshot } from '../src/repos/snapshots'
 import { insertThemePackage } from '../src/repos/theme-packages'
 import { restoreSnapshot } from '../src/services/restore'
 import { TEST_DATABASE_URL } from './helpers'
+import { acceptOrgColumn, defaultOrg } from './old-schema'
 import { manifestOf, packed } from './theme-fixtures'
 
 const DATABASE = `wb_migrate_0027_${process.pid}_${Date.now()}`
@@ -31,6 +32,7 @@ let db: DbHandle
 beforeAll(async () => {
   admin = createDb(createPool(TEST_DATABASE_URL))
   await sql.raw(`CREATE DATABASE "${DATABASE}"`).execute(admin)
+  await defaultOrg(admin, DATABASE)
   db = createDb(createPool(url))
 })
 
@@ -43,6 +45,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await migrateTo(NO_MIGRATIONS)
   await migrateTo('0025-state-visibility')
+  await acceptOrgColumn(db)
 })
 
 async function migrateTo(name: string | typeof NO_MIGRATIONS): Promise<void> {
@@ -210,6 +213,7 @@ describe('0027 — 걷은 시스템 테마', () => {
     expect((await bindingOf(projectId)).theme_id).toBe('system-admin')
     const latest = await new Migrator({ db, provider: migrationProvider }).migrateTo('0039-view-prefs')
     if (latest.error !== undefined) throw latest.error
+    await acceptOrgColumn(db)
 
     const outcome = await restoreSnapshot(db, { projectId, snapshotId: snapshot.id, actorId })
     // 다음 케이스의 `beforeEach` 가 빈 DB 까지 내린다 — 스냅샷이 남으면 `0029` 의 `down` 이 거절한다(안전망까지 지운다).

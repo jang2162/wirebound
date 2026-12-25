@@ -60,6 +60,13 @@ export const migration: Migration = {
           grant select (id, email, name, is_instance_admin, deactivated_at), update (last_seen_at) on public.users to app_user;
           grant select (id, expires_at), update (last_seen_at) on public.sessions to app_user;
           grant insert on public.admin_audit to app_user;
+          -- 조직을 가로지르는 관리자의 일(src/system.ts). 비밀번호와 링크의 해시는 여기서도 열지 않는다.
+          grant select (id, email, name, is_instance_admin, deactivated_at, created_at, last_seen_at, invite_id),
+                update (is_instance_admin, deactivated_at) on public.users to app_system;
+          grant select (id, user_id, expires_at, last_seen_at), update (last_seen_at), delete on public.sessions to app_system;
+          grant select (id, name, kind, expires_at, revoked_at, created_by, created_at), update (revoked_at) on public.invites to app_system;
+          grant select (id, user_id, expires_at, used_at, created_by, created_at), update (used_at) on public.password_resets to app_system;
+          grant select, insert on public.admin_audit to app_system;
         end if;
       end
     $$`)

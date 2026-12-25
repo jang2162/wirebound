@@ -7,6 +7,7 @@
 import { DatabaseError } from 'pg'
 import { compareVersions, type ThemeManifest } from '@wirebound/themes'
 import { withTransaction, type DbHandle } from '../db/tx'
+import { currentOrg } from '../tenant'
 
 /** 새 프로젝트 · 비어 있는 바인딩이 고정하는 테마(spec 「데이터」 — «새 프로젝트는 `system-admin` 의 최신 버전으로 시작한다»). */
 export const DEFAULT_THEME_ID = 'system-admin'
@@ -77,6 +78,7 @@ export async function insertThemePackage(
       await trx
         .insertInto('theme_packages')
         .values({
+          org_id: currentOrg,
           theme_id: manifest.id,
           version: manifest.version,
           name: manifest.name,

@@ -19,6 +19,7 @@ import { migrationProvider } from '../src/db/migrations/index'
 import type { DbHandle } from '../src/db/tx'
 import { applyEdit } from '../src/services/edit-pipeline'
 import { TEST_DATABASE_URL } from './helpers'
+import { acceptOrgColumn, defaultOrg } from './old-schema'
 
 const DATABASE = `wb_migrate_0037_${process.pid}_${Date.now()}`
 const url = (() => {
@@ -34,6 +35,7 @@ beforeAll(async () => {
   installCatalog()
   admin = createDb(createPool(TEST_DATABASE_URL))
   await sql.raw(`CREATE DATABASE "${DATABASE}"`).execute(admin)
+  await defaultOrg(admin, DATABASE)
   db = createDb(createPool(url))
 })
 
@@ -51,6 +53,7 @@ async function must(name: string | typeof NO_MIGRATIONS): Promise<void> {
 async function latest(): Promise<void> {
   const result = await new Migrator({ db, provider: migrationProvider }).migrateTo('0039-view-prefs')
   if (result.error !== undefined) throw result.error as Error
+  await acceptOrgColumn(db)
 }
 
 /** 판 6 화면 페이지 · 판 6 팝업 페이지(바닥 구역까지). */

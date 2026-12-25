@@ -73,6 +73,7 @@ import { lockProjectPages } from './pages'
 import { lockProjectRow } from './projects'
 import type { SnapshotKind } from '../db/types'
 import type { SnapshotPayload } from '@wirebound/themes'
+import { currentOrg } from '../tenant'
 
 /** 스냅샷 어딘가에 NUL(U+0000)이 있을 때 던진다. 호출자가 400으로 매핑한다. */
 export class SnapshotNulByteError extends Error {
@@ -221,6 +222,7 @@ export async function insertSnapshot(
     const inserted = await trx
       .insertInto('snapshots')
       .values({
+        org_id: currentOrg,
         project_id: input.projectId,
         tag: input.tag,
         description: input.description,

@@ -11,10 +11,13 @@ import { Migrator, NO_MIGRATIONS } from 'kysely/migration'
 import { SnapshotPayloadSchema } from '@wirebound/themes'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/app'
+import type { Pool } from 'pg'
 import { createDb, createPool } from '../src/db/client'
+import { migrateAll } from '../src/db/migrate'
 import { migrationProvider } from '../src/db/migrations/index'
 import type { DbHandle } from '../src/db/tx'
 import { signup, TEST_DATABASE_URL, testConfig } from './helpers'
+import { defaultOrg } from './old-schema'
 
 const DATABASE = `wb_migrate_0018_${process.pid}_${Date.now()}`
 const url = (() => {
@@ -25,11 +28,14 @@ const url = (() => {
 
 let admin: DbHandle
 let db: DbHandle
+let pool: Pool
 
 beforeAll(async () => {
   admin = createDb(createPool(TEST_DATABASE_URL))
   await sql.raw(`CREATE DATABASE "${DATABASE}"`).execute(admin)
-  db = createDb(createPool(url))
+  await defaultOrg(admin, DATABASE)
+  pool = createPool(url)
+  db = createDb(pool)
 })
 
 afterAll(async () => {
@@ -161,8 +167,7 @@ describe('0018 — 옛 JSON 테마 걷기', () => {
     await migrateTo('0018-drop-json-themes')
     // 앱은 기동 때 시스템 테마를 넣는다(`services/system-themes.ts`) — 그 표는 뒤 마이그레이션이 만든다. 판 1 → 2 로 고친 payload 를
     // 오늘의 스키마에서 복원하는 것이 이 케이스다.
-    const latest = await new Migrator({ db, provider: migrationProvider }).migrateTo('0039-view-prefs')
-    if (latest.error !== undefined) throw latest.error
+    await migrateAll(db, pool, () => {})
 
     const app = await buildApp({ db, config: testConfig() })
     try {

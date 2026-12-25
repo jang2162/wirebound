@@ -1736,7 +1736,7 @@ id 를 실으면 **아무도 안 빠진다.** 쿠키 없이 토큰만 든 요청
 쓰기 목록은 `test/menu-broadcast-census.test.ts`가 소스에서 센다(`menu_nodes` · `pages`에 쓰는 함수와 그 호출 자리).
 
 - **번호(`rev`)는 프로젝트마다 하나이고 커밋 차례로 오른다**(`project_menu_revs` — `src/db/migrations/0020-project-menu-revs.ts`). 트리
-  응답(`GET …/tree`)도 같은 번호를 싣고, 번호와 행을 한 스냅숏(`REPEATABLE READ`)에서 읽는다. 받는 쪽은 그 번호로 겹친 조회의 낡은 답을
+  응답(`GET …/tree`)도 같은 번호를 싣고, 번호와 행을 문장 하나로 읽어 한 시점이다. 받는 쪽은 그 번호로 겹친 조회의 낡은 답을
   버리고(작은 번호의 답) 이미 받은 판의 신호를 넘긴다. 방송은 연결마다 자격을 본 뒤 보내 두 쓰기의 프레임이 한 연결에 거꾸로 닿을 수
   있다 — 차례가 아니라 번호로 판정한다.
 - **낸 연결도 받고, 연결 id 를 싣지 않는다**(`restored`와 같은 판정 — `src/ws/notify.ts`의 `notifyMenuChanged`). 쓰기의 답을 잃은 탭은 이
@@ -1809,6 +1809,8 @@ id 를 실으면 **아무도 안 빠진다.** 쿠키 없이 토큰만 든 요청
 - `src/db/types.ts` — Kysely `Database` 스키마 인터페이스. 새 테이블은 여기에 추가한다.
 - `src/db/client.ts` — `createPool`·`createDb`. 풀의 생명주기는 호출자가 소유한다
   (`main.ts`가 운영에서, 테스트 하네스가 테스트에서 각각 정확히 한 번 닫는다).
+- `src/tenant.ts` — 조직의 표에 닿는 길(`Tenant.run`). 요청에서는 `request.tenant` 다.
+- `src/system.ts` — 조직을 가로지르는 트랜잭션. 관리자의 사용자 · 기록과 `reset-password` 만 쓴다.
 - `src/db/tx.ts` — `withTransaction`. 중첩 트랜잭션 처리와 그 한계(JSDoc 참고).
 - `src/db/migrations/` — 정적 마이그레이션 레지스트리. `index.ts`가 각 마이그레이션
   파일을 static import로 모은다(동적 `import()` 기반 `FileMigrationProvider`를
@@ -1823,6 +1825,10 @@ id 를 실으면 **아무도 안 빠진다.** 쿠키 없이 토큰만 든 요청
   (`edit-pipeline.ts`)이 여기 산다. `routes/`는 HTTP·zod만 다루고 SQL을 직접
   쓰지 않는다. API가 주고받는 키는 camelCase, DB 컬럼은 snake_case이고, 그 변환은
   항상 `repos/`가 전담한다.
+- **조직의 표(`db/types.ts` 의 `org_id` 가 있는 표)는 `request.tenant.run` 이 준 트랜잭션으로만 읽고 쓴다.** 앱의 풀(`app.db`)은 로그인과
+  계정의 표만 안다 — 조직의 함수에 넘기면 타입 검사에서 걸리고, 앱 전용 DB 로그인에서는 권한 오류다(`test/app-login.test.ts` 가 모든
+  라우트를 그 로그인으로 부른다). `run` 안에서 DB 가 아닌 일을 기다리거나 다른 `run` 을 부르지 않는다. 한 핸들러의 읽기는 `run` 하나로 묶는다.
+  넣는 줄에는 `org_id: currentOrg` 를 적는다.
 - 역할(`owner`/`editor`/`viewer`)을 비교하는 코드는 `auth/roles.ts`의
   `roleAtLeast` 하나뿐이다. 다른 곳에서 역할 순위를 다시 비교하지 않는다.
 - 프로젝트 하위 라우트는 전부 `auth/roles.ts`의 `projectGuard(minRole)`

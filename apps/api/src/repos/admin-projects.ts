@@ -13,6 +13,7 @@ import type { DbHandle } from '../db/tx'
 import { lockMemberTokens } from './api-tokens'
 import { lockOwnerIds } from './members'
 import { projectActivityColumns } from './projects'
+import { currentOrg } from '../tenant'
 
 export interface AdminProjectRecord {
   id: string
@@ -104,7 +105,7 @@ export async function transferOwner(trx: DbHandle, projectId: string, userId: st
     .executeTakeFirst()
   if (current === undefined) {
     await trx.deleteFrom('api_tokens').where('project_id', '=', projectId).where('user_id', '=', userId).execute()
-    await trx.insertInto('project_members').values({ project_id: projectId, user_id: userId, role: 'owner' }).execute()
+    await trx.insertInto('project_members').values({ org_id: currentOrg, project_id: projectId, user_id: userId, role: 'owner' }).execute()
     return { previousRole: null }
   }
   await trx

@@ -34,6 +34,7 @@ import type { PatchOp } from '@wirebound/schema'
 import { assertLocking } from '../db/locking'
 import { containsNulByte } from '../db/nul-guard'
 import type { DbHandle } from '../db/tx'
+import { currentOrg } from '../tenant'
 
 export interface CommentRecord {
   id: string
@@ -264,6 +265,7 @@ export async function insertComment(
   const inserted = await db
     .insertInto('comments')
     .values({
+      org_id: currentOrg,
       page_id: input.pageId,
       node_id: input.nodeId,
       body: input.body,
@@ -310,8 +312,8 @@ export async function insertImportedComments(
   const bodies = input.comments.map((comment) => comment.body)
   await sql`
     with base as (select clock_timestamp() as at)
-    insert into comments (page_id, node_id, body, author_id, created_at, updated_at)
-    select ${input.pageId}::uuid, c.node_id, c.body, ${input.authorId}::uuid, c.at, c.at
+    insert into comments (org_id, page_id, node_id, body, author_id, created_at, updated_at)
+    select ${currentOrg}, ${input.pageId}::uuid, c.node_id, c.body, ${input.authorId}::uuid, c.at, c.at
       from (
         select u.node_id, u.body, base.at - (${input.comments.length} - u.ord) * interval '1 microsecond' as at
           from base, unnest(${nodeIds}::text[], ${bodies}::text[]) with ordinality as u(node_id, body, ord)
@@ -363,8 +365,8 @@ async function deleteAndBury(db: DbHandle, pageId: string, commentId: string | n
        where page_id = ${pageId} ${oneRow}
       returning id, page_id, author_id, idempotency_key, node_id
     ), buried as (
-      insert into comment_tombstones (comment_id, page_id, project_id, author_id, idempotency_key)
-      select g.id, g.page_id, p.project_id, g.author_id, g.idempotency_key
+      insert into comment_tombstones (org_id, comment_id, page_id, project_id, author_id, idempotency_key)
+      select ${currentOrg}, g.id, g.page_id, p.project_id, g.author_id, g.idempotency_key
         from gone g join pages p on p.id = g.page_id
        where g.idempotency_key is not null
     )
@@ -481,6 +483,7 @@ export async function insertCommentWithId(
   await trx
     .insertInto('comments')
     .values({
+      org_id: currentOrg,
       id: input.id,
       page_id: input.pageId,
       node_id: input.nodeId,

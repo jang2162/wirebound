@@ -7,6 +7,7 @@
 import { sql } from 'kysely'
 import type { CodeGroup, CodeItem, CodeTable, UsageSource, WbNode } from '@wirebound/schema'
 import type { DbHandle } from '../db/tx'
+import { currentOrg } from '../tenant'
 
 /** 그 프로젝트의 표 — 그룹 · 항목 모두 `sort_order` 차례(같으면 만든 차례 · id). */
 export async function readCodeTable(db: DbHandle, projectId: string): Promise<CodeGroup[]> {
@@ -81,7 +82,7 @@ export async function insertCodeGroup(
   if (Number(count.n) >= input.max) return 'limit'
   await db
     .insertInto('code_groups')
-    .values({ project_id: input.projectId, key: input.key, name: input.name, sort_order: Number(count.n) })
+    .values({ org_id: currentOrg, project_id: input.projectId, key: input.key, name: input.name, sort_order: Number(count.n) })
     .execute()
   return { key: input.key, name: input.name, items: [] }
 }
@@ -145,7 +146,7 @@ export async function insertCodeItem(
   if (Number(count.n) >= input.max) return 'limit'
   await db
     .insertInto('code_items')
-    .values({ group_id: id, value: input.value, name: input.name, active: input.active, sort_order: Number(count.n) })
+    .values({ org_id: currentOrg, group_id: id, value: input.value, name: input.name, active: input.active, sort_order: Number(count.n) })
     .execute()
   await touchGroup(db, id)
   return { value: input.value, name: input.name, active: input.active }
@@ -218,7 +219,7 @@ export async function replaceCodeTable(db: DbHandle, projectId: string, table: C
   for (const [groupIndex, group] of table.entries()) {
     const inserted = await db
       .insertInto('code_groups')
-      .values({ project_id: projectId, key: group.key, name: group.name, sort_order: groupIndex })
+      .values({ org_id: currentOrg, project_id: projectId, key: group.key, name: group.name, sort_order: groupIndex })
       .returning('id')
       .executeTakeFirstOrThrow()
     if (group.items.length === 0) continue
@@ -226,6 +227,7 @@ export async function replaceCodeTable(db: DbHandle, projectId: string, table: C
       .insertInto('code_items')
       .values(
         group.items.map((item, index) => ({
+          org_id: currentOrg,
           group_id: inserted.id,
           value: item.value,
           name: item.name,

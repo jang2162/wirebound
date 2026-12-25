@@ -8,6 +8,7 @@ import { DatabaseError } from 'pg'
 import { withTransaction, type DbHandle } from '../db/tx'
 import { deleteMemberTokens, deleteStaleMemberTokens, lockMemberTokens } from './api-tokens'
 import type { ProjectRole } from '../db/types'
+import { currentOrg } from '../tenant'
 
 export interface MemberRecord {
   userId: string
@@ -160,7 +161,7 @@ export async function insertMember(
       await deleteStaleMemberTokens(trx, projectId, user.id)
       const inserted = await trx
         .insertInto('project_members')
-        .values({ project_id: projectId, user_id: user.id, role })
+        .values({ org_id: currentOrg, project_id: projectId, user_id: user.id, role })
         .returning('invited_at')
         .executeTakeFirstOrThrow()
 

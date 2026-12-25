@@ -19,6 +19,7 @@ import type { DbHandle } from '../src/db/tx'
 import { latestVisibleVersion, listThemePackages, setThemePackageHidden } from '../src/repos/theme-packages'
 import { backfillProjectThemes, seedSystemThemes } from '../src/services/system-themes'
 import { createProject, signup, TEST_DATABASE_URL, testConfig } from './helpers'
+import { defaultOrg } from './old-schema'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
 import { SDK_VERSION } from '@wirebound/theme-sdk/version'
 
@@ -44,6 +45,7 @@ const scratch: string[] = []
 beforeAll(async () => {
   admin = createDb(createPool(TEST_DATABASE_URL))
   await sql.raw(`CREATE DATABASE "${DATABASE}"`).execute(admin)
+  await defaultOrg(admin, DATABASE)
   const pool = createPool(url)
   db = createDb(pool)
   await migrateAll(db, pool, () => {})

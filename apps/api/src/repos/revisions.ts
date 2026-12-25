@@ -14,7 +14,7 @@
 import type { PatchOp } from '@wirebound/schema'
 import { withTransaction, type DbHandle } from '../db/tx'
 import type { RevisionActorType } from '../db/types'
-import type { Tenant } from '../tenant'
+import { currentOrg, type Tenant } from '../tenant'
 
 export interface RevisionActor {
   type: RevisionActorType
@@ -87,6 +87,7 @@ export async function insertRevision(trx: DbHandle, input: InsertRevisionInput):
     const row = await tx
       .insertInto('revisions')
       .values({
+        org_id: currentOrg,
         page_id: input.pageId,
         seq: input.seq,
         actor_type: input.actor.type,

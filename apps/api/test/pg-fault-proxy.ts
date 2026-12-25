@@ -12,6 +12,9 @@ import net from 'node:net'
  * **글자는 질의문만이 아니라 덩어리 전체에서 찾는다 — 매개변수 값도 든다.** 케이스가 싣는 값(노드 id · 본문)에 조각이 들면
  * 무장이 그 질의에서 쏜다: 노드 id 에 `commit`이 들면 `halfCutOnQuery('commit')`이 COMMIT 이 아니라 그 id 를 실은 질의에서
  * 끊어, 케이스는 커밋 안 된 503 을 본다. 조각이 든 값을 싣지 않는다.
+ *
+ * **조각이 `commit` 이면 쓰기를 한 트랜잭션의 COMMIT 만 본다.** 조직의 읽기도 트랜잭션이라(`src/tenant.ts`) 요청마다 권한 확인의 COMMIT 이 먼저
+ * 온다. 케이스가 끊거나 붙잡으려는 것은 쓰기의 COMMIT 이다.
  */
 export interface FaultProxy {
   /** 이 프록시를 거치는 접속 문자열 — `TEST_DATABASE_URL` 에서 포트만 바꾼 것. */
@@ -131,6 +134,9 @@ function applyStartupPolicy(chunk: Buffer, policy: StartupPolicy): { reject: Buf
 /** `holdQuery`의 `held`가 기다리는 기본 한도 — api 케이스 한도(20s)보다 짧아 그 앞에 원인 문장이 나온다. */
 export const HOLD_WITHIN_MS = 10_000
 
+/** `for update` 는 쓰기가 아니다. */
+const WRITE = /\b(insert into|delete from|update "?\w+"?( as "?\w+"?)? set)\b/
+
 export async function startFaultProxy(databaseUrl: string): Promise<FaultProxy> {
   const upstream = new URL(databaseUrl)
   const upstreamPort = Number(upstream.port || 5432)
@@ -149,6 +155,7 @@ export async function startFaultProxy(databaseUrl: string): Promise<FaultProxy> 
     sockets.add(client)
     sockets.add(up)
     let sawFragment = false
+    let wrote = false
     let commitSent = false
     let serverGone = false
     /** `halfCutOnQuery`가 쐈다 — 서버 쪽 소켓은 `close()`까지 둔다. */
@@ -183,19 +190,22 @@ export async function startFaultProxy(databaseUrl: string): Promise<FaultProxy> 
         return
       }
       const text = chunk.toString('latin1').toLowerCase()
-      for (const counter of counters) if (text.includes(counter.fragment)) counter.count += 1
-      const swallow = swallows.find((slot) => slot.on && text.includes(slot.fragment))
+      if (/\bbegin\b/.test(text)) wrote = false
+      if (WRITE.test(text)) wrote = true
+      const hits = (fragment: string): boolean => text.includes(fragment) && (fragment !== 'commit' || wrote)
+      for (const counter of counters) if (hits(counter.fragment)) counter.count += 1
+      const swallow = swallows.find((slot) => slot.on && hits(slot.fragment))
       if (swallow !== undefined) {
         swallow.count += 1
         return
       }
-      if (arm?.kind === 'query' && text.includes(arm.fragment)) {
+      if (arm?.kind === 'query' && hits(arm.fragment)) {
         arm = null
         fired = true
         cut()
         return
       }
-      if (arm?.kind === 'half-cut' && text.includes(arm.fragment)) {
+      if (arm?.kind === 'half-cut' && hits(arm.fragment)) {
         arm = null
         fired = true
         orphaned = true
@@ -203,13 +213,13 @@ export async function startFaultProxy(databaseUrl: string): Promise<FaultProxy> 
         client.destroy()
         return
       }
-      if (arm?.kind === 'corrupt' && text.includes(arm.fragment)) {
+      if (arm?.kind === 'corrupt' && hits(arm.fragment)) {
         arm = null
         fired = true
         up.write(INVALID_MESSAGE)
         return
       }
-      if (delay !== null && text.includes(delay.fragment)) {
+      if (delay !== null && hits(delay.fragment)) {
         const { ms, onHeld } = delay
         delay = null
         const forward = (): void => {
@@ -221,7 +231,7 @@ export async function startFaultProxy(databaseUrl: string): Promise<FaultProxy> 
         return
       }
       if (arm?.kind === 'commit-reply') {
-        if (text.includes(arm.fragment)) sawFragment = true
+        if (hits(arm.fragment)) sawFragment = true
         if (sawFragment && chunk[0] === QUERY && text.slice(5).startsWith('commit')) {
           arm = null
           commitSent = true

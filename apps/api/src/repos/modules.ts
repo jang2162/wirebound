@@ -10,6 +10,7 @@ import { assertLocking } from '../db/locking'
 import { containsLoneSurrogate, containsNulByte } from '../db/nul-guard'
 import type { DbHandle } from '../db/tx'
 import { withTransaction } from '../db/tx'
+import { currentOrg } from '../tenant'
 
 /** 모듈 어딘가에 NUL(U+0000)이나 jsonb 가 못 담는 짝 없는 서로게이트가 있을 때 던진다. 호출자가 400으로 매핑한다. */
 export class ModuleNulByteError extends Error {
@@ -78,7 +79,13 @@ export async function insertModule(
   return withTransaction(db, async (trx) => {
     const row = await trx
       .insertInto('modules')
-      .values({ project_id: input.projectId, name: input.name, nodes: JSON.stringify(input.nodes), created_by: input.createdBy })
+      .values({
+        org_id: currentOrg,
+        project_id: input.projectId,
+        name: input.name,
+        nodes: JSON.stringify(input.nodes),
+        created_by: input.createdBy,
+      })
       .returning(COLUMNS)
       .executeTakeFirstOrThrow()
     return toRecord(row as ModuleRow)

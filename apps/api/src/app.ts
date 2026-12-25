@@ -6,7 +6,7 @@ import { createLoginLimiter, type LoginLimiter } from './auth/login-limit'
 import { registerAuthPlugin } from './auth/plugin'
 import { registerProjectRoleDecorator } from './auth/roles'
 import type { ApiConfig } from './config'
-import type { DbHandle } from './db/tx'
+import type { DbHandle, LoginDb } from './db/tx'
 import { registerErrorHandler } from './http/error-handler'
 import { LOG_MASK, maskLinkTokens, serializeError, serializeRequest } from './http/log-mask'
 import { logDestination } from './log-destination'
@@ -53,7 +53,8 @@ declare module 'fastify' {
     tenant: Tenant
   }
   interface FastifyInstance {
-    db: DbHandle
+    /** 로그인과 계정의 표만. 조직의 표는 `request.tenant.run` 으로 닿는다. */
+    db: LoginDb
     /** 조직을 가로지르는 관리자의 일만 쓴다(`system.ts`). */
     system: System
     /**
