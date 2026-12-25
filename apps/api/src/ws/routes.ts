@@ -109,6 +109,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
       const connection: RoomConnection = {
         // **무작위다** — 재기동을 넘어 겹치지 않는다(`connection-id.ts`).
         id: nextConnectionId(),
+        tenant: request.tenant,
         projectId,
         userId: currentUser.id,
         userName: currentUser.name,

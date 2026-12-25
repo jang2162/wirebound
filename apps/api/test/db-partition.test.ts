@@ -69,6 +69,7 @@ import { createLockStore } from '../src/lock/store'
 import { createBroadcaster } from '../src/ws/broadcast'
 import { InMemoryRoomRegistry } from '../src/ws/rooms'
 import { startFaultProxy, type FaultProxy } from './pg-fault-proxy'
+import { createTenants, DEFAULT_ORG_ID } from '../src/tenant'
 import type { DbHandle } from '../src/db/tx'
 
 afterEach(async () => {
@@ -460,10 +461,9 @@ describe('기동 점검 — 실은 idle 제한이 걸렸는가', () => {
   })
 })
 
-describe('방송 — 한 연결의 권한을 못 재면 그 연결만 건너뛴다', () => {
-  it('방송 도중 풀이 다 차 한 연결의 권한 조회가 풀 대기 시간 제한에 걸려도 나머지 연결은 그 프레임을 받는다 — 건너뛴 연결에는 안 보낸다', async () => {
-    // 진짜 세션·멤버십의 가짜 연결 6 · 둘째가 받는 순간 풀 칸을 다 쥔다. 정해진 시간(몇 초) 뒤에 놓으면
-    // 셋째의 대기가 경합이 된다 — 그래서 **건너뛴 것이 적힌 순간** 놓는다(붐비는 기계에서도 같은 판).
+describe('방송 — 권한을 못 재면 그 프레임을 건너뛰고 아무도 닫지 않는다', () => {
+  it('풀이 다 차 권한 조회가 풀 대기 시간 제한에 걸리면 아무에게도 안 보내고 안 닫는다 — 풀이 돌아오면 다음 프레임은 모두 받는다', async () => {
+    // 진짜 세션·멤버십의 가짜 연결 6. 풀 칸을 다 쥔 채 방송한다.
     const pool = createPool(TEST_DATABASE_URL, () => undefined, { ...DEFAULT_DB_TIME_LIMITS, poolWaitMs: 300 })
     const db = createDb(pool)
     const app = await buildApp({ db, config: testConfig() })
@@ -478,33 +478,36 @@ describe('방송 — 한 연결의 권한을 못 재면 그 연결만 건너뛴�
       for (let i = 0; i < 6; i++) {
         rooms.join({
           id: `c${i}`,
+          tenant: createTenants(db, 'roles')(DEFAULT_ORG_ID),
           projectId: project.id,
           userId: owner.user.id,
           userName: owner.user.name,
           sessionId: hashSessionToken(owner.cookie.wb_session),
           membershipEpoch: 0,
-          send: () => {
-            received.push(`c${i}`)
-            if (i === 1) for (let k = 0; k < (pool.options.max ?? 10); k++) held.push(pool.connect())
-          },
+          send: () => received.push(`c${i}`),
           close: () => closed.push(`c${i}`),
           closeWhenIdle: () => closed.push(`c${i}`),
         })
       }
-      const broadcaster = createBroadcaster(db, rooms, createLockStore(), (error, connection) => {
+      const broadcaster = createBroadcaster(rooms, createLockStore(), (error, connection) => {
         skipped.push([connection.id, error instanceof DbConnectionLostError])
-        void Promise.all(held.splice(0)).then((clients) => clients.forEach((client) => client.release()))
       })
+      const send = () =>
+        within(
+          broadcaster.send(project.id, { type: 'pong' }).catch((error: unknown) => error),
+          5000,
+        )
 
-      const sent = await within(
-        broadcaster.send(project.id, { type: 'pong' }).catch((error: unknown) => error),
-        5000,
-      )
-      expect(sent).toBe(5)
-      expect(received).toEqual(['c0', 'c1', 'c3', 'c4', 'c5'])
+      for (let k = 0; k < (pool.options.max ?? 10); k++) held.push(pool.connect())
+      await Promise.all(held)
+      expect(await send()).toBe(0)
       // 못 잰 연결은 받지도 닫히지도 않는다 — 회수가 확인된 것이 아니다.
-      expect(skipped).toEqual([['c2', true]])
-      expect(closed).toEqual([])
+      expect(skipped).toEqual(['c0', 'c1', 'c2', 'c3', 'c4', 'c5'].map((id) => [id, true]))
+      expect([received, closed]).toEqual([[], []])
+
+      for (const client of await Promise.all(held.splice(0))) client.release()
+      expect(await send()).toBe(6)
+      expect(received).toEqual(['c0', 'c1', 'c2', 'c3', 'c4', 'c5'])
     } finally {
       for (const client of await Promise.all(held)) client.release()
       await app.close()

@@ -129,7 +129,6 @@ import type { WbNode } from '@wirebound/schema'
 import type { FastifyInstance } from 'fastify'
 import { sql } from 'kysely'
 import { DatabaseError } from 'pg'
-import { withTransaction } from '../db/tx'
 import { readSelectionRoot, selectionVerdict } from '../lock/check'
 import { lockPageSharedStructure } from '../repos/pages'
 import type { ClientFrame, ServerFrame } from './protocol'
@@ -339,7 +338,7 @@ export async function handleLockFrame(app: FastifyInstance, connection: RoomConn
     return
   }
   try {
-    await withTransaction(app.db, async (trx) => {
+    await connection.tenant.run(async (trx) => {
       await sql`select set_config('lock_timeout', ${`${LOCK_ROW_WAIT_MS}ms`}, true)`.execute(trx)
       const structureSeq = await lockPageSharedStructure(trx, connection.projectId, frame.pageId)
       if (structureSeq === null) {

@@ -39,9 +39,8 @@
  * `auth/plugin.ts`가 매 요청 DB를 direct hit하는 것과 같은 자세다. 캐시하면 그 TTL이 곧
  * *"회수가 늦는 창"*이 되고, 그 창은 아무 데도 적혀 있지 않게 된다.
  */
-import { findMembership, roleAtLeast } from '../auth/roles'
-import { sessionIsLive } from '../auth/session'
-import type { DbHandle } from '../db/tx'
+import { sql } from 'kysely'
+import { ROLE_RANK, roleAtLeast } from '../auth/roles'
 import type { ProjectRole } from '../db/types'
 import type { LockStore } from '../lock/store'
 import { WS_CLOSE, type Participant, type ServerFrame } from './protocol'
@@ -150,62 +149,75 @@ function writeSkipToStderr(error: unknown, connection: RoomConnection): void {
 }
 
 /**
- * # 한 연결의 권한을 못 재면 그 연결만 건너뛴다
+ * 이 연결들 가운데 지금 `minRole` 이상으로 그 프로젝트에 붙어 있어도 되는 것. 세션이 살아 있고 멤버여야 한다.
+ * 연결이 몇이든 트랜잭션 하나 · 질의 하나다.
+ */
+async function allowedAmong(connections: readonly RoomConnection[], minRole: ProjectRole): Promise<Set<RoomConnection>> {
+  const [first] = connections
+  if (first === undefined) return new Set()
+  const roles = (Object.keys(ROLE_RANK) as ProjectRole[]).filter((role) => roleAtLeast(role, minRole))
+  const { rows } = await first.tenant.run((trx) =>
+    sql<{ at: string }>`
+      select c.at
+        from unnest(${connections.map((c) => c.sessionId)}::text[], ${connections.map((c) => c.userId)}::uuid[])
+             with ordinality as c(session_id, user_id, at)
+        join sessions s on s.id = c.session_id and s.expires_at > statement_timestamp()
+        join project_members m on m.user_id = c.user_id and m.project_id = ${first.projectId} and m.role = any(${roles}::text[])
+    `.execute(trx),
+  )
+  return new Set(rows.map((row) => connections[Number(row.at) - 1]!))
+}
+
+/**
+ * # 권한을 못 재면 그 프레임을 건너뛴다
  *
- * `stillAllowed`는 연결마다 질의 둘이다 — 풀이 다 차 풀 대기 시간 제한(`createPool`의 `connectionTimeoutMillis`)에 걸리거나
- * DB 연결을 잃으면 **던진다.** 그 던짐이 루프를 통째로 끝내면 **방의 나머지 연결 모두가 그 프레임을 잃는다**(재는 법 — 모듈
- * 스크립트: 가짜 연결 6 · 둘째가 받는 순간 풀 10 칸을 3s 쥠 · 풀 대기 1.5s → 던짐을 안 가르면 `send`가 1.5s 에 던지고 c0 c1 만 받는다).
+ * 룸의 연결을 질의 하나로 함께 잰다. 풀이 다 차 풀 대기 시간 제한(`createPool`의 `connectionTimeoutMillis`)에 걸리거나 DB 연결을 잃으면
+ * 던지고, 그러면 그 룸의 연결 모두가 그 프레임을 잃는다. 연결마다 다시 재지 않는다 — 같은 풀을 기다리느라 연결 수만큼 더 늦어진다.
  *
  * **판정은 «못 쟀으면 안 보낸다»다** — 건너뛴 연결에 보내면 회수된 세션이 프레임을 받는 길(인가 우회)이 열린다. 닫지도 않는다
  * (회수가 확인된 것이 아니다). 그 연결은 다음 프레임의 `seq`로 빈 것을 안다(`apps/web`의 `applyRemoteChange` → `'gap'`).
  * 그 프레임이 마지막이면 다음 편집까지 낡은 화면이다 — 남는 틈.
  */
 export function createBroadcaster(
-  db: DbHandle,
   rooms: RoomRegistry,
   locks: LockStore,
   onSkip: BroadcastSkipSink = writeSkipToStderr,
   onRevoked: BroadcastRevokeSink = () => {},
 ): Broadcaster {
-  const stillAllowed: Broadcaster['stillAllowed'] = async (connection, minRole) => {
-    if (!(await sessionIsLive(db, connection.sessionId))) return false
-    const role = await findMembership(db, connection.projectId, connection.userId)
-    return role !== null && roleAtLeast(role, minRole)
-  }
+  const stillAllowed: Broadcaster['stillAllowed'] = async (connection, minRole) =>
+    (await allowedAmong([connection], minRole)).has(connection)
 
   /**
-   * 룸을 돌며 연결마다 자격을 보고 보낸다. **싣는 것은 보내는 순간 짓는다**(`payload`) — `announceLocks`가 그 자리를 쓴다
+   * 룸의 자격을 함께 보고 보낸다. **싣는 것은 보내는 순간 짓는다**(`payload`) — `announceLocks`가 그 자리를 쓴다
    * (아래 그 줄).
    */
   const deliver = async (projectId: string, payload: () => string, options?: BroadcastOptions): Promise<number> => {
+    const { except } = options ?? {}
+    const targets = rooms.membersOf(projectId).filter((connection) => except === undefined || !sentBy(connection, except))
+    let allowed: Set<RoomConnection>
+    try {
+      allowed = await allowedAmong(targets, MIN_ROLE_TO_RECEIVE)
+    } catch (error) {
+      for (const connection of targets) onSkip(error, connection)
+      return 0
+    }
+
     let delivered = 0
-
-    for (const connection of rooms.membersOf(projectId)) {
-      if (options?.except !== undefined && sentBy(connection, options.except)) continue
-
-      let allowed: boolean
-      try {
-        allowed = await stillAllowed(connection, MIN_ROLE_TO_RECEIVE)
-      } catch (error) {
-        onSkip(error, connection)
-        continue
-      }
+    for (const connection of targets) {
       // **await 뒤에 룸에 아직 있는지 본다.** 도는 것은 부를 때 뜬 사본이라, 그사이 나간 연결 · 겹쳐 도는 다른 방송이 이미
       // 회수한 연결이 들어 있다. 안 보면 방송마다 같은 연결을 다시 회수하고 회수마다 `onRevoked`가 presence 방송을 새로 낳아
-      // 그 방송이 또 회수한다 — 회수할 연결 K 개가 방송 하나에 presence 방송 K² 남짓을 낳는다(재는 법 · 값: `test/ws-broadcast.test.ts`의
-      // «연결마다 한 번만 회수한다»). 이 줄이 있으면 연결마다 회수 한 번 · presence 는 `onRevoked` 한 번과 닫힘 이벤트 한 번이다.
+      // 그 방송이 또 회수한다 — 회수할 연결 K 개가 방송 하나에 presence 방송 K² 남짓을 낳는다(`test/ws-broadcast.test.ts`의
+      // «연결마다 한 번만 회수한다»).
       if (!rooms.membersOf(projectId).includes(connection)) continue
-      if (!allowed) {
+      if (!allowed.has(connection)) {
         rooms.leave(projectId, connection.id)
         connection.closeWhenIdle(WS_CLOSE.revoked, '권한이 회수되었습니다')
         onRevoked(connection)
         continue
       }
-
       connection.send(payload())
       delivered += 1
     }
-
     return delivered
   }
 
@@ -221,13 +233,10 @@ export function createBroadcaster(
     // 돌고, 부를 때 지은 목록은 뒤에 지은 목록을 추월해 이미 나간 사람을 든 채 마지막 프레임으로 남는다 — 그 사람이 다음 presence
     // 까지 화면에 남는다(`test/ws-broadcast.test.ts`의 «보내는 순간의 룸»).
     //
-    // **전체 명단을 싣는다 — 차분 프레임(들어옴 · 나감)으로 바꾸지 않는다.** 들고 남 한 번에 K 명분을 K 연결에 보낸다. 잰 값(실포트 ·
-    // 멤버 K 명이 든 룸에 한 명이 들고 날 때 모든 연결이 새 명단을 받기까지): K=10 16.6KB · 17ms, K=50 342KB · 58ms, K=200
-    // 5.3MB · 233ms. 명단을 비운 판(차분 프레임 크기의 상한 격)도 K=50 44ms · K=200 142ms 라 시간의 대부분은 바이트가 아니라
-    // 위 `deliver`의 연결마다 재확인(조회 둘)이다 — 차분은 그 몫을 못 줄이고, 순서 · 유실(재연결 · 늦게 닿은 프레임)을 막는 판 번호와
+    // **전체 명단을 싣는다 — 차분 프레임(들어옴 · 나감)으로 바꾸지 않는다.** 차분은 순서 · 유실(재연결 · 늦게 닿은 프레임)을 막는 판 번호와
     // 다시 받기 장치를 새로 세워야 한다. 그리고 명단을 읽는 소비자가 없다 — 웹은 `presence`를 받고 버리고
     // (`apps/web`의 `realtime/use-realtime.ts` 표), MCP · `wireb`는 WS 를 안 쓴다. 명단을 화면에 그리게 되거나 큰 룸이 실제가
-    // 되면 그때 다시 잰다.
+    // 되면 그때 잰다.
     announcePresence: async (projectId) =>
       deliver(projectId, () => {
         const participants: Participant[] = rooms.membersOf(projectId).map((connection) => ({

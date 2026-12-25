@@ -28,10 +28,13 @@
  * (잠금 저장소는 자기 인터페이스(`LockStore`)를 갖는다 — 「소프트 잠금」이 그렇게 정했다. 다만 그
  * 인터페이스도 `RoomRegistry`와 마찬가지로 위 표의 전부를 덮지는 않는다.)
  */
+import type { Tenant } from '../tenant'
 
 /** 룸에 들어와 있는 연결 하나. 소켓 자체를 모른다 — `send`·`close` 두 함수로만 만난다. */
 export interface RoomConnection {
   readonly id: string
+  /** 이 연결이 붙은 조직. 권한 확인과 프레임의 쓰기가 이것으로 한다. */
+  readonly tenant: Tenant
   readonly projectId: string
   readonly userId: string
   readonly userName: string

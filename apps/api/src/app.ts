@@ -290,7 +290,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   // `projectGuard`를 preHandler로 달고, 그 가드가 `request.currentUser`·
   // `request.projectRole`을 쓴다. 라우트보다 **앞**인 것은 `app.realtime`을
   // 데코레이트해야 라우트 핸들러가 그것으로 알릴 수 있기 때문이다.
-  await registerRealtime(app, config)
+  await registerRealtime(app)
   await app.register(async (api) => {
     registerErrorHandler(api)
     await api.register(wsRoutes(config), { prefix: '/api/projects' })

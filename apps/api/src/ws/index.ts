@@ -8,11 +8,9 @@
  */
 import websocketPlugin from '@fastify/websocket'
 import type { FastifyInstance } from 'fastify'
-import type { ApiConfig } from '../config'
 import { LOCK_SWEEP_MS, createLockStore, type LockStore } from '../lock/store'
 import { createBroadcaster, type Broadcaster } from './broadcast'
 import { releaseLocksOf } from './lock'
-import { wsRoutes } from './routes'
 import { InMemoryRoomRegistry, type RoomRegistry } from './rooms'
 
 declare module 'fastify' {
@@ -71,7 +69,7 @@ function cutUnansweredClosesAfter(app: FastifyInstance, graceMs: number): void {
  * `@fastify/websocket` 자체는 내부적으로 `fastify-plugin`을 쓰므로 최상위에 붙는다 —
  * 그래서 `wsRoutes`를 prefix 붙여 따로 등록해도 `{ websocket: true }`가 먹는다.
  */
-export async function registerRealtime(app: FastifyInstance, config: ApiConfig): Promise<void> {
+export async function registerRealtime(app: FastifyInstance): Promise<void> {
   await app.register(websocketPlugin)
   cutUnansweredClosesAfter(app, WS_CLOSE_GRACE_MS)
 
@@ -98,7 +96,6 @@ export async function registerRealtime(app: FastifyInstance, config: ApiConfig):
   const locks = createLockStore(undefined, undefined, onExpired)
   // 권한을 못 잰 연결은 그 프레임만 건너뛴다(`broadcast.ts`의 `createBroadcaster` 머리말) — 한 줄 남긴다.
   const broadcast = createBroadcaster(
-    app.db,
     rooms,
     locks,
     (error, connection) =>

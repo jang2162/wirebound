@@ -43,6 +43,7 @@ import { LOCK_ROW_WAIT_MS } from '../src/ws/lock'
 import { WS_CLOSE, type ServerFrame } from '../src/ws/protocol'
 import { InMemoryRoomRegistry } from '../src/ws/rooms'
 import { WsProbe, joinRoom, locksEmpty, locksUntil, locksWith } from './ws-client'
+import { createTenants, DEFAULT_ORG_ID } from '../src/tenant'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -571,6 +572,7 @@ describe('잠금 목록은 보내는 순간 짓는다', () => {
       const received: string[][] = []
       rooms.join({
         id: 'c-watch',
+        tenant: createTenants(ctx.db, 'roles')(DEFAULT_ORG_ID),
         projectId: fx.project.id,
         userId: fx.bora.user.id,
         userName: fx.bora.user.name,
@@ -583,7 +585,7 @@ describe('잠금 목록은 보내는 순간 짓는다', () => {
         close: () => {},
         closeWhenIdle: () => {},
       })
-      const broadcaster = createBroadcaster(ctx.db, rooms, store)
+      const broadcaster = createBroadcaster(rooms, store)
 
       const announced = broadcaster.announceLocks(fx.project.id)
       store.hold({
