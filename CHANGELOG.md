@@ -7,6 +7,10 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
+`@wirebound/cli` and `@wirebound/mcp` 0.2.0. `@wirebound/schema`, `@wirebound/themes`, `@wirebound/renderer`, `@wirebound/theme-gallery`, and `@wirebound/theme-kit` 0.1.3. `@wirebound/theme-sdk` stays at 1.10.2.
+
 ### Added
 
 - API: `/ready` reports whether the database and its migrations are ready. `/health` reports only that the server is running.
@@ -76,6 +80,7 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 - First npm release of `@wirebound/cli` (`wireb`), `@wirebound/mcp` (`wireb-mcp`), `@wirebound/theme-kit` (`wb-theme`), `@wirebound/theme-sdk`, `@wirebound/schema`, `@wirebound/themes`, `@wirebound/renderer`, and `@wirebound/theme-gallery`.
 
-[Unreleased]: https://github.com/jang2162/wirebound/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/jang2162/wirebound/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/jang2162/wirebound/releases/tag/v0.2.0
 [0.1.2]: https://github.com/jang2162/wirebound/releases/tag/v0.1.2
 [0.1.1]: https://github.com/jang2162/wirebound/releases/tag/v0.1.1
