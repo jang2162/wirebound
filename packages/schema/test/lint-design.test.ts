@@ -69,8 +69,8 @@ describe('① 코멘트가 없는 주요 컴포넌트', () => {
       .filter((issue) => issue.rule === 'comment-missing')
       .map((issue) => issue.message)
     expect(messages).toEqual([
-      '회원 목록(DataGrid)에 코멘트가 없습니다 — 주요 컴포넌트는 설명이 필요합니다',
-      '그리드(DataGrid)에 코멘트가 없습니다 — 주요 컴포넌트는 설명이 필요합니다',
+      '회원 목록(DataGrid)에 코멘트가 없습니다. 주요 컴포넌트에는 설명이 필요합니다.',
+      '그리드(DataGrid)에 코멘트가 없습니다. 주요 컴포넌트에는 설명이 필요합니다.',
     ])
   })
 
@@ -247,7 +247,7 @@ describe('④ navigate/openModal 대상 페이지가 존재하지 않음', () =>
       (issue) => issue.rule === 'page-target-missing',
     )
     expect(issues).toHaveLength(1)
-    expect(issues[0]!.message).toContain('아직 고르지 않았습니다')
+    expect(issues[0]!.message).toContain('선택하지 않았습니다')
   })
 })
 

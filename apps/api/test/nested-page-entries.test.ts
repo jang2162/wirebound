@@ -138,7 +138,7 @@ describe('페이지 JSON 가져오기 — 옛 문서를 내보낸 파일', () =>
       expect(res.statusCode, res.body).toBe(422)
       const nested = issuesOf(res.body).filter((issue) => issue.code === 'nested-page')
       expect(nested.map((issue) => [issue.nodeId, issue.path, issue.message])).toEqual([
-        ['n_oldnested01', '/root/children/1', 'Page는 루트에만 둘 수 있습니다 — 페이지 안에 Page를 넣을 수 없습니다'],
+        ['n_oldnested01', '/root/children/1', 'Page는 페이지의 최상위 노드로만 쓸 수 있습니다'],
       ])
     })
   })

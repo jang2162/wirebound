@@ -39,13 +39,13 @@ describe('visibility — 봉투', () => {
 
   it('states 빈 배열을 거절한다', () => {
     expect(messages({ mode: 'only', states: [] })).toEqual([
-      'bad-document /root/children/0/visibility/states 상태 보임에는 상태가 하나 이상 있어야 합니다',
+      'bad-document /root/children/0/visibility/states 상태별 표시에는 상태가 하나 이상 있어야 합니다',
     ])
   })
 
   it('겹침을 거절한다', () => {
     expect(messages({ mode: 'except', states: ['s_login', 's_login'] })).toEqual([
-      'bad-document /root/children/0/visibility/states/1 상태 보임의 상태가 겹칩니다: s_login',
+      'bad-document /root/children/0/visibility/states/1 상태별 표시의 상태가 중복됩니다: s_login',
     ])
   })
 

@@ -38,7 +38,7 @@ export function codeIssues(node: WbNode, path: string, where: { pageId: string }
         'broken-code-selected',
         at,
         `${codePath}/selected`,
-        `${name}이 고른 코드값이 표에 없거나 사용 안 함입니다: ${ref.group} › ${choices.brokenSelected.join(', ')}`,
+        `${name}이 선택한 코드값이 표에 없거나 사용 안 함입니다: ${ref.group} › ${choices.brokenSelected.join(', ')}`,
       ),
     )
   }
@@ -48,12 +48,12 @@ export function codeIssues(node: WbNode, path: string, where: { pageId: string }
         'code-choices-truncated',
         at,
         codePath,
-        `${name}의 공통코드 ${ref.group} 는 사용 중 항목이 ${OPTIONS_MAX}개를 넘어 앞 ${OPTIONS_MAX}개만 그립니다`,
+        `${name}의 공통코드 ${ref.group}: 사용 중인 항목은 ${OPTIONS_MAX}개까지만 표시합니다`,
       ),
     )
   }
   if (choices.options.length === 0) {
-    issues.push(lintIssue('code-choices-empty', at, codePath, `${name}의 공통코드 ${ref.group} 에 사용 중 항목이 없습니다`))
+    issues.push(lintIssue('code-choices-empty', at, codePath, `${name}의 공통코드 ${ref.group}에 사용 중인 항목이 없습니다`))
   }
   return issues
 }

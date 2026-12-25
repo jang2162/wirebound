@@ -209,7 +209,7 @@ describe('FileAttach', () => {
     expect(FileAttachDef.zones).toEqual([
       {
         name: 'actions',
-        label: '단추',
+        label: '버튼',
         initial: [
           { type: 'Button', props: { label: '파일추가' } },
           { type: 'Button', props: { label: '항목 제거' } },

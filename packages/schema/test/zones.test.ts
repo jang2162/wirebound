@@ -268,9 +268,9 @@ describe('읽는 값 — pageView · 문장', () => {
       ['n_root', 0, null, null],
       ['n_card', 1, null, null],
       ['n_badge', 2, 'titleSide', '제목 옆'],
-      ['n_edit', 2, 'headEnd', '머리 오른쪽'],
+      ['n_edit', 2, 'headEnd', '헤더 오른쪽'],
       ['n_kv', 2, null, null],
-      ['n_list', 2, 'footer', '바닥'],
+      ['n_list', 2, 'footer', '푸터'],
     ])
   })
 

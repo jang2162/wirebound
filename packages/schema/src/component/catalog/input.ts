@@ -6,7 +6,7 @@ export const SearchFormDef = defineComponent({
   type: 'SearchForm',
   // **이름은 설계서 「설계서 화면 구조」의 그림에서 빌려 왔다**(*"① 검색폼"*).
   label: '검색폼',
-  description: '목록을 거를 조건을 받는 검색 영역.',
+  description: '목록을 검색할 조건을 입력하는 영역.',
   group: 'input',
   props: z.strictObject({
     collapsed: z.boolean().default(false),
@@ -26,7 +26,7 @@ export const SearchFormDef = defineComponent({
     { name: 'body', label: '조건' },
     {
       name: 'actions',
-      label: '단추',
+      label: '버튼',
       initial: [
         { type: 'Button', props: { label: '초기화' } },
         { type: 'Button', props: { label: '검색' }, variant: 'primary' },
@@ -51,7 +51,7 @@ export const EntryFormDef = defineComponent({
     { name: 'body', label: '항목', initial: [{ type: 'FormTable' }] },
     {
       name: 'actions',
-      label: '단추',
+      label: '버튼',
       initial: [
         { type: 'Button', props: { label: '저장' }, variant: 'primary' },
         { type: 'Button', props: { label: '취소' } },
@@ -71,7 +71,7 @@ export const EntryFormDef = defineComponent({
 export const FormTableDef = defineComponent({
   type: 'FormTable',
   label: '폼 표',
-  description: '라벨|값 칸을 표로 깐다. 한 줄에 쌍을 열 수만큼 놓는다.',
+  description: '라벨과 값을 표로 배치합니다. 열 수로 한 줄에 놓을 개수를 정합니다.',
   group: 'input',
   props: z.strictObject({
     // 비면 머리줄째 없다(«머리 오른쪽» 이 차면 제목 없는 머리줄이 선다).
@@ -89,7 +89,7 @@ export const FormTableDef = defineComponent({
   states: [],
   // 선언 차례가 순회 · 트리 차례다 — 화면을 읽는 차례(제목줄 → 왼쪽 칸 → 칸)다.
   zones: [
-    { name: 'headEnd', label: '머리 오른쪽' },
+    { name: 'headEnd', label: '헤더 오른쪽' },
     { name: 'aside', label: '옆 칸' },
     { name: 'body', label: '칸', initial: [{ type: 'Field' }, { type: 'Field' }, { type: 'Field' }] },
   ],
@@ -105,7 +105,7 @@ export const FormTableDef = defineComponent({
 export const FieldDef = defineComponent({
   type: 'Field',
   label: '입력 필드',
-  description: '라벨과 값 칸. 값 칸에 입력 조각을 줄 세운다.',
+  description: '라벨과 값 칸. 값 칸에 입력 컴포넌트를 배치합니다.',
   group: 'input',
   props: z.strictObject({
     label: z.string().default('라벨'),
@@ -137,7 +137,7 @@ export function atMostOneSelected(options: readonly { selected?: boolean }[]): b
   return options.filter((option) => option.selected === true).length <= 1
 }
 
-export const ONE_SELECTED_MESSAGE = '하나만 고를 수 있습니다'
+export const ONE_SELECTED_MESSAGE = '하나만 선택할 수 있습니다'
 
 /** 하나만 고르는 선택지. 둘 이상 고른 배열은 검증이 거절한다 — 패널 위젯은 그 판을 못 만든다(고르면 다른 항목을 함께 걷는다). */
 function singleChoice(defaults: ChoiceOption[]) {
@@ -188,7 +188,7 @@ export const InputDef = defineComponent({
     { prop: 'kind', control: 'select', label: '종류', options: ['text', 'number', 'password'] },
     { prop: 'value', control: 'text', label: '값' },
     { prop: 'placeholder', control: 'text', label: '안내 문구' },
-    { prop: 'size', control: 'select', label: '폭', options: [...SIZES] },
+    { prop: 'size', control: 'select', label: '너비', options: [...SIZES] },
     { prop: 'disabled', control: 'switch', label: '비활성' },
     { prop: 'readonly', control: 'switch', label: '읽기 전용' },
     { prop: 'invalid', control: 'switch', label: '오류 상태' },
@@ -228,7 +228,7 @@ export const SelectDef = defineComponent({
   type: 'Select',
   code: { kind: 'choices' },
   label: '셀렉트',
-  description: '펼쳐서 항목 하나를 고르는 칸.',
+  description: '펼쳐서 항목 하나를 선택하는 칸.',
   group: 'input',
   props: z.strictObject({
     options: singleChoice([{ label: '항목 1' }, { label: '항목 2' }]),
@@ -240,7 +240,7 @@ export const SelectDef = defineComponent({
   editor: [
     { prop: 'options', control: 'optionList', label: '선택지', select: 'one' },
     { prop: 'placeholder', control: 'text', label: '안내 문구' },
-    { prop: 'size', control: 'select', label: '폭', options: [...SIZES] },
+    { prop: 'size', control: 'select', label: '너비', options: [...SIZES] },
     { prop: 'disabled', control: 'switch', label: '비활성' },
     { prop: 'invalid', control: 'switch', label: '오류 상태' },
   ],
@@ -302,7 +302,7 @@ export const CheckboxGroupDef = defineComponent({
   type: 'CheckboxGroup',
   code: { kind: 'choices' },
   label: '체크박스',
-  description: '항목을 여럿 고르는 체크 묶음. 하나면 단일 체크다.',
+  description: '여러 항목을 선택하는 체크박스.',
   group: 'input',
   props: z.strictObject({
     options: multiChoice([{ label: '선택' }]),
@@ -321,8 +321,8 @@ export const CheckboxGroupDef = defineComponent({
 export const RadioGroupDef = defineComponent({
   type: 'RadioGroup',
   code: { kind: 'choices' },
-  label: '라디오 묶음',
-  description: '항목 하나를 고르는 묶음. 테마에 따라 세그먼트로 선다.',
+  label: '라디오',
+  description: '항목 하나를 선택하는 라디오 버튼. 테마에 따라 세그먼트로 표시됩니다.',
   group: 'input',
   props: z.strictObject({
     options: singleChoice([{ label: 'Y' }, { label: 'N' }]),
@@ -341,7 +341,7 @@ export const ChipDef = defineComponent({
   type: 'Chip',
   code: { kind: 'label', prop: 'label' },
   label: '칩',
-  description: '고른 값을 보이는 작은 꼬리표. 지우기 표지를 달 수 있다.',
+  description: '선택한 값을 표시하는 태그. 삭제 버튼을 붙일 수 있습니다.',
   group: 'input',
   props: z.strictObject({
     label: z.string().default('칩'),
@@ -350,7 +350,7 @@ export const ChipDef = defineComponent({
   }),
   editor: [
     { prop: 'label', control: 'text', label: '글' },
-    { prop: 'removable', control: 'switch', label: '지우기 표지' },
+    { prop: 'removable', control: 'switch', label: '삭제 버튼' },
     { prop: 'disabled', control: 'switch', label: '비활성' },
   ],
   summary: (props) => oneLine(props.label),
@@ -362,7 +362,7 @@ export const AffixDef = defineComponent({
   type: 'Affix',
   code: { kind: 'label', prop: 'text' },
   label: '사이 글자',
-  description: '조각 사이의 짧은 글(~ · 부터 · % · 안내 글).',
+  description: '입력 컴포넌트 사이의 짧은 글(~, 부터, %).',
   group: 'input',
   props: z.strictObject({
     text: z.string().default('~'),
@@ -397,7 +397,7 @@ export const FILES_MAX = 20
 export const FileAttachDef = defineComponent({
   type: 'FileAttach',
   label: '파일첨부',
-  description: '파일을 붙이는 칸. 단추 · 파일 목록 · 빈 목록 안내 · 한도 글.',
+  description: '파일을 첨부하는 칸. 버튼, 파일 목록, 용량 제한을 표시합니다.',
   group: 'input',
   props: z.strictObject({
     files: z.array(FileEntrySchema).max(FILES_MAX).default([]),
@@ -409,8 +409,8 @@ export const FileAttachDef = defineComponent({
   }),
   editor: [
     { prop: 'files', control: 'fileList', label: '파일' },
-    { prop: 'maxFiles', control: 'number', label: '최대 개수', hint: '한도 글의 개수 — 0 이면 개수를 안 적습니다' },
-    { prop: 'maxSize', control: 'text', label: '최대 크기', hint: '한도 글의 크기 — 비우면 크기를 안 적습니다' },
+    { prop: 'maxFiles', control: 'number', label: '최대 개수', hint: '0이면 개수 제한을 표시하지 않습니다' },
+    { prop: 'maxSize', control: 'text', label: '최대 크기', hint: '비워 두면 크기 제한을 표시하지 않습니다' },
     { prop: 'hint', control: 'text', label: '빈 목록 안내' },
     { prop: 'disabled', control: 'switch', label: '비활성' },
   ],
@@ -423,7 +423,7 @@ export const FileAttachDef = defineComponent({
   zones: [
     {
       name: 'actions',
-      label: '단추',
+      label: '버튼',
       initial: [
         { type: 'Button', props: { label: '파일추가' } },
         { type: 'Button', props: { label: '항목 제거' } },

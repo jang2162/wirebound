@@ -11,7 +11,7 @@ export const DataGridDef = defineComponent({
   type: 'DataGrid',
   // 설계서 · OD 가 자료 표를 «그리드» 라 부른다 — 배치 `Grid` 는 «격자 배치» 다(설계 Q1).
   label: '그리드',
-  description: '여러 건을 열과 행으로 늘어놓는 자료 표.',
+  description: '데이터를 열과 행으로 표시하는 표.',
   group: 'data',
   props: z.strictObject({
     select: z.enum(['none', 'check', 'radio']).default('none'),
@@ -22,7 +22,12 @@ export const DataGridDef = defineComponent({
   }),
   editor: [
     { prop: 'select', control: 'select', label: '선택 열', options: ['none', 'check', 'radio'] },
-    { prop: 'fixedColumns', control: 'number', label: '고정 열 수', hint: '가로로 굴려도 왼쪽에 남는 열 수 — 선택 · 번호 열도 셉니다' },
+    {
+      prop: 'fixedColumns',
+      control: 'number',
+      label: '고정 열 수',
+      hint: '가로로 스크롤해도 고정되는 열 수. 선택 열과 번호 열도 포함합니다.',
+    },
     { prop: 'emptyText', control: 'text', label: '빈 결과 문구' },
     // `states` 와 짝이다 — 둘 다 없으면 빈 결과 · 불러오는 중 화면을 목업에서 켤 수 없다.
     { prop: 'empty', control: 'switch', label: '빈 상태' },
@@ -34,8 +39,8 @@ export const DataGridDef = defineComponent({
   reveal: (props, at) => (at.zone === 'rows' || at.zone === 'body' ? { ...props, empty: false, loading: false } : props),
   // 결과 머리줄(«검색결과 총 N건» · 엑셀 다운로드 단추) → 열 → 행 → 바닥(페이지네이션 바). 둘 다 비면 머리줄째 없다.
   zones: [
-    { name: 'headStart', label: '머리 왼쪽' },
-    { name: 'headEnd', label: '머리 오른쪽' },
+    { name: 'headStart', label: '헤더 왼쪽' },
+    { name: 'headEnd', label: '헤더 오른쪽' },
     {
       name: 'body',
       label: '열',
@@ -47,7 +52,7 @@ export const DataGridDef = defineComponent({
       ],
     },
     { name: 'rows', label: '행', accepts: ['GridRow'], initial: [{ type: 'GridRow', props: { repeat: 5 } }] },
-    { name: 'footer', label: '바닥', initial: [{ type: 'Pagination' }] },
+    { name: 'footer', label: '푸터', initial: [{ type: 'Pagination' }] },
   ],
   // **반복 행 입력 표** — 새 타입이 아니라 같은 그리드의 다른 첫 내용이다(설계 spec `2026-10-26-popup-attach-repeat-design.md` «5» — 손으로 짓는
   // 25 걸음이 10 이 된다). `[추가]` 는 «머리 오른쪽» 단추, 행마다 입력은 셀 틀, `[삭제]` 는 «삭제» 열의 셀 틀 단추다. 바닥(페이지네이션 바)은 없다.
@@ -55,7 +60,7 @@ export const DataGridDef = defineComponent({
     {
       key: 'repeatRows',
       label: '반복 행 표',
-      description: '행마다 입력 칸과 삭제 단추 · 머리 오른쪽에 추가 단추를 둔 그리드.',
+      description: '행마다 입력 칸과 삭제 버튼, 헤더에 추가 버튼이 있는 그리드.',
       node: {
         type: 'DataGrid',
         children: [
@@ -86,12 +91,12 @@ const COLUMN_PLACES = [
 export const GridColumnGroupDef = defineComponent({
   type: 'GridColumnGroup',
   label: '열 묶음',
-  description: '열 여럿 위에 걸치는 병합 머리 칸.',
+  description: '여러 열을 묶는 병합 헤더.',
   group: 'data',
   props: z.strictObject({
     label: z.string().default('묶음'),
   }),
-  editor: [{ prop: 'label', control: 'text', label: '머리 이름' }],
+  editor: [{ prop: 'label', control: 'text', label: '헤더 이름' }],
   summary: (props) => oneLine(props.label),
   states: [],
   zones: [{ name: 'body', label: '열', accepts: ['GridColumn', 'GridColumnGroup'] }],
@@ -106,7 +111,7 @@ export const GridColumnGroupDef = defineComponent({
 export const GridColumnDef = defineComponent({
   type: 'GridColumn',
   label: '열',
-  description: '머리 칸과 행마다 되풀이되는 셀 틀.',
+  description: '헤더와 행마다 반복되는 셀.',
   group: 'data',
   props: z.strictObject({
     label: z.string().default('컬럼'),
@@ -119,15 +124,15 @@ export const GridColumnDef = defineComponent({
     numbering: z.enum(['off', 'asc', 'desc']).default('off'),
   }),
   editor: [
-    { prop: 'label', control: 'text', label: '머리 이름' },
+    { prop: 'label', control: 'text', label: '헤더 이름' },
     { prop: 'required', control: 'switch', label: '필수 표시' },
-    { prop: 'align', control: 'select', label: '칸 정렬', options: ['start', 'center', 'end'] },
+    { prop: 'align', control: 'select', label: '셀 정렬', options: ['start', 'center', 'end'] },
     {
       prop: 'size',
       control: 'select',
-      label: '열 폭',
+      label: '열 너비',
       options: ['auto', 'short', 'medium', 'long'],
-      hint: '정하지 않으면 칸 글이 한 줄로 길어집니다 — 꺾으려면 폭을 정하세요',
+      hint: '지정하지 않으면 글이 한 줄로 표시됩니다. 줄을 바꾸려면 너비를 지정하세요.',
     },
     { prop: 'sort', control: 'select', label: '정렬 표시', options: ['none', 'sortable', 'asc', 'desc'] },
     { prop: 'tone', control: 'select', label: '음영', options: ['default', 'shaded'] },
@@ -147,7 +152,7 @@ export const GridColumnDef = defineComponent({
 export const GridRowDef = defineComponent({
   type: 'GridRow',
   label: '행',
-  description: '되풀이되는 행. 칸을 가지면 제 칸을 그린다.',
+  description: '반복되는 행. 셀을 직접 편집할 수 있습니다.',
   group: 'data',
   props: z.strictObject({
     repeat: z.number().int().min(1).max(50).default(1),
@@ -155,29 +160,29 @@ export const GridRowDef = defineComponent({
     tone: z.enum(['default', 'selected', 'dimmed', 'shaded']).default('default'),
   }),
   editor: [
-    { prop: 'repeat', control: 'number', label: '되풀이', hint: '이 행을 몇 줄로 그릴지 — 둘째 줄부터는 첫 줄과 같은 꼴입니다' },
+    { prop: 'repeat', control: 'number', label: '반복', hint: '이 행을 표시할 줄 수입니다. 모든 줄이 같은 모양입니다.' },
     { prop: 'kind', control: 'select', label: '종류', options: ['data', 'total', 'gap'] },
-    { prop: 'tone', control: 'select', label: '행 꼴', options: ['default', 'selected', 'dimmed', 'shaded'] },
+    { prop: 'tone', control: 'select', label: '행 모양', options: ['default', 'selected', 'dimmed', 'shaded'] },
   ],
   summary: (props) => joined(rowKindWord(props.kind), rowToneWord(props.tone), props.kind === 'gap' ? null : repeatWord(props.repeat)),
   states: [],
-  zones: [{ name: 'body', label: '칸', accepts: ['GridCell'] }],
+  zones: [{ name: 'body', label: '셀', accepts: ['GridCell'] }],
   placement: { type: 'DataGrid', zone: 'rows' },
 })
 
 /** 행이 제 손으로 그린 칸 하나 — 가로 · 세로로 열 · 줄 여럿을 덮을 수 있다(HTML 표의 `colspan` · `rowspan`). */
 export const GridCellDef = defineComponent({
   type: 'GridCell',
-  label: '칸',
-  description: '행이 제 손으로 그린 칸. 열 여럿을 덮을 수 있다.',
+  label: '셀',
+  description: '행에서 직접 편집하는 셀. 여러 열을 병합할 수 있습니다.',
   group: 'data',
   props: z.strictObject({
     span: z.number().int().min(1).max(50).default(1),
     rowSpan: z.number().int().min(1).max(50).default(1),
   }),
   editor: [
-    { prop: 'span', control: 'number', label: '가로 칸 수', hint: '이 칸이 덮는 열 수 — 행의 칸 수 합이 열 수와 같아야 합니다' },
-    { prop: 'rowSpan', control: 'number', label: '세로 칸 수', hint: '아래로 덮는 줄 수 — 아래 행의 칸은 덮인 열을 건너뜁니다' },
+    { prop: 'span', control: 'number', label: '병합할 열 수', hint: '이 셀이 차지하는 열 수. 한 행의 합이 전체 열 수와 같아야 합니다.' },
+    { prop: 'rowSpan', control: 'number', label: '병합할 행 수', hint: '이 셀이 차지하는 행 수. 아래 행에서는 병합된 열을 건너뜁니다.' },
   ],
   summary: (props) => joined(spanWord('가로', props.span), spanWord('세로', props.rowSpan)),
   states: [],
@@ -192,7 +197,7 @@ export const GridCellDef = defineComponent({
 export const PaginationDef = defineComponent({
   type: 'Pagination',
   label: '페이지네이션',
-  description: '행 수 셀렉트 · 쪽 번호 · 범위 글을 한 줄에 둔다.',
+  description: '행 수 선택, 페이지 번호, 범위를 한 줄에 표시합니다.',
   group: 'data',
   props: z.strictObject({
     total: z.number().int().min(0).max(1_000_000).default(72),
@@ -203,10 +208,10 @@ export const PaginationDef = defineComponent({
   }),
   editor: [
     { prop: 'total', control: 'number', label: '총 건수' },
-    { prop: 'pageSize', control: 'number', label: '쪽 크기' },
-    { prop: 'page', control: 'number', label: '지금 쪽' },
-    { prop: 'sizeSelect', control: 'switch', label: '행 수 셀렉트' },
-    { prop: 'range', control: 'switch', label: '범위 글' },
+    { prop: 'pageSize', control: 'number', label: '페이지당 행 수' },
+    { prop: 'page', control: 'number', label: '현재 페이지' },
+    { prop: 'sizeSelect', control: 'switch', label: '행 수 선택' },
+    { prop: 'range', control: 'switch', label: '범위 표시' },
   ],
   summary: (props) => {
     const total = integer(props.total)
@@ -291,7 +296,7 @@ export function treeShape(items: unknown): { count: number; depth: number } {
 export const TreeDef = defineComponent({
   type: 'Tree',
   label: '트리',
-  description: '계층이 있는 항목을 접었다 펴며 보인다.',
+  description: '계층이 있는 항목을 접고 펼칩니다.',
   group: 'data',
   props: z.strictObject({
     items: z
@@ -327,7 +332,7 @@ export const TreeDef = defineComponent({
 export const KeyValueDef = defineComponent({
   type: 'KeyValue',
   label: '키-값 목록',
-  description: '항목 이름과 값을 짝지어 보인다. 상세 화면에 쓴다.',
+  description: '항목 이름과 값을 짝지어 표시합니다. 상세 화면에 씁니다.',
   group: 'data',
   props: z.strictObject({
     pairs: z.array(z.strictObject({ key: z.string(), value: z.string() })).default([{ key: '항목', value: '값' }]),

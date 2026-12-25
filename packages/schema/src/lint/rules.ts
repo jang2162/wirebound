@@ -167,7 +167,7 @@ export const LINT_RULES = [
   },
   {
     id: 'view-state-unknown',
-    spec: '목록에 없는 화면 상태를 가리키는 노드 보임 — 경고',
+    spec: '목록에 없는 화면 상태를 가리키는 상태별 표시 — 경고',
     group: 'document',
     owner: 'schema',
     // 그 상태는 고를 수 없다 — 보임이 설계한 화면이 아무 상태에서도 안 선다. 문서는 그대로 선다(저장 경계는 편집이 새로 만든 것을 막는다).
@@ -175,7 +175,7 @@ export const LINT_RULES = [
   },
   {
     id: 'view-state-unused',
-    spec: '쓰이지 않는 화면 상태(그 상태 · 하위 상태를 가리키는 보임이 없음) — 정보',
+    spec: '쓰이지 않는 화면 상태(그 상태 · 하위 상태를 가리키는 상태별 표시가 없음) — 정보',
     group: 'document',
     owner: 'schema',
     severity: 'info',
@@ -190,7 +190,7 @@ export const LINT_RULES = [
   },
   {
     id: 'broken-code-selected',
-    spec: '묶인 선택 위젯이 고른 코드값이 표에 없거나 사용 안 함 — 경고',
+    spec: '공통코드에 연결된 선택 위젯에서 선택한 코드값이 표에 없거나 사용 안 함 — 경고',
     group: 'document',
     owner: 'schema',
     // 그룹 참조는 살아 있어 선택지는 표에서 선다 — 그 고름만 그리기에서 빠진다.
@@ -205,14 +205,14 @@ export const LINT_RULES = [
   },
   {
     id: 'code-choices-truncated',
-    spec: '묶인 선택 위젯 그룹의 사용 중 항목이 선택지 한도(30)를 넘음 — 앞 30 개만 그린다 · 경고',
+    spec: '공통코드에 연결된 선택 위젯에서 그룹의 사용 중인 항목이 선택지 한도(30)를 넘음 — 앞 30개만 표시 · 경고',
     group: 'document',
     owner: 'schema',
     severity: 'warning',
   },
   {
     id: 'code-choices-empty',
-    spec: '묶인 선택 위젯 그룹에 사용 중 항목이 없음 — 경고',
+    spec: '공통코드에 연결된 선택 위젯에서 그룹에 사용 중인 항목이 없음 — 경고',
     group: 'document',
     owner: 'schema',
     severity: 'warning',

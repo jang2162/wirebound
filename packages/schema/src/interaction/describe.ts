@@ -149,20 +149,20 @@ export { MISSING_NODE as MISSING_NODE_NAME }
  * 더한 상태이지 무엇이 없어진 것이 아니다. **머리말의 «`null`·모름을 접지 않는다»를 이
  * 자리에서 지키는 방식이다**(미확정을 *"없다"*와 같은 말로 접지 않는다).
  */
-const UNSET_NODE = '아직 고르지 않은 대상'
+const UNSET_NODE = '선택하지 않은 대상'
 /** 아직 대상을 안 고른 `navigate`·`openModal`. */
-const UNSET_PAGE = '아직 정해지지 않은 페이지'
+const UNSET_PAGE = '선택하지 않은 페이지'
 /**
  * **아직 `prop`을 안 고른 `setProp`.** 라벨을 빈 문자열로 두면 문장이 통째로 깨진다
  * (`그리드가 로 바뀝니다`) — 미확정을 **아무 말도 하지 않는 것으로 접은** 형태다.
  */
-const UNSET_PROP = '아직 고르지 않은 속성'
+const UNSET_PROP = '선택하지 않은 속성'
 /**
  * `setViewState`의 대상 상태가 문서의 목록에 없다 — 지운 상태다. 사라진 노드(`MISSING_NODE`)와 같은 꼴로 말한다. 아직 안 고른 것은
  * `UNSET_STATE`다.
  */
 const MISSING_STATE = '사라진 상태'
-const UNSET_STATE = '아직 고르지 않은 상태'
+const UNSET_STATE = '선택하지 않은 상태'
 /** 라벨을 문장에 실을 때의 상한. 넘으면 잘리고 `…`가 붙는다. */
 const LABEL_MAX = 20
 

@@ -103,7 +103,7 @@ describe('타겟 존재', () => {
     const doc = pageWith({ on: 'click', actions: [{ type: 'setVisible', target: '', value: false }] })
     const issue = interactionIssues(doc)[0]
     expect(issue?.code).toBe('missing-interaction-target')
-    expect(issue?.message).toContain('아직 고르지 않았습니다')
+    expect(issue?.message).toContain('선택하지 않았습니다')
     expect(issue?.message).not.toContain('문서에 없습니다')
   })
 

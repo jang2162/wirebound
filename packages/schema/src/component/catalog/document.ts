@@ -6,7 +6,7 @@ export const TextDef = defineComponent({
   type: 'Text',
   code: { kind: 'label', prop: 'content' },
   label: '텍스트',
-  description: '제목·본문 같은 글. 역할이 크기를 정한다.',
+  description: '제목과 본문 같은 글. 역할에 따라 크기가 정해집니다.',
   group: 'document',
   props: z.strictObject({
     content: z.string().default('텍스트'),
@@ -50,7 +50,7 @@ export const MediaDef = defineComponent({
 export const DividerDef = defineComponent({
   type: 'Divider',
   label: '구분선',
-  description: '내용을 가르는 선.',
+  description: '내용을 구분하는 선.',
   group: 'document',
   props: z.strictObject({
     direction: z.enum(['horizontal', 'vertical']).default('horizontal'),
@@ -72,7 +72,7 @@ export const ASSET_ID_PATTERN = /^[0-9a-f]{64}$/
 
 /** 빈 값(`''` · 없음)은 «테마 기본» 이다. */
 function placeholderColor() {
-  return z.string().regex(PLACEHOLDER_COLOR, '색은 #rrggbb(소문자) 꼴입니다').or(z.literal('')).optional()
+  return z.string().regex(PLACEHOLDER_COLOR, '#rrggbb 형식의 소문자로 입력하세요').or(z.literal('')).optional()
 }
 
 export const PlaceholderDef = defineComponent({
@@ -82,7 +82,7 @@ export const PlaceholderDef = defineComponent({
   // 이름을 `영역`으로 두면 상호작용 문장이 *"미정 영역 영역"*이 된다(`describe.ts`가 이
   // 이름을 그대로 쓴다). 짧게 «고치지» 마라.
   label: '자리 표시자',
-  description: '카탈로그에 없는 요소를 손으로 그리는 자리. 색 · 글 · 그림을 정한다.',
+  description: '카탈로그에 없는 요소를 직접 표현하는 영역. 색, 글, 이미지를 지정합니다.',
   group: 'document',
   /**
    * **이 컴포넌트만 그리기 값을 prop 으로 든다** — 정본 「페이지 스키마 노드」 의 «노드는 스타일을 갖지 않는다» 의 예외(카탈로그 밖 요소를 그리는
@@ -102,7 +102,7 @@ export const PlaceholderDef = defineComponent({
     align: z.enum(['start', 'center', 'end']).default('center'),
     padding: z.number().int().min(0).max(200).optional(),
     // 이 프로젝트에 올린 그림의 id. 권한은 그 프로젝트의 소유 행이 가른다 — 남의 그림 id 를 적어도 읽히지 않는다(빈 그림 표지).
-    image: z.string().regex(ASSET_ID_PATTERN, '그림 id 는 소문자 16진수 64 자입니다').or(z.literal('')).optional(),
+    image: z.string().regex(ASSET_ID_PATTERN, '이미지 id는 소문자 16진수 64 자입니다').or(z.literal('')).optional(),
     imageFit: z.enum(['cover', 'contain']).default('cover'),
   }),
   editor: [
@@ -117,8 +117,8 @@ export const PlaceholderDef = defineComponent({
     { prop: 'fontSize', control: 'number', label: '글 크기(px)' },
     { prop: 'align', control: 'select', label: '정렬', options: ['start', 'center', 'end'] },
     { prop: 'padding', control: 'number', label: '여백(px)' },
-    { prop: 'image', control: 'image', label: '그림' },
-    { prop: 'imageFit', control: 'select', label: '그림 맞춤', options: ['cover', 'contain'] },
+    { prop: 'image', control: 'image', label: '이미지' },
+    { prop: 'imageFit', control: 'select', label: '이미지 맞춤', options: ['cover', 'contain'] },
   ],
   summary: (props) => oneLine(props.label),
   states: [],

@@ -249,10 +249,10 @@ export type PageJsonResult =
   | { status: 'failed'; reason: PageJsonFailure; message: string; issues: PageJsonIssue[] }
 
 const EMPTY_MESSAGE = '내용이 비어 있습니다.'
-const NOT_ENVELOPE_MESSAGE = 'wirebound가 내보낸 페이지 파일이 아닙니다 — 파일 이름이 .wirebound-page.json인지 확인하세요.'
-const BAD_SHAPE_MESSAGE = '페이지 JSON의 모양이 규격과 다릅니다'
+const NOT_ENVELOPE_MESSAGE = 'wirebound 페이지 파일이 아닙니다. .wirebound-page.json 파일을 선택하세요.'
+const BAD_SHAPE_MESSAGE = '페이지 JSON의 형식이 올바르지 않습니다'
 /** `marker` 거부 — 이 한 갈래만 문장을 따로 짓는다. 그 값이 **갈 자리가 있기** 때문이다(위 «번호는 노드가 든다» 절). */
-const COMMENT_MARKER_MESSAGE = 'comments[]에는 marker를 싣지 않습니다 — 번호는 schema 안의 노드가 듭니다.'
+const COMMENT_MARKER_MESSAGE = 'comments[]에는 marker를 넣을 수 없습니다. 번호는 schema의 노드에 지정하세요.'
 
 /**
  * 글자 한 벌에서 봉투를 읽는다. **던지지 않는다.**
@@ -306,7 +306,7 @@ export function parsePageJson(parsed: unknown): PageJsonResult {
     return {
       status: 'failed',
       reason: 'unknown-version',
-      message: `이 wirebound가 모르는 버전입니다(wireboundVersion: ${parsed.wireboundVersion}). 아는 버전은 ${WIREBOUND_PAGE_VERSION}입니다.`,
+      message: `지원하지 않는 버전입니다(wireboundVersion: ${parsed.wireboundVersion}). 지원하는 버전: ${WIREBOUND_PAGE_VERSION}`,
       issues: [],
     }
   }

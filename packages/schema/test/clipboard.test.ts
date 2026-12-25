@@ -116,7 +116,7 @@ describe('writeNodesEnvelope · readNodesEnvelope', () => {
     for (const version of [1, 2]) {
       expect(inspectNodesEnvelope(writeNodesEnvelope([LIST], version)), `판 ${version}`).toEqual({
         kind: 'rejected',
-        reason: '이 판이 읽을 수 없는 버전입니다.',
+        reason: '지원하지 않는 버전입니다.',
       })
     }
   })

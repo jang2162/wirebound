@@ -82,7 +82,7 @@ describe('선택지 — 저장 경계', () => {
         },
       ])
       expect(two.statusCode, two.body).toBe(422)
-      expect(two.body).toContain('하나만 고를 수 있습니다')
+      expect(two.body).toContain('하나만 선택할 수 있습니다')
       const one = await patch(ctx, fx, fx.owner.cookie, [
         { op: 'replace', path: RADIO, value: [{ label: 'Y' }, { label: 'N', selected: true }] },
       ])

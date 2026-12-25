@@ -32,18 +32,20 @@ export const CODE_NAME_MAX = 60
 export const CODE_ITEMS_MAX = 200
 export const CODE_GROUPS_MAX = 500
 
-export const CodeKeySchema = z.string().regex(CODE_KEY_PATTERN, '그룹 키는 대문자로 시작하는 대문자 · 숫자 · 밑줄 40자까지입니다')
+export const CodeKeySchema = z
+  .string()
+  .regex(CODE_KEY_PATTERN, '그룹 키는 대문자로 시작하고 대문자, 숫자, 밑줄로 40자까지 입력할 수 있습니다')
 
 /** 별칭과 같은 규칙(`envelope.ts` 의 `AliasSchema`)에 상한과 문구만 다르다. */
 function codeText(label: string, max: number) {
   return z
     .string()
-    .refine((value) => value.trim() === value, { message: `${label} 앞뒤에 공백을 둘 수 없습니다` })
+    .refine((value) => value.trim() === value, { message: `${label} 앞뒤에 공백을 쓸 수 없습니다` })
     .refine((value) => [...value].length >= 1 && [...value].length <= max, { message: `${label}은 1 ~ ${max}자입니다` })
     .refine((value) => !hasRejectedAliasChar(value), {
-      message: `${label}에 줄을 바꾸는 글자 · 제어 문자 · 방향 제어 글자 · 짝 없는 서로게이트를 둘 수 없습니다`,
+      message: `${label}에 줄바꿈이나 제어 문자를 쓸 수 없습니다`,
     })
-    .refine((value) => !isBlankAlias(value), { message: `${label}에 보이는 글자가 없습니다` })
+    .refine((value) => !isBlankAlias(value), { message: `${label}을 입력하세요` })
 }
 
 export const CodeValueSchema = codeText('코드값', CODE_VALUE_MAX)
@@ -60,11 +62,11 @@ const CodeGroupSchema: z.ZodType<CodeGroup> = z.strictObject({
   name: CodeNameSchema,
   items: z
     .array(CodeItemSchema)
-    .max(CODE_ITEMS_MAX, `그룹의 항목은 많아야 ${CODE_ITEMS_MAX}개입니다`)
+    .max(CODE_ITEMS_MAX, `그룹의 항목은 최대 ${CODE_ITEMS_MAX}개입니다`)
     .superRefine((items, ctx) => {
       const seen = new Set<string>()
       items.forEach((item, index) => {
-        if (seen.has(item.value)) ctx.addIssue({ code: 'custom', path: [index, 'value'], message: `코드값이 겹칩니다: ${item.value}` })
+        if (seen.has(item.value)) ctx.addIssue({ code: 'custom', path: [index, 'value'], message: `코드값이 중복됩니다: ${item.value}` })
         seen.add(item.value)
       })
     }),
@@ -73,11 +75,11 @@ const CodeGroupSchema: z.ZodType<CodeGroup> = z.strictObject({
 /** 표 전체 — 스냅샷 payload · `wireb pull` 덤프가 싣는 꼴이다. */
 export const CodeTableSchema: z.ZodType<CodeGroup[]> = z
   .array(CodeGroupSchema)
-  .max(CODE_GROUPS_MAX, `공통코드 그룹은 많아야 ${CODE_GROUPS_MAX}개입니다`)
+  .max(CODE_GROUPS_MAX, `공통코드 그룹은 최대 ${CODE_GROUPS_MAX}개입니다`)
   .superRefine((groups, ctx) => {
     const seen = new Set<string>()
     groups.forEach((group, index) => {
-      if (seen.has(group.key)) ctx.addIssue({ code: 'custom', path: [index, 'key'], message: `그룹 키가 겹칩니다: ${group.key}` })
+      if (seen.has(group.key)) ctx.addIssue({ code: 'custom', path: [index, 'key'], message: `그룹 키가 중복됩니다: ${group.key}` })
       seen.add(group.key)
     })
   })

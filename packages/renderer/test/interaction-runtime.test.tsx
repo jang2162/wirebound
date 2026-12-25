@@ -373,7 +373,7 @@ describe('깨진 규칙', () => {
   it('아직 안 고른 타겟은 사라진 것과 갈라 말한다', () => {
     const doc = example([{ on: 'click', actions: [{ type: 'setProp', target: '', prop: 'loading', value: true }] }])
 
-    expect(press(doc, 'n_btn').events[0]?.issues[0]?.message).toBe('setProp의 타겟을 아직 고르지 않았습니다')
+    expect(press(doc, 'n_btn').events[0]?.issues[0]?.message).toBe('setProp의 대상을 선택하지 않았습니다')
   })
 
   it('없는 prop — 겹layer에 닿지 못한다', () => {
@@ -500,7 +500,7 @@ describe('navigate·openModal은 렌더러 밖이다', () => {
     const { events } = press(doc, 'n_btn')
 
     expect(events[0]?.requests).toHaveLength(0)
-    expect(events[0]?.issues[0]?.message).toBe('navigate의 타겟을 아직 고르지 않았습니다')
+    expect(events[0]?.issues[0]?.message).toBe('navigate의 대상을 선택하지 않았습니다')
     // **검증기는 이 자리를 보지 않는다.** 런타임만 본다 — 그쪽은 저장을
     // 막는 자리이고 이쪽은 "눌렀는데 아무 일도 안 일어난다"를 막는 자리다.
     expect(validatePage(doc)).toHaveLength(0)

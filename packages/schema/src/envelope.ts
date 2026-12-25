@@ -101,14 +101,14 @@ export const InteractionSchema: z.ZodType<Interaction> = z.strictObject({
  */
 const AliasSchema = z
   .string()
-  .refine((value) => value.trim() === value, { message: '별칭 앞뒤에 공백을 둘 수 없습니다' })
+  .refine((value) => value.trim() === value, { message: '별칭 앞뒤에 공백을 쓸 수 없습니다' })
   .refine((value) => [...value].length >= 1 && [...value].length <= NODE_ALIAS_MAX, {
     message: `별칭은 1 ~ ${NODE_ALIAS_MAX}자입니다`,
   })
   .refine((value) => !hasRejectedAliasChar(value), {
-    message: '별칭에 줄을 바꾸는 글자 · 제어 문자 · 방향 제어 글자 · 짝 없는 서로게이트를 둘 수 없습니다',
+    message: '별칭에 줄바꿈이나 제어 문자를 쓸 수 없습니다',
   })
-  .refine((value) => !isBlankAlias(value), { message: '별칭에 보이는 글자가 없습니다' })
+  .refine((value) => !isBlankAlias(value), { message: '별칭을 입력하세요' })
 
 /**
  * 공통코드 참조의 모양 — 키 · 값의 꼴만 본다. 그 타입이 참조를 받는지, `item` · `selected` 중 무엇을 드는지는 카탈로그를 아는 검증
@@ -129,11 +129,11 @@ export const VisibilitySchema: z.ZodType<NodeVisibility> = z.strictObject({
   mode: z.enum(['only', 'except']),
   states: z
     .array(z.string().regex(NODE_ID_PATTERN))
-    .min(1, '상태 보임에는 상태가 하나 이상 있어야 합니다')
+    .min(1, '상태별 표시에는 상태가 하나 이상 있어야 합니다')
     .superRefine((states, ctx) => {
       const seen = new Set<string>()
       states.forEach((state, index) => {
-        if (seen.has(state)) ctx.addIssue({ code: 'custom', path: [index], message: `상태 보임의 상태가 겹칩니다: ${state}` })
+        if (seen.has(state)) ctx.addIssue({ code: 'custom', path: [index], message: `상태별 표시의 상태가 중복됩니다: ${state}` })
         seen.add(state)
       })
     }),
@@ -145,8 +145,8 @@ export const VisibilitySchema: z.ZodType<NodeVisibility> = z.strictObject({
  */
 const ZoneNameSchema = z
   .string()
-  .regex(ZONE_NAME_PATTERN, '구역 이름의 꼴이 아닙니다')
-  .refine((name) => name !== BODY_ZONE, { message: '몸통은 zones 가 아니라 children 에 둡니다' })
+  .regex(ZONE_NAME_PATTERN, '구역 이름의 형식이 올바르지 않습니다')
+  .refine((name) => name !== BODY_ZONE, { message: '본문은 zones가 아니라 children에 넣으세요' })
 
 /**
  * 노드 봉투. 선언되지 않은 키는 거부한다 — "노드는 스타일을 갖지 않는다"(설계서 「페이지 스키마 노드」)를
@@ -179,7 +179,7 @@ export const WbNodeSchema: z.ZodType<WbNode> = z.strictObject({
           typeof value !== 'object' ||
           Array.isArray(value) ||
           Object.keys(value).every((name) => ZONE_NAME_PATTERN.test(name) && name !== BODY_ZONE),
-        '구역 이름의 꼴이 아닙니다',
+        '구역 이름의 형식이 올바르지 않습니다',
       )
       .pipe(z.record(ZoneNameSchema, z.array(WbNodeSchema)))
       .optional()
@@ -201,14 +201,14 @@ export const DocumentEnvelopeSchema: z.ZodType<{ version: number; root: WbNode }
  */
 const ViewStateNameSchema = z
   .string()
-  .refine((value) => value.trim() === value, { message: '상태 이름 앞뒤에 공백을 둘 수 없습니다' })
+  .refine((value) => value.trim() === value, { message: '상태 이름 앞뒤에 공백을 쓸 수 없습니다' })
   .refine((value) => [...value].length >= 1 && [...value].length <= VIEW_STATE_NAME_MAX, {
     message: `상태 이름은 1 ~ ${VIEW_STATE_NAME_MAX}자입니다`,
   })
   .refine((value) => !hasRejectedAliasChar(value), {
-    message: '상태 이름에 줄을 바꾸는 글자 · 제어 문자 · 방향 제어 글자 · 짝 없는 서로게이트를 둘 수 없습니다',
+    message: '상태 이름에 줄바꿈이나 제어 문자를 쓸 수 없습니다',
   })
-  .refine((value) => !isBlankAlias(value), { message: '상태 이름에 보이는 글자가 없습니다' })
+  .refine((value) => !isBlankAlias(value), { message: '상태 이름을 입력하세요' })
 
 /**
  * 상태 설명의 모양 — 여러 줄 자유 글이고 1 ~ `VIEW_STATE_DESCRIPTION_MAX` 자(UTF-16 — 페이지 설명과 같은 단위)다. **빈 글 · 보이는 글자가 없는
@@ -218,8 +218,8 @@ const ViewStateNameSchema = z
 const ViewStateDescriptionSchema = z
   .string()
   .max(VIEW_STATE_DESCRIPTION_MAX, `상태 설명은 ${VIEW_STATE_DESCRIPTION_MAX}자 이하여야 합니다`)
-  .refine((value) => !isBlankAlias(value), { message: '상태 설명에 보이는 글자가 없습니다' })
-  .refine((value) => !/\p{Cs}/u.test(value), { message: '상태 설명에 짝 없는 서로게이트를 둘 수 없습니다' })
+  .refine((value) => !isBlankAlias(value), { message: '상태 설명을 입력하세요' })
+  .refine((value) => !/\p{Cs}/u.test(value), { message: '상태 설명에 저장할 수 없는 문자가 있습니다' })
 
 /**
  * 상태 하나. `id`는 노드 id 규칙이고 `default`(«기본» 화면의 표지 — `DEFAULT_VIEW_STATE`)일 수 없다 — 노드 보임이 그 값으로 «기본»을
@@ -229,7 +229,7 @@ const ViewStateSchema: z.ZodType<ViewState> = z.strictObject({
   id: z
     .string()
     .regex(NODE_ID_PATTERN)
-    .refine((id) => id !== DEFAULT_VIEW_STATE, { message: `상태 id 로 ${DEFAULT_VIEW_STATE}를 쓸 수 없습니다` }),
+    .refine((id) => id !== DEFAULT_VIEW_STATE, { message: `상태 id로 ${DEFAULT_VIEW_STATE}를 쓸 수 없습니다` }),
   name: ViewStateNameSchema,
   parent: z.string().regex(NODE_ID_PATTERN).optional(),
   description: ViewStateDescriptionSchema.optional(),
@@ -242,14 +242,14 @@ const ViewStateSchema: z.ZodType<ViewState> = z.strictObject({
  */
 export const ViewStatesSchema: z.ZodType<ViewState[]> = z
   .array(ViewStateSchema)
-  .max(VIEW_STATES_MAX, `상태는 많아야 ${VIEW_STATES_MAX}개입니다`)
+  .max(VIEW_STATES_MAX, `상태는 최대 ${VIEW_STATES_MAX}개입니다`)
   .superRefine((states, ctx) => {
     const ids = new Set<string>()
     const names = new Set<string>()
     states.forEach((state, index) => {
-      if (ids.has(state.id)) ctx.addIssue({ code: 'custom', path: [index, 'id'], message: `상태 id 가 겹칩니다: ${state.id}` })
+      if (ids.has(state.id)) ctx.addIssue({ code: 'custom', path: [index, 'id'], message: `상태 id가 중복됩니다: ${state.id}` })
       if (names.has(state.name)) {
-        ctx.addIssue({ code: 'custom', path: [index, 'name'], message: `상태 이름이 겹칩니다: ${state.name}` })
+        ctx.addIssue({ code: 'custom', path: [index, 'name'], message: `상태 이름이 중복됩니다: ${state.name}` })
       }
       ids.add(state.id)
       names.add(state.name)
@@ -258,11 +258,11 @@ export const ViewStatesSchema: z.ZodType<ViewState[]> = z
     states.forEach((state, index) => {
       if (state.parent === undefined) return
       if (state.parent === state.id) {
-        ctx.addIssue({ code: 'custom', path: [index, 'parent'], message: `상태의 부모가 자기 자신입니다: ${state.id}` })
+        ctx.addIssue({ code: 'custom', path: [index, 'parent'], message: `상위 상태가 자기 자신입니다: ${state.id}` })
         return
       }
       if (!byId.has(state.parent)) {
-        ctx.addIssue({ code: 'custom', path: [index, 'parent'], message: `상태의 부모가 목록에 없습니다: ${state.parent}` })
+        ctx.addIssue({ code: 'custom', path: [index, 'parent'], message: `상위 상태가 목록에 없습니다: ${state.parent}` })
         return
       }
       // 위로 걸으며 센다 — 다시 만난 id 는 고리다. 깊이는 자신을 1 로 센다.
@@ -271,7 +271,7 @@ export const ViewStatesSchema: z.ZodType<ViewState[]> = z
       let at: ViewState | undefined = state
       while (at?.parent !== undefined) {
         if (seen.has(at.parent)) {
-          ctx.addIssue({ code: 'custom', path: [index, 'parent'], message: `상태의 부모가 고리를 이룹니다: ${state.id}` })
+          ctx.addIssue({ code: 'custom', path: [index, 'parent'], message: `상위 상태가 서로를 가리킵니다: ${state.id}` })
           return
         }
         seen.add(at.parent)
@@ -311,7 +311,7 @@ export const PageEnvelopeSchema: z.ZodType<{ version: number; layout?: PageLayou
       ctx.addIssue({
         code: 'custom',
         path: ['layout'],
-        message: `판 ${PAGE_LAYOUT_SINCE_VERSION} 이상의 페이지 문서에는 layout 이 있어야 합니다`,
+        message: `버전 ${PAGE_LAYOUT_SINCE_VERSION} 이상의 페이지 문서에는 layout이 있어야 합니다`,
       })
     }
   })

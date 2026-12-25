@@ -126,17 +126,17 @@ export function inspectNodesEnvelope(
   }
 
   const envelope = NodesEnvelopeSchema.safeParse(parsed)
-  if (!envelope.success) return { kind: 'rejected', reason: '봉투의 모양이 맞지 않습니다.' }
+  if (!envelope.success) return { kind: 'rejected', reason: 'wirebound에서 복사한 내용이 아닙니다.' }
 
   let document: PageDocument
   try {
     document = migrateDocument(wrap(envelope.data.nodes as WbNode[], envelope.data.version, envelope.data.viewStates), migrations, target)
   } catch {
-    return { kind: 'rejected', reason: '이 판이 읽을 수 없는 버전입니다.' }
+    return { kind: 'rejected', reason: '지원하지 않는 버전입니다.' }
   }
 
   const checked = DocumentEnvelopeSchema.safeParse({ version: document.version, root: document.root })
-  if (!checked.success) return { kind: 'rejected', reason: '노드의 모양이 맞지 않습니다.' }
+  if (!checked.success) return { kind: 'rejected', reason: '노드 형식이 올바르지 않습니다.' }
   // 맨 위 노드가 설 자리(`misplaced-component` — `TabPanel`)는 감싼 뿌리가 아니라 붙일 자리가 정한다 — 붙인 뒤 문서의 검증이 본다.
   // 감싼 뿌리가 `Page` 라 빈 레이아웃으로 잰다 — 판 7 봉투가 `layout` 을 묻는다(노드 묶음은 레이아웃과 무관하다).
   const first = partitionIssues(validatePage({ ...checked.data, layout: 'blank' })).errors.find(

@@ -121,7 +121,7 @@ Every node `type` is one of these. Props are validated against the listed shapes
 
 Root of one design page (a screen); everything on the page sits inside it. Only valid as the document root. Editor label: 페이지.
 
-Zones: `body` (children) "몸통".
+Zones: `body` (children) "본문".
 
 No props.
 
@@ -129,7 +129,7 @@ No props.
 
 Root of a popup page — a box with a title bar (`title`, a close button), a body and a `footer` of buttons; `size` small 480px · medium 720px · large 960px. Only valid as the document root. Editor label: 팝업.
 
-Zones: `body` (children) "내용"; `footer` (zones.footer) "바닥", create with `Button` {"label":"취소"} interactions [{"on":"click","actions":[{"type":"closeModal"}]}] + `Button` {"label":"저장"} variant "primary".
+Zones: `body` (children) "내용"; `footer` (zones.footer) "푸터", create with `Button` {"label":"취소"} interactions [{"on":"click","actions":[{"type":"closeModal"}]}] + `Button` {"label":"저장"} variant "primary".
 
 - `title`: string, default "팝업"
 - `size`: "small" | "medium" | "large", default "medium"
@@ -138,7 +138,7 @@ Zones: `body` (children) "내용"; `footer` (zones.footer) "바닥", create with
 
 A large band of the screen with its own background and spacing. Editor label: 영역.
 
-Zones: `body` (children) "몸통".
+Zones: `body` (children) "본문".
 
 - `compact`: boolean, default false
 
@@ -146,7 +146,7 @@ Zones: `body` (children) "몸통".
 
 Lays children out in one row or one column. Editor label: 배치.
 
-Zones: `body` (children) "몸통".
+Zones: `body` (children) "본문".
 
 - `direction`: "row" | "column", default "row"
 - `align`: "start" | "center" | "end" | "stretch", default "stretch"
@@ -157,7 +157,7 @@ Zones: `body` (children) "몸통".
 
 Lays children out on a fixed number of columns. A layout tool — the data table is `DataGrid`. Editor label: 격자 배치.
 
-Zones: `body` (children) "몸통".
+Zones: `body` (children) "본문".
 
 - `columns`: integer 1–12, default 2
 
@@ -165,7 +165,7 @@ Zones: `body` (children) "몸통".
 
 A box that groups a title and its content. Editor label: 카드.
 
-Zones: `titleSide` (zones.titleSide) "제목 옆"; `headEnd` (zones.headEnd) "머리 오른쪽"; `body` (children) "몸통"; `footer` (zones.footer) "바닥".
+Zones: `titleSide` (zones.titleSide) "제목 옆"; `headEnd` (zones.headEnd) "헤더 오른쪽"; `body` (children) "본문"; `footer` (zones.footer) "푸터".
 
 - `title`: string, default ""
 - `subtitle`: string, default ""
@@ -193,7 +193,7 @@ Stands only in the `body` zone of a `Tabs`.
 
 A data table: its body is the columns (`GridColumn`, `GridColumnGroup`), the `rows` zone the rows (`GridRow`), the footer a `Pagination`. Rows repeat the column cell templates; every line after the first is a render copy (`data-wb-copy-of` instead of `data-wb-id` — select the original node). `select` adds a check or radio column, `fixedColumns` keeps that many left columns in place while the table scrolls sideways. Editor label: 그리드.
 
-Zones: `headStart` (zones.headStart) "머리 왼쪽"; `headEnd` (zones.headEnd) "머리 오른쪽"; `body` (children) "열", accepts only `GridColumn`, `GridColumnGroup`, create with `GridColumn` {"label":"컬럼 1"} + `GridColumn` {"label":"컬럼 2"} + `GridColumn` {"label":"컬럼 3"}; `rows` (zones.rows) "행", accepts only `GridRow`, create with `GridRow` {"repeat":5}; `footer` (zones.footer) "바닥", create with `Pagination`.
+Zones: `headStart` (zones.headStart) "헤더 왼쪽"; `headEnd` (zones.headEnd) "헤더 오른쪽"; `body` (children) "열", accepts only `GridColumn`, `GridColumnGroup`, create with `GridColumn` {"label":"컬럼 1"} + `GridColumn` {"label":"컬럼 2"} + `GridColumn` {"label":"컬럼 3"}; `rows` (zones.rows) "행", accepts only `GridRow`, create with `GridRow` {"repeat":5}; `footer` (zones.footer) "푸터", create with `Pagination`.
 Editor preset `repeatRows` "반복 행 표" (a palette card, not a type — write the same shape with `patch_page`, every node with its own id): {"type":"DataGrid","children":[{"type":"GridColumn","props":{"label":"항목 1"},"children":[{"type":"Input"}]},{"type":"GridColumn","props":{"label":"항목 2"},"children":[{"type":"Input"}]},{"type":"GridColumn","props":{"label":"삭제","size":"short","align":"center"},"children":[{"type":"Button","props":{"label":"삭제"}}]}],"zones":{"headEnd":[{"type":"Button","props":{"label":"추가"}}],"rows":[{"type":"GridRow","props":{"repeat":2}}]}}.
 
 - `select`: "none" | "check" | "radio", default "none"
@@ -230,7 +230,7 @@ Stands only in the `body` zone of a `DataGrid` or the `body` zone of a `GridColu
 
 One row drawn `repeat` times. Without children it draws the column templates; with `GridCell` children it draws only those — cells cover columns from the left, missing columns stay empty. `kind` total or gap (a full-width ellipsis band), `tone` selected, dimmed or shaded. Only valid in the `rows` zone of a `DataGrid`. Editor label: 행.
 
-Zones: `body` (children) "칸", accepts only `GridCell`.
+Zones: `body` (children) "셀", accepts only `GridCell`.
 Stands only in the `rows` zone of a `DataGrid`.
 
 - `repeat`: integer 1–50, default 1
@@ -239,7 +239,7 @@ Stands only in the `rows` zone of a `DataGrid`.
 
 #### GridCell
 
-A hand-drawn cell of a `GridRow`: `span` columns wide, `rowSpan` lines tall; its children are the content. Only valid in a `GridRow`. Editor label: 칸.
+A hand-drawn cell of a `GridRow`: `span` columns wide, `rowSpan` lines tall; its children are the content. Only valid in a `GridRow`. Editor label: 셀.
 
 Zones: `body` (children) "내용".
 Stands only in the `body` zone of a `GridRow`.
@@ -284,7 +284,7 @@ Zones: none.
 
 Search conditions that filter a list. Editor label: 검색폼.
 
-Zones: `body` (children) "조건"; `actions` (zones.actions) "단추", create with `Button` {"label":"초기화"} + `Button` {"label":"검색"} variant "primary".
+Zones: `body` (children) "조건"; `actions` (zones.actions) "버튼", create with `Button` {"label":"초기화"} + `Button` {"label":"검색"} variant "primary".
 
 - `collapsed`: boolean, default false
 - `columns`: integer 1–4, optional (no default)
@@ -293,7 +293,7 @@ Zones: `body` (children) "조건"; `actions` (zones.actions) "단추", create wi
 
 A create/edit form; its body stacks form tables, headings and grids above one button row (new: one `FormTable`). Editor label: 입력폼.
 
-Zones: `body` (children) "항목", create with `FormTable`; `actions` (zones.actions) "단추", create with `Button` {"label":"저장"} variant "primary" + `Button` {"label":"취소"}.
+Zones: `body` (children) "항목", create with `FormTable`; `actions` (zones.actions) "버튼", create with `Button` {"label":"저장"} variant "primary" + `Button` {"label":"취소"}.
 
 - `title`: string, default ""
 
@@ -301,7 +301,7 @@ Zones: `body` (children) "항목", create with `FormTable`; `actions` (zones.act
 
 A label|value table: `columns` pairs per row, each child spans `weight` pairs (≥ `columns` = whole row); empty pairs at row ends are drawn. Zones: right of the title, a left cell over all rows (photo), the cells. Editor label: 폼 표.
 
-Zones: `headEnd` (zones.headEnd) "머리 오른쪽"; `aside` (zones.aside) "옆 칸"; `body` (children) "칸", create with `Field` + `Field` + `Field`.
+Zones: `headEnd` (zones.headEnd) "헤더 오른쪽"; `aside` (zones.aside) "옆 칸"; `body` (children) "칸", create with `Field` + `Field` + `Field`.
 
 - `title`: string, default ""
 - `columns`: integer 1–4, default 1
@@ -389,7 +389,7 @@ Zones: none.
 
 #### RadioGroup
 
-Options that pick at most one; themes may draw it as a segmented control. Editor label: 라디오 묶음.
+Options that pick at most one; themes may draw it as a segmented control. Editor label: 라디오.
 
 Zones: none.
 
@@ -419,7 +419,7 @@ Zones: none.
 
 A file attachment box drawn as a sample: buttons (`actions` zone), a file list table (`files` — sample rows of name and size; nothing is uploaded), a hint line while the list is empty, and a limit line built from `maxFiles` (0 = no count) and `maxSize` (empty = no size). In a `Field` value cell it takes the field label as its name. Editor label: 파일첨부.
 
-Zones: `actions` (zones.actions) "단추", create with `Button` {"label":"파일추가"} + `Button` {"label":"항목 제거"} + `Button` {"label":"전체 항목 제거"}.
+Zones: `actions` (zones.actions) "버튼", create with `Button` {"label":"파일추가"} + `Button` {"label":"항목 제거"} + `Button` {"label":"전체 항목 제거"}.
 
 - `files`: { name: string (≤ 200 chars), size: string (≤ 20 chars) }[] (≤ 20 items), default []
 - `maxFiles`: integer 0–99, default 1

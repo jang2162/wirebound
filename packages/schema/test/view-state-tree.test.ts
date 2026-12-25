@@ -35,13 +35,13 @@ describe('parent — 봉투', () => {
 
   it('목록에 없는 부모를 거절한다', () => {
     expect(messages([{ id: 's_admin', name: '관리자', parent: 's_gone' }])).toEqual([
-      'bad-document /viewStates/0/parent 상태의 부모가 목록에 없습니다: s_gone',
+      'bad-document /viewStates/0/parent 상위 상태가 목록에 없습니다: s_gone',
     ])
   })
 
   it('자기 자신을 부모로 두면 거절한다', () => {
     expect(messages([{ id: 's_a', name: '가', parent: 's_a' }])).toEqual([
-      'bad-document /viewStates/0/parent 상태의 부모가 자기 자신입니다: s_a',
+      'bad-document /viewStates/0/parent 상위 상태가 자기 자신입니다: s_a',
     ])
   })
 
@@ -52,8 +52,8 @@ describe('parent — 봉투', () => {
         { id: 's_b', name: '나', parent: 's_a' },
       ]),
     ).toEqual([
-      'bad-document /viewStates/0/parent 상태의 부모가 고리를 이룹니다: s_a',
-      'bad-document /viewStates/1/parent 상태의 부모가 고리를 이룹니다: s_b',
+      'bad-document /viewStates/0/parent 상위 상태가 서로를 가리킵니다: s_a',
+      'bad-document /viewStates/1/parent 상위 상태가 서로를 가리킵니다: s_b',
     ])
     expect(
       messages([

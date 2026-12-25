@@ -5,12 +5,12 @@ import { axisWord, integer, joined, oneLine } from '../summary'
 export const PageDef = defineComponent({
   type: 'Page',
   label: '페이지',
-  description: '설계서 한 장의 뿌리. 모든 내용이 이 안에 담긴다.',
+  description: '페이지의 최상위 노드. 모든 내용이 이 안에 들어갑니다.',
   group: 'structure',
   props: z.strictObject({}),
   editor: [],
   states: [],
-  zones: [{ name: 'body', label: '몸통' }],
+  zones: [{ name: 'body', label: '본문' }],
 })
 
 /**
@@ -20,7 +20,7 @@ export const PageDef = defineComponent({
 export const PopupDef = defineComponent({
   type: 'Popup',
   label: '팝업',
-  description: '팝업 페이지의 뿌리. 제목줄 · 닫기 · 몸통 · 바닥 단추를 가진 상자.',
+  description: '팝업 페이지의 최상위 노드. 제목, 닫기, 본문, 하단 버튼이 있습니다.',
   group: 'structure',
   props: z.strictObject({
     title: z.string().default('팝업'),
@@ -37,7 +37,7 @@ export const PopupDef = defineComponent({
     { name: 'body', label: '내용' },
     {
       name: 'footer',
-      label: '바닥',
+      label: '푸터',
       initial: [
         { type: 'Button', props: { label: '취소' }, interactions: [{ on: 'click', actions: [{ type: 'closeModal' }] }] },
         { type: 'Button', props: { label: '저장' }, variant: 'primary' },
@@ -49,20 +49,20 @@ export const PopupDef = defineComponent({
 export const SectionDef = defineComponent({
   type: 'Section',
   label: '영역',
-  description: '화면을 크게 가르는 묶음. 배경과 여백을 따로 준다.',
+  description: '화면을 크게 나누는 영역. 배경과 여백을 지정합니다.',
   group: 'structure',
   props: z.strictObject({
     compact: z.boolean().default(false),
   }),
   editor: [{ prop: 'compact', control: 'switch', label: '좁은 여백' }],
   states: [],
-  zones: [{ name: 'body', label: '몸통' }],
+  zones: [{ name: 'body', label: '본문' }],
 })
 
 export const FlexDef = defineComponent({
   type: 'Flex',
   label: '배치',
-  description: '자식을 가로나 세로 한 줄로 늘어놓는다.',
+  description: '하위 노드를 가로나 세로로 배치합니다.',
   group: 'structure',
   props: z.strictObject({
     direction: z.enum(['row', 'column']).default('row'),
@@ -78,14 +78,14 @@ export const FlexDef = defineComponent({
   ],
   summary: (props) => joined(axisWord(props.direction), props.wrap === true ? '줄바꿈' : null),
   states: [],
-  zones: [{ name: 'body', label: '몸통' }],
+  zones: [{ name: 'body', label: '본문' }],
 })
 
 export const GridDef = defineComponent({
   type: 'Grid',
   // 자료 표 `DataGrid` 가 «그리드» 다(설계서 · OD 의 낱말) — 이 배치 도구는 «격자 배치» 다.
   label: '격자 배치',
-  description: '자식을 정해진 열 수로 나눠 배치한다.',
+  description: '하위 노드를 정해진 열 수로 배치합니다.',
   group: 'structure',
   props: z.strictObject({
     columns: z.number().int().min(1).max(12).default(2),
@@ -96,13 +96,13 @@ export const GridDef = defineComponent({
     return columns === null ? null : `${columns}열`
   },
   states: [],
-  zones: [{ name: 'body', label: '몸통' }],
+  zones: [{ name: 'body', label: '본문' }],
 })
 
 export const CardDef = defineComponent({
   type: 'Card',
   label: '카드',
-  description: '제목과 내용을 한 덩어리로 묶어 보이는 상자.',
+  description: '제목과 내용을 묶어 표시하는 상자.',
   group: 'structure',
   props: z.strictObject({
     title: z.string().default(''),
@@ -116,9 +116,9 @@ export const CardDef = defineComponent({
   states: [],
   zones: [
     { name: 'titleSide', label: '제목 옆' },
-    { name: 'headEnd', label: '머리 오른쪽' },
-    { name: 'body', label: '몸통' },
-    { name: 'footer', label: '바닥' },
+    { name: 'headEnd', label: '헤더 오른쪽' },
+    { name: 'body', label: '본문' },
+    { name: 'footer', label: '푸터' },
   ],
 })
 
@@ -129,7 +129,7 @@ export const CardDef = defineComponent({
 export const TabsDef = defineComponent({
   type: 'Tabs',
   label: '탭',
-  description: '여러 화면을 탭으로 갈라 한 번에 하나씩 보인다.',
+  description: '여러 내용을 탭으로 나누어 하나씩 표시합니다.',
   group: 'structure',
   props: z.strictObject({
     active: z.number().int().min(0).default(0),
@@ -156,7 +156,7 @@ export const TabPanelDef = defineComponent({
   type: 'TabPanel',
   code: { kind: 'label', prop: 'label' },
   label: '탭 패널',
-  description: '탭 하나. 이름은 탭 머리에, 내용은 그 탭의 패널에 선다.',
+  description: '탭 하나. 탭 이름과 내용을 가집니다.',
   group: 'structure',
   props: z.strictObject({
     label: z.string().default('탭'),

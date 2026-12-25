@@ -84,7 +84,7 @@ export function checkViewStateAction(viewStates: readonly ViewState[] | undefine
   const target = typeof action.target === 'string' ? action.target : ''
   if (target === DEFAULT_VIEW_STATE) return null
   if (target.trim().length === 0) {
-    return { code: 'view-state-missing', message: `${action.type}의 대상 상태를 아직 고르지 않았습니다` }
+    return { code: 'view-state-missing', message: `${action.type}의 대상 상태를 선택하지 않았습니다` }
   }
   const known = Array.isArray(viewStates) && viewStates.some((state: unknown) => (state as { id?: unknown } | null)?.id === target)
   if (known) return null
@@ -113,7 +113,7 @@ export function checkNodeAction(nodes: ReadonlyMap<string, WbNode>, action: Node
     const empty = action.target.trim().length === 0
     return {
       code: 'missing-interaction-target',
-      message: empty ? `${action.type}의 타겟을 아직 고르지 않았습니다` : `${action.type}의 타겟 노드가 문서에 없습니다: ${action.target}`,
+      message: empty ? `${action.type}의 대상을 선택하지 않았습니다` : `${action.type}의 타겟 노드가 문서에 없습니다: ${action.target}`,
     }
   }
 
@@ -150,7 +150,7 @@ export function checkPageAction(action: PageTargetAction): ActionProblem | null 
   if (action.target.trim().length > 0) return null
   return {
     code: 'missing-interaction-target',
-    message: `${action.type}의 타겟을 아직 고르지 않았습니다`,
+    message: `${action.type}의 대상을 선택하지 않았습니다`,
   }
 }
 

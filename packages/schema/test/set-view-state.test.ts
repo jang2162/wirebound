@@ -61,7 +61,7 @@ describe('검증 — 대상은 그 문서의 상태 id 또는 default', () => {
   })
 
   it('아직 안 고른 대상은 «사라졌다» 가 아니라 «아직 고르지 않았다» 로 말한다', () => {
-    expect(validatePage(pageWith('')).map((issue) => issue.message)).toEqual(['setViewState의 대상 상태를 아직 고르지 않았습니다'])
+    expect(validatePage(pageWith('')).map((issue) => issue.message)).toEqual(['setViewState의 대상 상태를 선택하지 않았습니다'])
   })
 
   it('봉투는 대상 밖의 키를 받지 않는다', () => {
@@ -87,7 +87,7 @@ describe('문장 — 상태를 이름으로 부른다', () => {
     expect(sentence('s_detail')).toBe('등록 버튼 클릭 시 화면이 ‘상세 열림’ 상태로 바뀝니다')
     expect(sentence('default')).toBe('등록 버튼 클릭 시 화면이 기본 상태로 바뀝니다')
     expect(sentence('s_gone')).toBe('등록 버튼 클릭 시 화면이 사라진 상태로 바뀝니다')
-    expect(sentence('')).toBe('등록 버튼 클릭 시 화면이 아직 고르지 않은 상태로 바뀝니다')
+    expect(sentence('')).toBe('등록 버튼 클릭 시 화면이 선택하지 않은 상태로 바뀝니다')
   })
 
   it('방향 제어 글자를 든 상태 이름은 가둔다 — 뒤 글이 안 뒤집힌다', () => {

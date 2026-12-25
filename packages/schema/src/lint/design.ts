@@ -218,7 +218,7 @@ function lintPage(
           'comment-missing',
           { ...where, nodeId: node.id },
           path,
-          `${nodeDisplayName(node)}(${node.type})에 코멘트가 없습니다 — 주요 컴포넌트는 설명이 필요합니다`,
+          `${nodeDisplayName(node)}(${node.type})에 코멘트가 없습니다. 주요 컴포넌트에는 설명이 필요합니다.`,
         ),
       )
     }
@@ -304,7 +304,7 @@ function pageTargetIssues(
               'modal-target-not-popup',
               { ...where, nodeId: node.id },
               at,
-              `팝업 열기의 대상이 팝업 페이지가 아닙니다 — 뷰 모드 · 번들이 덮개 위에 띄우지 않습니다: ${action.target}`,
+              `팝업 열기의 대상이 팝업 페이지가 아니라서 뷰 모드와 번들에서 열리지 않습니다: ${action.target}`,
             ),
           )
         }
@@ -314,7 +314,7 @@ function pageTargetIssues(
               'navigate-to-popup',
               { ...where, nodeId: node.id },
               at,
-              `페이지 이동의 대상이 팝업 페이지입니다 — 덮개 위에 띄우려면 팝업 열기를 씁니다: ${action.target}`,
+              `페이지 이동의 대상이 팝업 페이지입니다. 팝업으로 열려면 ‘팝업 열기’를 사용하세요: ${action.target}`,
             ),
           )
         }
@@ -346,7 +346,7 @@ function closeOutsidePopup(node: WbNode, path: string, where: { pageId: string }
           'close-outside-popup',
           { ...where, nodeId: node.id },
           `${path}/interactions/${index}/actions/${actionIndex}`,
-          '화면 페이지의 팝업 닫기입니다 — 닫을 팝업이 없습니다(덮개 위 팝업은 뒤 화면을 막습니다)',
+          '화면 페이지에는 닫을 팝업이 없습니다. ‘팝업 닫기’는 팝업 페이지에서 사용하세요.',
         ),
       )
     }
@@ -367,12 +367,7 @@ function viewStateIssues(document: PageDocument, where: { pageId: string }): Lin
   const list = Array.isArray(document.viewStates) ? document.viewStates : []
   for (const { nodeId, path, states } of unknownVisibilityStates(document)) {
     issues.push(
-      lintIssue(
-        'view-state-unknown',
-        { ...where, nodeId },
-        path,
-        `상태 보임이 페이지의 상태 목록에 없는 상태를 가리킵니다: ${states.join(', ')}`,
-      ),
+      lintIssue('view-state-unknown', { ...where, nodeId }, path, `상태별 표시에 페이지에 없는 상태가 있습니다: ${states.join(', ')}`),
     )
   }
   const used = new Set<string>()
@@ -380,7 +375,7 @@ function viewStateIssues(document: PageDocument, where: { pageId: string }): Lin
   for (const [index, state] of list.entries()) {
     if (typeof state?.id !== 'string') continue
     if (used.has(state.id) || stateDescendants(list, state.id).some((id) => used.has(id))) continue
-    issues.push(lintIssue('view-state-unused', where, `/viewStates/${index}`, `상태 "${state.name}" 을 가리키는 보임이 없습니다`))
+    issues.push(lintIssue('view-state-unused', where, `/viewStates/${index}`, `‘${state.name}’ 상태를 사용하는 노드가 없습니다`))
   }
   return issues
 }

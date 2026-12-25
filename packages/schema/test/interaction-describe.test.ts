@@ -183,7 +183,7 @@ describe('끊긴 타겟', () => {
       props: { label: '검색' },
       interactions: [{ on: 'click', actions: [{ type: 'setVisible', target: '', value: false }] }],
     })
-    expect(sentence(document)).toBe('검색 버튼 클릭 시 아직 고르지 않은 대상이 숨겨집니다')
+    expect(sentence(document)).toBe('검색 버튼 클릭 시 선택하지 않은 대상이 숨겨집니다')
   })
 
   it('setProp·switchTab도 같은 구분을 한다', () => {
@@ -193,7 +193,7 @@ describe('끊긴 타겟', () => {
       props: { label: '검색' },
       interactions: [{ on: 'click', actions: [{ type: 'setProp', target: '', prop: 'loading', value: true }] }],
     })
-    expect(sentence(setProp)).toContain('아직 고르지 않은 대상')
+    expect(sentence(setProp)).toContain('선택하지 않은 대상')
 
     const switchTab = doc({
       id: 'n_search',
@@ -201,7 +201,7 @@ describe('끊긴 타겟', () => {
       props: { label: '검색' },
       interactions: [{ on: 'click', actions: [{ type: 'switchTab', target: '' }] }],
     })
-    expect(sentence(switchTab)).toContain('아직 고르지 않은 대상')
+    expect(sentence(switchTab)).toContain('선택하지 않은 대상')
   })
 
   it('페이지 경로가 비어 있으면 정해지지 않았다고 말한다', () => {
@@ -211,7 +211,7 @@ describe('끊긴 타겟', () => {
       props: { label: '검색' },
       interactions: [{ on: 'click', actions: [{ type: 'navigate', target: '' }] }],
     })
-    expect(sentence(document)).toBe('검색 버튼 클릭 시 아직 정해지지 않은 페이지로 이동합니다')
+    expect(sentence(document)).toBe('검색 버튼 클릭 시 선택하지 않은 페이지로 이동합니다')
   })
 })
 
@@ -308,10 +308,10 @@ describe('액션 6종', () => {
    */
   it('setProp — 속성을 아직 안 골랐으면 그렇다고 말한다', () => {
     expect(withAction({ type: 'setProp', target: 'n_tgt', prop: '', value: true })).toBe(
-      '실행 버튼 클릭 시 그리드의 아직 고르지 않은 속성이 켜집니다',
+      '실행 버튼 클릭 시 그리드의 선택하지 않은 속성이 켜집니다',
     )
     expect(withAction({ type: 'setProp', target: 'n_tgt', prop: '', value: '가' })).toBe(
-      '실행 버튼 클릭 시 그리드의 아직 고르지 않은 속성이 "가"로 바뀝니다',
+      '실행 버튼 클릭 시 그리드의 선택하지 않은 속성이 "가"로 바뀝니다',
     )
   })
 

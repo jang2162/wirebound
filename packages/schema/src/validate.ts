@@ -224,7 +224,7 @@ export function validatePage(doc: PageDocument): ValidationIssue[] {
   if (mismatch !== null) issues.push(mismatch)
   // 뿌리가 숨으면 그 상태의 화면이 통째로 빈다 — 보임은 뿌리 아래 노드에만 둔다(속성 패널도 뿌리에는 칸을 안 세운다).
   if (doc.root.visibility !== undefined) {
-    issues.push(makeIssue('bad-root', doc.root.id, '/root/visibility', '페이지 뿌리에는 상태 보임을 둘 수 없습니다'))
+    issues.push(makeIssue('bad-root', doc.root.id, '/root/visibility', '페이지의 최상위 노드에는 상태별 표시를 설정할 수 없습니다'))
   }
   return issues
 }
@@ -313,7 +313,7 @@ export function checkViewStateRemoval(before: { root?: unknown; viewStates?: unk
         'state-cases-left',
         nodeId,
         path,
-        `상태 보임이 목록에 없는 상태를 가리킵니다: ${fresh.join(', ')} — 상태 삭제는 그 상태를 가리키는 보임을 함께 고칩니다`,
+        `상태별 표시에 목록에 없는 상태가 있습니다: ${fresh.join(', ')}. 상태를 삭제할 때는 그 상태를 쓰는 노드의 상태별 표시도 수정하세요.`,
       ),
     )
   }
@@ -439,9 +439,7 @@ function validateTree(root: WbNode, rootTypes: readonly string[], viewStates?: r
 
   for (const { node, path, parent, zone } of walkNodes(root)) {
     if (isRootType(node.type) && parent !== null) {
-      issues.push(
-        makeIssue('nested-page', node.id, path, `${node.type}는 루트에만 둘 수 있습니다 — 페이지 안에 ${node.type}를 넣을 수 없습니다`),
-      )
+      issues.push(makeIssue('nested-page', node.id, path, `${node.type}는 페이지의 최상위 노드로만 쓸 수 있습니다`))
     }
     if (seen.has(node.id)) {
       issues.push(makeIssue('duplicate-id', node.id, path, `id가 중복됩니다: ${node.id}`))
@@ -504,16 +502,16 @@ function checkCodeRef(def: ComponentDef, node: WbNode, path: string): Validation
   if (ref === undefined) return []
   const issue = (message: string) => [makeIssue('invalid-code-ref', node.id, `${path}/code`, `${message}${aliasNote(node)}`)]
   const binding = def.code
-  if (binding === undefined) return issue(`${def.label}은 공통코드에 묶을 수 없습니다`)
+  if (binding === undefined) return issue(`${def.label}은 공통코드에 연결할 수 없습니다`)
   if (binding.kind === 'choices') {
-    if (ref.item !== undefined) return issue(`${def.label}은 그룹에 묶습니다 — 항목(item)을 둘 수 없습니다`)
+    if (ref.item !== undefined) return issue(`${def.label}은 그룹에 연결합니다. 항목(item)을 지정할 수 없습니다.`)
     const selected = ref.selected ?? []
-    if (new Set(selected).size !== selected.length) return issue('고른 코드값이 겹칩니다')
+    if (new Set(selected).size !== selected.length) return issue('선택한 코드값이 중복됩니다')
     if (picksOneChoice(def) && selected.length > 1) return issue(`${def.label}은 ${ONE_SELECTED_MESSAGE}`)
     return []
   }
-  if (ref.item === undefined) return issue(`${def.label}은 항목 하나에 묶습니다 — 항목(item)이 없습니다`)
-  if (ref.selected !== undefined) return issue(`${def.label}은 고른 값(selected)을 둘 수 없습니다`)
+  if (ref.item === undefined) return issue(`${def.label}은 항목 하나에 연결합니다. 항목(item)을 지정하세요.`)
+  if (ref.selected !== undefined) return issue(`${def.label}에는 선택한 값(selected)을 지정할 수 없습니다`)
   return []
 }
 

@@ -23,12 +23,12 @@ describe('선택지', () => {
   it.each([
     ['Select', SelectDef],
     ['RadioGroup', RadioGroupDef],
-  ] as const)('%s — 고른 것 0 · 1 개는 받고 2 개는 «하나만 고를 수 있습니다» 로 거절한다', (_, def) => {
+  ] as const)('%s — 고른 것 0 · 1 개는 받고 2 개는 «하나만 선택할 수 있습니다» 로 거절한다', (_, def) => {
     expect(def.props.safeParse({ options: options([]) }).success).toBe(true)
     expect(def.props.safeParse({ options: options([1]) }).success).toBe(true)
     const two = def.props.safeParse({ options: options([0, 2]) })
     expect(two.success).toBe(false)
-    expect(two.error!.issues.map((issue) => [issue.path.join('/'), issue.message])).toEqual([['options', '하나만 고를 수 있습니다']])
+    expect(two.error!.issues.map((issue) => [issue.path.join('/'), issue.message])).toEqual([['options', '하나만 선택할 수 있습니다']])
   })
 
   it('CheckboxGroup — 여럿을 받는다', () => {
