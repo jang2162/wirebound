@@ -86,6 +86,8 @@ describe('로그인 시도 제한', () => {
     await withApi(async (ctx) => {
       const { user } = await signup(ctx)
       const ghost = 'nobody-here@example.com'
+      // 시계를 세운다 — 두 계정의 시도를 쌓는 데 걸린 시간의 차이가 `retry-after` 의 초를 가른다.
+      vi.useFakeTimers({ toFake: ['Date'] })
 
       // 주소를 갈라 주소 키가 한도에 안 닿게 한다.
       const before: { status: number; body: string }[] = []
