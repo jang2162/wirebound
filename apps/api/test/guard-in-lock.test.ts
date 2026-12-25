@@ -1618,7 +1618,7 @@ describe('잠금 순서 — 프로젝트 삭제는 복원과 같은 순서로 �
   /**
    * F3 · F3′ — 코멘트 수정의 3자 고리. 코멘트 행 `c`를 지우는 두 쓰기가 `c`와 멤버 행을 **반대 순서로**
    * 잡는다 — 코멘트 삭제는 «재확인 → `c`», 페이지 삭제는 «`c` → 끝의 재확인». 코멘트 수정이 둘 사이 어느 순서를 골라도 하나와
-   * 엇갈리고, 다른 owner 의 역할 변경(`lockOwnerIds` — owner 행을 힙 순서로 `FOR UPDATE`)이 셋째로 끼면 고리가 선다. 페이지 행을
+   * 엇갈리고, 다른 owner 의 역할 변경(`lockOwnerIds` — owner 행을 `user_id` 순서로 `FOR UPDATE`)이 셋째로 끼면 고리가 선다. 페이지 행을
    * 먼저 잡으면(`repos/pages.ts`의 `lockPageShared`) 두 삭제 뒤에 줄을 서 고리가 안 선다.
    *
    * 판을 세우는 법: K 가 한 owner 의 멤버 행을 `FOR SHARE`로 쥔다(«그 사람의 다른 쓰기가 재확인을 지난
@@ -1630,15 +1630,13 @@ describe('잠금 순서 — 프로젝트 삭제는 복원과 같은 순서로 �
    * | 프로젝트 행 → 재확인 → `UPDATE c` | 0 | 교착 · 페이지 삭제 500 |
    * | 프로젝트 행 → 페이지 행 → 재확인 → `UPDATE c`(이 순서를 쓴다) | 0 | 0 |
    */
-  async function threeOwners(ctx: RealApiContext, heapOrder: 'bob-carol' | 'carol-bob') {
-    const alice = await signup(ctx)
-    const bob = await signup(ctx)
-    const carol = await signup(ctx)
+  async function threeOwners(ctx: RealApiContext, lockOrder: 'bob-carol' | 'carol-bob') {
+    // `lockOwnerIds`가 잡는 순서(`user_id`)대로 사람을 나눈다 — 앨리스가 맨 앞이다. 소문자 uuid 의 글자 순서가 DB 의 순서와 같다.
+    const people = [await signup(ctx), await signup(ctx), await signup(ctx)].sort((a, b) => (a.user.id < b.user.id ? -1 : 1))
+    const [alice, second, third] = people as [SignedUpUser, SignedUpUser, SignedUpUser]
+    const [bob, carol] = lockOrder === 'bob-carol' ? [second, third] : [third, second]
     const project = await createProject(ctx, alice.cookie)
-    // 멤버 행을 넣는 순서가 힙 순서 — `lockOwnerIds`(정렬 없음)가 잡는 순서다.
-    for (const member of heapOrder === 'bob-carol' ? [bob, carol] : [carol, bob]) {
-      await addMember(ctx, project.id, member.user.id, 'owner')
-    }
+    for (const member of [bob, carol]) await addMember(ctx, project.id, member.user.id, 'owner')
     const menu = await createMenuNode(ctx, alice.cookie, project.id, { title: '메뉴' })
     const page = await createPage(ctx, alice.cookie, project.id, menu.id, { title: '페이지' })
     const nodeId = (page.schema as { root: { id: string } }).root.id
@@ -1664,7 +1662,7 @@ describe('잠금 순서 — 프로젝트 삭제는 복원과 같은 순서로 �
   for (const scenario of [
     {
       label: 'F3 — 코멘트 수정 ∥ 같은 코멘트의 삭제 ∥ 수정자를 내리는 역할 변경(owner 행: 밥 → 캐럴)',
-      heapOrder: 'bob-carol' as const,
+      lockOrder: 'bob-carol' as const,
       // 캐럴의 다른 쓰기가 재확인을 지난 채 — 역할 변경은 밥 행을 쥔 채 캐럴 행에 선다.
       heldShare: 'carol' as const,
       demote: 'bob' as const,
@@ -1675,7 +1673,7 @@ describe('잠금 순서 — 프로젝트 삭제는 복원과 같은 순서로 �
     },
     {
       label: 'F3′ — 코멘트 수정 ∥ 그 페이지의 삭제 ∥ 삭제자를 내리는 역할 변경(owner 행: 캐럴 → 밥)',
-      heapOrder: 'carol-bob' as const,
+      lockOrder: 'carol-bob' as const,
       // 밥의 다른 쓰기가 재확인을 지난 채 — 역할 변경은 캐럴 행을 쥔 채 밥 행에 선다.
       heldShare: 'bob' as const,
       demote: 'carol' as const,
@@ -1686,7 +1684,7 @@ describe('잠금 순서 — 프로젝트 삭제는 복원과 같은 순서로 �
   ]) {
     it(`${scenario.label} — 교착 0`, async () => {
       await withRealApi(async (ctx) => {
-        const fx = await threeOwners(ctx, scenario.heapOrder)
+        const fx = await threeOwners(ctx, scenario.lockOrder)
         const deadlocksBefore = await deadlockCount()
         const held = queueLock(async (trx) => {
           await findMembership(trx, fx.projectId, fx[scenario.heldShare].user.id, 'share')
@@ -1798,7 +1796,7 @@ async function settledOrQueued(fired: Fired): Promise<void> {
  * 멤버 행 재확인, 멤버 제거의 첫 잠금(`lockMemberTokens`).
  */
 const TOKEN_RECHECK = '"api_tokens" where "id" = $1 for key share'
-const OWNER_LOCK = '"role" = $2 for update'
+const OWNER_LOCK = '"role" = $2 order by "user_id" for update'
 const MEMBER_SHARE = '"user_id" = $2 for share'
 const MEMBER_TOKENS_LOCK = 'order by "id" for update'
 /** 가드의 멤버 조회(`auth/roles.ts`의 `findMembership` — 잠그지 않는 판). 재확인의 `for share` 판도 이 글자를 담으므로 먼저 오는 것을 붙잡는다. */
