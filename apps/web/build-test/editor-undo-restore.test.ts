@@ -210,7 +210,7 @@ describe.skipIf(!전제.ok)('문서 교체가 낀 페이지의 되돌리기', ()
       const response = await route.fetch()
       const body = await response.body()
       // 되짚기 조회는 `inverse`만 받는다(`fields=inverse`) — 문서 교체 revision 은 `ops`도 문서 한 벌이다.
-      const ops = (JSON.parse(body.toString('utf8')) as Record<string, unknown>[]).some((item) => 'ops' in item)
+      const ops = (JSON.parse(body.toString('utf8')) as { data: Record<string, unknown>[] }).data.some((item) => 'ops' in item)
       fetched.push({ at: pressed ? 'press' : 'open', bytes: body.length, ops })
       // 누른 뒤의 조회만 붙잡는다 — 받는 동안의 단추를 잰다.
       if (pressed) await gate

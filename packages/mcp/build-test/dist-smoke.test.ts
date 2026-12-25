@@ -83,7 +83,7 @@ beforeAll(async () => {
     }
 
     // **쓰기 둘.** 본문을 다 받은 뒤에 답한다.
-    const write = /\/api\/projects\/[^/]+\/pages\/([^/]+)\/(ops|comments)$/.exec(request.url ?? '')
+    const write = /\/api\/v1\/orgs\/default\/projects\/[^/]+\/pages\/([^/]+)\/(ops|comments)$/.exec(request.url ?? '')
     if (write !== null) {
       const chunks: Buffer[] = []
       request.on('data', (chunk: Buffer) => chunks.push(chunk))
