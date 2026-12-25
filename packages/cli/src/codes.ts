@@ -121,18 +121,18 @@ export function readCodeEdit(value: unknown, at: string): CodeEdit {
   const record = value as Record<string, unknown>
   const op = record.op
   if (typeof op !== 'string' || !(CODE_EDIT_OPS as readonly string[]).includes(op)) {
-    throw usageError(`${at}.op: ${CODE_EDIT_OPS.join(' · ')} 가운데 하나여야 합니다`)
+    throw usageError(`${at}.op: ${CODE_EDIT_OPS.join(', ')} 중 하나여야 합니다`)
   }
   const text = (key: string, required: boolean): string | undefined => {
     const field = record[key]
     if (field === undefined && !required) return undefined
-    if (typeof field !== 'string') throw usageError(`${at}.${key}: 글자여야 합니다`)
+    if (typeof field !== 'string') throw usageError(`${at}.${key}: 문자열이어야 합니다`)
     return field
   }
   const flag = (key: string): boolean | undefined => {
     const field = record[key]
     if (field === undefined) return undefined
-    if (typeof field !== 'boolean') throw usageError(`${at}.${key}: 참 · 거짓이어야 합니다`)
+    if (typeof field !== 'boolean') throw usageError(`${at}.${key}: true나 false여야 합니다`)
     return field
   }
   const order = (): number | undefined => {
@@ -150,7 +150,7 @@ export function readCodeEdit(value: unknown, at: string): CodeEdit {
     'delete-item': ['op', 'group', 'item'],
   }
   const extra = Object.keys(record).filter((key) => !allowed[op as CodeEdit['op']].includes(key))
-  if (extra.length > 0) throw usageError(`${at}: ${op} 은(는) ${extra.join(' · ')} 을(를) 받지 않습니다`)
+  if (extra.length > 0) throw usageError(`${at}: ${op}에 쓸 수 없는 값입니다: ${extra.join(', ')}`)
   const group = text('group', true)!
   switch (op as CodeEdit['op']) {
     case 'add-group':

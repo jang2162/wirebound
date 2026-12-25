@@ -55,9 +55,9 @@ describe('wireb codes', () => {
     const io = 준비()
     expect(await run(['codes', 'list'], io)).toBe(EXIT.ok)
     expect(io.stdout).toEqual([
-      '구분 (KIND) · 항목 2개 · 쓰는 노드 3개',
-      '  A  새 이름 · 쓰는 노드 2개',
-      '  B  옛 것 (사용 안 함) · 쓰는 노드 0개',
+      '구분 (KIND) · 항목 2개 · 사용 노드 3개',
+      '  A  새 이름 · 사용 노드 2개',
+      '  B  옛 것 (사용 안 함) · 사용 노드 0개',
     ])
   })
 
@@ -68,7 +68,7 @@ describe('wireb codes', () => {
       body: { data: [{ kind: 'page', id: PAGE_LIST, title: '목록', nodes: [{ nodeId: 'n1', name: '새 이름 칩' }] }] },
     })
     expect(await run(['codes', 'usage', 'KIND', 'A'], io)).toBe(EXIT.ok)
-    expect(io.stdout).toEqual(['KIND › A 을(를) 쓰는 곳 1개', '  페이지 목록 · 노드 1개', '    새 이름 칩'])
+    expect(io.stdout).toEqual(['사용처 1개: KIND › A', '  페이지 목록 · 노드 1개', '    새 이름 칩'])
   })
 
   it('set-group · set-item — 없으면 만들고(POST) 있으면 고친다(PATCH)', async () => {
@@ -103,7 +103,7 @@ describe('wireb codes', () => {
     expect(await run(['codes', 'delete', 'KIND', 'A'], io)).toBe(EXIT.ok)
     expect(await run(['codes', 'delete', 'KIND'], io)).toBe(EXIT.ok)
     expect(writes(io)).toEqual([`DELETE ${CODES}/KIND/items/A`, `DELETE ${CODES}/KIND`])
-    expect(io.stdout[0]).toBe('항목 KIND › A 을(를) 지웠습니다 — 그것을 가리키던 노드는 끊긴 참조로 남습니다')
+    expect(io.stdout[0]).toBe('항목을 삭제했습니다: KIND › A. 사용하던 노드의 연결은 끊긴 채 남습니다.')
   })
 
   it('권한 없는 토큰 — 서버 문장을 옮기고 코드 3', async () => {
@@ -118,7 +118,7 @@ describe('wireb codes', () => {
     const io = 준비([{ key: 'KIND', name: '구분\u001b[2J', items: [] }])
     expect(await run(['codes', 'list'], io)).toBe(EXIT.ok)
     expect(io.stdout[0]).toContain('\u001b[2J')
-    expect(terminalSafe(io.stdout[0]!)).toBe('구분\\u001b[2J (KIND) · 항목 0개 · 쓰는 노드 3개')
+    expect(terminalSafe(io.stdout[0]!)).toBe('구분\\u001b[2J (KIND) · 항목 0개 · 사용 노드 3개')
   })
 })
 

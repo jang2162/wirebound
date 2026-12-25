@@ -91,7 +91,7 @@ describe('buildTheme', () => {
     const error = await buildTheme({ root }).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(BuildError)
     expect((error as BuildError).issues.map((i) => [i.code, i.path])).toEqual([['shape', 'patterns']])
-    expect((error as BuildError).issues[0]!.message).toContain('patterns 는 더 지원하지 않습니다')
+    expect((error as BuildError).issues[0]!.message).toContain('patterns는 더 이상 지원하지 않습니다')
     expect(existsSync(join(root, 'dist'))).toBe(false)
   }, 60_000)
 })

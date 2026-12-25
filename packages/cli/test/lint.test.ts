@@ -172,7 +172,7 @@ describe('[경로]는 출력 거르개다 — 입력을 좁히지 않는다', ()
   it('없는 경로는 코드 1이다', async () => {
     const io = 준비()
     expect(await run(['lint', '관리자/없다'], io)).toBe(EXIT.usage)
-    expect(io.stderr.join('\n')).toContain('그 경로의 페이지가 없습니다')
+    expect(io.stderr.join('\n')).toContain('이 경로의 페이지가 없습니다')
   })
 })
 
@@ -207,7 +207,7 @@ describe('경로 필터와 종료 코드 (판정)', () => {
     await run(['lint', '관리자/회원/목록'], io)
 
     const said = io.stdout.join('\n')
-    expect(said).toContain('결함 없음 — 경로 필터 안에서다 (전체 2건)')
+    expect(said).toContain('결함 없음 · 이 경로만 (전체 2건)')
   })
 
   it('경로 없이 돌면 범위를 안 단다 — 달 것이 없다', async () => {
@@ -227,7 +227,7 @@ describe('경로 필터와 종료 코드 (판정)', () => {
     const io = 준비(오류가_있는_프로젝트())
     await run(['lint', '관리자/회원/목록'], io)
 
-    expect(io.stderr.join('\n')).toContain('경로 밖에 error 2건이 더 있습니다')
+    expect(io.stderr.join('\n')).toContain('다른 경로에 error 2건이 더 있습니다')
   })
 
   it('경로 밖이 깨끗하면 아무 말도 안 한다', async () => {
@@ -247,15 +247,15 @@ describe('검사에서 빠진 것을 말한다 — 조용히 0건이 되지 않�
     await run(['lint'], io)
 
     const said = io.stdout.join('\n')
-    expect(said).toContain('검사에서 빠진 것:')
-    expect(said).toContain('스냅샷에 없습니다')
+    expect(said).toContain('검사하지 못한 것:')
+    expect(said).toContain('스냅샷에 없어')
   })
 
   it('빠진 것이 없으면 그 절을 아예 안 낸다', async () => {
     const io = 준비(snapshotPayload())
     await run(['lint'], io)
 
-    expect(io.stdout.join('\n')).not.toContain('검사에서 빠진 것')
+    expect(io.stdout.join('\n')).not.toContain('검사하지 못한 것')
   })
 })
 
@@ -331,7 +331,7 @@ describe('테마 규칙 — 현재 테마에 없는 variant', () => {
     expect(await run(['lint'], io), io.stderr.join('\n')).toBe(EXIT.ok)
     const line = io.stdout.find((row) => row.includes('theme-variant'))
     expect(line).toBe(
-      'warning\t관리자/회원/그리드 (grid-list)\ttheme-variant\tDataGrid 의 variant "grid" 는 테마 system-admin@0.1.0 에 없습니다 — table(기본)으로 그려집니다',
+      'warning\t관리자/회원/그리드 (grid-list)\ttheme-variant\tDataGrid의 variant "grid"가 테마 system-admin@0.1.0에 없습니다. 기본값(table)으로 표시됩니다.',
     )
   })
 
@@ -349,8 +349,8 @@ describe('테마 규칙 — 현재 테마에 없는 variant', () => {
     })
     expect(await run(['lint'], io), io.stderr.join('\n')).toBe(EXIT.ok)
     const out = io.stdout.join('\n')
-    expect(out).not.toContain('서버가 준 manifest 가 규격과 다릅니다')
-    expect(out).toContain('DataGrid 의 variant "grid" 는 테마 system-admin@0.1.0 에 없습니다')
+    expect(out).not.toContain('서버가 보낸 manifest의 형식이 올바르지 않습니다')
+    expect(out).toContain('DataGrid의 variant "grid"가 테마 system-admin@0.1.0에 없습니다')
   })
 
   it('테마를 못 받아도(404) 나머지 lint 는 돌고, 빠진 것이 그렇다고 말한다', async () => {
@@ -361,8 +361,8 @@ describe('테마 규칙 — 현재 테마에 없는 variant', () => {
     })
     expect(await run(['lint'], io)).toBe(EXIT.findings)
     const out = io.stdout.join('\n')
-    expect(out).toContain('검사에서 빠진 것:')
-    expect(out).toContain('프로젝트의 테마를 못 받아 «현재 테마에 없는 variant» 를 검사하지 않았습니다')
+    expect(out).toContain('검사하지 못한 것:')
+    expect(out).toContain('프로젝트의 테마를 불러오지 못해 ‘현재 테마에 없는 variant’를 검사하지 않았습니다')
     expect(out).toContain('알 수 없는 컴포넌트 타입: 없는컴포넌트')
   })
 
@@ -373,7 +373,7 @@ describe('테마 규칙 — 현재 테마에 없는 variant', () => {
       body: { ...projectThemeResponse(), themeId: null, version: null, manifest: null },
     })
     expect(await run(['lint'], io)).toBe(EXIT.ok)
-    expect(io.stdout.join('\n')).toContain('프로젝트가 아직 테마를 고정하지 않았습니다')
+    expect(io.stdout.join('\n')).toContain('프로젝트에 선택한 테마가 없습니다')
   })
 
   it('서버가 준 manifest 가 규격 밖이면 테마 규칙을 안 돌리고 말한다', async () => {
@@ -385,7 +385,7 @@ describe('테마 규칙 — 현재 테마에 없는 variant', () => {
     })
     await run(['lint'], io)
     const out = io.stdout.join('\n')
-    expect(out).toContain('서버가 준 manifest 가 규격과 다릅니다')
+    expect(out).toContain('서버가 보낸 manifest의 형식이 올바르지 않습니다')
     expect(out).not.toContain('theme-variant')
   })
 })

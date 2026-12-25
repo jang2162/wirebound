@@ -87,7 +87,7 @@ export async function registerRealtime(app: FastifyInstance): Promise<void> {
         expiredIn.clear()
         for (const expired of rooms) {
           void broadcast.announceLocks(expired).catch((error: unknown) => {
-            app.log.error({ err: error, room: expired }, 'locks 알림 실패(만료)')
+            app.log.error({ err: error, room: expired }, 'locks 알림을 보내지 못했습니다(만료)')
           })
         }
       })
@@ -102,13 +102,13 @@ export async function registerRealtime(app: FastifyInstance): Promise<void> {
     (error, connection) =>
       app.log.warn(
         { err: error, projectId: connection.projectId, connectionId: connection.id },
-        '방송 — 권한을 재지 못해 한 연결을 건너뜀',
+        '권한을 확인하지 못해 연결 하나에 알림을 보내지 않았습니다',
       ),
     // 방송이 회수한 연결 — 닫힘은 도는 프레임을 기다리므로 잠금 · 참가자는 여기서 거둔다(`broadcast.ts`의 «회수는 프레임 쪽 회수와 같은 순서다»).
     (connection) => {
       releaseLocksOf(app, connection)
       void broadcast.announcePresence(connection.room).catch((error: unknown) => {
-        app.log.error({ err: error, projectId: connection.projectId }, 'presence 알림 실패(방송의 회수)')
+        app.log.error({ err: error, projectId: connection.projectId }, 'presence 알림을 보내지 못했습니다(권한 해제)')
       })
     },
   )

@@ -32,7 +32,7 @@ const HideBody = z.strictObject({ hidden: z.boolean() })
 /** 업로드가 받는 본문 형식. 둘 다 zip 바이트 그대로다 — multipart 를 안 쓴다(새 런타임 의존 없이 웹이 `fetch(url, { body: file })` 로 보낸다). */
 const ZIP_TYPES = ['application/zip', 'application/octet-stream']
 
-const REJECTED = '테마 패키지를 받지 않았습니다'
+const REJECTED = '테마 패키지를 업로드하지 못했습니다'
 
 export function adminThemeRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
@@ -50,7 +50,7 @@ export function adminThemeRoutes() {
       zipOnly.post('/theme-packages', { preHandler: app.requireAuth, bodyLimit: WBTHEME_LIMITS.zipBytes }, async (request, reply) => {
         const userId = await requireInstanceAdmin(app.db, request)
         if (!Buffer.isBuffer(request.body)) {
-          throw badRequest('본문에 .wbtheme(zip) 바이트를 싣습니다')
+          throw badRequest('요청 본문에 .wbtheme(zip) 파일의 내용을 넣으세요')
         }
         const bytes = request.body
 
@@ -73,7 +73,7 @@ export function adminThemeRoutes() {
             {
               code: 'reserved-id',
               path: 'manifest.json:id',
-              message: `\`${SYSTEM_THEME_PREFIX}\` 로 시작하는 id 는 시스템 테마의 것입니다`,
+              message: `\`${SYSTEM_THEME_PREFIX}\`로 시작하는 id는 시스템 테마만 쓸 수 있습니다`,
             },
           ])
         }
@@ -82,7 +82,7 @@ export function adminThemeRoutes() {
             {
               code: 'sdk-incompatible',
               path: 'manifest.json:sdk',
-              message: `호스트 SDK ${SDK_VERSION} 이 manifest 의 sdk 범위(${manifest.sdk}) 밖입니다`,
+              message: `이 서버의 SDK ${SDK_VERSION}에서는 쓸 수 없는 테마입니다. manifest의 sdk 범위: ${manifest.sdk}`,
             },
           ])
         }
@@ -136,7 +136,7 @@ export function themeTemplateRoutes(config: ApiConfig) {
     app.get('/theme-template.zip', { preHandler: app.requireAuth }, async (request, reply) => {
       await requireInstanceAdmin(app.db, request)
       if (!existsSync(config.themeTemplateZip)) {
-        throw notFound('템플릿이 빌드되지 않았습니다 — `pnpm build:template`')
+        throw notFound('템플릿이 빌드되지 않았습니다. `pnpm build:template`을 실행하세요.')
       }
       return reply
         .type('application/zip')

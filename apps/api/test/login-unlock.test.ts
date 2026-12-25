@@ -53,7 +53,7 @@ function captureIo() {
   return { out, err, io: { log: (line: string) => void out.push(line), error: (line: string) => void err.push(line) } }
 }
 
-const FIRST_LINE = () => `로그인 막힘을 풀 api: HOST 127.0.0.1 · PORT 3999 (${socketPath})`
+const FIRST_LINE = () => `로그인 제한을 해제할 api: HOST 127.0.0.1 · PORT 3999 (${socketPath})`
 
 function unlock(args: string[], options: { timeoutMs?: number; uid?: number; host?: string; path?: string; dir?: string } = {}) {
   const { out, err, io } = captureIo()
@@ -69,9 +69,9 @@ function unlock(args: string[], options: { timeoutMs?: number; uid?: number; hos
 }
 
 const MISSING =
-  'api 의 입구가 없습니다 — 이 기계에서 HOST 127.0.0.1 · PORT 3999 의 api 가 안 떠 있거나, 떠 있으면 그 api 의 기동 로그에 ' +
-  '«로그인 막힘을 푸는 입구를 안 엽니다» 줄이 까닭을 말한다. 입구가 열렸는데 경로가 위와 다르면 api 를 띄운 셸과 ' +
-  'XDG_RUNTIME_DIR · TMPDIR 가 다른 것이다. 아무것도 바꾸지 않았습니다.'
+  'api의 제한 해제용 소켓이 없습니다. 이 컴퓨터에서 HOST 127.0.0.1 · PORT 3999의 api가 실행 중인지 확인하세요. 실행 중이면 ' +
+  'api의 시작 로그에서 ‘로그인 제한 해제용 소켓을 열지 않습니다’ 줄의 이유를 확인하세요. 소켓이 열렸는데 경로가 위와 다르면 api를 실행한 셸과 ' +
+  'XDG_RUNTIME_DIR, TMPDIR 값이 다른 것입니다. 변경한 것은 없습니다.'
 
 /** 입구 흉내 — 받은 본문을 적고 `answer` 로 답한다. 남이 먼저 차지한 자리에서 듣는 소켓이다. */
 async function fakeApi(path: string, answer: { status: number; body: string }) {
@@ -127,8 +127,8 @@ describe('로그인 막힘을 푸는 명령', () => {
         code: 0,
         out: [
           FIRST_LINE(),
-          `계정 ${user.email} — 창 안의 시도 ${perAccount}건을 지웠습니다 — 막혀 있었습니다(그대로 두면 ${windowMs / 60_000}분 뒤 풀렸습니다)`,
-          '풀었는데도 «로그인 시도가 너무 많습니다»가 뜨면 그 사람의 주소가 막힌 것이다 — --address <주소> 로 푼다',
+          `계정 ${user.email}: 최근 시도 ${perAccount}건을 삭제했습니다. 제한된 상태였습니다(그대로 두면 ${windowMs / 60_000}분 뒤 해제됩니다)`,
+          '해제한 뒤에도 ‘로그인 시도가 너무 많습니다’가 나오면 그 사용자의 주소가 제한된 것입니다. --address <주소>로 해제하세요.',
         ],
         err: [],
       })
@@ -151,7 +151,7 @@ describe('로그인 막힘을 푸는 명령', () => {
       expect((await login(ctx, user.email, password, office)).statusCode).toBe(429)
 
       const byAccount = await unlock([user.email])
-      expect(byAccount.out[1]).toBe(`계정 ${user.email} — 창 안의 시도 1건을 지웠습니다 — 막혀 있지 않았습니다`)
+      expect(byAccount.out[1]).toBe(`계정 ${user.email}: 최근 시도 1건을 삭제했습니다. 제한되지 않은 상태였습니다`)
       // 계정은 풀렸지만 주소가 막혀 있다 — 같은 /64 의 다른 주소도.
       expect((await login(ctx, user.email, password, '2001:db8:1:2::77')).statusCode).toBe(429)
       // 다른 주소는 계정 키만 보므로 들어온다.
@@ -162,7 +162,7 @@ describe('로그인 막힘을 푸는 명령', () => {
         code: 0,
         out: [
           FIRST_LINE(),
-          `주소 2001:db8:1:2::/64 — 창 안의 시도 ${perAddress}건을 지웠습니다 — 막혀 있었습니다(그대로 두면 ${windowMs / 60_000}분 뒤 풀렸습니다)`,
+          `주소 2001:db8:1:2::/64: 최근 시도 ${perAddress}건을 삭제했습니다. 제한된 상태였습니다(그대로 두면 ${windowMs / 60_000}분 뒤 해제됩니다)`,
         ],
         err: [],
       })
@@ -183,43 +183,43 @@ describe('로그인 막힘을 푸는 명령', () => {
       const ran = await unlock(['a@example.com'])
       expect(ran.code).toBe(0)
       expect(ran.out[1]).toBe(
-        `계정 a@example.com — 창 안의 시도 ${perAccount}건을 지웠습니다 — 막혀 있었습니다(그대로 두면 ${windowMs / 60_000 - 1}분 뒤 풀렸습니다)`,
+        `계정 a@example.com: 최근 시도 ${perAccount}건을 삭제했습니다. 제한된 상태였습니다(그대로 두면 ${windowMs / 60_000 - 1}분 뒤 해제됩니다)`,
       )
       expect(limiter.begin('a@example.com', '10.0.9.9').kind).toBe('admitted')
       expect(limiter.begin('b@example.com', '10.0.9.9').kind).toBe('limited')
 
       const none = await unlock(['nobody@example.com'])
       expect(none.code).toBe(0)
-      expect(none.out[1]).toBe('계정 nobody@example.com — 창 안의 시도가 없습니다 — 막혀 있지 않았습니다')
+      expect(none.out[1]).toBe('계정 nobody@example.com: 최근 시도가 없어 제한되지 않은 상태였습니다')
     } finally {
       await app.close()
     }
   })
 
-  it('api 가 거절한 값은 그 문장과 «아무것도 바꾸지 않았습니다»로 끝난다 — 이메일 · 주소 형식', async () => {
+  it('api 가 거절한 값은 그 문장과 «변경한 것은 없습니다»로 끝난다 — 이메일 · 주소 형식', async () => {
     const app = await bareApp(createLoginLimiter())
     try {
       expect(await unlock(['not-an-email'])).toMatchObject({
         code: 1,
-        err: ['api 가 거절했습니다(400): 이메일 형식이 아닙니다: not-an-email — 아무것도 바꾸지 않았습니다.'],
+        err: ['api가 거절했습니다(400): 이메일 형식이 아닙니다: not-an-email. 변경한 것은 없습니다.'],
       })
       expect(await unlock(['--address', 'unknown'])).toMatchObject({
         code: 1,
-        err: ['api 가 거절했습니다(400): IP 주소가 아닙니다: unknown — 아무것도 바꾸지 않았습니다.'],
+        err: ['api가 거절했습니다(400): IP 주소가 아닙니다: unknown. 변경한 것은 없습니다.'],
       })
     } finally {
       await app.close()
     }
   })
 
-  it('인자가 어긋나면 보내지 않는다 — 사용법과 «아무것도 바꾸지 않았습니다»', async () => {
+  it('인자가 어긋나면 보내지 않는다 — 사용법과 «변경한 것은 없습니다»', async () => {
     const cases: [string[], string][] = [
-      [[], '푸는 대상(이메일 · 주소)이 없습니다'],
-      [['--'], '푸는 대상(이메일 · 주소)이 없습니다'],
+      [[], '제한을 해제할 이메일이나 주소가 없습니다'],
+      [['--'], '제한을 해제할 이메일이나 주소가 없습니다'],
       [['a@example.com', 'b@example.com'], '이메일은 한 번에 하나만 받습니다'],
       [['--address'], '--address 뒤에 주소가 없습니다'],
       [['--address', '1.2.3.4', '--address', '5.6.7.8'], '주소는 한 번에 하나만 받습니다'],
-      [['--revoke', 'a@example.com'], '모르는 옵션입니다: --revoke'],
+      [['--revoke', 'a@example.com'], '알 수 없는 옵션입니다: --revoke'],
     ]
     for (const [args, reason] of cases) {
       const ran = await unlock(args)
@@ -227,8 +227,8 @@ describe('로그인 막힘을 푸는 명령', () => {
         code: 1,
         out: [],
         err: [
-          '사용법: pnpm --filter @wirebound/api unlock-login [<이메일>] [--address <주소>]  — 둘 중 하나 이상',
-          `${reason} — 아무것도 바꾸지 않았습니다.`,
+          '사용법: pnpm --filter @wirebound/api unlock-login [<이메일>] [--address <주소>]  (둘 중 하나 이상)',
+          `${reason}. 변경한 것은 없습니다.`,
         ],
       })
     }
@@ -254,11 +254,13 @@ describe('입구에 닿지 못하는 갈래', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()))
     expect((await lstat(socketPath)).isSocket()).toBe(true)
     const stale = await unlock(['a@example.com'])
-    expect(stale.err).toEqual(['api 가 떠 있지 않습니다(소켓 파일만 남았다) — 다시 띄우면 기록은 비어 있다. 아무것도 바꾸지 않았습니다.'])
+    expect(stale.err).toEqual([
+      'api가 실행 중이 아닙니다(소켓 파일만 남아 있습니다). api를 다시 시작하면 제한 기록도 없어집니다. 변경한 것은 없습니다.',
+    ])
 
     await chmod(socketPath, 0o000)
     const denied = await unlock(['a@example.com'])
-    expect(denied.err).toEqual(['입구에 들어갈 권한이 없습니다 — api 를 띄운 사용자로 친다. 아무것도 바꾸지 않았습니다.'])
+    expect(denied.err).toEqual(['소켓에 접근할 권한이 없습니다. api를 실행한 사용자로 다시 실행하세요. 변경한 것은 없습니다.'])
   })
 
   it('보낸 뒤 답을 잃으면 «풀렸는지 모릅니다»다 — 끊김 · 답 없음', async () => {
@@ -275,7 +277,9 @@ describe('입구에 닿지 못하는 갈래', () => {
     try {
       const cut = await unlock(['a@example.com'])
       expect(cut.code).toBe(1)
-      expect(cut.err).toEqual(['api 가 답하지 않았습니다(socket hang up) — 풀렸는지 모릅니다. 다시 친다(여러 번 쳐도 결과가 같다).'])
+      expect(cut.err).toEqual([
+        'api가 응답하지 않아 제한이 해제됐는지 확인하지 못했습니다(socket hang up). 다시 실행하세요. 여러 번 실행해도 결과는 같습니다.',
+      ])
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()))
     }
@@ -286,7 +290,7 @@ describe('입구에 닿지 못하는 갈래', () => {
     try {
       const hung = await unlock(['a@example.com'], { timeoutMs: 200 })
       expect(hung.err).toEqual([
-        'api 가 답하지 않았습니다(200ms 안에 답이 없습니다) — 풀렸는지 모릅니다. 다시 친다(여러 번 쳐도 결과가 같다).',
+        'api가 응답하지 않아 제한이 해제됐는지 확인하지 못했습니다(200ms 안에 응답이 없습니다). 다시 실행하세요. 여러 번 실행해도 결과는 같습니다.',
       ])
     } finally {
       // 멈춘 연결은 명령이 끊었다 — 닫기가 기다릴 연결이 없다.
@@ -320,7 +324,7 @@ describe('입구', () => {
     const open = Fastify({ logger: false })
     open.decorate('loginLimiter', createLoginLimiter())
     await expect(prepareUnlockSocket(open).open(socketPath, dir)).rejects.toThrow(
-      new UnlockSocketRefused(`${dir} 가 다른 사용자에게 열려 있습니다(권한 755 — 700 이어야 한다)`),
+      new UnlockSocketRefused(`다른 사용자도 접근할 수 있는 디렉터리입니다: ${dir} (권한 755, 필요한 권한 700)`),
     )
     expect(existsSync(socketPath)).toBe(false)
 
@@ -329,7 +333,7 @@ describe('입구', () => {
     const linked = join(dir, '..', 'linked')
     await symlink(target, linked)
     await expect(prepareUnlockSocket(open).open(join(linked, 'api.sock'), linked)).rejects.toThrow(
-      new UnlockSocketRefused(`${linked} 가 디렉터리가 아닙니다(심볼릭 링크 · 파일)`),
+      new UnlockSocketRefused(`디렉터리가 아니라 심볼릭 링크나 파일입니다: ${linked}`),
     )
     expect(existsSync(join(target, 'api.sock'))).toBe(false)
     await open.close()
@@ -371,7 +375,7 @@ describe('입구', () => {
     second.decorate('loginLimiter', createLoginLimiter())
     try {
       await expect(prepareUnlockSocket(second).open(socketPath, dir)).rejects.toThrow(
-        new UnlockSocketRefused(`${socketPath} 에서 다른 api 가 듣고 있습니다 — 같은 HOST · PORT 의 api 가 이 기계에 떠 있다`),
+        new UnlockSocketRefused(`${socketPath}에서 다른 api가 요청을 받고 있습니다. 같은 HOST와 PORT의 api가 이 컴퓨터에서 실행 중입니다`),
       )
       expect((await lstat(socketPath)).ino).toBe(inode)
       await second.close()
@@ -379,7 +383,7 @@ describe('입구', () => {
       // 명령은 앞의 api 에 닿는다 — 막힌 기록이 거기 있다.
       const ran = await unlock(['a@example.com'])
       expect(ran.out[1]).toBe(
-        `계정 a@example.com — 창 안의 시도 ${perAccount}건을 지웠습니다 — 막혀 있었습니다(그대로 두면 ${windowMs / 60_000}분 뒤 풀렸습니다)`,
+        `계정 a@example.com: 최근 시도 ${perAccount}건을 삭제했습니다. 제한된 상태였습니다(그대로 두면 ${windowMs / 60_000}분 뒤 해제됩니다)`,
       )
     } finally {
       await first.close()
@@ -399,7 +403,7 @@ describe('입구', () => {
           (error: unknown) => error,
         )
       expect(refused).toBeInstanceOf(UnlockSocketRefused)
-      expect((refused as Error).message.startsWith(`${socketPath} 에 소켓을 열지 못했습니다(`)).toBe(true)
+      expect((refused as Error).message.startsWith(`${socketPath}에 소켓을 열지 못했습니다(`)).toBe(true)
       expect((refused as Error).message).toContain('EISDIR')
       expect((await lstat(socketPath)).isDirectory()).toBe(true)
     } finally {
@@ -433,7 +437,7 @@ describe('입구', () => {
     })
     expect({ listening, file: existsSync(socketPath) }).toEqual({ listening: false, file: false })
     expect(refused).toBeInstanceOf(UnlockSocketRefused)
-    expect((refused as Error).message).toBe(`${socketPath} 에 입구를 안 엽니다 — api 가 닫히는 중입니다`)
+    expect((refused as Error).message).toBe(`${socketPath}에 소켓을 열지 않습니다. api를 종료하는 중입니다`)
   })
 
   it('닫기는 도는 요청을 기다리기 전에 입구부터 닫는다 — 그 사이 같은 자리에 선 새 api 의 소켓을 안 지운다', async () => {
@@ -475,7 +479,7 @@ describe('입구', () => {
 })
 
 describe('명령은 믿을 수 없는 자리에 안 붙는다 — api 가 여는 조건과 같은 한 벌', () => {
-  const refusedLine = (problem: string) => `입구의 자리를 믿을 수 없어 보내지 않았습니다 — ${problem}. 아무것도 바꾸지 않았습니다.`
+  const refusedLine = (problem: string) => `소켓의 위치를 신뢰할 수 없어 보내지 않았습니다. ${problem}. 변경한 것은 없습니다.`
 
   it('남에게 열린 디렉터리 — 거기서 듣는 소켓이 있어도 본문을 안 보낸다', async () => {
     await mkdir(dir, { mode: 0o700 })
@@ -485,7 +489,7 @@ describe('명령은 믿을 수 없는 자리에 안 붙는다 — api 가 여는
       expect(await unlock(['victim@example.com'])).toEqual({
         code: 1,
         out: [FIRST_LINE()],
-        err: [refusedLine(`${dir} 가 다른 사용자에게 열려 있습니다(권한 777 — 700 이어야 한다)`)],
+        err: [refusedLine(`다른 사용자도 접근할 수 있는 디렉터리입니다: ${dir} (권한 777, 필요한 권한 700)`)],
       })
       expect(fake.received).toEqual([])
     } finally {
@@ -501,7 +505,7 @@ describe('명령은 믿을 수 없는 자리에 안 붙는다 — api 가 여는
     try {
       const ran = await unlock(['victim@example.com'])
       expect(ran.code).toBe(1)
-      expect(ran.err).toEqual([refusedLine(`${dir} 가 디렉터리가 아닙니다(심볼릭 링크 · 파일)`)])
+      expect(ran.err).toEqual([refusedLine(`디렉터리가 아니라 심볼릭 링크나 파일입니다: ${dir}`)])
       expect(fake.received).toEqual([])
     } finally {
       await fake.close()
@@ -516,14 +520,14 @@ describe('명령은 믿을 수 없는 자리에 안 붙는다 — api 가 여는
       await symlink(elsewhere, socketPath)
       const linked = await unlock(['victim@example.com'])
       expect(linked.code).toBe(1)
-      expect(linked.err).toEqual([refusedLine(`${socketPath} 가 소켓이 아닙니다`)])
+      expect(linked.err).toEqual([refusedLine(`소켓이 아닙니다: ${socketPath}`)])
       expect(fake.received).toEqual([])
     } finally {
       await fake.close()
     }
     await rm(socketPath)
     await writeFile(socketPath, 'not a socket')
-    expect((await unlock(['victim@example.com'])).err).toEqual([refusedLine(`${socketPath} 가 소켓이 아닙니다`)])
+    expect((await unlock(['victim@example.com'])).err).toEqual([refusedLine(`소켓이 아닙니다: ${socketPath}`)])
   })
 
   it('주인이 남이다 — 명령이 견줄 uid 가 자리의 주인과 다르면 안 보낸다', async () => {
@@ -533,7 +537,7 @@ describe('명령은 믿을 수 없는 자리에 안 붙는다 — api 가 여는
     try {
       const ran = await unlock(['victim@example.com'], { uid: mine + 1 })
       expect(ran.code).toBe(1)
-      expect(ran.err).toEqual([refusedLine(`${dir} 의 주인이 이 사용자(uid ${mine + 1})가 아닙니다(uid ${mine})`)])
+      expect(ran.err).toEqual([refusedLine(`${dir}의 소유자가 이 사용자(uid ${mine + 1})가 아닙니다(uid ${mine})`)])
       expect(fake.received).toEqual([])
       // 같은 자리 · 제 uid 면 보낸다 — 위의 거절이 uid 로 갈렸다는 대조.
       expect((await unlock(['victim@example.com'])).code).toBe(0)
@@ -554,7 +558,7 @@ describe('명령은 답을 믿지 않고 찍는다', () => {
     try {
       const ran = await unlock(['victim@example.com'])
       expect(ran.out[1]).toBe(
-        '계정 victim@example.com\\u001b]0;PWNED\\u0007\\u001b[31m — 창 안의 시도 10건을 지웠습니다 — 막혀 있었습니다(그대로 두면 14분 뒤 풀렸습니다)',
+        '계정 victim@example.com\\u001b]0;PWNED\\u0007\\u001b[31m: 최근 시도 10건을 삭제했습니다. 제한된 상태였습니다(그대로 두면 14분 뒤 해제됩니다)',
       )
       expect([...ran.out, ...ran.err].join('\n')).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/)
     } finally {
@@ -562,16 +566,15 @@ describe('명령은 답을 믿지 않고 찍는다', () => {
     }
     const rejected = await fakeApi(socketPath, { status: 400, body: JSON.stringify({ message: 'no\u001b[2Jpe\u202e' }) })
     try {
-      expect((await unlock(['victim@example.com'])).err).toEqual([
-        'api 가 거절했습니다(400): no\\u001b[2Jpe\\u202e — 아무것도 바꾸지 않았습니다.',
-      ])
+      expect((await unlock(['victim@example.com'])).err).toEqual(['api가 거절했습니다(400): no\\u001b[2Jpe\\u202e. 변경한 것은 없습니다.'])
     } finally {
       await rejected.close()
     }
   })
 
   it('보낸 키의 결과가 제 꼴로 없으면 «모릅니다» · 종료 1 이다', async () => {
-    const unknown = 'api 의 답에 보낸 키의 결과가 없습니다 — 풀렸는지 모릅니다. api 를 띄운 체크아웃 · 사용자로 친 것인지 본다.'
+    const unknown =
+      'api의 응답에 요청한 대상의 결과가 없어 제한이 해제됐는지 확인하지 못했습니다. api를 실행한 체크아웃과 사용자로 실행했는지 확인하세요.'
     const answers: [string[], string][] = [
       [['a@example.com'], '{}'],
       [['a@example.com'], 'not json'],
@@ -613,7 +616,7 @@ describe('자리의 이름 — HOST · PORT 와 바탕', () => {
     const b = await bareApp(createLoginLimiter(), { path: v6 })
     try {
       const onA = await unlock(['a@example.com'], { path: v4 })
-      expect(onA.out[1]).toMatch(new RegExp(`^계정 a@example.com — 창 안의 시도 ${perAccount}건을 지웠습니다`))
+      expect(onA.out[1]).toMatch(new RegExp(`^계정 a@example.com: 최근 시도 ${perAccount}건을 삭제했습니다`))
       // (a) 뒤에 뜬 쪽(::1)이 먼저 닫혀도 앞의 자리는 남는다.
       await b.close()
       expect(existsSync(v4)).toBe(true)
@@ -631,8 +634,8 @@ describe('자리의 이름 — HOST · PORT 와 바탕', () => {
       await first.close()
       expect(existsSync(any)).toBe(true)
       const onLater = await unlock(['b@example.com'], { path: any, host: '0.0.0.0' })
-      expect(onLater.out[0]).toBe(`로그인 막힘을 풀 api: HOST 0.0.0.0 · PORT 3999 (${any})`)
-      expect(onLater.out[1]).toMatch(new RegExp(`^계정 b@example.com — 창 안의 시도 ${perAccount}건을 지웠습니다`))
+      expect(onLater.out[0]).toBe(`로그인 제한을 해제할 api: HOST 0.0.0.0 · PORT 3999 (${any})`)
+      expect(onLater.out[1]).toMatch(new RegExp(`^계정 b@example.com: 최근 시도 ${perAccount}건을 삭제했습니다`))
     } finally {
       await first.close()
       await later.close()

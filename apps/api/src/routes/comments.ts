@@ -251,7 +251,7 @@ async function passesPostGuardNow(request: FastifyRequest, projectId: string, us
     await request.tenant.run((trx) => requireProjectRole(trx, projectId, userId, POST_MIN_ROLE, request.tokenProjectId))
     return true
   } catch (error) {
-    if (!(error instanceof ApiError)) request.log.error({ err: error, projectId }, '재생의 재방송 전에 권한을 재지 못했습니다')
+    if (!(error instanceof ApiError)) request.log.error({ err: error, projectId }, '코멘트를 다시 알리기 전에 권한을 확인하지 못했습니다')
     return false
   }
 }
@@ -288,7 +288,7 @@ async function rebroadcastPostRevision(
   try {
     revision = await tenant.run((trx) => findPostRevision(trx, pageId, commentId))
   } catch (error) {
-    app.log.error({ err: error, projectId, pageId, commentId }, '재생의 번호 프레임을 읽지 못했습니다')
+    app.log.error({ err: error, projectId, pageId, commentId }, '다시 알릴 코멘트의 번호를 불러오지 못했습니다')
     return
   }
   if (revision === null || revision.pageHeadSeq !== revision.seq) return
@@ -396,7 +396,7 @@ const UpdateCommentBody = z.strictObject({ body: Body })
  * `keyVerdict`). 상태 · `code` · 문장은 다른 409 와 같은 꼴이다 — 코드는 선택 필드인 `issues`에 실린다.
  */
 export const REUSED_KEY = 'idempotency-key-reused'
-const REUSED_KEY_MESSAGE = '같은 멱등 키로 다른 코멘트가 이미 달렸습니다'
+const REUSED_KEY_MESSAGE = '같은 멱등 키로 다른 코멘트가 이미 등록되었습니다'
 
 /**
  * **그 키의 게시는 달렸다가 그 뒤 지워졌다**(`0013-comment-tombstones`). `REUSED_KEY`와 같은
@@ -410,7 +410,7 @@ const REUSED_KEY_MESSAGE = '같은 멱등 키로 다른 코멘트가 이미 달�
  * 웹은 초안을 고치면 새 키를 지으므로 같은 키는 같은 글이다.
  */
 export const DELETED_KEY = 'idempotency-key-deleted'
-const DELETED_KEY_MESSAGE = '같은 멱등 키로 달린 코멘트가 그 뒤 지워졌습니다'
+const DELETED_KEY_MESSAGE = '같은 멱등 키로 등록한 코멘트가 삭제되었습니다'
 
 function deletedKey() {
   return conflict(DELETED_KEY_MESSAGE, [{ path: 'idempotencyKey', message: DELETED_KEY_MESSAGE, code: DELETED_KEY }])
@@ -806,7 +806,7 @@ export function commentRoutes() {
         throw notFound()
       }
       if (existing.authorId !== currentUser.id) {
-        throw forbidden('다른 사람의 코멘트는 고칠 수 없습니다')
+        throw forbidden('다른 사람의 코멘트는 수정할 수 없습니다')
       }
 
       // 저장소도 NUL을 막으므로 던질 수 있다. 위에서 이미 걸렀지만 그 검사가 빠지는
@@ -1030,7 +1030,7 @@ function markerPlanOf(document: PageDocument, nodeId: string): { marker: number;
   if (nodePath === undefined || node === undefined) {
     // 페이지가 없는 것과 같은 404다 — 둘 다 *"가리킨 것이 없다"*이고, 코멘트를 달
     // 대상이 없다는 점에서 사용자가 할 일도 같다(다시 고른다).
-    throw notFound('그 노드가 이 페이지에 없습니다')
+    throw notFound('이 페이지에 없는 노드입니다')
   }
   const marker = node.marker ?? nextMarker(document)
   return { marker, ops: setMarkerOps(node, nodePath, marker) }

@@ -696,7 +696,7 @@ describe('쉬는 동안 죽은 워커', () => {
   // 스레드는 죽었는데 메인이 `exit`을 아직 처리하지 않은 틈 — 일이 그 워커를 꺼내 행을 보내고 뒤늦은 죽음을 받는다.
   for (const [how, kill] of [
     ['끝냈다(terminate)', (worker: Worker) => void worker.terminate()],
-    // 받을 것이 없는 `screens-done`에 워커가 던진다 — 쉬는 워커의 처리되지 않은 예외다.
+    // 받을 것이 없는 `screens-done`에 워커가 던진다 — 쉬는 워커의 처리하지 못한 예외가 발생했습니다다.
     ['예외로 죽었다', (worker: Worker) => worker.postMessage({ t: 'screens-done', fontWarning: null })],
   ] as const) {
     it(`exit 을 처리하기 전에 꺼내도 그 일은 새 워커로 된다 — ${how}`, async () => {
@@ -841,7 +841,9 @@ describe('줄은 길이로 묶는다', () => {
             { timeout: 30_000 },
           )
           expect(busy.headers['retry-after']).toBe(String(EXPORT_RETRY_AFTER_S))
-          expect(busy.json()).toEqual({ error: { code: 'internal', message: '내보내기가 밀려 있습니다 — 잠시 뒤 다시 시도하세요' } })
+          expect(busy.json()).toEqual({
+            error: { code: 'internal', message: '다른 내보내기를 처리하는 중입니다. 잠시 뒤 다시 시도하세요.' },
+          })
 
           const settled = Promise.all(filling)
           let done = false
@@ -928,7 +930,7 @@ describe('한 사람이 줄을 다 쥐지 않는다', () => {
       })()
       expect(mine).toBeInstanceOf(ExportBusyError)
       expect((mine as ExportBusyError).scope).toBe('person')
-      expect((mine as ExportBusyError).message).toBe('내 내보내기가 이미 돌고 있습니다 — 앞의 것이 끝난 뒤 다시 시도하세요')
+      expect((mine as ExportBusyError).message).toBe('이미 내보내는 중입니다. 끝난 뒤 다시 시도하세요.')
       expect((mine as ExportBusyError).retryAfterSeconds).toBe(EXPORT_RETRY_AFTER_S)
 
       // 남은 그대로 잡는다 — 전체가 차면 그때는 «밀려 있다»다.
@@ -942,7 +944,7 @@ describe('한 사람이 줄을 다 쥐지 않는다', () => {
         }
       })()
       expect((full as ExportBusyError).scope).toBe('server')
-      expect((full as ExportBusyError).message).toBe('내보내기가 밀려 있습니다 — 잠시 뒤 다시 시도하세요')
+      expect((full as ExportBusyError).message).toBe('다른 내보내기를 처리하는 중입니다. 잠시 뒤 다시 시도하세요.')
 
       // 놓으면 그 사람의 몫이 돌아온다 — 두 번 놓아도 한 번이다. 이때 전체도 차 있다(넷) — 그래서 **누구의 한도로**
       // 거절했는지까지 본다: 두 번 놓은 것을 두 번 돌려주면 그 사람의 몫은 남고 전체 한도로만 거절된다.
@@ -1011,7 +1013,7 @@ describe('한 사람이 줄을 다 쥐지 않는다', () => {
           expect(third.statusCode).toBe(503)
           expect(third.headers['retry-after']).toBe(String(EXPORT_RETRY_AFTER_S))
           expect(third.json()).toEqual({
-            error: { code: 'internal', message: '내 내보내기가 이미 돌고 있습니다 — 앞의 것이 끝난 뒤 다시 시도하세요' },
+            error: { code: 'internal', message: '이미 내보내는 중입니다. 끝난 뒤 다시 시도하세요.' },
           })
 
           const byToken = await ctx.app.inject({
@@ -1020,7 +1022,7 @@ describe('한 사람이 줄을 다 쥐지 않는다', () => {
             headers: { authorization: `Bearer ${token}` },
           })
           expect(byToken.statusCode).toBe(503)
-          expect((byToken.json() as { error: { message: string } }).error.message).toMatch(/^내 내보내기/)
+          expect((byToken.json() as { error: { message: string } }).error.message).toMatch(/^이미 내보내는 중입니다/)
 
           const others = await ctx.app.inject({
             method: 'GET',

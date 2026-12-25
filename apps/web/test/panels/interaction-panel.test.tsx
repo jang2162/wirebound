@@ -398,7 +398,7 @@ describe('상호작용 탭 — 저장에 실패하면', () => {
     const patchOps: ApiClient['patchOps'] = async () => {
       // 서버는 낡은 `baseSeq`에 **409 `conflict`**를 낸다(`ApiErrorCode`에 `stale`은 없다 —
       // 그렇게 적으면 타입체크가 잡는다).
-      throw new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다 (요청 baseSeq 7, 현재 9)')
+      throw new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 9)')
     }
     // 재조회는 원래 문서를 그대로 준다 — 서버에는 내 편집이 없다.
     const getPage: ApiClient['getPage'] = async () => pageDetail(PAGE_ID, DOC)
@@ -410,7 +410,7 @@ describe('상호작용 탭 — 저장에 실패하면', () => {
     fireEvent.click(screen.getByRole('button', { name: '상호작용 추가' }))
 
     // 실패를 말한다.
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('페이지가 이미 변경되었습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('다른 곳에서 페이지를 변경했습니다'))
     // **저작 자리는 그대로다** — 재조회가 선택을 건드리지 않으므로(위 머리말) `NodeRules`가
     // 마운트된 채 남는다. 고르던 자리에서 바로 다시 시도할 수 있다는 뜻이다.
     expect(screen.getByRole('button', { name: '상호작용 추가' })).toBeTruthy()
@@ -436,7 +436,7 @@ describe('상호작용 탭 — 저장에 실패하면', () => {
    */
   it('재조회까지 실패하면 규칙이 화면에 남고, 저장되지 않았다고 말한다', async () => {
     const patchOps: ApiClient['patchOps'] = async () => {
-      throw new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다')
+      throw new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다')
     }
     // **첫 호출은 페이지를 여는 것이다** — 그것까지 실패시키면 화면이 아예 안 뜬다
     // (`캔버스에 노드가 없습니다`로 걸린다). 재조회만 실패시킨다.

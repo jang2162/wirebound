@@ -87,7 +87,7 @@ describe('테마 클라이언트', () => {
 
   it('저장의 409 는 서버의 지금 값을 ApiError.current 에 싣는다', async () => {
     const current = { ...view, rev: 5, tokens: { 'color.primary': '#00ff00' } }
-    const s = stub(json(409, { error: { code: 'conflict', message: '다른 곳에서 테마를 먼저 저장했습니다' }, current }))
+    const s = stub(json(409, { error: { code: 'conflict', message: '다른 곳에서 테마를 변경했습니다' }, current }))
     const error = await rejection(
       createHttpClient(s.fetchImpl).putProjectTheme('p1', { themeId: 'system-admin', version: '0.1.0', tokens: {}, rev: 4 }),
     )
@@ -116,9 +116,11 @@ describe('테마 클라이언트', () => {
   })
 
   it('템플릿의 404 는 서버 문장 그대로다', async () => {
-    const s = stub(json(404, { error: { code: 'not-found', message: '템플릿이 빌드되지 않았습니다 — `pnpm build:template`' } }))
+    const s = stub(
+      json(404, { error: { code: 'not-found', message: '템플릿이 빌드되지 않았습니다. `pnpm build:template`을 실행하세요.' } }),
+    )
     const error = await rejection(createHttpClient(s.fetchImpl).downloadThemeTemplate())
-    expect(error.message).toBe('템플릿이 빌드되지 않았습니다 — `pnpm build:template`')
+    expect(error.message).toBe('템플릿이 빌드되지 않았습니다. `pnpm build:template`을 실행하세요.')
   })
 
   it('로그인 응답의 isInstanceAdmin 을 그대로 넘긴다', async () => {

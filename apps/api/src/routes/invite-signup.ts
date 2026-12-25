@@ -27,8 +27,8 @@ import { findUsableInvite, InviteUnusableError, signupWithInvite } from '../repo
 import { DuplicateEmailError } from '../repos/users'
 
 /** 못 쓰는 링크 넷의 한 문장(계획 «공통 제약»). */
-export const INVITE_UNUSABLE = '이 초대 링크는 더 쓸 수 없습니다 — 관리자에게 새 링크를 받으세요'
-export const EMAIL_TAKEN = '이미 계정이 있는 이메일입니다 — 로그인하세요'
+export const INVITE_UNUSABLE = '사용할 수 없는 초대 링크입니다. 관리자에게 새 링크를 요청하세요.'
+export const EMAIL_TAKEN = '이미 가입한 이메일입니다. 로그인하세요.'
 
 /** 링크 원문 — 길이만 막는다(꼴이 틀린 원문도 «없는 링크» 와 같은 404 다). */
 export const LinkParams = z.object({ token: z.string().min(1).max(256) })
@@ -41,7 +41,7 @@ const SignupBody = z.strictObject({
 
 /** 시도 한도의 문장 — 로그인과 같은 꼴이다(`routes/auth.ts` 의 `loginLimitedMessage`). */
 export function attemptsLimitedMessage(retryAfterSeconds: number): string {
-  return `시도가 너무 많습니다 — ${Math.ceil(retryAfterSeconds / 60)}분 뒤 다시 시도하세요`
+  return `시도가 너무 많습니다. ${Math.ceil(retryAfterSeconds / 60)}분 뒤 다시 시도하세요.`
 }
 
 export function inviteSignupRoutes(config: ApiConfig, limiter: LoginLimiter) {

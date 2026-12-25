@@ -38,7 +38,7 @@ const pair = (): PageDocument =>
     ],
   })
 
-const CONFLICT = { status: 409, code: 'conflict', message: '페이지가 이미 변경되었습니다' }
+const CONFLICT = { status: 409, code: 'conflict', message: '다른 곳에서 페이지를 변경했습니다' }
 
 interface SentPatch {
   clientOpId: string

@@ -159,7 +159,7 @@ function stubWrite(
     case 'none':
       return
     case 'stale':
-      stub(io, method, path, apiError(409, 'conflict', '페이지가 이미 변경되었습니다 (요청 baseSeq 0, 현재 2)'))
+      stub(io, method, path, apiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 0, 현재 2)'))
       return
     case 'locked':
       stub(io, method, path, apiError(423, 'locked', '장병현님이 편집 중인 영역입니다'))
@@ -171,7 +171,7 @@ function stubWrite(
       stub(io, method, path, apiError(403, 'permission_denied', '권한이 없습니다'))
       return
     case 'no-node':
-      stub(io, method, path, apiError(404, 'not_found', '그 노드가 이 페이지에 없습니다'))
+      stub(io, method, path, apiError(404, 'not_found', '이 페이지에 없는 노드입니다'))
       return
     default:
       stub(io, method, path, ok)

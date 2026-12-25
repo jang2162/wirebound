@@ -139,7 +139,7 @@ describe.skipIf(!있다)('내보내기 화면 샌드박스', () => {
     }
     expect(held).toBe(1)
     expect(got === 'guard' ? 'guard' : got.results.map((x) => (x.ok ? 'ok' : x.reason))).toEqual([
-      `${KOREAN_PROBE_FAILED}: ${timeoutMs}ms 안에 답이 없습니다`,
+      `${KOREAN_PROBE_FAILED}: ${timeoutMs}ms 안에 응답이 없습니다`,
     ])
   }, 30_000)
 

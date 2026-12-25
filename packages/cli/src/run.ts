@@ -60,7 +60,7 @@ export interface CommandSpec {
 export const COMMANDS: CommandSpec[] = [
   {
     words: ['init'],
-    summary: 'wireb init --server <주소> --project <id>    .wirebound.json 생성 (네트워크를 타지 않는다)',
+    summary: 'wireb init --server <주소> --project <id>    .wirebound.json 만들기 (서버에 연결하지 않음)',
     options: {
       server: { type: 'string' },
       project: { type: 'string' },
@@ -75,7 +75,7 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     words: ['login'],
-    summary: 'wireb login --email <메일> [--name <꼬리표>]    토큰 발급 및 저장',
+    summary: 'wireb login --email <이메일> [--name <이름>]   토큰 발급 및 저장',
     options: {
       server: { type: 'string' },
       project: { type: 'string' },
@@ -92,7 +92,7 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     words: ['pull'],
-    summary: 'wireb pull [-o <파일>]                        프로젝트 스냅샷을 로컬 JSON으로 (읽기 전용)',
+    summary: 'wireb pull [-o <파일>]                        프로젝트 스냅샷을 JSON으로 저장 (읽기 전용)',
     options: {
       out: { type: 'string', short: 'o' },
     },
@@ -100,7 +100,7 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     words: ['export'],
-    summary: 'wireb export --format html|pptx -o <dir>     정적 HTML 번들(파일 여럿) 또는 pptx 파일 하나를 그 디렉터리에',
+    summary: 'wireb export --format html|pptx -o <dir>     정적 HTML 번들(파일 여러 개)이나 pptx 파일 하나를 디렉터리에 저장',
     options: {
       format: { type: 'string' },
       out: { type: 'string', short: 'o' },
@@ -115,7 +115,7 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     words: ['lint'],
-    summary: 'wireb lint [경로] [--fail-on warning]        설계서의 결함 검사 (결함이 있으면 코드 10)',
+    summary: 'wireb lint [경로] [--fail-on warning]        설계서의 결함 검사 (결함이 있으면 종료 코드 10)',
     options: {
       'fail-on': { type: 'string' },
     },
@@ -123,7 +123,7 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     words: ['page', 'get'],
-    summary: 'wireb page get <경로> [--json]                페이지 하나를 스키마·코멘트·상호작용 문장으로',
+    summary: 'wireb page get <경로> [--json]                페이지 하나의 스키마, 코멘트, 상호작용 조회',
     options: {
       json: { type: 'boolean', default: false },
     },
@@ -131,25 +131,25 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     words: ['codes', 'list'],
-    summary: 'wireb codes list [--json]                     공통코드 표(그룹 → 항목)와 쓰는 노드 수',
+    summary: 'wireb codes list [--json]                     공통코드 표(그룹 → 항목)와 사용 노드 수 조회',
     options: { json: { type: 'boolean', default: false } },
     run: (io, values) => runCodesList(io, { json: values.json === true }),
   },
   {
     words: ['codes', 'usage'],
-    summary: 'wireb codes usage <키> [코드값] [--json]      그 그룹 · 항목을 쓰는 페이지 · 모듈의 노드',
+    summary: 'wireb codes usage <키> [코드값] [--json]      그룹이나 항목의 사용처(페이지와 모듈의 노드) 조회',
     options: { json: { type: 'boolean', default: false } },
     run: (io, values, positionals) => runCodesUsage(io, positionals[0], positionals[1], { json: values.json === true }),
   },
   {
     words: ['codes', 'set-group'],
-    summary: 'wireb codes set-group <키> [--name <이름>] [--order <n>]   그룹을 만들거나(이름 필수) 고친다',
+    summary: 'wireb codes set-group <키> [--name <이름>] [--order <n>]   그룹 만들기(이름 필수) 또는 수정',
     options: { name: { type: 'string' }, order: { type: 'string' } },
     run: (io, values, positionals) => runCodesSetGroup(io, positionals[0], { name: asString(values.name), order: asString(values.order) }),
   },
   {
     words: ['codes', 'set-item'],
-    summary: 'wireb codes set-item <키> <코드값> [--name <이름>] [--order <n>] [--active|--inactive]   항목을 만들거나 고친다',
+    summary: 'wireb codes set-item <키> <코드값> [--name <이름>] [--order <n>] [--active|--inactive]   항목 만들기(이름 필수) 또는 수정',
     options: {
       name: { type: 'string' },
       order: { type: 'string' },
@@ -165,7 +165,7 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     words: ['codes', 'delete'],
-    summary: 'wireb codes delete <키> [코드값]              그룹(항목째) · 항목을 지운다 — 가리키던 노드는 끊긴 참조로 남는다',
+    summary: 'wireb codes delete <키> [코드값]              그룹(항목 포함)이나 항목 삭제 (사용하던 노드의 연결은 끊긴 채 남음)',
     options: {},
     run: (io, _values, positionals) => runCodesDelete(io, positionals[0], positionals[1]),
   },
@@ -173,13 +173,13 @@ export const COMMANDS: CommandSpec[] = [
 
 export function usage(commands: CommandSpec[] = COMMANDS): string[] {
   return [
-    'wireb — wirebound 설계서를 리포에서 다룬다',
+    'wireb: 저장소에서 wirebound 설계서를 읽고 검사합니다',
     '',
     '사용법: wireb <명령> [옵션]',
     '',
     ...commands.map((command) => `  ${command.summary}`),
     '',
-    '자격은 홈 아래에 저장된다. WIREB_TOKEN·WIREB_CREDENTIALS가 그것을 덮는다',
+    '토큰은 홈 디렉터리 아래에 저장합니다. WIREB_TOKEN이나 WIREB_CREDENTIALS를 설정하면 그 값을 먼저 씁니다.',
   ]
 }
 
@@ -236,7 +236,7 @@ async function dispatch(argv: string[], io: Io): Promise<number> {
 
   const command = matchCommand(argv)
   if (command === null) {
-    throw usageError(`모르는 명령입니다: ${argv.filter((word) => !word.startsWith('-')).join(' ') || first}`)
+    throw usageError(`알 수 없는 명령입니다: ${argv.filter((word) => !word.startsWith('-')).join(' ') || first}`)
   }
 
   const { values, positionals } = parseArgs({

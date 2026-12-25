@@ -359,10 +359,10 @@ describe('0028 — 문서 판 2 → 3', () => {
     expect(liftNodes(nodes)).toEqual(nodes)
   })
 
-  it('down — 행이 있으면 «백업에서 되돌린다»로 거절하고 아무것도 안 바꾼다', async () => {
+  it('down — 행이 있으면 «백업에서 복원하세요»로 거절하고 아무것도 안 바꾼다', async () => {
     const error = await migrateTo('0027-retire-system-themes')
-    expect(error?.message).toContain('되돌릴 수 없습니다')
-    expect(error?.message).toContain('백업에서 되돌린다')
+    expect(error?.message).toContain('되돌릴 수 없는 마이그레이션입니다')
+    expect(error?.message).toContain('백업에서 복원하세요')
     expect((await pageRow(seeded.pageV2)).schema_version).toBe(3)
     const { rows } = await sql<{ name: string }>`select name from kysely_migration order by name desc limit 1`.execute(db)
     expect(rows[0]!.name).toBe('0028-node-zones')

@@ -13,7 +13,7 @@ import { isOff } from '../look'
 
 const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 /** 화면이 하드코딩할 리 없는 문자열이어야 서버 문장이 그대로 온 것을 잴 수 있다. */
-const FORBIDDEN = '이 작업을 수행할 권한이 없습니다 [C3-403]'
+const FORBIDDEN = '이 작업을 할 권한이 없습니다 [C3-403]'
 const TYPE_NAME = '삭제하려면 프로젝트 이름을 입력하세요'
 
 function project(role: ProjectRole = 'owner', name = '내 프로젝트'): ProjectView {

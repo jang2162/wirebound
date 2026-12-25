@@ -10,19 +10,19 @@ import type { PendingEdit } from '../../src/store/edit-queue'
 import { lossMessage, mergeLoss } from '../../src/store/loss-notice'
 
 const edit = (kind: PendingEdit['kind']): PendingEdit => ({ clientOpId: `op-${kind}`, ops: [], baseSeq: 2, kind })
-const conflict = new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다 (요청 baseSeq 2, 현재 3)')
+const conflict = new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 2, 현재 3)')
 const say = (lost: PendingEdit[]): string => lossMessage([refusedLoss(conflict, conflict.message, lost)])
 
 describe('거절 수습의 문장은 잃은 것이 되돌리기인지 말한다', () => {
   it('편집만이면 옛 문장 그대로', () => {
     expect(say([edit('edit')])).toBe(
-      '페이지가 이미 변경되었습니다 (요청 baseSeq 2, 현재 3). 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
+      '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 2, 현재 3). 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     )
   })
 
   it('되돌리기만이면 «편집» 이라 말하지 않는다', () => {
     expect(say([edit('undo')])).toBe(
-      '페이지가 이미 변경되었습니다 (요청 baseSeq 2, 현재 3). 페이지를 다시 불러왔고 실행 취소와 다시 실행 1개가 취소되었습니다.',
+      '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 2, 현재 3). 페이지를 다시 불러왔고 실행 취소와 다시 실행 1개가 취소되었습니다.',
     )
     expect(say([edit('redo')])).toContain('실행 취소와 다시 실행 1개')
   })

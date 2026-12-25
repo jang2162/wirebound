@@ -160,11 +160,11 @@ describe('관리자 › 사용자 — 비활성화', () => {
 
   it('409 는 서버 문장 그대로', async () => {
     const server = people()
-    server.refuse.deactivateUser = conflict('활성 관리자가 한 명 남습니다 — 다른 사람을 먼저 관리자로 지정하세요')
+    server.refuse.deactivateUser = conflict('활성 관리자가 한 명뿐입니다. 다른 사용자를 먼저 관리자로 지정하세요.')
     const table = await open(server)
     choose(table, '캐럴', '비활성화')
     fireEvent.click(within(await findAsk('사용자를 비활성화할까요?')).getByRole('button', { name: '비활성화' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('활성 관리자가 한 명 남습니다 — 다른 사람을 먼저 관리자로 지정하세요')
+    expect((await screen.findByRole('alert')).textContent).toBe('활성 관리자가 한 명뿐입니다. 다른 사용자를 먼저 관리자로 지정하세요.')
   })
 })
 

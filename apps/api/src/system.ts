@@ -12,6 +12,6 @@ export async function createSystem(db: DbHandle): Promise<System> {
   // 트랜잭션 안에서 선 앱(시험의 되돌리는 하네스)은 새 트랜잭션을 못 연다(`tenant.ts` 의 `createTenants` 와 같다).
   if (db.isTransaction) return (work) => takeTurn(db, work)
   const mode = await readDbMode(db)
-  if (mode === null) throw new Error('DB 모드가 정해지지 않았습니다 — migrate 를 먼저 돌립니다')
+  if (mode === null) throw new Error('DB 모드가 정해지지 않았습니다. migrate를 먼저 실행하세요.')
   return (work) => withSystem(db, work, mode)
 }

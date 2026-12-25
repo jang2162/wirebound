@@ -150,12 +150,12 @@ describe('관리자 › 초대 링크 — 거두기', () => {
 
   it('이미 못 쓰면 409 서버 문장', async () => {
     const server = adminServer({ invites: FOUR })
-    server.refuse.revokeInvite = conflict('이미 쓸 수 없는 링크입니다')
+    server.refuse.revokeInvite = conflict('이미 사용할 수 없는 링크입니다')
     await open(server)
     await screen.findByLabelText('초대 링크', { selector: 'table' })
     fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '‘디자인팀’ 더 보기' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '폐기' }))
     fireEvent.click(within(await findAsk('초대 링크를 폐기할까요?')).getByRole('button', { name: '폐기' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('이미 쓸 수 없는 링크입니다')
+    expect((await screen.findByRole('alert')).textContent).toBe('이미 사용할 수 없는 링크입니다')
   })
 })

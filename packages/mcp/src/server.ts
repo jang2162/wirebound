@@ -43,7 +43,7 @@ export const SERVER_VERSION = '0.2.0'
 export async function callTool(io: Io, name: string, args: unknown): Promise<ToolOutcome> {
   const tool = findTool(name)
   if (tool === undefined) {
-    throw new McpError(ErrorCode.MethodNotFound, `모르는 도구입니다: ${name}`)
+    throw new McpError(ErrorCode.MethodNotFound, `알 수 없는 도구입니다: ${name}`)
   }
   const parsed = readArgs(tool, args)
 
@@ -74,15 +74,15 @@ export async function callTool(io: Io, name: string, args: unknown): Promise<Too
 function readArgs(tool: ToolSpec, args: unknown): Record<string, unknown> {
   if (args === undefined || args === null) args = {}
   if (typeof args !== 'object' || Array.isArray(args)) {
-    throw new McpError(ErrorCode.InvalidParams, `${tool.name}의 인자는 객체여야 합니다`)
+    throw new McpError(ErrorCode.InvalidParams, `${tool.name}의 인수는 객체여야 합니다`)
   }
 
   const raw = args as Record<string, unknown>
   const known = Object.keys(tool.inputSchema.properties)
   for (const key of Object.keys(raw)) {
     if (!known.includes(key)) {
-      const hint = known.length === 0 ? '이 도구는 인자를 받지 않습니다' : `받는 것: ${known.join(', ')}`
-      throw new McpError(ErrorCode.InvalidParams, `${tool.name}이 모르는 인자입니다: ${key} — ${hint}`)
+      const hint = known.length === 0 ? '이 도구는 인수를 받지 않습니다' : `사용할 수 있는 인수: ${known.join(', ')}`
+      throw new McpError(ErrorCode.InvalidParams, `${tool.name}에 없는 인수입니다: ${key}. ${hint}`)
     }
   }
 
@@ -91,7 +91,7 @@ function readArgs(tool: ToolSpec, args: unknown): Record<string, unknown> {
     const value = raw[key]
     if (value === undefined) {
       if (tool.inputSchema.required?.includes(key)) {
-        throw new McpError(ErrorCode.InvalidParams, `${tool.name}에 ${key}가 필요합니다`)
+        throw new McpError(ErrorCode.InvalidParams, `${tool.name}에 필요한 인수가 없습니다: ${key}`)
       }
       continue
     }
@@ -131,7 +131,7 @@ function assertShape(tool: ToolSpec, key: string, schema: ToolArgSchema, value: 
     default: {
       const unchecked: never = schema
       // 타입이 막으므로 닿지 않는다. 표가 타입을 우회해 들어와도 검사 없이 지나가게 두지 않는다.
-      throw new McpError(ErrorCode.InternalError, `${tool.name}의 ${key}: 검사할 줄이 없는 모양입니다 (${JSON.stringify(unchecked)})`)
+      throw new McpError(ErrorCode.InternalError, `${tool.name}의 ${key}: 검사할 수 없는 형식입니다 (${JSON.stringify(unchecked)})`)
     }
   }
 }

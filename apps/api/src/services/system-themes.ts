@@ -63,7 +63,7 @@ export async function seedSystemThemes(db: DbHandle, dir: string): Promise<{ ins
   const artifacts = findArtifacts(dir)
   if (artifacts.length === 0) {
     throw new SystemThemeError(
-      `시스템 테마 산출물이 없습니다(${join(dir, '*', 'dist', '*.wbtheme')} — \`package.json\` 이 있는 테마 디렉터리만 읽는다) — 저장소 뿌리에서 \`pnpm build\` 를 먼저 돌립니다`,
+      `시스템 테마의 빌드 결과가 없습니다(${join(dir, '*', 'dist', '*.wbtheme')}, \`package.json\`이 있는 테마 디렉터리만 읽습니다). 저장소 최상위에서 \`pnpm build\`를 먼저 실행하세요`,
     )
   }
   const inserted: string[] = []
@@ -73,16 +73,16 @@ export async function seedSystemThemes(db: DbHandle, dir: string): Promise<{ ins
     const { files, issues } = readWbtheme(bytes)
     if (files === null) {
       throw new SystemThemeError(
-        `시스템 테마 패키지가 검증을 못 지났습니다(${file}) — ${issues.map((issue) => `${issue.path} ${issue.message}`).join(' · ')}`,
+        `시스템 테마 패키지의 검증에 실패했습니다(${file}): ${issues.map((issue) => `${issue.path} ${issue.message}`).join(' · ')}`,
       )
     }
     const { manifest } = files
     const key = `${manifest.id}@${manifest.version}`
     if (!manifest.id.startsWith(SYSTEM_THEME_PREFIX)) {
-      throw new SystemThemeError(`시스템 테마의 id 는 \`${SYSTEM_THEME_PREFIX}\` 로 시작해야 합니다: ${key}(${file})`)
+      throw new SystemThemeError(`시스템 테마의 id는 \`${SYSTEM_THEME_PREFIX}\`로 시작해야 합니다: ${key}(${file})`)
     }
     if (!satisfiesSdk(manifest.sdk, SDK_VERSION)) {
-      throw new SystemThemeError(`시스템 테마가 호스트 SDK ${SDK_VERSION} 과 맞지 않습니다: ${key} 의 sdk 는 ${manifest.sdk}(${file})`)
+      throw new SystemThemeError(`시스템 테마가 이 서버의 SDK와 맞지 않습니다: ${key}의 sdk ${manifest.sdk}, 서버 ${SDK_VERSION}(${file})`)
     }
     const sha256 = createHash('sha256').update(bytes).digest('hex')
 
@@ -101,7 +101,7 @@ export async function seedSystemThemes(db: DbHandle, dir: string): Promise<{ ins
     }
     if (row.sha256 !== sha256) {
       throw new SystemThemeError(
-        `이미 올린 버전의 내용이 바뀌었습니다: ${key} — 판을 올리십시오(${file} 의 sha256 ${sha256} · DB ${row.sha256})`,
+        `이미 저장한 버전의 내용이 변경되었습니다: ${key}. 테마의 버전을 올리세요(${file}의 sha256 ${sha256} · DB ${row.sha256})`,
       )
     }
     kept.push(key)

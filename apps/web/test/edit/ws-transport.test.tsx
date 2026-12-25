@@ -249,7 +249,7 @@ describe('WS가 붙어 있으면 편집이 그리로 나간다', () => {
       clientOpId: 'op_1',
       status: 409,
       code: 'conflict',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 7)',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 7)',
       issues: [],
     })
 
@@ -259,7 +259,7 @@ describe('WS가 붙어 있으면 편집이 그리로 나간다', () => {
     expect(board.store.getState().headSeq).toBe(9)
     expect(board.store.getState().editFailure).toEqual({
       kind: 'message',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 7). 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 7). 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     })
   })
 
@@ -326,7 +326,7 @@ describe('리베이스한 편집을 다시 낸다', () => {
       clientOpId: 'op_1',
       status: 409,
       code: 'conflict',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 5)',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 5)',
       issues: [],
     })
 
@@ -403,7 +403,7 @@ describe('리베이스한 편집을 다시 낸다', () => {
       clientOpId: 'op_1',
       status: 409,
       code: 'conflict',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 5)',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 5)',
       issues: [],
     })
     await act(async () => {})
@@ -442,7 +442,7 @@ describe('리베이스한 편집을 다시 낸다', () => {
       clientOpId: 'op_1',
       status: 409,
       code: 'conflict',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 5)',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 5)',
       issues: [],
     })
     await act(async () => {})
@@ -475,7 +475,7 @@ describe('리베이스한 편집을 다시 낸다', () => {
       clientOpId: 'op_1',
       status: 409,
       code: 'conflict',
-      message: '편집을 적용할 수 없습니다: 바꿀 값을 찾을 수 없습니다: /root/children/0',
+      message: '편집을 적용할 수 없습니다: 교체할 값을 찾을 수 없습니다: /root/children/0',
       issues: [],
     })
 
@@ -508,7 +508,7 @@ describe('리베이스한 편집을 다시 낸다', () => {
       clientOpId: 'op_1',
       status: 409,
       code: 'conflict',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 5)',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 5)',
       issues: [],
     })
     await act(async () => {})
@@ -569,7 +569,7 @@ describe('리베이스한 편집을 다시 낸다', () => {
       clientOpId: 'op_1',
       status: 409,
       code: 'conflict',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 5)',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 5)',
       issues: [],
     })
 
@@ -686,7 +686,7 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
       clientOpId: 'op_1',
       status: 503,
       code: 'internal',
-      message: '데이터베이스와의 연결이 끊겨 요청이 반영됐는지 알 수 없습니다',
+      message: '데이터베이스 연결이 끊겨 저장됐는지 확인하지 못했습니다',
       issues: [],
     })
     await act(async () => {})
@@ -736,11 +736,11 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
     { label: '502', error: new ApiError(502, 'internal', '서버 오류'), unknown: true },
     {
       label: '봉투 503(DB 유실)',
-      error: new ApiError(503, 'internal', '데이터베이스와의 연결이 끊겨 요청이 반영됐는지 알 수 없습니다', [], true),
+      error: new ApiError(503, 'internal', '데이터베이스 연결이 끊겨 저장됐는지 확인하지 못했습니다', [], true),
       unknown: true,
     },
     { label: '봉투 500', error: new ApiError(500, 'internal', '서버 오류가 발생했습니다', [], true), unknown: false },
-    { label: '409', error: new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다', [], true), unknown: false },
+    { label: '409', error: new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다', [], true), unknown: false },
   ])('REST $label — «모름» $unknown', async ({ error, unknown }) => {
     const board = mount({ realtime: false })
     board.patchOps.mockRejectedValueOnce(error)

@@ -21,7 +21,7 @@ import { presetToModuleNodes } from './0024-modules'
  * 같은 노드 id 가 둘인 페이지는 옮길 수 없다(`MigrationError`) — 마이그레이션이 그 페이지 id 를 들고 멈추고 트랜잭션째 되돌린다.
  *
  * **`down` 은 거절한다 — 되돌릴 수 없다.** 판 1 의 상태 영역을 보임에서 다시 지을 수 없고(버린 가지 · 옮긴 자리), 옛 코드는 판 2 문서를
- * `unsupported-version` 으로 막는다. 페이지 · 모듈 · 레이아웃이 하나라도 있으면 «백업에서 되돌린다»로 멈춘다. 셋 다 비었으면 잃을 것이 없어
+ * `unsupported-version` 으로 막는다. 페이지 · 모듈 · 레이아웃이 하나라도 있으면 «백업에서 복원하세요»로 멈춘다. 셋 다 비었으면 잃을 것이 없어
  * 내려간다(칸을 안 바꿨으므로 할 일이 없다) — `test/global-setup.ts` 는 매 실행 왕복 전에 테스트 DB 의 프로젝트를 비운다.
  */
 export const migration: Migration = {
@@ -54,8 +54,8 @@ export const migration: Migration = {
     const counts = left.rows[0]!
     if (Number(counts.pages) + Number(counts.modules) + Number(counts.layouts) === 0) return
     throw new Error(
-      `0025-state-visibility 은 되돌릴 수 없습니다 — 문서를 판 2(상태 보임)로 옮겼고 판 1 의 상태 영역을 다시 지을 수 없습니다 ` +
-        `(페이지 ${counts.pages} · 모듈 ${counts.modules} · 레이아웃 ${counts.layouts}). 백업에서 되돌린다.`,
+      `되돌릴 수 없는 마이그레이션입니다: 0025-state-visibility. 문서를 버전 2(상태별 표시)로 변환했고 버전 1의 상태 영역을 다시 만들 수 없습니다 ` +
+        `(페이지 ${counts.pages} · 모듈 ${counts.modules} · 레이아웃 ${counts.layouts}). 백업에서 복원하세요.`,
     )
   },
 }

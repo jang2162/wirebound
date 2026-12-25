@@ -75,6 +75,6 @@ describe('옛 서버의 덤프(판 2 · 3 · 4 — layouts 키)', () => {
     const io = 준비(oldDump(5))
     const code = await run(['lint'], io)
     expect(code).toBe(EXIT.server)
-    expect(io.stderr.join('\n')).toContain('프로젝트 덤프 응답이 규격과 다릅니다')
+    expect(io.stderr.join('\n')).toContain('프로젝트 스냅샷 응답의 형식이 올바르지 않습니다')
   })
 })

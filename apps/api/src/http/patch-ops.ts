@@ -68,7 +68,7 @@ export const PatchPath = z
       path.startsWith('/viewStates/') ||
       path === '/layout' ||
       path === '/version',
-    { message: '경로는 /root · /viewStates 아래이거나 /layout · /version이어야 합니다' },
+    { message: '경로는 /root나 /viewStates 아래이거나 /layout, /version이어야 합니다' },
   )
 
 /**

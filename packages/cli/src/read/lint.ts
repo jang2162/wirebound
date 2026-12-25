@@ -97,7 +97,7 @@ export function lintReport(
     notes.push({
       kind: 'theme-unavailable',
       pageId: null,
-      message: `프로젝트의 테마를 못 받아 «현재 테마에 없는 variant» 를 검사하지 않았습니다 — ${theme.reason}`,
+      message: `프로젝트의 테마를 불러오지 못해 ‘현재 테마에 없는 variant’를 검사하지 않았습니다: ${theme.reason}`,
     })
   }
   const all = lintProject({ ...plan.input, ...(theme.kind === 'bound' ? { themeManifest: theme.manifest } : {}) })

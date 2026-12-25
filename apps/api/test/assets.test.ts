@@ -159,7 +159,7 @@ describe('읽기 권한 — 해시를 안다고 바이트가 나오지 않는다
         loggedOut: { status: 401, same: false },
       })
       // 404 의 몸은 그림이 없는 프로젝트(Q)의 멤버에게나 비멤버에게나 같은 봉투다 — 그림 바이트가 한 조각도 안 든다.
-      expect(cases.otherOnQ.json()).toEqual({ error: { code: 'not-found', message: '그림을 찾을 수 없습니다' } })
+      expect(cases.otherOnQ.json()).toEqual({ error: { code: 'not-found', message: '이미지를 찾을 수 없습니다' } })
       expect(cases.otherOnQ.rawPayload.includes(PNG.subarray(0, 16))).toBe(false)
     })
   })
@@ -252,7 +252,7 @@ describe('꼴', () => {
       expect(got).toEqual(refused.map(([label, , status]) => [label, status]))
       expect(await upload(ctx, b.p, Buffer.from('x'), { cookies: b.editor.cookie }).then((r) => r.json().error)).toEqual({
         code: 'unsupported-media',
-        message: 'PNG · JPEG · WebP · GIF · SVG 만 올릴 수 있습니다',
+        message: 'PNG · JPEG · WebP · GIF · SVG 파일만 업로드할 수 있습니다',
       })
       // 경계 안쪽 — 8192 × 4882 = 39,993,344 ≤ 4천만.
       expect((await upload(ctx, b.p, jpeg(8192, 4882), { cookies: b.editor.cookie })).statusCode).toBe(201)
@@ -283,7 +283,7 @@ describe('한도 — 바로 밑 · 위(한 바이트)', () => {
         expect((await upload(ctx, b.p, pngOfSize(limit, 1), { cookies: b.editor.cookie })).statusCode).toBe(201)
         const over = await upload(ctx, b.p, pngOfSize(limit + 1, 2), { cookies: b.editor.cookie })
         expect(over.statusCode).toBe(413)
-        expect(over.json().error).toEqual({ code: 'too-large', message: '그림은 2.9 KB 까지 올릴 수 있습니다(이 파일 2.9 KB)' })
+        expect(over.json().error).toEqual({ code: 'too-large', message: '이미지는 2.9 KB까지 업로드할 수 있습니다(이 파일 2.9 KB)' })
         expect((await ownerRows(ctx)).projects).toHaveLength(1)
       },
       withLimits({ fileBytes: limit }),
@@ -319,7 +319,7 @@ describe('한도 — 바로 밑 · 위(한 바이트)', () => {
         payload: Buffer.alloc(Math.round(7.2 * 1024 * 1024)),
       })
       expect(res.statusCode).toBe(413)
-      expect(res.json().error.message).toBe('그림은 5 MB 까지 올릴 수 있습니다(이 파일 7.2 MB)')
+      expect(res.json().error.message).toBe('이미지는 5 MB까지 업로드할 수 있습니다(이 파일 7.2 MB)')
     })
   })
 
@@ -334,7 +334,7 @@ describe('한도 — 바로 밑 · 위(한 바이트)', () => {
         // 1000 + 1001 = 2001 — 한 바이트 넘는다.
         const over = await upload(ctx, b.p, d, { cookies: b.editor.cookie })
         expect(over.statusCode).toBe(409)
-        expect(over.json().error).toEqual({ code: 'asset-quota', message: '이 프로젝트의 그림 공간 2 KB 가 찼습니다' })
+        expect(over.json().error).toEqual({ code: 'asset-quota', message: '이 프로젝트의 이미지 저장 공간 2 KB가 가득 찼습니다' })
         // 1000 + 1000 = 2000 — 한도와 같으면 받는다. 이미 가진 그림은 다시 올려도 안 센다.
         expect((await upload(ctx, b.p, c, { cookies: b.editor.cookie })).statusCode).toBe(201)
         expect((await upload(ctx, b.p, a, { cookies: b.editor.cookie })).statusCode).toBe(200)

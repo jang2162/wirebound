@@ -34,7 +34,7 @@ const CreateBody = z.strictObject({
 const InviteParams = z.object({ inviteId: z.uuid() })
 
 export const INVITE_NOT_FOUND = '초대 링크를 찾을 수 없습니다'
-export const INVITE_ALREADY_UNUSABLE = '이미 쓸 수 없는 링크입니다'
+export const INVITE_ALREADY_UNUSABLE = '이미 사용할 수 없는 링크입니다'
 
 export function adminInviteRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {

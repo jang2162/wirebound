@@ -155,7 +155,7 @@ describe('설정 페이지 — «일반»', () => {
   })
 
   it('400 은 서버 문장을 그대로', async () => {
-    const message = '슬러그는 소문자·숫자·하이픈만 쓸 수 있고, 하이픈으로 시작하거나 끝날 수 없습니다'
+    const message = '슬러그에는 영문 소문자, 숫자, 하이픈만 쓸 수 있습니다. 하이픈으로 시작하거나 끝날 수 없습니다.'
     renderSettings({
       updateProject: async () => {
         throw new ApiError(400, 'bad-request', message)

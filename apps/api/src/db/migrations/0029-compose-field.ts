@@ -45,7 +45,7 @@ import { liftDocument as liftToV3 } from './0028-node-zones'
  *
  * **이 파일은 판 3 → 4 의 뜻으로 얼어 있다 — 고치지 않는다.** 아는 노드 키는 `type` · `props` · `children` · `interactions` · `zones` 뿐이다.
  *
- * **`down` 은 거절한다 — 되돌릴 수 없다**(`0028` 과 같다). 페이지 · 모듈 · 레이아웃 · 스냅샷이 하나라도 있으면 «백업에서 되돌린다»로 멈추고, 다
+ * **`down` 은 거절한다 — 되돌릴 수 없다**(`0028` 과 같다). 페이지 · 모듈 · 레이아웃 · 스냅샷이 하나라도 있으면 «백업에서 복원하세요»로 멈추고, 다
  * 비었으면 할 일이 없어 내려간다.
  */
 export const migration: Migration = {
@@ -93,8 +93,8 @@ export const migration: Migration = {
     const total = [counts.pages, counts.modules, counts.personal, counts.layouts, counts.snapshots].reduce((sum, n) => sum + Number(n), 0)
     if (total === 0) return
     throw new Error(
-      `0029-compose-field 은 되돌릴 수 없습니다 — 문서를 판 4(값 칸을 가진 입력 필드)로 옮겼고 옛 코드는 판 4 를 읽지 못합니다 ` +
-        `(페이지 ${counts.pages} · 모듈 ${counts.modules} · 개인 모듈 ${counts.personal} · 레이아웃 ${counts.layouts} · 스냅샷 ${counts.snapshots}). 백업에서 되돌린다.`,
+      `되돌릴 수 없는 마이그레이션입니다: 0029-compose-field. 문서를 버전 4(값 칸을 가진 입력 필드)로 변환했고 이전 코드는 버전 4 문서를 읽지 못합니다 ` +
+        `(페이지 ${counts.pages} · 모듈 ${counts.modules} · 개인 모듈 ${counts.personal} · 레이아웃 ${counts.layouts} · 스냅샷 ${counts.snapshots}). 백업에서 복원하세요.`,
     )
   },
 }

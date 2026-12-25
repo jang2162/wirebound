@@ -81,7 +81,7 @@ describe('로그아웃하며 두고 간 편집', () => {
   })
 })
 
-const CONFLICT = (): ApiError => new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다 (요청 baseSeq 7, 현재 8)', [], true)
+const CONFLICT = (): ApiError => new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 8)', [], true)
 
 /**
  * 셸을 열고 «아래로»를 낸다(REST). 편집의 답은 `refuse`를 부를 때 409 로 온다. 편집 실패 수습의 조회(두 번째 `getPage`)는 `recoverHangs`면 안 온다.

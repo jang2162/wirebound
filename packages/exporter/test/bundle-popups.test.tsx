@@ -169,9 +169,9 @@ describe('런타임 — 덮개 위 팝업', () => {
     const { canvas, status } = mount({ document: data.document, hrefs: data.hrefs, popups: data.popups ?? {} })
     // 알림은 «마지막 조작이 만든 것» 이다 — 누를 때마다 그 한 줄이다.
     click(byId(canvas, 'n_a')!.querySelector('[data-wb-part="close"]'))
-    expect(lines(status)).toEqual(['열린 팝업이 없습니다 — 이 팝업 페이지를 바로 열었습니다'])
+    expect(lines(status)).toEqual(['열린 팝업이 없습니다. 이 팝업 페이지를 바로 열었습니다.'])
     click(byId(canvas, 'n_close_a'))
-    expect(lines(status)).toEqual(['열린 팝업이 없습니다 — 이 팝업 페이지를 바로 열었습니다'])
+    expect(lines(status)).toEqual(['열린 팝업이 없습니다. 이 팝업 페이지를 바로 열었습니다.'])
   })
 
   it('서로를 여는 팝업은 다섯 겹에서 멈추고 그렇다고 말한다', () => {
@@ -183,7 +183,7 @@ describe('런타임 — 덮개 위 팝업', () => {
       click(byId(top, 'n_open_b') ?? byId(top, 'n_open_a2'))
     }
     expect(canvas.querySelectorAll('[data-wb-popup-level]')).toHaveLength(5)
-    expect(lines(status)).toEqual(['팝업은 다섯 겹까지 엽니다'])
+    expect(lines(status)).toEqual(['팝업은 다섯 개까지 겹쳐 열 수 있습니다'])
   })
 })
 

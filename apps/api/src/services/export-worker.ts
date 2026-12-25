@@ -224,7 +224,7 @@ export class ExportWorkerError extends Error {
 /** 요청이 끊겨 일을 버렸다. 받을 사람이 없다 — 라우트는 답하지 않는다. */
 export class ExportAbortedError extends Error {
   constructor() {
-    super('요청이 끊겨 내보내기를 멈췄습니다')
+    super('요청이 끊겨 내보내기를 중지했습니다')
     this.name = 'ExportAbortedError'
   }
 }
@@ -240,8 +240,8 @@ export class ExportBusyError extends Error {
   ) {
     super(
       scope === 'person'
-        ? '내 내보내기가 이미 돌고 있습니다 — 앞의 것이 끝난 뒤 다시 시도하세요'
-        : '내보내기가 밀려 있습니다 — 잠시 뒤 다시 시도하세요',
+        ? '이미 내보내는 중입니다. 끝난 뒤 다시 시도하세요.'
+        : '다른 내보내기를 처리하는 중입니다. 잠시 뒤 다시 시도하세요.',
     )
     this.name = 'ExportBusyError'
   }
@@ -446,7 +446,7 @@ export class ExportWorkerPool {
    * 사람마다는 세지 않는다.
    */
   admit(person?: string): ExportAdmission {
-    if (this.closed) throw new ExportWorkerError('내보내기 워커 풀이 닫혔습니다')
+    if (this.closed) throw new ExportWorkerError('서버를 종료하는 중이라 내보낼 수 없습니다')
     const mine = person === undefined ? 0 : (this.perPerson.get(person) ?? 0)
     if (person !== undefined && mine >= this.personJobLimit) throw new ExportBusyError(EXPORT_RETRY_AFTER_S, 'person')
     if (this.jobs >= this.jobLimit) throw new ExportBusyError(EXPORT_RETRY_AFTER_S)
@@ -491,7 +491,7 @@ export class ExportWorkerPool {
   /** 떠 있는 워커를 전부 끝낸다. 줄 선 일은 거절된다. */
   async close(): Promise<void> {
     this.closed = true
-    const error = new ExportWorkerError('내보내기 워커 풀이 닫혔습니다')
+    const error = new ExportWorkerError('서버를 종료하는 중이라 내보낼 수 없습니다')
     this.cpu.close(error)
     this.draw.close(error)
     const slots = [...this.idle.splice(0), ...this.busy]
@@ -558,7 +558,7 @@ export class ExportWorkerPool {
    * `reused`는 쉬던 워커를 꺼냈다는 뜻이다(머리말 «쉬는 동안 죽은 워커»).
    */
   private take(options?: { fresh?: boolean }): { slot: Slot; reused: boolean } {
-    if (this.closed) throw new ExportWorkerError('내보내기 워커 풀이 닫혔습니다')
+    if (this.closed) throw new ExportWorkerError('서버를 종료하는 중이라 내보낼 수 없습니다')
     const reusable = options?.fresh === true ? undefined : this.idle.pop()
     const slot = reusable ?? this.spawn()
     if (slot.idleTimer !== null) clearTimeout(slot.idleTimer)
@@ -649,10 +649,10 @@ export class ExportWorkerPool {
         finish(() => reject(reused && !accepted ? new StaleWorkerError(error) : error))
       }
       const onError = (error: unknown): void => {
-        died(new ExportWorkerError(`내보내기 워커가 죽었습니다: ${errorLine(error)}`, { cause: error }))
+        died(new ExportWorkerError(`내보내기 워커가 오류로 종료되었습니다: ${errorLine(error)}`, { cause: error }))
       }
       const onExit = (code: number): void => {
-        died(new ExportWorkerError(`내보내기 워커가 일하는 중에 끝났습니다(종료 코드 ${code})`))
+        died(new ExportWorkerError(`내보내기 워커가 작업 중에 종료되었습니다(종료 코드 ${code})`))
       }
       const onAbort = (): void => {
         // `putBack`이 이 워커를 버린다(healthy 가 아니다) — 받을 사람이 없는 일을 끝까지 돌지 않는다.

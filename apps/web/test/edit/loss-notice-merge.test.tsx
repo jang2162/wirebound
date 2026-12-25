@@ -90,7 +90,7 @@ const triple = (): PageDocument =>
   })
 
 const RESTORED = { type: 'restored', projectId: PROJECT_ID, snapshotId: 's1' } as const
-const CONFLICT = { status: 409, code: 'conflict', message: '페이지가 이미 변경되었습니다' }
+const CONFLICT = { status: 409, code: 'conflict', message: '다른 곳에서 페이지를 변경했습니다' }
 
 /** 밥이 첫째 자식을 지운 revision 의 프레임 — 그 자리를 건드린 내 안 보낸 편집은 리베이스에서 버려진다. */
 const BOB_REMOVES_FIRST = (seq: number, pageId: string) =>
@@ -227,7 +227,7 @@ async function twoRefusals(second: { status: number; code: string; message: stri
   })
   await act(async () => {})
   // 판 카나리아 — 첫 거절의 조각이 섰고 둘째 편집이 나갔다.
-  expect(alertText()).toBe('페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.')
+  expect(alertText()).toBe('다른 곳에서 페이지를 변경했습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.')
   const sent = view.patches()
   expect(sent).toHaveLength(2)
   const next = sent[1]!
@@ -288,7 +288,7 @@ describe('잃음을 말한 통지는 뒤에 온 통지에 덮이지 않는다', 
 
     // 수습의 옛 답은 싣지 않았다(세대) — 화면은 복원 다시 읽기의 판이다.
     expect(structureTypes()).toEqual(['Page', 'Divider', 'Text'])
-    expect(alertText()).toBe(`${restoreLoss} 페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.`)
+    expect(alertText()).toBe(`${restoreLoss} 다른 곳에서 페이지를 변경했습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.`)
   })
 
   it('떠남 통지 뒤에 재연결 재조회가 «이력 초기화»를 말해도 떠남을 남긴다 (P3)', async () => {
@@ -358,7 +358,7 @@ describe('잃음을 말한 통지는 뒤에 온 통지에 덮이지 않는다', 
     await act(async () => {})
 
     expect(alertText()).toBe(
-      `${DROPPED_ONE} 페이지가 이미 변경되었습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.`,
+      `${DROPPED_ONE} 다른 곳에서 페이지를 변경했습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.`,
     )
     expect(closeButtons()).toBe(1)
   })
@@ -411,7 +411,7 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
     const text = await twoRefusals({ status: 409, code: 'locked', message: '밥님이 편집 중인 노드입니다' })
 
     expect(text).toBe(
-      '페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다. ' +
+      '다른 곳에서 페이지를 변경했습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다. ' +
         '밥님이 편집 중인 노드입니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     )
   })
@@ -421,9 +421,13 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
    * `refusal-head.test.ts`). 문장은 뒤의 것이다.
    */
   it('같은 까닭의 두 거절은 문장이 달라도 한 문장으로 수를 더한다 — 늘어놓지 않는다', async () => {
-    const text = await twoRefusals({ status: 409, code: 'conflict', message: '페이지가 이미 변경되었습니다 (요청 baseSeq 9, 현재 10)' })
+    const text = await twoRefusals({
+      status: 409,
+      code: 'conflict',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 9, 현재 10)',
+    })
 
-    expect(text).toBe('페이지가 이미 변경되었습니다 (요청 baseSeq 9, 현재 10). 페이지를 다시 불러왔고 편집 2개가 취소되었습니다.')
+    expect(text).toBe('다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 9, 현재 10). 페이지를 다시 불러왔고 편집 2개가 취소되었습니다.')
   })
 
   /**
@@ -435,12 +439,12 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
     const text = await twoRefusals({
       status: 409,
       code: 'conflict',
-      message: '편집을 적용할 수 없습니다: 바꿀 값을 찾을 수 없습니다: /root/children/9',
+      message: '편집을 적용할 수 없습니다: 교체할 값을 찾을 수 없습니다: /root/children/9',
     })
 
     expect(text).toBe(
-      '페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다. ' +
-        '편집을 적용할 수 없습니다: 바꿀 값을 찾을 수 없습니다: /root/children/9. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
+      '다른 곳에서 페이지를 변경했습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다. ' +
+        '편집을 적용할 수 없습니다: 교체할 값을 찾을 수 없습니다: /root/children/9. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     )
   })
 

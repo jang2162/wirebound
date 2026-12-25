@@ -8,15 +8,15 @@ import { assertRolesPossible, CORE_SOURCES, grantAppLogin, main as migrate, pend
 import type { DbHandle } from './db/tx'
 
 const USAGE = `사용법: wirebound-server [명령]
-  serve                      서버를 띄운다(기본)
-  migrate [--require-roles]  DB 를 올리고 최초 계정을 만든다. --require-roles 면 앱의 로그인을 나눌 수 없는 DB(single 모드)에서
-                             아무것도 바꾸지 않고 멈춘다
-  migrate status             적용한 것과 남은 것을 보인다. 아무것도 바꾸지 않는다
-  config check               설정을 검사하고 최종 값을 보인다(비밀 값은 가린다)
-  grant-app-login <로그인>    앱 전용 DB 로그인에 필요한 권한을 준다. migrate 를 돌린 로그인으로 부른다.
-                             DATABASE_URL 에 비밀번호가 없으면 로그인을 만들고 비밀번호를 PGPASSWORD 로 맞춘다
+  serve                      서버를 시작합니다(기본)
+  migrate [--require-roles]  DB 마이그레이션을 실행하고 최초 계정을 만듭니다. --require-roles를 주면 앱의 로그인을 분리할 수 없는
+                             DB(single 모드)에서 아무것도 변경하지 않고 중단합니다
+  migrate status             적용한 것과 적용하지 않은 것을 표시합니다. 아무것도 변경하지 않습니다
+  config check               설정을 검사하고 최종 값을 표시합니다(비밀 값은 가립니다)
+  grant-app-login <로그인>    앱 전용 DB 로그인에 필요한 권한을 부여합니다. migrate를 실행한 로그인으로 실행하세요.
+                             DATABASE_URL에 비밀번호가 없으면 로그인을 만들고 비밀번호를 PGPASSWORD로 설정합니다
   admin grant <이메일> | revoke <이메일> | list
-  reset-password <이메일>     비밀번호는 터미널에서 묻는다
+  reset-password <이메일>     비밀번호는 터미널에서 입력합니다
   unlock-login [<이메일>] [--address <주소>]`
 
 async function withDatabase(work: (db: DbHandle, pool: Pool, config: ApiConfig) => Promise<void>): Promise<void> {
@@ -35,10 +35,10 @@ const migrationStatus = () =>
     const { applied, pending, ahead } = await getMigrationStatus({ pool, sources: CORE_SOURCES })
     const names = (entries: { name: string }[]) => entries.map((entry) => entry.name).join(', ') || '없음'
     console.log(`DB 모드: ${(await getDbMode(pool)) ?? '정해지지 않음(마이그레이션 전)'}`)
-    console.log(`core 적용: ${names(applied)}`)
-    console.log(`core 남음: ${names(pending)}`)
-    if (ahead.length > 0) console.log(`더 새로운 버전이 적용한 core: ${names(ahead)}. 이 버전의 migrate 는 거절된다`)
-    console.log(`wirebound 남음: ${(await pendingMigrations(db)).join(', ') || '없음'}`)
+    console.log(`core 적용됨: ${names(applied)}`)
+    console.log(`core 미적용: ${names(pending)}`)
+    if (ahead.length > 0) console.log(`더 새로운 버전이 적용한 core: ${names(ahead)}. 이 버전의 migrate는 거절됩니다.`)
+    console.log(`wirebound 미적용: ${(await pendingMigrations(db)).join(', ') || '없음'}`)
   })
 
 async function configCheck(): Promise<number> {
@@ -51,7 +51,7 @@ async function configCheck(): Promise<number> {
   // DB 에 닿지 못해도 설정은 맞을 수 있어 종료 코드를 바꾸지 않는다.
   const mode = await getDbMode(pool).catch(() => undefined)
   await pool.end()
-  console.log(`DB 모드: ${mode === undefined ? '확인하지 못했다(연결 실패)' : (mode ?? '정해지지 않음(마이그레이션 전)')}`)
+  console.log(`DB 모드: ${mode === undefined ? '확인하지 못했습니다(연결 실패)' : (mode ?? '정해지지 않음(마이그레이션 전)')}`)
   return exitCode
 }
 
@@ -76,7 +76,7 @@ async function run(args: string[], afterStop: () => Promise<void>): Promise<bool
       const shared = new URL(config.databaseUrl).password === '' ? process.env.PGPASSWORD : undefined
       await grantAppLogin(db, rest[0]!, shared)
     })
-    console.log(`앱 로그인에 권한을 주었다: ${rest[0]}`)
+    console.log(`앱 로그인에 권한을 부여했습니다: ${rest[0]}`)
   } else if (name === 'admin') await (await import('./db/admin')).main(rest)
   else if (name === 'reset-password') await (await import('./db/reset-password')).main(rest)
   else if (name === 'unlock-login') await (await import('./auth/unlock-login')).main(rest)

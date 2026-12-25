@@ -186,7 +186,7 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
         // **재시도 루프를 넣지 않는다** — `PUT .../schema`가 같은 자리에서 같은 판단을
         // 한다. 문장이 태그 중복과 달라야 화면이 *"다시 시도한다"*와 *"이름을 바꾼다"*를
         // 가를 수 있다(위 오류 표).
-        throw conflict('스냅샷을 뜨는 동안 프로젝트가 바뀌었습니다. 다시 시도해 주세요')
+        throw conflict('다른 곳에서 프로젝트를 변경해 스냅샷을 저장하지 못했습니다. 다시 시도하세요.')
       }
 
       let record: SnapshotDetail
@@ -267,7 +267,7 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
 
       const outcome = await request.tenant.run((trx) => captureSnapshot(trx, projectId, options?.captureHooks))
       if (outcome.kind === 'fingerprint-mismatch') {
-        throw conflict('스냅샷을 뜨는 동안 프로젝트가 바뀌었습니다. 다시 시도해 주세요')
+        throw conflict('다른 곳에서 프로젝트를 변경해 스냅샷을 저장하지 못했습니다. 다시 시도하세요.')
       }
       return outcome.payload
     })
@@ -359,7 +359,7 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
       if (dropped.length > 0) {
         request.log.warn(
           { projectId, snapshotId, droppedThemeTokens: dropped },
-          `복원: 판의 manifest 를 못 지난 테마 토큰 ${dropped.length} 개를 버렸습니다(기본값으로 선다)`,
+          `복원: 테마 버전의 manifest에 맞지 않는 토큰 ${dropped.length}개를 제외했습니다(기본값을 씁니다)`,
         )
       }
       return toRestoreResponse(outcome.restored.result)
@@ -444,13 +444,13 @@ function restoreOutcomeToApiError(outcome: Exclude<RestoreOutcome, { kind: 'rest
       return badRequest(`이 서버가 읽을 수 없는 스냅샷 형식입니다 (형식 ${outcome.payloadVersion}, 지원 ${outcome.supported})`)
     case 'fingerprint-mismatch':
       // 생성 쪽의 같은 갈래와 **문장을 맞춘다** — 사용자가 할 일이 같다(그대로 다시 보낸다).
-      return conflict('복원하는 동안 프로젝트가 바뀌었습니다. 다시 시도해 주세요')
+      return conflict('다른 곳에서 프로젝트를 변경해 복원하지 못했습니다. 다시 시도하세요.')
     case 'safety-tag-taken':
-      return conflict(`복원 전 상태를 저장할 태그(${outcome.tag})가 이미 있습니다. 다시 시도해 주세요`)
+      return conflict(`복원 전 상태를 저장할 태그(${outcome.tag})가 이미 있습니다. 다시 시도하세요.`)
     case 'missing-author':
-      return conflict(`스냅샷의 코멘트를 남긴 사용자가 더 이상 없습니다 (${outcome.authorIds.length}명)`)
+      return conflict(`스냅샷의 코멘트를 작성한 사용자가 없습니다 (${outcome.authorIds.length}명)`)
     case 'missing-theme':
-      return conflict(`스냅샷의 테마 패키지가 이 서버에 없습니다: ${outcome.themeId}@${outcome.version} — 복원하지 않았습니다`)
+      return conflict(`스냅샷의 테마 패키지가 이 서버에 없어 복원하지 못했습니다: ${outcome.themeId}@${outcome.version}`)
     case 'unsupported-version':
       // **어느 페이지가 어떤 버전이라 막혔는지**를 싣는다(설계서 「스키마 마이그레이션」이 *"400 응답이 최소한
       // 원인을 말해 주는 상태로 둔다"*고 한 것을 한 단계 민다).
@@ -460,7 +460,7 @@ function restoreOutcomeToApiError(outcome: Exclude<RestoreOutcome, { kind: 'rest
           .join(', ')}`,
       )
     case 'dangling-reference':
-      return badRequest(`스냅샷 안의 참조가 끊겨 있습니다: ${outcome.references.join(', ')}`)
+      return badRequest(`스냅샷에 끊긴 참조가 있습니다: ${outcome.references.join(', ')}`)
     case 'invalid-document':
       return validationFailed(`복원할 페이지의 스키마 검증에 실패했습니다: ${outcome.title}`, outcome.issues)
     case 'edit-failed': {

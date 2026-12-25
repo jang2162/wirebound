@@ -183,7 +183,7 @@ export interface LockTurn {
 function announce(app: FastifyInstance, room: RoomKey, changed: boolean): void {
   if (!changed) return
   void app.realtime.broadcast.announceLocks(room).catch((error: unknown) => {
-    app.log.error({ err: error, room }, 'locks 알림 실패')
+    app.log.error({ err: error, room }, 'locks 알림을 보내지 못했습니다')
   })
 }
 

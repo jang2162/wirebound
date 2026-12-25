@@ -85,7 +85,7 @@ export function notifyPageChanged(app: FastifyInstance, tenant: Tenant, input: P
   void app.realtime.broadcast
     .send(roomOf(tenant, input.projectId), { type: 'page-changed', ...frame }, origin === undefined ? undefined : { except: origin })
     .catch((error: unknown) => {
-      app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'page-changed 알림 실패')
+      app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'page-changed 알림을 보내지 못했습니다')
     })
 }
 
@@ -101,7 +101,7 @@ export function notifyPageChanged(app: FastifyInstance, tenant: Tenant, input: P
  */
 export function notifyPageStale(app: FastifyInstance, tenant: Tenant, input: { projectId: string; pageId: string; seq?: number }): void {
   void app.realtime.broadcast.send(roomOf(tenant, input.projectId), { type: 'page-stale', ...input }).catch((error: unknown) => {
-    app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'page-stale 알림 실패')
+    app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'page-stale 알림을 보내지 못했습니다')
   })
 }
 
@@ -170,7 +170,7 @@ export function notifyRestored(app: FastifyInstance, tenant: Tenant, input: Rest
       ...(restoreId === undefined ? {} : { clientRestoreId: restoreId }),
     })
     .catch((error: unknown) => {
-      app.log.error({ err: error, projectId: input.projectId }, 'restored 알림 실패')
+      app.log.error({ err: error, projectId: input.projectId }, 'restored 알림을 보내지 못했습니다')
     })
 }
 
@@ -191,7 +191,7 @@ export interface MenuChangedInput {
  */
 export function notifyMenuChanged(app: FastifyInstance, tenant: Tenant, input: MenuChangedInput): void {
   void app.realtime.broadcast.send(roomOf(tenant, input.projectId), { type: 'menu-changed', ...input }).catch((error: unknown) => {
-    app.log.error({ err: error, projectId: input.projectId, rev: input.rev }, 'menu-changed 알림 실패')
+    app.log.error({ err: error, projectId: input.projectId, rev: input.rev }, 'menu-changed 알림을 보내지 못했습니다')
   })
 }
 
@@ -210,7 +210,7 @@ export function notifyCommentsChanged(
   void app.realtime.broadcast
     .send(roomOf(tenant, input.projectId), { type: 'comments-changed', ...frame }, origin === undefined ? undefined : { except: origin })
     .catch((error: unknown) => {
-      app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'comments-changed 알림 실패')
+      app.log.error({ err: error, projectId: input.projectId, pageId: input.pageId }, 'comments-changed 알림을 보내지 못했습니다')
     })
 }
 
@@ -223,7 +223,7 @@ export function notifyCodesChanged(app: FastifyInstance, tenant: Tenant, input: 
   void app.realtime.broadcast
     .send(roomOf(tenant, input.projectId), { type: 'codes-changed', ...frame }, origin === undefined ? undefined : { except: origin })
     .catch((error: unknown) => {
-      app.log.error({ err: error, projectId: input.projectId }, 'codes-changed 알림 실패')
+      app.log.error({ err: error, projectId: input.projectId }, 'codes-changed 알림을 보내지 못했습니다')
     })
 }
 
@@ -243,7 +243,7 @@ export interface ThemeChangedInput {
  */
 export function notifyThemeChanged(app: FastifyInstance, tenant: Tenant, input: ThemeChangedInput): void {
   void app.realtime.broadcast.send(roomOf(tenant, input.projectId), { type: 'theme-changed', ...input }).catch((error: unknown) => {
-    app.log.error({ err: error, projectId: input.projectId }, 'theme-changed 알림 실패')
+    app.log.error({ err: error, projectId: input.projectId }, 'theme-changed 알림을 보내지 못했습니다')
   })
 }
 
@@ -320,7 +320,7 @@ export function notifyMembershipChanged(app: FastifyInstance, tenant: Tenant, in
       connection.send(payload)
       if (!canHold) releaseLocksOf(app, connection)
     } catch (error) {
-      app.log.error({ err: error, projectId: input.projectId, connectionId: connection.id }, 'membership-changed 알림 실패')
+      app.log.error({ err: error, projectId: input.projectId, connectionId: connection.id }, 'membership-changed 알림을 보내지 못했습니다')
     }
   }
 }
@@ -357,11 +357,11 @@ export function closeSessionConnections(app: FastifyInstance, sessionId: string)
     try {
       connection.closeWhenIdle(WS_CLOSE.revoked, '로그아웃했습니다')
     } catch (error) {
-      app.log.error({ err: error, projectId: connection.projectId, connectionId: connection.id }, '로그아웃한 연결을 닫지 못함')
+      app.log.error({ err: error, projectId: connection.projectId, connectionId: connection.id }, '로그아웃한 연결을 닫지 못했습니다')
     }
     releaseLocksOf(app, connection)
     void broadcast.announcePresence(connection.room).catch((error: unknown) => {
-      app.log.error({ err: error, projectId: connection.projectId }, 'presence 알림 실패(로그아웃)')
+      app.log.error({ err: error, projectId: connection.projectId }, 'presence 알림을 보내지 못했습니다(로그아웃)')
     })
   }
 }

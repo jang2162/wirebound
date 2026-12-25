@@ -5,7 +5,7 @@
  *
  * 잰 성질: 판 1 페이지마다 `schema` 가 schema 의 판 1 → 2 단계와 같은 문서 · `schema_version` 2 · 판 2 페이지는 그대로 · 레이아웃은 기본
  * 가지만 · 모듈은 기본 가지만 남겨 풀고 버린 가지를 가리키던 액션을 뺀다 · 같은 id 가 둘인 페이지는 그 페이지 id 를 들고 멈추고 아무것도 안
- * 바꾼다 · `down` 은 행이 있으면 «백업에서 되돌린다»로 거절하고 비었으면 내려간다.
+ * 바꾼다 · `down` 은 행이 있으면 «백업에서 복원하세요»로 거절하고 비었으면 내려간다.
  */
 import { randomUUID } from 'node:crypto'
 import { liftStateRegions, type PageDocument } from '@wirebound/schema'
@@ -195,11 +195,11 @@ describe('0025 — 문서 판 1 → 2', () => {
     ])
   })
 
-  it('down — 행이 있으면 «백업에서 되돌린다»로 거절하고 아무것도 안 바꾼다', async () => {
+  it('down — 행이 있으면 «백업에서 복원하세요»로 거절하고 아무것도 안 바꾼다', async () => {
     const before = (await sql<{ n: number }>`select count(*)::int as n from pages where schema_version = 2`.execute(db)).rows[0]!.n
     const error = await migrateTo('0024-modules')
-    expect(error?.message).toContain('되돌릴 수 없습니다')
-    expect(error?.message).toContain('백업에서 되돌린다')
+    expect(error?.message).toContain('되돌릴 수 없는 마이그레이션입니다')
+    expect(error?.message).toContain('백업에서 복원하세요')
     expect((await sql<{ n: number }>`select count(*)::int as n from pages where schema_version = 2`.execute(db)).rows[0]!.n).toBe(before)
     const { rows } = await sql<{ name: string }>`select name from kysely_migration order by name desc limit 1`.execute(db)
     expect(rows[0]!.name).toBe('0025-state-visibility')

@@ -48,10 +48,10 @@ describe('HTTP 클라이언트 — 이 탭이 아는 사용자를 싣고, 거절
     holder.set(ALICE.id)
     const changed = vi.fn()
     holder.onChanged(changed)
-    const message = '다른 사람으로 로그인됐습니다 — 이 탭이 아는 사용자와 지금 로그인한 사용자가 다릅니다'
+    const message = '다른 계정으로 로그인되어 있습니다. 새로고침하세요.'
     const responses = [
       json(409, { error: { code: 'conflict', message, issues: [{ path: 'session', code: SESSION_USER_CHANGED, message }] } }),
-      json(409, { error: { code: 'conflict', message: '페이지가 이미 변경되었습니다' } }),
+      json(409, { error: { code: 'conflict', message: '다른 곳에서 페이지를 변경했습니다' } }),
     ]
     const client = createHttpClient(
       async () => responses.shift() as Response,
@@ -75,7 +75,7 @@ describe('HTTP 클라이언트 — 이 탭이 아는 사용자를 싣고, 거절
     holder.set(ALICE.id)
     const changed = vi.fn()
     holder.onChanged(changed)
-    const message = '다른 사람으로 로그인됐습니다 — 이 탭이 아는 사용자와 지금 로그인한 사용자가 다릅니다'
+    const message = '다른 계정으로 로그인되어 있습니다. 새로고침하세요.'
     const calls: (RequestInit | undefined)[] = []
     const client = createHttpClient(
       async (_input, init) => {

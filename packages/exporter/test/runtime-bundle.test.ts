@@ -486,7 +486,7 @@ describe('못 한 것을 조용히 넘기지 않는다', () => {
     load('pages/회원-목록.html')
     await run()
     press('n_broken')
-    expect(statusLines()).toEqual(['setProp의 타겟 노드가 문서에 없습니다: n_사라짐'])
+    expect(statusLines()).toEqual(['setProp의 대상 노드가 문서에 없습니다: n_사라짐'])
   })
 
   it('가리키는 페이지가 번들에 없으면 그렇다고 말한다', async () => {

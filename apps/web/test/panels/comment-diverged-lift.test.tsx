@@ -45,7 +45,7 @@ async function divergeThenReload(reloaded: PageDetail): Promise<void> {
         markerOps: [{ op: 'replace' as const, path: '/root/children/9/marker', value: 1 }],
       }),
       patchOps: async () => {
-        throw new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다')
+        throw new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다')
       },
     },
   })

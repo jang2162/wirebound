@@ -68,7 +68,7 @@ export async function findAdminProject(db: DbHandle, projectId: string): Promise
 /** 넘기기를 막은 까닭 — 라우트가 409 로 옮긴다. */
 export class ActiveOwnerExistsError extends Error {
   constructor() {
-    super('활성 owner 가 있는 프로젝트입니다')
+    super('활성 소유자가 있는 프로젝트입니다')
     this.name = 'ActiveOwnerExistsError'
   }
 }

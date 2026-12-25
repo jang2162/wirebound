@@ -58,10 +58,10 @@ async function readStore(io: Io): Promise<CredentialStore> {
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw configError(`자격 파일을 읽을 수 없습니다: ${path} (JSON 형식이 아닙니다)`)
+    throw configError(`토큰 파일을 읽을 수 없습니다: ${path} (JSON 형식이 아닙니다)`)
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw configError(`자격 파일을 읽을 수 없습니다: ${path} (객체가 아닙니다)`)
+    throw configError(`토큰 파일을 읽을 수 없습니다: ${path} (객체가 아닙니다)`)
   }
 
   const raw = parsed as Record<string, unknown>
@@ -69,7 +69,7 @@ async function readStore(io: Io): Promise<CredentialStore> {
     // 모르는 형식을 **조용히 덮지 않는다** — 덮으면 그 파일의 다른 자격까지 사라진다.
     throw new CliError(
       EXIT.config,
-      `이 wireb가 읽을 수 없는 자격 파일 형식입니다: ${path} (형식 ${String(raw.version)}, 지원 ${CREDENTIALS_VERSION})`,
+      `이 wireb가 읽을 수 없는 토큰 파일 형식입니다: ${path} (형식 ${String(raw.version)}, 지원 ${CREDENTIALS_VERSION})`,
     )
   }
   const list = Array.isArray(raw.credentials) ? raw.credentials : []

@@ -51,14 +51,14 @@ function inverseOf(doc: unknown, op: Exclude<PatchOp, { op: 'move' | 'test' }>):
     case 'remove': {
       const old = getByPointer(doc, op.path)
       if (old === undefined) {
-        throw new PatchError(`지울 값을 찾을 수 없습니다: ${op.path}`, op.path)
+        throw new PatchError(`삭제할 값을 찾을 수 없습니다: ${op.path}`, op.path)
       }
       return { op: 'add', path: op.path, value: structuredClone(old) }
     }
     case 'replace': {
       const old = getByPointer(doc, op.path)
       if (old === undefined) {
-        throw new PatchError(`바꿀 값을 찾을 수 없습니다: ${op.path}`, op.path)
+        throw new PatchError(`교체할 값을 찾을 수 없습니다: ${op.path}`, op.path)
       }
       return { op: 'replace', path: op.path, value: structuredClone(old) }
     }
@@ -86,7 +86,7 @@ function invertMoveInPlace(doc: unknown, op: { op: 'move'; from: string; path: s
   const overwritten = overwrittenAt(doc, target)
 
   if (moved === undefined) {
-    throw new PatchError(`옮길 값을 찾을 수 없습니다: ${op.from}`, op.from)
+    throw new PatchError(`이동할 값을 찾을 수 없습니다: ${op.from}`, op.from)
   }
 
   const inverse: PatchOp[] =

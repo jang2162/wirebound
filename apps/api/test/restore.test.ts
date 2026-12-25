@@ -175,7 +175,7 @@ describe('아무것도 바뀌지 않았으면 아무것도 쓰지 않는다 — 
       const rows = await listSnapshots(ctx.db, fx.project.id)
       const safety = rows.find((row) => row.id === body.safetySnapshot.id)
 
-      expect(safety?.description).toContain('"v1"')
+      expect(safety?.description).toContain('‘v1’ 스냅샷')
       expect(safety?.description).toContain(id)
     })
   })

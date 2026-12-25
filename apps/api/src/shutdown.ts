@@ -111,9 +111,9 @@ export function closeOnSignals(
     if (closing) return
     closing = true
     clearInterval(lifeline)
-    app.log.info(`${reason} — 서버를 종료합니다`)
+    app.log.info(`${reason}. 서버를 종료합니다`)
     const limit = setTimeout(() => {
-      app.log.warn(`종료가 ${graceMs}ms 안에 안 끝났습니다 — 도는 요청을 버리고 끝냅니다`)
+      app.log.warn(`${graceMs}ms 안에 종료하지 못했습니다. 처리 중인 요청을 중단하고 종료합니다`)
       proc.exit(1)
     }, graceMs)
     limit.unref()
@@ -123,12 +123,12 @@ export function closeOnSignals(
     proc.exit(0)
   }
 
-  for (const signal of SHUTDOWN_SIGNALS) proc.on(signal, () => void shutdown(`${signal} 수신`))
+  for (const signal of SHUTDOWN_SIGNALS) proc.on(signal, () => void shutdown(`${signal} 신호를 받았습니다`))
 
   let probing = false
   const lifeline = setInterval(() => {
     if (parent !== undefined && proc.ppid !== parent) {
-      void shutdown(`부모 프로세스(${parent})가 끝났습니다`)
+      void shutdown(`부모 프로세스(${parent})가 종료되었습니다`)
       return
     }
     if (terminal === undefined || probing) return

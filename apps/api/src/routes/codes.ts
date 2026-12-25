@@ -60,13 +60,13 @@ const SortOrder = z.int().min(0)
 const CreateGroupBody = z.strictObject({ key: CodeKeySchema, name: CodeNameSchema })
 const UpdateGroupBody = z
   .strictObject({ name: CodeNameSchema.optional(), sortOrder: SortOrder.optional() })
-  .refine((body) => body.name !== undefined || body.sortOrder !== undefined, '바꿀 칸(name · sortOrder)이 없습니다')
+  .refine((body) => body.name !== undefined || body.sortOrder !== undefined, '변경할 값(name, sortOrder)이 없습니다')
 const CreateItemBody = z.strictObject({ value: CodeValueSchema, name: CodeNameSchema, active: z.boolean().optional() })
 const UpdateItemBody = z
   .strictObject({ name: CodeNameSchema.optional(), sortOrder: SortOrder.optional(), active: z.boolean().optional() })
   .refine(
     (body) => body.name !== undefined || body.sortOrder !== undefined || body.active !== undefined,
-    '바꿀 칸(name · sortOrder · active)이 없습니다',
+    '변경할 값(name, sortOrder, active)이 없습니다',
   )
 
 const UsageQuery = z.object({ group: CodeKeySchema, item: CodeValueSchema.optional() })
@@ -100,7 +100,7 @@ function refuse(refusal: CodeWriteRefusal): never {
     case 'taken':
       throw conflict('이미 있는 키입니다', [{ code: 'code-key-taken', path: '', message: '같은 키(코드값)가 이미 있습니다' }])
     case 'limit':
-      throw badRequest('공통코드 상한을 넘습니다')
+      throw badRequest('공통코드 개수가 한도를 넘었습니다')
   }
 }
 

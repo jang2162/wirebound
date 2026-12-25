@@ -118,15 +118,15 @@ export async function privatePlaceProblem(
   uid: number | undefined = process.getuid?.(),
 ): Promise<string | undefined> {
   const dir = await lstat(place.dir)
-  if (!dir.isDirectory()) return `${place.dir} 가 디렉터리가 아닙니다(심볼릭 링크 · 파일)`
-  if (uid !== undefined && dir.uid !== uid) return `${place.dir} 의 주인이 이 사용자(uid ${uid})가 아닙니다(uid ${dir.uid})`
+  if (!dir.isDirectory()) return `디렉터리가 아니라 심볼릭 링크나 파일입니다: ${place.dir}`
+  if (uid !== undefined && dir.uid !== uid) return `${place.dir}의 소유자가 이 사용자(uid ${uid})가 아닙니다(uid ${dir.uid})`
   if ((dir.mode & 0o077) !== 0) {
-    return `${place.dir} 가 다른 사용자에게 열려 있습니다(권한 ${(dir.mode & 0o777).toString(8)} — 700 이어야 한다)`
+    return `다른 사용자도 접근할 수 있는 디렉터리입니다: ${place.dir} (권한 ${(dir.mode & 0o777).toString(8)}, 필요한 권한 700)`
   }
   if (place.socket === undefined) return undefined
   const socket = await lstat(place.socket)
-  if (!socket.isSocket()) return `${place.socket} 가 소켓이 아닙니다`
-  if (uid !== undefined && socket.uid !== uid) return `${place.socket} 의 주인이 이 사용자(uid ${uid})가 아닙니다(uid ${socket.uid})`
+  if (!socket.isSocket()) return `소켓이 아닙니다: ${place.socket}`
+  if (uid !== undefined && socket.uid !== uid) return `${place.socket}의 소유자가 이 사용자(uid ${uid})가 아닙니다(uid ${socket.uid})`
   return undefined
 }
 
@@ -136,7 +136,7 @@ async function ensurePrivateDir(dir: string): Promise<void> {
     await mkdir(dir, { mode: 0o700 })
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
-      throw new UnlockSocketRefused(`${dir} 를 만들지 못했습니다(${(error as Error).message})`, { cause: error })
+      throw new UnlockSocketRefused(`디렉터리를 만들지 못했습니다: ${dir} (${(error as Error).message})`, { cause: error })
     }
   }
   const problem = await privatePlaceProblem({ dir })
@@ -175,9 +175,12 @@ async function clearPlace(socketPath: string): Promise<void> {
   if (stat.isSocket()) {
     const answer = await probe(socketPath)
     if (answer === 'alive') {
-      throw new UnlockSocketRefused(`${socketPath} 에서 다른 api 가 듣고 있습니다 — 같은 HOST · PORT 의 api 가 이 기계에 떠 있다`)
+      throw new UnlockSocketRefused(
+        `${socketPath}에서 다른 api가 요청을 받고 있습니다. 같은 HOST와 PORT의 api가 이 컴퓨터에서 실행 중입니다`,
+      )
     }
-    if (answer !== 'ECONNREFUSED') throw new UnlockSocketRefused(`${socketPath} 에 남은 소켓이 죽었는지 모릅니다(${answer})`)
+    if (answer !== 'ECONNREFUSED')
+      throw new UnlockSocketRefused(`${socketPath}에 남은 소켓을 쓰는 api가 있는지 확인하지 못했습니다(${answer})`)
   }
   // 디렉터리면 여기서 던진다 — `open` 이 거절로 옮긴다.
   await rm(socketPath)
@@ -197,14 +200,14 @@ export function handleUnlock(limiter: LoginLimiter, raw: string): { status: numb
   try {
     parsed = JSON.parse(raw)
   } catch {
-    return { status: 400, body: { message: '본문이 JSON 이 아닙니다' } }
+    return { status: 400, body: { message: '본문이 JSON 형식이 아닙니다' } }
   }
   const { email, address } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
   if ((email !== undefined && typeof email !== 'string') || (address !== undefined && typeof address !== 'string')) {
-    return { status: 400, body: { message: 'email · address 는 글자여야 합니다' } }
+    return { status: 400, body: { message: 'email과 address는 문자열이어야 합니다' } }
   }
   if (email === undefined && address === undefined) {
-    return { status: 400, body: { message: '푸는 대상(이메일 · 주소)이 없습니다' } }
+    return { status: 400, body: { message: '제한을 해제할 이메일이나 주소가 없습니다' } }
   }
   let normalized: string | undefined
   if (email !== undefined) {
@@ -254,7 +257,7 @@ export function prepareUnlockSocket(
   const server = createServer(serverOptions, (request: IncomingMessage, response: ServerResponse) => {
     if (request.method !== 'POST' || request.url !== UNLOCK_ROUTE) {
       request.resume()
-      reply(response, 404, { message: `${request.method} ${request.url} 은 없습니다` })
+      reply(response, 404, { message: `없는 주소입니다: ${request.method} ${request.url}` })
       return
     }
     const chunks: Buffer[] = []
@@ -264,13 +267,13 @@ export function prepareUnlockSocket(
       if (size <= UNLOCK_BODY_LIMIT) chunks.push(chunk)
     })
     request.on('end', () => {
-      if (size > UNLOCK_BODY_LIMIT) return reply(response, 413, { message: `본문이 ${UNLOCK_BODY_LIMIT} 바이트를 넘습니다` })
+      if (size > UNLOCK_BODY_LIMIT) return reply(response, 413, { message: `본문이 ${UNLOCK_BODY_LIMIT}바이트를 넘습니다` })
       const { status, body } = handleUnlock(app.loginLimiter, Buffer.concat(chunks).toString('utf8'))
       if (status === 200) {
         // 이메일 · 주소는 안 적는다 — 로그인 라우트도 시도한 이메일을 로그에 안 남긴다. 무엇을 몇 건 걷었는지만.
         const result = body as UnlockResponse
         const summary = (key: UnlockKeyResult | undefined) => key && { cleared: key.cleared, wasBlocked: key.blockedForSeconds !== null }
-        app.log.info({ account: summary(result.account), address: summary(result.address) }, '로그인 막힘을 푸는 명령을 받았습니다')
+        app.log.info({ account: summary(result.account), address: summary(result.address) }, '로그인 제한을 해제하는 명령을 받았습니다')
       }
       reply(response, status, body)
     })
@@ -288,7 +291,7 @@ export function prepareUnlockSocket(
   })
 
   function refuseIfClosing(socketPath: string): void {
-    if (closing) throw new UnlockSocketRefused(`${socketPath} 에 입구를 안 엽니다 — api 가 닫히는 중입니다`)
+    if (closing) throw new UnlockSocketRefused(`${socketPath}에 소켓을 열지 않습니다. api를 종료하는 중입니다`)
   }
 
   async function openAt(socketPath: string, dir: string): Promise<void> {
@@ -321,7 +324,7 @@ export function prepareUnlockSocket(
       } catch (error) {
         // 여는 중의 오류는 전부 거절이다 — api 는 그대로 뜬다(머리말 «여는 것은»).
         if (error instanceof UnlockSocketRefused) throw error
-        throw new UnlockSocketRefused(`${socketPath} 에 소켓을 열지 못했습니다(${(error as Error).message})`, { cause: error })
+        throw new UnlockSocketRefused(`${socketPath}에 소켓을 열지 못했습니다(${(error as Error).message})`, { cause: error })
       }
     },
   }

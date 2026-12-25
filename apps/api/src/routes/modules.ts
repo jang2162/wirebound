@@ -83,13 +83,13 @@ const ModuleName = z.string().min(1, '이름을 입력하세요').max(MODULE_NAM
 /** `z.strictObject`라 선언되지 않은 키(옛 프리셋의 `description` · `viewStates` 포함)는 그 자체로 400이다. 빈 묶음은 모듈이 아니다. */
 export const ModuleBody = z.strictObject({
   name: ModuleName,
-  nodes: z.array(WbNodeSchema).min(1, '모듈에 담을 노드를 고르세요'),
+  nodes: z.array(WbNodeSchema).min(1, '모듈에 담을 노드를 선택하세요'),
 })
 
 export const RenameBody = z.strictObject({ name: ModuleName })
 
 /** 모듈 안의 `Page`를 거절하는 문장 — 웹 «모듈로 저장…» 상자가 그대로 보인다(`apps/web` 의 `api/failure.tsx` 의 `reason`). */
-const MODULE_PAGE_MESSAGE = '모듈에 Page를 담을 수 없습니다 — 넣으면 페이지 안의 Page가 됩니다. Page를 빼고 고른 뒤 저장하세요'
+const MODULE_PAGE_MESSAGE = 'Page는 모듈로 저장할 수 없습니다. Page를 제외하고 선택하세요.'
 
 /**
  * NUL · 짝 없는 서로게이트를 jsonb · 텍스트를 만들기 전에 끊는다(repo 도 같은 검사를 한다 — 마지막 방벽). 이름의 서로게이트도 거절한다 —
@@ -97,7 +97,7 @@ const MODULE_PAGE_MESSAGE = '모듈에 Page를 담을 수 없습니다 — 넣�
  */
 export function rejectUnstorable(name: string, nodes: unknown): void {
   if (containsNulByte(name) || containsNulByte(nodes)) throw badRequest('모듈에 NUL 문자(U+0000)를 포함할 수 없습니다')
-  if (containsLoneSurrogate(name) || containsLoneSurrogate(nodes)) throw badRequest('모듈에 짝 없는 서로게이트 글자를 포함할 수 없습니다')
+  if (containsLoneSurrogate(name) || containsLoneSurrogate(nodes)) throw badRequest('모듈에 저장할 수 없는 문자가 있습니다')
 }
 
 /** 모듈 안의 `Page` 를 422 `nested-page` 로 거절한다(머리말 «저장이 걷는 것» — 노드마다 이슈 · `path` = `/nodes/…`). */

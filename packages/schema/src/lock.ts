@@ -241,7 +241,7 @@ export function lockConflictOfOps(input: OpsLockConflictInput): NodeLock | null 
         const from = canonicalAt(doc, op.from, false)
         const fromHit = hit(from)
         if (fromHit !== null) return fromHit
-        if (getByPointer(doc, op.from) === undefined) throw new PatchError(`옮길 값을 찾을 수 없습니다: ${op.from}`, op.from)
+        if (getByPointer(doc, op.from) === undefined) throw new PatchError(`이동할 값을 찾을 수 없습니다: ${op.from}`, op.from)
         const moved = removeAt(doc, op.from)
         shiftAfterRemove(held, from)
         const to = canonicalAt(doc, op.path, true)

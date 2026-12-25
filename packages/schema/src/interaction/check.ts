@@ -113,7 +113,7 @@ export function checkNodeAction(nodes: ReadonlyMap<string, WbNode>, action: Node
     const empty = action.target.trim().length === 0
     return {
       code: 'missing-interaction-target',
-      message: empty ? `${action.type}의 대상을 선택하지 않았습니다` : `${action.type}의 타겟 노드가 문서에 없습니다: ${action.target}`,
+      message: empty ? `${action.type}의 대상을 선택하지 않았습니다` : `${action.type}의 대상 노드가 문서에 없습니다: ${action.target}`,
     }
   }
 
@@ -122,7 +122,7 @@ export function checkNodeAction(nodes: ReadonlyMap<string, WbNode>, action: Node
     if (target.type !== 'TabPanel') {
       return {
         code: 'invalid-interaction-target',
-        message: `switchTab의 타겟은 TabPanel이어야 합니다 (현재: ${target.type})`,
+        message: `switchTab의 대상은 TabPanel이어야 합니다 (현재: ${target.type})`,
       }
     }
     return null

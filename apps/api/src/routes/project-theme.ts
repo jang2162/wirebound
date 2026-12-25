@@ -36,7 +36,7 @@ const ThemeBody = z.strictObject({
 })
 const ImpactQuery = z.object({ themeId: z.string().min(1), version: z.string().min(1) })
 
-const REJECTED = '테마를 저장하지 않았습니다'
+const REJECTED = '테마를 저장하지 못했습니다'
 
 /**
  * GET · PUT · 409 의 `current` 가 같은 모양이다. `latestName` 은 `latest` 판의 이름 — 테마 목록의 테마 이름과 같은 판이라, 설정의 지금 테마
@@ -74,7 +74,7 @@ function cleanTokens(manifest: ThemeManifest, tokens: Record<string, string | nu
 }
 
 function themeConflict(current: Awaited<ReturnType<typeof themeView>>): ApiError {
-  return new ApiError('conflict', '다른 곳에서 테마를 먼저 저장했습니다 — 지금 값을 보고 다시 저장합니다', undefined, { current })
+  return new ApiError('conflict', '다른 곳에서 테마를 변경했습니다. 현재 값을 확인하고 다시 저장하세요.', undefined, { current })
 }
 
 export function projectThemeRoutes() {
@@ -104,7 +104,7 @@ export function projectThemeRoutes() {
       const pinned = current.themeId === body.themeId && current.version === body.version
       if (target.hiddenAt !== null && !pinned) {
         throw validationFailed(REJECTED, [
-          { code: 'hidden-version', path: 'version', message: `숨긴 버전은 새로 고를 수 없습니다: ${body.themeId}@${body.version}` },
+          { code: 'hidden-version', path: 'version', message: `숨긴 버전은 선택할 수 없습니다: ${body.themeId}@${body.version}` },
         ])
       }
       const tokens = cleanTokens(target.manifest, body.tokens)

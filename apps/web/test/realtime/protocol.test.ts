@@ -34,7 +34,7 @@ const PATCH_ERROR = {
   clientOpId: 'op_1',
   status: 409,
   code: 'conflict',
-  message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 7)',
+  message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 7)',
   issues: [],
 }
 

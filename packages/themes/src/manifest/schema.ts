@@ -91,8 +91,7 @@ export const ManifestSchema = z.strictObject({
  * 걷은 `patterns`(테마가 싣던 구성 레시피)를 실은 manifest 의 이슈. 아는 키가 아니라 `ManifestSchema` 도 거절하지만 그 문장은 «알 수 없는 키» 라
  * 작성자가 까닭을 모른다 — 그래서 모양 검사 앞에서 따로 짚고, 그 키를 뺀 나머지로 모양 검사를 이어 이슈를 한 번에 모은다.
  */
-export const PATTERNS_RETIRED =
-  'patterns 는 더 지원하지 않습니다 — 테마는 구성 레시피를 싣지 않습니다. 되풀이해 넣을 묶음은 에디터에서 모듈로 저장하세요'
+export const PATTERNS_RETIRED = 'patterns는 더 이상 지원하지 않습니다. 반복해서 쓸 구성은 에디터에서 모듈로 저장하세요.'
 
 /**
  * manifest 를 검증한다 — 빌드(`wb-theme build`) · 업로드 · 호스트가 이 함수 하나를 부른다. 이슈를 모아서 돌려주고,
@@ -131,13 +130,13 @@ export function validateManifest(
   const manifest = parsed.data
 
   if (!VERSION_PATTERN.test(manifest.version)) {
-    issues.push({ code: 'bad-version', path: 'version', message: `판 ${JSON.stringify(manifest.version)} 이 x.y.z 가 아닙니다` })
+    issues.push({ code: 'bad-version', path: 'version', message: `버전이 x.y.z 형식이 아닙니다: ${JSON.stringify(manifest.version)}` })
   }
   if (!SDK_RANGE_PATTERN.test(manifest.sdk)) {
     issues.push({
       code: 'bad-sdk-range',
       path: 'sdk',
-      message: `sdk 범위 ${JSON.stringify(manifest.sdk)} 가 ^x.y.z · ~x.y.z · x.y.z 가운데 하나가 아닙니다`,
+      message: `sdk 범위는 ^x.y.z, ~x.y.z, x.y.z 중 하나여야 합니다: ${JSON.stringify(manifest.sdk)}`,
     })
   }
   issues.push(...checkTokens(manifest.tokens.items))
@@ -180,7 +179,7 @@ function checkComponents(components: NonNullable<ThemeManifest['components']>): 
       issues.push({
         code: 'variant-from-component',
         path,
-        message: `${type} 은 ${def.variantFrom} prop 에서 변형을 짓습니다 — variants 를 선언할 수 없습니다`,
+        message: `${type}에는 variants를 선언할 수 없습니다. ${def.variantFrom} prop이 변형을 정합니다.`,
       })
       continue
     }
@@ -191,7 +190,7 @@ function checkComponents(components: NonNullable<ThemeManifest['components']>): 
         issues.push({
           code: 'duplicate-variant',
           path: `${path}.variants.${index}.id`,
-          message: `${type} 의 variant id ${variant.id} 가 겹칩니다`,
+          message: `${type}의 variant id가 중복됩니다: ${variant.id}`,
         })
       }
       seen.add(variant.id)
@@ -200,7 +199,7 @@ function checkComponents(components: NonNullable<ThemeManifest['components']>): 
           issues.push({
             code: 'unknown-hide-prop',
             path: `${path}.variants.${index}.hideProps.${propIndex}`,
-            message: `${prop} 는 ${type} 의 prop 이 아닙니다`,
+            message: `${type}에 없는 prop입니다: ${prop}`,
           })
         }
       })
@@ -209,7 +208,7 @@ function checkComponents(components: NonNullable<ThemeManifest['components']>): 
       issues.push({
         code: 'default-variant-missing',
         path: `${path}.defaultVariant`,
-        message: `defaultVariant ${decl.defaultVariant} 가 ${type} 의 variants 에 없습니다`,
+        message: `${type}의 variants에 없는 defaultVariant입니다: ${decl.defaultVariant}`,
       })
     }
   }
@@ -226,7 +225,7 @@ function checkLayouts(layouts: NonNullable<ThemeManifest['layouts']>): ManifestI
       issues.push({
         code: 'unknown-layout',
         path,
-        message: `${layout} 은 페이지 레이아웃이 아닙니다 — ${PAGE_LAYOUTS.join(' · ')} 가운데 하나입니다`,
+        message: `알 수 없는 페이지 레이아웃입니다: ${layout}. ${PAGE_LAYOUTS.join(', ')} 중 하나여야 합니다.`,
       })
       continue
     }
@@ -235,7 +234,7 @@ function checkLayouts(layouts: NonNullable<ThemeManifest['layouts']>): ManifestI
       issues.push({
         code: 'too-many-regions',
         path: `${path}.regions`,
-        message: `${layout} 의 영역이 ${decl.regions.length} 개입니다 — ${LAYOUT_REGIONS_MAX} 개까지 선언합니다`,
+        message: `${layout}의 영역은 ${LAYOUT_REGIONS_MAX}개까지 선언할 수 있습니다(현재 ${decl.regions.length}개)`,
       })
     }
     const seen = new Set<string>()
@@ -245,10 +244,11 @@ function checkLayouts(layouts: NonNullable<ThemeManifest['layouts']>): ManifestI
         issues.push({
           code: 'bad-region-id',
           path: at,
-          message: `영역 id ${JSON.stringify(region.id)} 가 꼴(영문 소문자로 시작하는 영숫자 32 자 이내) 밖입니다`,
+          message: `영역 id는 영문 소문자로 시작하는 영숫자 32자 이내여야 합니다: ${JSON.stringify(region.id)}`,
         })
       }
-      if (seen.has(region.id)) issues.push({ code: 'duplicate-region', path: at, message: `${layout} 의 영역 id ${region.id} 가 겹칩니다` })
+      if (seen.has(region.id))
+        issues.push({ code: 'duplicate-region', path: at, message: `${layout}의 영역 id가 중복됩니다: ${region.id}` })
       seen.add(region.id)
     })
   }

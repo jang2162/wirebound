@@ -68,7 +68,7 @@ const MeAssetParams = z.object({ id: z.string().regex(ASSET_ID_PATTERN) })
 
 /** 한 번에 가져오는 그림의 상한 — 붙이기 · 모듈 하나가 드는 그림 수보다 넉넉하다. */
 const CLAIM_MAX = 200
-const ClaimIds = z.array(z.string().regex(ASSET_ID_PATTERN, '그림 id 는 소문자 16진수 64 자입니다')).min(1).max(CLAIM_MAX)
+const ClaimIds = z.array(z.string().regex(ASSET_ID_PATTERN, '이미지 id는 소문자 16진수 64자입니다')).min(1).max(CLAIM_MAX)
 const ProjectClaimBody = z.strictObject({
   ids: ClaimIds,
   from: z.union([z.strictObject({ projectId: z.uuid() }), z.strictObject({ personal: z.literal(true) })]),
@@ -78,8 +78,8 @@ const MeClaimBody = z.strictObject({ ids: ClaimIds, from: z.strictObject({ proje
 /** 이름의 상한(코드 포인트) — 목록 한 줄에 든다. */
 const NAME_MAX = 120
 
-const NOT_FOUND = '그림을 찾을 수 없습니다'
-const TOKEN_REFUSAL = 'API 토큰으로는 다른 프로젝트 · 개인 몫의 그림을 가져올 수 없습니다. 로그인 후 다시 시도하세요'
+const NOT_FOUND = '이미지를 찾을 수 없습니다'
+const TOKEN_REFUSAL = 'API 토큰으로는 다른 프로젝트나 개인 모듈의 이미지를 가져올 수 없습니다. 로그인한 뒤 다시 시도하세요.'
 
 /**
  * 바이트를 사람이 읽는 크기(1024 단위) — 소수 한 자리, 끝의 `.0` 은 뗀다. MB 로 쓰면 «0 MB» 가 될 크기(0.05 MB 밑 — 한도를 env 로 줄인 판)는 KB,
@@ -150,7 +150,7 @@ export function assetRoutes(limits: AssetLimits) {
       bytesOnly.removeAllContentTypeParsers()
       bytesOnly.addContentTypeParser('*', { parseAs: 'buffer', bodyLimit: limits.fileBytes }, (_request, body, done) => done(null, body))
       const tooLargeMessage = (length: number | null) =>
-        `그림은 ${byteSize(limits.fileBytes)} 까지 올릴 수 있습니다${length === null ? '' : `(이 파일 ${byteSize(length)})`}`
+        `이미지는 ${byteSize(limits.fileBytes)}까지 업로드할 수 있습니다${length === null ? '' : `(이 파일 ${byteSize(length)})`}`
       bytesOnly.post(
         '/:projectId/assets',
         { bodyLimit: limits.fileBytes, config: { tooLarge: tooLargeMessage }, preHandler: projectGuard('editor') },
@@ -162,12 +162,12 @@ export function assetRoutes(limits: AssetLimits) {
           if (bytes.byteLength > limits.fileBytes) throw tooLarge(tooLargeMessage(bytes.byteLength))
           const detected = detectAssetFormat(bytes)
           if (!detected.ok) {
-            if (detected.reason === 'unsupported') throw unsupportedMedia(`${ASSET_FORMATS_LABEL} 만 올릴 수 있습니다`)
-            throw validationFailed('그림이 너무 큽니다', [
+            if (detected.reason === 'unsupported') throw unsupportedMedia(`${ASSET_FORMATS_LABEL} 파일만 업로드할 수 있습니다`)
+            throw validationFailed('이미지가 너무 큽니다', [
               {
                 code: 'asset-dimensions',
                 path: '',
-                message: `그림은 가로 · 세로 ${ASSET_MAX_SIDE}px · 넓이 ${ASSET_MAX_AREA.toLocaleString('en-US')}px 까지입니다`,
+                message: `이미지는 가로와 세로 ${ASSET_MAX_SIDE}px, 넓이 ${ASSET_MAX_AREA.toLocaleString('en-US')}px까지입니다`,
               },
             ])
           }
@@ -185,10 +185,10 @@ export function assetRoutes(limits: AssetLimits) {
               uploadedBy: currentUser.id,
               limit: limits.projectBytes,
             })
-            if (added === 'quota') throw assetQuota(`이 프로젝트의 그림 공간 ${byteSize(limits.projectBytes)} 가 찼습니다`)
+            if (added === 'quota') throw assetQuota(`이 프로젝트의 이미지 저장 공간 ${byteSize(limits.projectBytes)}가 가득 찼습니다`)
             await recheckProjectRole(trx, request)
             const record = await findProjectAsset(trx, projectId, sha256)
-            if (record === null) throw new Error('넣은 그림을 다시 읽지 못했습니다')
+            if (record === null) throw new Error('업로드한 이미지를 다시 불러오지 못했습니다')
             return { added, record }
           })
           return reply.status(outcome.added === 'added' ? 201 : 200).send(view(outcome.record))

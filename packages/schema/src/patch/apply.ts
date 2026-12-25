@@ -50,7 +50,7 @@ export function applyOpInPlace(doc: unknown, op: PatchOp): void {
       break
     case 'move': {
       if (getByPointer(doc, op.from) === undefined) {
-        throw new PatchError(`옮길 값을 찾을 수 없습니다: ${op.from}`, op.from)
+        throw new PatchError(`이동할 값을 찾을 수 없습니다: ${op.from}`, op.from)
       }
       // 뺀 값은 문서에서 떨어져 나왔으므로 복제 없이 다시 넣는다.
       addAt(doc, op.path, removeAt(doc, op.from))
@@ -139,7 +139,7 @@ export function removeAt(doc: unknown, path: string): unknown {
   }
   const record = parent as Record<string, unknown>
   if (!Object.hasOwn(record, key)) {
-    throw new PatchError(`지울 키가 없습니다: ${path}`, path)
+    throw new PatchError(`삭제할 키가 없습니다: ${path}`, path)
   }
   const value = record[key]
   delete record[key]
@@ -154,7 +154,7 @@ function replaceAt(doc: unknown, path: string, value: unknown): void {
   }
   const record = parent as Record<string, unknown>
   if (!Object.hasOwn(record, key)) {
-    throw new PatchError(`바꿀 키가 없습니다: ${path}`, path)
+    throw new PatchError(`교체할 키가 없습니다: ${path}`, path)
   }
   record[key] = value
 }

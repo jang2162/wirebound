@@ -92,7 +92,7 @@ export function logDestination(fd = 1, options: LogDestinationOptions = {}): Log
     stream.flushSync = () => {}
     stream.flush = () => {}
     stream.end = () => {}
-    notice(`로그 목적지(fd ${fd})에 쓰지 못해(${code}) 이 뒤의 로그를 버립니다 — 서버는 계속 돕니다`)
+    notice(`로그를 쓸 수 없어(fd ${fd}, ${code}) 이후의 로그를 남기지 않습니다. 서버는 계속 실행됩니다`)
   }
   // 첫 오류는 두 번 온다 — pino 가 자기 청취자를 떼며 같은 오류를 다시 낸다(`pino/lib/tools.js`의 `buildSafeSonicBoom`).
   stream.on('error', (error: NodeJS.ErrnoException) => {
@@ -106,12 +106,12 @@ export function logDestination(fd = 1, options: LogDestinationOptions = {}): Log
     const retry = setInterval(() => write(''), options.retryMs ?? LOG_RETRY_MS)
     retry.unref()
     stalled = { code, dropped: 0, retry }
-    notice(`로그 목적지(fd ${fd})에 쓰지 못해(${code}) 쓸 수 있을 때까지 로그 줄을 버립니다`)
+    notice(`로그를 쓸 수 없어(fd ${fd}, ${code}) 다시 쓸 수 있을 때까지 로그를 남기지 않습니다`)
   })
   stream.on('write', () => {
     if (stalled === undefined) return
     clearInterval(stalled.retry)
-    notice(`로그 목적지(fd ${fd})에 다시 씁니다 — 못 쓰는 동안 ${stalled.dropped}줄을 버렸습니다`)
+    notice(`로그를 다시 남깁니다(fd ${fd}). 그동안 남기지 못한 로그: ${stalled.dropped}줄`)
     stalled = undefined
   })
   stream.write = (line: string) => {

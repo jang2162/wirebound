@@ -210,5 +210,5 @@ export function myTokenRoutes() {
  * 토큰 관리 여섯(«내 토큰» 셋 포함)이 같은 문장으로 거절하게 한 자리에 둔다 — 판정은 `auth/session-only.ts`.
  */
 function requireSessionUser(request: Parameters<typeof requireSession>[0]) {
-  return requireSession(request, 'API 토큰으로는 토큰을 관리할 수 없습니다. 로그인 후 다시 시도하세요')
+  return requireSession(request, 'API 토큰으로는 토큰을 관리할 수 없습니다. 로그인한 뒤 다시 시도하세요.')
 }

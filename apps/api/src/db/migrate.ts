@@ -95,8 +95,8 @@ export async function assertRolesPossible(db: DbHandle): Promise<void> {
   if (mode === 'roles' || (mode === null && rows[0]!.ok)) return
   throw new MigrationError(
     mode === 'single'
-      ? '이 DB 는 single 모드로 정해져 있어 앱의 로그인을 나눌 수 없습니다. 아무것도 바꾸지 않았습니다.'
-      : `DB 로그인 ${rows[0]!.login} 이 슈퍼유저가 아니라 앱의 로그인을 나눌 수 없습니다. 아무것도 바꾸지 않았습니다. 슈퍼유저로 접속하게 고칩니다.`,
+      ? '이 DB는 single 모드로 정해져 있어 앱의 로그인을 분리할 수 없습니다. 변경한 것은 없습니다.'
+      : `슈퍼유저가 아닌 DB 로그인(${rows[0]!.login})이라 앱의 로그인을 분리할 수 없습니다. 변경한 것은 없습니다. 슈퍼유저로 접속하도록 수정하세요.`,
   )
 }
 
@@ -130,7 +130,7 @@ export async function migrateOnStart(config: ApiConfig): Promise<void> {
   try {
     await migrateAll(db, pool)
     if (!(await seedAfterMigration('latest', db, loadSeedEnv(), config.passwordScryptN, console)))
-      throw new Error('최초 계정을 만들지 못해 뜨지 않습니다')
+      throw new Error('최초 계정을 만들지 못해 서버를 시작하지 않습니다')
   } finally {
     await db.destroy()
   }
@@ -151,7 +151,7 @@ export async function migrateDown(db: DbHandle): Promise<void> {
   // kysely 는 `down` 이 없으면 아무 말 없이 지나간다.
   if (last !== undefined && last.migration.down === undefined) {
     throw new Error(
-      `${last.name} 은 내릴 수 없습니다. 앞 버전의 서버는 이 스키마에서 그대로 돕니다. 스키마까지 되돌리려면 백업에서 되돌립니다`,
+      `되돌릴 수 없는 마이그레이션입니다: ${last.name}. 이전 버전의 서버는 이 스키마에서 그대로 실행됩니다. 스키마도 되돌리려면 백업에서 복원하세요`,
     )
   }
   report(await buildMigrator(db).migrateDown())
@@ -193,7 +193,7 @@ export async function seedAfterMigration(
  * **시작할 때 어느 DB 를 바꾸는지 한 줄로 말한다** — `main()` 의 첫 출력이다.
  *
  * 워크트리마다 DB 가 갈리므로 «어느 DB 였나»가 사람이 가장 먼저 물을 것인데, 성공한 `migrate` 는 그것을 어디에도
- * 안 남긴다 — 옆 워크트리의 `.env` 로 돌았어도 `마이그레이션 완료` 만 보인다. 서버가 뜰 때 찍는 `이 서버가 보는 DB:`
+ * 안 남긴다 — 옆 워크트리의 `.env` 로 돌았어도 `마이그레이션을 완료했습니다` 만 보인다. 서버가 뜰 때 찍는 `이 서버가 보는 DB:`
  * (`main.ts`)와 같은 값이다. **자격 문자열은 안 싣는다** — `describeDatabaseTarget` 이 `호스트:포트/이름`만 낸다.
  *
  * **이 줄이 못 보는 것:** 같은 컨테이너 안에서 두 워크트리의 DB 이름이 겹치는 판 · 에디터의 프록시가 옆 워크트리
@@ -229,9 +229,9 @@ export async function main(direction: string | undefined = process.argv[2]): Pro
       } else {
         await migrateDown(db)
       }
-      console.log('마이그레이션 완료')
+      console.log('마이그레이션을 완료했습니다')
     } catch (error) {
-      console.error('마이그레이션 실패:', error)
+      console.error('마이그레이션에 실패했습니다:', error)
       process.exitCode = 1
       return
     }

@@ -71,7 +71,7 @@ function sameIds(seen: readonly string[], actual: readonly string[]): boolean {
 /** 안전망 태그 충돌 — 첫 쓰기에서 나므로 던져 트랜잭션째 되돌린다(머리말). */
 export class CascadeSafetyTagTakenError extends Error {
   constructor(readonly tag: string) {
-    super('같은 이름의 안전망 스냅샷이 이미 있습니다 — 다시 시도하십시오')
+    super('삭제 전 스냅샷을 저장하지 못했습니다. 다시 시도하세요.')
     this.name = 'CascadeSafetyTagTakenError'
   }
 }
@@ -130,7 +130,7 @@ export async function deleteMenuCascade(
     safety = await insertSnapshot(trx, {
       projectId: input.projectId,
       tag,
-      description: `메뉴 "${subtree.title}"와 하위 메뉴 ${counts.menus}개 · 페이지 ${counts.pages}개를 지우기 직전 상태 — 메뉴 ${subtree.id}`,
+      description: `메뉴 "${subtree.title}"와 하위 메뉴 ${counts.menus}개 · 페이지 ${counts.pages}개를 삭제하기 전 상태(메뉴 ${subtree.id})`,
       payload: captured.payload,
       createdBy: input.actorId,
       kind: 'cascade-safety',

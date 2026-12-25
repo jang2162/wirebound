@@ -87,121 +87,121 @@ export const TOOLS: readonly ToolSpec[] = [
   {
     name: 'list_pages',
     description:
-      '이 리포에 바인딩된 설계 프로젝트의 메뉴 트리와 페이지 목록을 돌려줍니다. ' +
-      '각 페이지의 경로(관리자/회원/목록)가 get_page·validate 의 인자입니다. layout 이 그 페이지의 레이아웃(blank 틀 없음 · subpage 서브페이지 · popup 팝업)이고 kind 는 그것에서 지은 종류(popup 이면 popup, 그 밖은 page)입니다.',
+      '이 저장소에 연결된 설계 프로젝트의 메뉴 트리와 페이지 목록을 조회합니다. ' +
+      '각 페이지의 경로(관리자/회원/목록)를 get_page와 validate의 인수로 씁니다. layout은 페이지의 레이아웃(blank 빈 페이지, subpage 서브페이지, popup 팝업)이고, kind는 레이아웃에 따른 종류(popup이면 popup, 그 밖은 page)입니다.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    spec: '프로젝트 메뉴/페이지 트리 조회',
+    spec: '프로젝트의 메뉴와 페이지 트리 조회',
   },
   {
     name: 'get_page',
     description:
-      '페이지 하나의 스키마 문서·레이아웃(layout)·노드 개요·코멘트·상호작용 문장을 돌려줍니다. ' +
-      '경로가 없거나 둘 이상이면 후보를 함께 말합니다.',
+      '페이지 하나의 스키마 문서, 레이아웃(layout), 노드 개요, 코멘트, 상호작용 문장을 조회합니다. ' +
+      '경로가 없거나 여러 개이면 후보를 함께 알려 줍니다.',
     inputSchema: { type: 'object', properties: { path: PATH_ARG }, required: ['path'], additionalProperties: false },
-    spec: '페이지 스키마 + 코멘트 + 상호작용 문장 조회',
+    spec: '페이지 스키마, 코멘트, 상호작용 문장 조회',
   },
   {
     name: 'patch_page',
     description:
-      '페이지 문서를 JSON Patch 로 고칩니다. 사람 편집과 같은 경로를 지나므로 검증·이력·실시간 알림이 모두 같습니다. ' +
-      'baseSeq 는 get_page 가 낸 headSeq 여야 합니다 — 그 사이 문서가 바뀌었으면 409 로 거절하고 아무것도 쓰지 않습니다. ' +
-      '이 도구는 재시도하지 않습니다: 거절당하면 get_page 로 다시 읽고 ops 를 새로 만드세요.',
+      '페이지 문서를 JSON Patch로 수정합니다. 사람이 편집할 때와 같은 경로를 거치므로 검증, 이력, 실시간 알림이 모두 같습니다. ' +
+      'baseSeq는 get_page가 보낸 headSeq여야 합니다. 그 사이 문서가 변경되었으면 409로 거절하고 아무것도 저장하지 않습니다. ' +
+      '이 도구는 자동으로 다시 시도하지 않습니다. 거절되면 get_page로 다시 조회하고 ops를 새로 만드세요.',
     inputSchema: {
       type: 'object',
       properties: {
         path: PATH_ARG,
         baseSeq: {
           type: 'integer',
-          description: 'get_page 응답의 headSeq. 이 편집이 어느 판 위에 서는지를 말합니다.',
+          description: 'get_page 응답의 headSeq. 어느 버전을 바탕으로 한 편집인지 나타냅니다.',
           minimum: 0,
         },
         ops: {
           type: 'array',
           description:
-            'RFC 6902 JSON Patch 연산 목록 (add·remove·replace·move·test — copy 는 받지 않습니다). 경로는 /root 아래(get_page 응답의 nodes[].path 가 그 포인터입니다) · 화면 상태 목록 /viewStates 아래 · 페이지 레이아웃 /layout(blank · subpage · popup — popup 은 뿌리 Popup 과 짝이라 /root/type 과 한 묶음으로 바꿉니다) · /version 입니다.',
+            'RFC 6902 JSON Patch 연산 목록(add, remove, replace, move, test. copy는 지원하지 않습니다). 쓸 수 있는 경로는 /root 아래(get_page 응답의 nodes[].path가 그 포인터입니다), 화면 상태 목록 /viewStates 아래, 페이지 레이아웃 /layout(blank, subpage, popup. popup은 최상위 노드가 Popup이어야 하므로 /root/type과 한 번에 변경합니다), /version입니다.',
           items: { type: 'object' },
         },
       },
       required: ['path', 'baseSeq', 'ops'],
       additionalProperties: false,
     },
-    spec: '사람 편집과 동일 경로의 수정 (baseSeq 필수)',
+    spec: '페이지 수정 (baseSeq 필수)',
   },
   {
     name: 'add_comment',
     description:
-      '페이지의 노드 하나에 코멘트를 답니다. 구현 중 발견한 이슈를 설계서에 회신하는 자리입니다. ' +
-      '번호가 없던 노드면 서버가 번호를 붙이므로 **문서가 바뀌고 headSeq 가 오릅니다** — 응답의 documentChanged 와 headSeq 를 보고 다음 patch_page 의 baseSeq 를 맞추세요.',
+      '페이지의 노드 하나에 코멘트를 등록합니다. 구현 중 발견한 이슈를 설계서에 알릴 때 씁니다. ' +
+      '번호가 없던 노드면 서버가 번호를 붙이므로 **문서가 변경되고 headSeq가 올라갑니다**. 응답의 documentChanged와 headSeq를 확인하고 다음 patch_page의 baseSeq를 맞추세요.',
     inputSchema: {
       type: 'object',
       properties: {
         path: PATH_ARG,
         nodeId: {
           type: 'string',
-          description: '코멘트를 달 노드의 id. get_page 응답의 nodes[].id 입니다.',
+          description: '코멘트를 등록할 노드의 id. get_page 응답의 nodes[].id입니다.',
         },
         body: {
           type: 'string',
           description:
-            '코멘트 본문. 다른 페이지 · 번호 · 공통코드를 가리키려면 토큰 `[보이는 글](wb:page/<pageId>)` · `[글](wb:comment/<pageId>/<nodeId>)`(그 노드의 번호) · ' +
-            '`[글](wb:code/<그룹 키>)` · `[글](wb:code/<그룹 키>/<퍼센트 인코딩한 코드값>)` 을 넣습니다 — 읽는 자리마다 지금의 이름 · 번호로 풀립니다. ' +
-            'get_page 의 comments[].resolved 가 풀린 글 뒤에 같은 대상을 괄호로 싣습니다(`(comment:<pageId>/<nodeId>)`).',
+            '코멘트 본문. 다른 페이지, 번호, 공통코드를 참조하려면 토큰 `[보이는 글](wb:page/<pageId>)`, `[글](wb:comment/<pageId>/<nodeId>)`(그 노드의 번호), ' +
+            '`[글](wb:code/<그룹 키>)`, `[글](wb:code/<그룹 키>/<퍼센트 인코딩한 코드값>)`을 넣습니다. 표시할 때 현재 이름과 번호로 바뀝니다. ' +
+            'get_page의 comments[].resolved에는 바뀐 글 뒤에 같은 대상이 괄호로 붙습니다(`(comment:<pageId>/<nodeId>)`).',
         },
       },
       required: ['path', 'nodeId', 'body'],
       additionalProperties: false,
     },
-    spec: '구현 중 발견한 이슈를 설계서에 기록',
+    spec: '노드에 코멘트 등록',
   },
   {
     name: 'validate',
     description:
-      '설계서에 lint 규칙을 돌리고 결함 목록을 돌려줍니다. 결함이 있는 것은 오류가 아닙니다. ' +
-      '경로를 주면 그 페이지의 결함만 내되 범위 밖에 남은 개수를 함께 말합니다. ' +
-      '명명 규칙은 리포의 .wirebound.json 이 정합니다 — 인자로 줄 수 없습니다.',
+      '설계서를 lint 규칙으로 검사하고 결함 목록을 보냅니다. 결함이 있어도 도구의 오류는 아닙니다. ' +
+      '경로를 지정하면 그 페이지의 결함만 보내고, 다른 경로에 남은 개수를 함께 알려 줍니다. ' +
+      '이름 규칙은 저장소의 .wirebound.json에서 정하며 인수로 지정할 수 없습니다.',
     inputSchema: { type: 'object', properties: { path: PATH_ARG }, additionalProperties: false },
-    spec: 'lint 규칙 실행',
+    spec: '설계서의 결함 검사',
   },
   {
     name: 'list_codes',
     description:
-      '프로젝트의 공통코드 표(그룹 → 항목: 그룹 키 · 코드값 · 이름 · 사용 여부)와 그룹 · 항목마다 그것을 쓰는 노드 수를 돌려줍니다. ' +
-      '노드는 그룹 키 · 코드값으로 표를 가리킵니다 — get_page 의 nodes[].code 가 그 참조와 풀린 이름(resolved)입니다.',
+      '프로젝트의 공통코드 표(그룹 → 항목: 그룹 키, 코드값, 이름, 사용 여부)와 그룹과 항목마다 사용하는 노드 수를 조회합니다. ' +
+      '노드는 그룹 키와 코드값으로 표에 연결됩니다. get_page의 nodes[].code가 그 참조와 현재 이름(resolved)입니다.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    spec: '공통코드 표 + 사용 수 조회',
+    spec: '공통코드 표와 사용 수 조회',
   },
   {
     name: 'code_usage',
     description:
-      '공통코드 그룹(· 항목)을 가리키는 노드를 페이지 · 모듈마다 돌려줍니다. 항목을 지우거나 바꾸기 전에 고칠 곳을 셉니다. ' +
-      '화면 상태로 숨은 노드 · 구역 안 노드도 셉니다.',
+      '공통코드 그룹이나 항목에 연결된 노드를 페이지와 모듈마다 조회합니다. 항목을 삭제하거나 수정하기 전에 영향을 받는 곳을 확인할 때 씁니다. ' +
+      '화면 상태에 따라 숨은 노드와 구역 안의 노드도 포함합니다.',
     inputSchema: {
       type: 'object',
       properties: {
-        group: { type: 'string', description: '그룹 키(예: ORDER_STATUS). list_codes 의 groups[].key 입니다.' },
-        item: { type: 'string', description: '코드값(예: WAIT). 주면 그 항목을 가리키는 노드만 냅니다.' },
+        group: { type: 'string', description: '그룹 키(예: ORDER_STATUS). list_codes의 groups[].key입니다.' },
+        item: { type: 'string', description: '코드값(예: WAIT). 지정하면 그 항목에 연결된 노드만 조회합니다.' },
       },
       required: ['group'],
       additionalProperties: false,
     },
-    spec: '공통코드 그룹 · 항목의 사용처 조회',
+    spec: '공통코드 그룹과 항목의 사용처 조회',
   },
   {
     name: 'edit_codes',
     description:
-      '공통코드 표를 고칩니다. ops 를 차례로 보내고 첫 거절에서 멈춥니다 — 표에는 이력이 없어 묶음을 되돌리지 않으므로 응답의 applied 가 이미 된 수입니다. ' +
+      '공통코드 표를 수정합니다. ops를 차례로 적용하고 처음 거절된 곳에서 멈춥니다. 표에는 이력이 없어 앞에서 적용한 것은 되돌리지 않으며, 그 수가 응답의 applied입니다. ' +
       '원소: { op: "add-group", group, name } · { op: "update-group", group, name?, sortOrder? } · { op: "delete-group", group } · ' +
       '{ op: "add-item", group, item, name, active? } · { op: "update-item", group, item, name?, sortOrder?, active? } · { op: "delete-item", group, item }. ' +
-      '그룹 키 · 코드값은 만든 뒤 못 바꿉니다. 지운 그룹 · 항목을 가리키던 노드는 끊긴 참조로 남습니다(지우기 전에 code_usage).',
+      '그룹 키와 코드값은 만든 뒤 변경할 수 없습니다. 삭제한 그룹이나 항목을 사용하던 노드의 연결은 끊긴 채 남습니다. 삭제하기 전에 code_usage로 확인하세요.',
     inputSchema: {
       type: 'object',
       properties: {
-        ops: { type: 'array', description: '표 쓰기 목록. 원소의 꼴은 이 도구의 설명에 있습니다.', items: { type: 'object' } },
+        ops: { type: 'array', description: '적용할 수정 목록. 원소의 형식은 이 도구의 설명에 있습니다.', items: { type: 'object' } },
       },
       required: ['ops'],
       additionalProperties: false,
     },
-    spec: '공통코드 그룹 · 항목 만들기 · 고치기 · 지우기',
+    spec: '공통코드 그룹과 항목 만들기, 수정, 삭제',
   },
 ]
 

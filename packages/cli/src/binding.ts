@@ -81,7 +81,7 @@ export async function findBinding(io: Io, start: string = io.cwd): Promise<Loade
 export async function requireBinding(io: Io): Promise<LoadedBinding> {
   const found = await findBinding(io)
   if (!found) {
-    throw configError(`${BINDING_FILE}을 찾을 수 없습니다. 리포 뿌리에서 \`wireb init\`을 먼저 실행하세요`)
+    throw configError(`${BINDING_FILE} 파일을 찾을 수 없습니다. 저장소의 최상위 폴더에서 \`wireb init\`을 먼저 실행하세요.`)
   }
   return found
 }
@@ -91,10 +91,10 @@ export function parseBinding(text: string, path: string): LoadedBinding {
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw configError(`${path}을 읽을 수 없습니다: JSON 형식이 아닙니다`)
+    throw configError(`설정 파일을 읽을 수 없습니다: ${path} (JSON 형식이 아닙니다)`)
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw configError(`${path}을 읽을 수 없습니다: 객체가 아닙니다`)
+    throw configError(`설정 파일을 읽을 수 없습니다: ${path} (객체가 아닙니다)`)
   }
 
   const raw = parsed as Record<string, unknown>
@@ -161,7 +161,7 @@ export function normalizeServer(server: string): string {
 }
 
 /** 두 갈래가 같은 문장을 쓴다 — 갈래마다 다른 말을 하면 사람이 원인을 둘로 센다. */
-const SERVER_HINT = '서버 주소는 http:// 또는 https:// 로 시작해야 합니다. `.wirebound.json`의 server 나 --server 를 확인하세요'
+const SERVER_HINT = '서버 주소는 http:// 또는 https://로 시작해야 합니다. `.wirebound.json`의 server나 --server를 확인하세요.'
 
 /** 바인딩 파일의 글자. **`init`이 쓰는 것과 케이스가 읽는 것이 같은 함수에서 나온다.** */
 export function serializeBinding(binding: Binding, existing?: Record<string, unknown>): string {
@@ -186,13 +186,13 @@ export function readLintConfig(binding: LoadedBinding): LintConfig | undefined {
   if (section === undefined || section === null) return undefined
   const where = join(binding.root, BINDING_FILE)
   if (typeof section !== 'object' || Array.isArray(section)) {
-    throw configError(`${where}의 lint 는 객체여야 합니다`)
+    throw configError(`${where}의 lint는 객체여야 합니다`)
   }
 
   const naming = (section as Record<string, unknown>).naming
   if (naming === undefined || naming === null) return {}
   if (typeof naming !== 'object' || Array.isArray(naming)) {
-    throw configError(`${where}의 lint.naming 은 객체여야 합니다`)
+    throw configError(`${where}의 lint.naming은 객체여야 합니다`)
   }
 
   const config: LintConfig = { naming: {} }
@@ -200,7 +200,7 @@ export function readLintConfig(binding: LoadedBinding): LintConfig | undefined {
     const value = (naming as Record<string, unknown>)[axis]
     if (value === undefined) continue
     if (typeof value !== 'string') {
-      throw configError(`${where}의 lint.naming.${axis} 는 정규식 문자열이어야 합니다`)
+      throw configError(`${where}의 lint.naming.${axis}에는 정규식 문자열을 입력하세요`)
     }
     config.naming![axis] = value
   }

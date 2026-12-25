@@ -87,10 +87,12 @@ async function listen(
   const place = unlockSocketPlace(config)
   try {
     await unlockSocket.open(place.path, place.dir)
-    app.log.info(`로그인 막힘을 푸는 입구: ${place.path}`)
+    app.log.info(`로그인 제한 해제용 소켓: ${place.path}`)
   } catch (error) {
     if (!(error instanceof UnlockSocketRefused)) throw error
-    app.log.warn(`로그인 막힘을 푸는 입구를 안 엽니다 — ${error.message}. 막힌 로그인은 창이 지나거나 api 를 다시 띄워야 풀린다`)
+    app.log.warn(
+      `로그인 제한 해제용 소켓을 열지 않습니다: ${error.message}. 제한된 로그인은 시간이 지나거나 api를 다시 시작해야 해제됩니다`,
+    )
   }
   // **어느 DB를 보는지 말한다**. 바로 위에서 fastify가 찍는 줄은 포트만
   // 말하므로, 워크트리를 여럿 띄운 사람이 터미널을 나란히 놓고 가를 수 있는 값이 없다.
@@ -99,9 +101,7 @@ async function listen(
   // **그 줄에 스키마 상태를 붙인다**. 워크트리마다 컨테이너를 띄우면
   // **빈 볼륨으로 뜨는 것이 정상 경로**가 되는데, 사람은 그것을 *"설계서가 사라졌다"* 로
   // 읽는다. 데이터는 다른 이름의 볼륨에 있다 — 그 갈림을 여기서 한 줄로 말한다.
-  app.log.info(
-    `이 서버가 보는 DB: ${describeDatabaseTarget(config.databaseUrl)} · ${describeSchemaState(await countExecutedMigrations(db))}`,
-  )
+  app.log.info(`사용 중인 DB: ${describeDatabaseTarget(config.databaseUrl)} · ${describeSchemaState(await countExecutedMigrations(db))}`)
 }
 
 /** 서버를 띄운다. `afterStop` 은 요청을 다 끝낸 뒤에 부른다. */

@@ -146,7 +146,7 @@ export type BroadcastSkipSink = (error: unknown, connection: RoomConnection) => 
 export type BroadcastRevokeSink = (connection: RoomConnection) => void
 
 function writeSkipToStderr(error: unknown, connection: RoomConnection): void {
-  console.error(`방송 — 연결 ${connection.id}의 권한을 재지 못해 이 프레임을 건너뛴다:`, error)
+  console.error(`연결 ${connection.id}의 권한을 확인하지 못해 알림 하나를 보내지 않았습니다:`, error)
 }
 
 /**
@@ -212,7 +212,7 @@ export function createBroadcaster(
       if (!rooms.membersOf(room).includes(connection)) continue
       if (!allowed.has(connection)) {
         rooms.leave(room, connection.id)
-        connection.closeWhenIdle(WS_CLOSE.revoked, '권한이 회수되었습니다')
+        connection.closeWhenIdle(WS_CLOSE.revoked, '권한이 해제되었습니다')
         onRevoked(connection)
         continue
       }

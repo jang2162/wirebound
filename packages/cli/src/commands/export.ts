@@ -118,10 +118,10 @@ export const SCREENLESS_HEADER = 'x-wb-screenless'
 export async function runExport(io: Io, options: ExportOptions): Promise<number> {
   const format = options.format ?? EXPORT_FORMATS[0]
   if (!(EXPORT_FORMATS as readonly string[]).includes(format)) {
-    throw usageError(`--format 은 ${EXPORT_FORMATS.join(' 또는 ')} 입니다: ${format}`)
+    throw usageError(`--format에는 ${EXPORT_FORMATS.join(', ')}만 쓸 수 있습니다: ${format}`)
   }
   if (options.out === undefined || options.out.trim().length === 0) {
-    throw usageError(`받아 놓을 디렉터리를 주세요: wireb export --format ${format} -o <dir>`)
+    throw usageError(`저장할 디렉터리를 입력하세요: wireb export --format ${format} -o <dir>`)
   }
 
   const access = await requireProject(io)
@@ -157,15 +157,15 @@ export async function runExport(io: Io, options: ExportOptions): Promise<number>
    * 그것을 `null`(*"없다"*)로 접지 않고 올려 보낸다 — 접으면 술어가 거짓말을 한다.
    */
   if ((await io.files.kind(target)) === 'file') {
-    throw usageError(`${target} 는 파일입니다. -o 는 디렉터리를 가리켜야 합니다`)
+    throw usageError(`-o에는 디렉터리를 입력하세요. 파일입니다: ${target}`)
   }
 
   if (!options.force) {
     const existing = await conflicts(io, target, files)
     if (existing.length > 0) {
-      io.err(`${target} 에 이미 파일이 있습니다 (${existing.length}개). --force 로 덮어쓸 수 있습니다`)
+      io.err(`이미 파일 ${existing.length}개가 있습니다: ${target}. 덮어쓰려면 --force를 쓰세요.`)
       for (const path of existing.slice(0, CONFLICT_LIMIT)) io.err(`  - ${path}`)
-      if (existing.length > CONFLICT_LIMIT) io.err(`  … 그리고 ${existing.length - CONFLICT_LIMIT}개 더`)
+      if (existing.length > CONFLICT_LIMIT) io.err(`  … 외 ${existing.length - CONFLICT_LIMIT}개`)
       return EXIT.usage
     }
   }
@@ -174,7 +174,7 @@ export async function runExport(io: Io, options: ExportOptions): Promise<number>
     await io.files.write(join(target, file.path), file.content)
   }
 
-  io.out(`${target} 에 ${files.length}개 파일을 썼습니다`)
+  io.out(`파일 ${files.length}개를 저장했습니다: ${target}`)
   if (format === 'pptx') warnMissingScreens(io, response)
   return EXIT.ok
 }
@@ -187,7 +187,7 @@ async function fetchExport(io: Io, server: string, request: ApiRequest): Promise
     } catch (error) {
       const wait = error instanceof CliError && error.status === 503 ? error.retryAfterSeconds : undefined
       if (wait === undefined || wait > EXPORT_BUSY_WAIT_LIMIT_S || retry >= EXPORT_BUSY_RETRIES) throw error
-      io.err(`${(error as CliError).message} — ${wait}초 뒤 다시 보냅니다 (${retry + 1}/${EXPORT_BUSY_RETRIES})`)
+      io.err(`${(error as CliError).message} ${wait}초 뒤 자동으로 다시 시도합니다 (${retry + 1}/${EXPORT_BUSY_RETRIES})`)
       await io.sleep(wait * 1000)
     }
   }
@@ -206,11 +206,11 @@ function warnMissingScreens(io: Io, response: ApiBytesResponse): void {
   const skipped = count(SCREENLESS_HEADER)
   if (failed > 0) {
     io.err(
-      `경고: 화면 이미지 ${failed}장을 그리지 못해 그 슬라이드에는 글자만 실렸습니다. 이유는 웹의 내보내기 창에서 PPTX 를 고르면 보입니다`,
+      `경고: 화면 이미지 ${failed}장을 만들지 못해 그 슬라이드에는 글자만 들어갑니다. 이유는 웹의 내보내기 창에서 PPTX를 선택하면 볼 수 있습니다.`,
     )
   }
   if (skipped > 0) {
-    io.err(`경고: 서버가 화면 이미지를 그리지 않아 ${skipped}장이 글자만 실렸습니다`)
+    io.err(`경고: 서버가 화면 이미지를 만들지 않아 슬라이드 ${skipped}장에는 글자만 들어갑니다.`)
   }
 }
 
@@ -223,7 +223,7 @@ function warnMissingScreens(io: Io, response: ApiBytesResponse): void {
  */
 function singleFile(response: { bytes: Uint8Array; fileName: string | null }): ArchiveFile {
   if (response.fileName === null) {
-    throw serverError('서버가 파일 이름을 주지 않았습니다')
+    throw serverError('서버의 응답에 파일 이름이 없습니다')
   }
   return { path: response.fileName, content: response.bytes }
 }
@@ -249,7 +249,7 @@ function readArchive(bytes: Uint8Array): ArchiveFile[] {
   try {
     unzipped = unzipSync(bytes)
   } catch (error) {
-    throw serverError(`번들 압축을 풀 수 없습니다: ${error instanceof Error ? error.message : String(error)}`)
+    throw serverError(`번들의 압축을 풀 수 없습니다: ${error instanceof Error ? error.message : String(error)}`)
   }
 
   const files: ArchiveFile[] = []

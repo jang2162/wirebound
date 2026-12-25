@@ -37,7 +37,7 @@ const pair = (): PageDocument =>
     ],
   })
 
-const CONFLICT = { status: 409, code: 'conflict', message: '페이지가 이미 변경되었습니다' }
+const CONFLICT = { status: 409, code: 'conflict', message: '다른 곳에서 페이지를 변경했습니다' }
 
 interface SentPatch {
   clientOpId: string
@@ -124,7 +124,7 @@ describe('떠난 페이지의 거절 — 다시 연 뒤에 왔다', () => {
     view.refuse(sent)
     await act(async () => {})
 
-    expect(alertText()).toBe('페이지가 이미 변경되었습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다.')
+    expect(alertText()).toBe('다른 곳에서 페이지를 변경했습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다.')
   })
 
   it('다시 연 뒤 친 편집을 두고 또 떠나면 거절이 와도 그 페이지를 가리킨다 — 다시 연 판은 그 편집 앞이다', async () => {
@@ -139,7 +139,7 @@ describe('떠난 페이지의 거절 — 다시 연 뒤에 왔다', () => {
     await act(async () => {})
 
     expect(alertText()).toBe(
-      '페이지가 이미 변경되었습니다. 이전 페이지에서 편집 2개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
+      '다른 곳에서 페이지를 변경했습니다. 이전 페이지에서 편집 2개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
     )
     // 가리키는 페이지를 다시 열면 풀린다.
     fireEvent.click(screen.getByRole('link', { name: '회원 목록' }))
@@ -155,7 +155,7 @@ describe('떠난 페이지의 거절 — 다시 연 뒤에 왔다', () => {
     view.refuse(sent)
     await act(async () => {})
 
-    expect(alertText()).toBe('페이지가 이미 변경되었습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다.')
+    expect(alertText()).toBe('다른 곳에서 페이지를 변경했습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다.')
   })
 
   it('아직 다시 안 열었으면 다시 열라고 한다', async () => {

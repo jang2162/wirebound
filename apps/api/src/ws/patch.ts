@@ -140,7 +140,10 @@ export async function handlePatchFrame(app: FastifyInstance, connection: RoomCon
     return patchErrorFrame(connection, frame, editOutcomeToApiError(outcome, frame.baseSeq))
   }
   if (settled.confirmedAfterLoss) {
-    app.log.warn({ pageId: frame.pageId, seq: outcome.seq, broadcast: settled.broadcast }, 'COMMIT 답을 잃었지만 새 연결로 커밋을 확인했다')
+    app.log.warn(
+      { pageId: frame.pageId, seq: outcome.seq, broadcast: settled.broadcast },
+      'COMMIT 응답을 받지 못했지만 새 연결로 커밋을 확인했습니다',
+    )
   }
 
   if (settled.broadcast)

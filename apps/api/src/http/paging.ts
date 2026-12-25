@@ -21,7 +21,7 @@ export function encodeCursor(key: readonly string[]): string {
 export function pageRequest(query: unknown, keys: readonly RegExp[]): PageRequest {
   const { limit, cursor } = (query ?? {}) as { limit?: unknown; cursor?: unknown }
   const count = limit === undefined ? DEFAULT_LIMIT : Number(limit)
-  if (!Number.isInteger(count) || count < 1 || count > MAX_LIMIT) throw badRequest(`limit 은 1–${MAX_LIMIT} 의 정수여야 합니다`)
+  if (!Number.isInteger(count) || count < 1 || count > MAX_LIMIT) throw badRequest(`limit은 1–${MAX_LIMIT}의 정수여야 합니다`)
   if (cursor === undefined) return { limit: count, after: null }
   let after: unknown
   try {
@@ -31,7 +31,7 @@ export function pageRequest(query: unknown, keys: readonly RegExp[]): PageReques
   }
   const valid =
     Array.isArray(after) && after.length === keys.length && after.every((part, i) => typeof part === 'string' && keys[i]!.test(part))
-  if (!valid) throw badRequest('cursor 가 올바르지 않습니다 — 앞 답의 nextCursor 를 그대로 보냅니다')
+  if (!valid) throw badRequest('cursor가 올바르지 않습니다. 이전 응답의 nextCursor를 그대로 보내세요.')
   return { limit: count, after: after as string[] }
 }
 

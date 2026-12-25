@@ -33,7 +33,7 @@ describe('판정에 머문 번호 쓰기', () => {
         listComments: async () => [],
         createComment,
         patchOps: (): Promise<PatchResult> =>
-          Promise.reject(new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다 (요청 baseSeq 7, 현재 8)', [], true)),
+          Promise.reject(new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 8)', [], true)),
         getPage: async (_projectId, pageId) => {
           loads += 1
           return { ...pageDetail(pageId, doc), headSeq: loads >= 2 ? 8 : 7 }

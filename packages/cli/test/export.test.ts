@@ -210,7 +210,7 @@ describe('이미 있는 파일을 덮지 않는다', () => {
   it('비어 있으면 그냥 쓴다', async () => {
     const io = 준비()
     expect(await run(['export', '-o', 'dist'], io), io.stderr.join('\n')).toBe(EXIT.ok)
-    expect(io.stdout.join('\n')).toContain('3개 파일을 썼습니다')
+    expect(io.stdout.join('\n')).toContain('파일 3개를 저장했습니다')
   })
 })
 
@@ -230,7 +230,7 @@ describe('-o 가 파일을 가리키면', () => {
     expect(code).toBe(EXIT.usage)
     // **70과 갈리는 것이 요점이다** — 그 번호는 *"사용자가 고칠 수 없다"*를 뜻한다.
     expect(code).not.toBe(EXIT.internal)
-    expect(io.stderr.join('\n')).toContain('-o 는 디렉터리를 가리켜야 합니다')
+    expect(io.stderr.join('\n')).toContain('-o에는 디렉터리를 입력하세요')
     // 그 파일을 안 건드렸다.
     expect(io.fs.get('/repo/dist')).toBe('사람이 만든 파일')
   })
@@ -270,7 +270,7 @@ describe('쓰임말과 서버 거절', () => {
   it('-o 를 안 주면 쓰임말 오류다', async () => {
     const io = 준비()
     expect(await run(['export', '--format', 'html'], io)).toBe(EXIT.usage)
-    expect(io.stderr.join('\n')).toContain('디렉터리를 주세요')
+    expect(io.stderr.join('\n')).toContain('디렉터리를 입력하세요')
   })
 
   /** 페이지가 없는 프로젝트는 409다. **서버가 쓴 문장을 그대로 옮긴다.** */
@@ -388,7 +388,7 @@ describe('--format pptx 는 파일 하나다', () => {
 const BUSY: StubResponse = {
   status: 503,
   headers: { 'retry-after': '5' },
-  body: { code: 'unavailable', userMessage: '내보내기가 밀려 있습니다 — 잠시 뒤 다시 시도하세요' },
+  body: { code: 'unavailable', userMessage: '다른 내보내기를 처리하는 중입니다. 잠시 뒤 다시 시도하세요.' },
 }
 
 /** 처음 `busyCount`번은 `busy`를, 그 뒤로는 `ok`를 낸다. */
@@ -406,8 +406,8 @@ describe('밀려 있으면 Retry-After 를 따라 다시 보낸다', () => {
     expect(io.requests).toHaveLength(3)
     expect(io.sleeps).toEqual([5000, 5000])
     expect(io.stderr).toHaveLength(2)
-    expect(io.stderr[0]).toContain('내보내기가 밀려 있습니다')
-    expect(io.stderr[0]).toContain('5초 뒤 다시 보냅니다 (1/3)')
+    expect(io.stderr[0]).toContain('다른 내보내기를 처리하는 중입니다')
+    expect(io.stderr[0]).toContain('5초 뒤 자동으로 다시 시도합니다 (1/3)')
     expect(쓴것(io)).toContain('/repo/dist/index.html')
   })
 
@@ -418,7 +418,7 @@ describe('밀려 있으면 Retry-After 를 따라 다시 보낸다', () => {
     expect(await run(['export', '-o', 'dist'], io)).toBe(EXIT.server)
     expect(io.requests).toHaveLength(EXPORT_BUSY_RETRIES + 1)
     expect(io.sleeps).toEqual(Array.from({ length: EXPORT_BUSY_RETRIES }, () => 5000))
-    expect(io.stderr.at(-1)).toContain('서버가 거절했습니다 (503): 내보내기가 밀려 있습니다')
+    expect(io.stderr.at(-1)).toContain('서버가 거절했습니다 (503): 다른 내보내기를 처리하는 중입니다')
     expect(쓴것(io)).toEqual([])
   })
 
@@ -467,14 +467,14 @@ describe('--format pptx 가 빠진 화면을 말한다', () => {
     expect(await run(['export', '--format', 'pptx', '-o', 'dist'], io)).toBe(EXIT.ok)
     expect(쓴것(io)).toEqual(['/repo/dist/wirebound-export-foo.pptx'])
     expect(io.stderr).toEqual([
-      '경고: 화면 이미지 3장을 그리지 못해 그 슬라이드에는 글자만 실렸습니다. 이유는 웹의 내보내기 창에서 PPTX 를 고르면 보입니다',
+      '경고: 화면 이미지 3장을 만들지 못해 그 슬라이드에는 글자만 들어갑니다. 이유는 웹의 내보내기 창에서 PPTX를 선택하면 볼 수 있습니다.',
     ])
   })
 
   it('아무도 안 그린 장이 있으면 그것도 말한다', async () => {
     const io = 화면({ [SCREEN_FAILURES_HEADER]: '0', [SCREENLESS_HEADER]: '2' })
     expect(await run(['export', '--format', 'pptx', '-o', 'dist'], io)).toBe(EXIT.ok)
-    expect(io.stderr).toEqual(['경고: 서버가 화면 이미지를 그리지 않아 2장이 글자만 실렸습니다'])
+    expect(io.stderr).toEqual(['경고: 서버가 화면 이미지를 만들지 않아 슬라이드 2장에는 글자만 들어갑니다.'])
   })
 
   it('둘 다 0 이거나 머리가 없으면(그 머리를 모르는 서버) 아무 말도 하지 않는다', async () => {

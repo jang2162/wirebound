@@ -317,7 +317,7 @@ const LockFrame = z
     /** 화면이 매긴 이 프레임의 차례(위). **선택이다** — 없으면 거절도 싣지 않는다(에이전트 · `lockId`를 모르는 화면). */
     lockId: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
   })
-  .refine((frame) => (frame.nodeId === undefined) !== (frame.nodeIds === undefined), 'nodeId 와 nodeIds 가운데 하나만 싣는다')
+  .refine((frame) => (frame.nodeId === undefined) !== (frame.nodeIds === undefined), 'nodeId와 nodeIds 중 하나만 보내세요')
 
 /**
  * 잡고 있는 것을 전부 놓는다. **`pageId`도 노드도 없다** — 연결의 집합 전부를 놓으므로 가리킬 값이 필요 없고, 실으면 *"그 연결이

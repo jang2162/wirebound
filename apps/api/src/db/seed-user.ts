@@ -35,7 +35,7 @@ const SeedEnvSchema = z.object({
   WIREBOUND_SEED_USER_EMAIL: NormalizedEmail,
   WIREBOUND_SEED_USER_NAME: DisplayName.optional(),
   WIREBOUND_SEED_USER_PASSWORD: NewPassword,
-  WIREBOUND_SEED_USER_ADMIN: z.literal('1', { error: 'WIREBOUND_SEED_USER_ADMIN 은 1 이거나 비워 둡니다' }).optional(),
+  WIREBOUND_SEED_USER_ADMIN: z.literal('1', { error: 'WIREBOUND_SEED_USER_ADMIN에는 1만 쓸 수 있습니다. 아니면 비워 두세요' }).optional(),
 })
 
 /** 시딩을 켜는 값 둘. **이름은 없어도 된다**(이메일에서 만든다). */
@@ -104,8 +104,8 @@ export function readSeedUserEnv(env: Readonly<Record<string, string | undefined>
   const missing = REQUIRED_KEYS.filter((key) => !present(env[key]))
   if (missing.length > 0) {
     throw new SeedUserError(
-      `계정 시딩에 필요한 환경변수가 없습니다: ${missing.join(' · ')}` +
-        ` (지금 들어 있는 것: ${given.join(' · ')}). 시딩을 안 하려면 ${ALL_KEYS.join(' · ')} 를 모두 비운다.`,
+      `최초 계정을 만드는 데 필요한 환경 변수가 없습니다: ${missing.join(' · ')}` +
+        ` (설정된 것: ${given.join(' · ')}). 계정을 만들지 않으려면 다음을 모두 비우세요: ${ALL_KEYS.join(' · ')}.`,
     )
   }
 
@@ -119,7 +119,7 @@ export function readSeedUserEnv(env: Readonly<Record<string, string | undefined>
     { error: getKoreanErrorMap() },
   )
   if (!parsed.success) {
-    throw new SeedUserError(`계정 시딩의 환경변수 값이 올바르지 않습니다 — ${issueLines(parsed.error)}`)
+    throw new SeedUserError(`최초 계정의 환경 변수 값이 올바르지 않습니다: ${issueLines(parsed.error)}`)
   }
 
   return {
@@ -139,8 +139,8 @@ function defaultNameFor(email: string): string {
   const parsed = DisplayName.safeParse(local, { error: getKoreanErrorMap() })
   if (!parsed.success) {
     throw new SeedUserError(
-      `WIREBOUND_SEED_USER_NAME 이 없어 이메일에서 이름을 만들려 했지만 쓸 수 없습니다 — ${issueLines(parsed.error)}.` +
-        ' WIREBOUND_SEED_USER_NAME 을 직접 준다.',
+      `WIREBOUND_SEED_USER_NAME이 없어 이메일에서 이름을 만들었지만 쓸 수 없는 이름입니다: ${issueLines(parsed.error)}.` +
+        ' WIREBOUND_SEED_USER_NAME을 직접 설정하세요.',
     )
   }
   return parsed.data
@@ -186,7 +186,7 @@ function validateInput(input: SeedUserInput): SeedUserInput {
     .object({ email: NormalizedEmail, name: DisplayName, password: NewPassword })
     .safeParse(input, { error: getKoreanErrorMap() })
   if (!parsed.success) {
-    throw new SeedUserError(`계정 값이 올바르지 않습니다 — ${issueLines(parsed.error)}`)
+    throw new SeedUserError(`계정 값이 올바르지 않습니다: ${issueLines(parsed.error)}`)
   }
   return parsed.data
 }
@@ -213,14 +213,14 @@ export async function seedUserFromEnv(
 export function describeSeedOutcome(outcome: SeedUserOutcome): string {
   switch (outcome.kind) {
     case 'skipped':
-      return `계정 시딩 건너뜀 — ${REQUIRED_KEYS.join('·')} 가 없습니다 (계정을 만들려면 그 둘을 준다)`
+      return `최초 계정을 만들지 않았습니다. 만들려면 다음을 설정하세요: ${REQUIRED_KEYS.join(', ')}`
     case 'created':
-      return `계정 시딩: 만들었습니다 — ${outcome.email}${outcome.admin === true ? ' (인스턴스 관리자)' : ''}`
+      return `최초 계정을 만들었습니다: ${outcome.email}${outcome.admin === true ? ' (인스턴스 관리자)' : ''}`
     case 'already-exists':
       return (
-        `계정 시딩: 이미 있어 그대로 둡니다 — ${outcome.email} (비밀번호를 덮어쓰지 않습니다)` +
+        `최초 계정이 이미 있어 그대로 둡니다: ${outcome.email} (비밀번호는 변경하지 않습니다)` +
         (outcome.adminNotChanged === true
-          ? ` · 관리자 표시도 바꾸지 않았습니다 — 관리자로 만들려면 \`pnpm --filter @wirebound/api admin grant ${outcome.email}\``
+          ? `. 관리자 여부도 변경하지 않았습니다. 관리자로 지정하려면: \`pnpm --filter @wirebound/api admin grant ${outcome.email}\``
           : '')
       )
   }
@@ -250,7 +250,7 @@ export async function runSeedStep(
     return true
   } catch (error) {
     const reason = error instanceof SeedUserError ? error.message : String(error)
-    report.error(`계정 시딩 실패 — 마이그레이션은 올렸고 계정은 만들지 않았습니다. ${reason}`)
+    report.error(`최초 계정을 만들지 못했습니다. 마이그레이션은 적용했습니다. ${reason}`)
     return false
   }
 }

@@ -311,6 +311,6 @@ describe('DB 가 답하지 않은 503 의 문장 — 읽기는 «반영»을 말
 
   it('읽기 문장은 «반영»을 말하지 않는다 · 쓰기 문장은 모른다고 말한다', () => {
     expect(DB_UNREACHABLE_READ_MESSAGE).not.toContain('반영')
-    expect(DB_UNREACHABLE_WRITE_MESSAGE).toContain('반영됐는지 알 수 없습니다')
+    expect(DB_UNREACHABLE_WRITE_MESSAGE).toContain('저장됐는지 확인하지 못했습니다')
   })
 })

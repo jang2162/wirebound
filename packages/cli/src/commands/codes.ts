@@ -30,10 +30,10 @@ export async function runCodesList(io: Io, options: { json: boolean }): Promise<
   }
   for (const group of listing.groups) {
     const counts = listing.counts[group.key]
-    io.out(`${group.name} (${group.key}) · 항목 ${group.items.length}개 · 쓰는 노드 ${counts?.group ?? 0}개`)
+    io.out(`${group.name} (${group.key}) · 항목 ${group.items.length}개 · 사용 노드 ${counts?.group ?? 0}개`)
     for (const item of group.items) {
       const uses = counts?.items[item.value] ?? 0
-      io.out(`  ${item.value}  ${item.name}${item.active ? '' : ' (사용 안 함)'} · 쓰는 노드 ${uses}개`)
+      io.out(`  ${item.value}  ${item.name}${item.active ? '' : ' (사용 안 함)'} · 사용 노드 ${uses}개`)
     }
   }
   return EXIT.ok
@@ -45,7 +45,7 @@ export async function runCodesUsage(
   item: string | undefined,
   options: { json: boolean },
 ): Promise<number> {
-  if (group === undefined) throw usageError('그룹 키를 주세요: wireb codes usage <키> [코드값]')
+  if (group === undefined) throw usageError('그룹 키를 입력하세요: wireb codes usage <키> [코드값]')
   const access = await requireProject(io)
   const usage = await fetchCodeUsage(io, access, group, item)
   if (options.json) {
@@ -54,10 +54,10 @@ export async function runCodesUsage(
   }
   const target = item === undefined ? group : `${group} › ${item}`
   if (usage.length === 0) {
-    io.out(`${target} 을(를) 쓰는 곳이 없습니다`)
+    io.out(`사용처가 없습니다: ${target}`)
     return EXIT.ok
   }
-  io.out(`${target} 을(를) 쓰는 곳 ${usage.length}개`)
+  io.out(`사용처 ${usage.length}개: ${target}`)
   for (const hit of usage) {
     io.out(`  ${KIND_NAMES[hit.kind]} ${hit.title} · 노드 ${hit.nodes.length}개`)
     for (const node of hit.nodes) io.out(`    ${node.name}`)
@@ -74,64 +74,64 @@ export interface SetOptions {
 }
 
 export async function runCodesSetGroup(io: Io, group: string | undefined, options: SetOptions): Promise<number> {
-  if (group === undefined) throw usageError('그룹 키를 주세요: wireb codes set-group <키> --name <이름>')
+  if (group === undefined) throw usageError('그룹 키를 입력하세요: wireb codes set-group <키> --name <이름>')
   const access = await requireProject(io)
   const listing = await fetchCodeTable(io, access)
   const sortOrder = readOrder(options.order)
   const exists = listing.groups.some((entry) => entry.key === group)
   let edit: CodeEdit
   if (exists) {
-    if (options.name === undefined && sortOrder === undefined) throw usageError('고칠 것을 주세요: --name · --order')
+    if (options.name === undefined && sortOrder === undefined) throw usageError('수정할 값을 입력하세요: --name, --order')
     edit = { op: 'update-group', group, ...defined({ name: options.name, sortOrder }) }
   } else {
-    if (options.name === undefined) throw usageError(`그룹 ${group} 이(가) 없습니다 — 만들려면 --name 을 주세요`)
-    if (sortOrder !== undefined) throw usageError('만들 때는 --order 를 받지 않습니다 — 만든 뒤 다시 부르세요')
+    if (options.name === undefined) throw usageError(`없는 그룹입니다: ${group}. 만들려면 --name을 입력하세요.`)
+    if (sortOrder !== undefined) throw usageError('새로 만들 때는 --order를 쓸 수 없습니다. 만든 뒤 다시 실행하세요.')
     edit = { op: 'add-group', group, name: options.name }
   }
-  return finish(io, access, edit, exists ? `그룹 ${group} 을(를) 고쳤습니다` : `그룹 ${group} 을(를) 만들었습니다`)
+  return finish(io, access, edit, exists ? `그룹을 수정했습니다: ${group}` : `그룹을 만들었습니다: ${group}`)
 }
 
 export async function runCodesSetItem(io: Io, group: string | undefined, item: string | undefined, options: SetOptions): Promise<number> {
   if (group === undefined || item === undefined)
-    throw usageError('그룹 키와 코드값을 주세요: wireb codes set-item <키> <코드값> --name <이름>')
+    throw usageError('그룹 키와 코드값을 입력하세요: wireb codes set-item <키> <코드값> --name <이름>')
   const access = await requireProject(io)
   const listing = await fetchCodeTable(io, access)
   const sortOrder = readOrder(options.order)
   const found = listing.groups.find((entry) => entry.key === group)
-  if (found === undefined) throw usageError(`그룹 ${group} 이(가) 없습니다 — 먼저 wireb codes set-group ${group} --name <이름>`)
+  if (found === undefined) throw usageError(`없는 그룹입니다: ${group}. 먼저 만드세요: wireb codes set-group ${group} --name <이름>`)
   const exists = found.items.some((entry) => entry.value === item)
   let edit: CodeEdit
   if (exists) {
     if (options.name === undefined && sortOrder === undefined && options.active === undefined) {
-      throw usageError('고칠 것을 주세요: --name · --order · --active · --inactive')
+      throw usageError('수정할 값을 입력하세요: --name, --order, --active, --inactive')
     }
     edit = { op: 'update-item', group, item, ...defined({ name: options.name, sortOrder, active: options.active }) }
   } else {
-    if (options.name === undefined) throw usageError(`항목 ${group} › ${item} 이(가) 없습니다 — 만들려면 --name 을 주세요`)
-    if (sortOrder !== undefined) throw usageError('만들 때는 --order 를 받지 않습니다 — 만든 뒤 다시 부르세요')
+    if (options.name === undefined) throw usageError(`없는 항목입니다: ${group} › ${item}. 만들려면 --name을 입력하세요.`)
+    if (sortOrder !== undefined) throw usageError('새로 만들 때는 --order를 쓸 수 없습니다. 만든 뒤 다시 실행하세요.')
     edit = { op: 'add-item', group, item, name: options.name, ...defined({ active: options.active }) }
   }
-  return finish(io, access, edit, exists ? `항목 ${group} › ${item} 을(를) 고쳤습니다` : `항목 ${group} › ${item} 을(를) 만들었습니다`)
+  return finish(io, access, edit, exists ? `항목을 수정했습니다: ${group} › ${item}` : `항목을 만들었습니다: ${group} › ${item}`)
 }
 
 export async function runCodesDelete(io: Io, group: string | undefined, item: string | undefined): Promise<number> {
-  if (group === undefined) throw usageError('그룹 키를 주세요: wireb codes delete <키> [코드값]')
+  if (group === undefined) throw usageError('그룹 키를 입력하세요: wireb codes delete <키> [코드값]')
   const access = await requireProject(io)
   const edit: CodeEdit = item === undefined ? { op: 'delete-group', group } : { op: 'delete-item', group, item }
   // 노드의 참조는 끊긴 참조로 남는다 — 지우기 전에 사용처를 보라고 말한다.
-  const done = item === undefined ? `그룹 ${group} 을(를) 항목째 지웠습니다` : `항목 ${group} › ${item} 을(를) 지웠습니다`
-  return finish(io, access, edit, `${done} — 그것을 가리키던 노드는 끊긴 참조로 남습니다`)
+  const done = item === undefined ? `그룹과 항목을 삭제했습니다: ${group}` : `항목을 삭제했습니다: ${group} › ${item}`
+  return finish(io, access, edit, `${done}. 사용하던 노드의 연결은 끊긴 채 남습니다.`)
 }
 
 /** `--active` · `--inactive` 를 하나의 값으로. 둘 다 주면 쓰임 오류다. */
 export function readActive(active: boolean, inactive: boolean): boolean | undefined {
-  if (active && inactive) throw usageError('--active 와 --inactive 는 함께 줄 수 없습니다')
+  if (active && inactive) throw usageError('--active와 --inactive는 함께 쓸 수 없습니다')
   return active ? true : inactive ? false : undefined
 }
 
 function readOrder(order: string | undefined): number | undefined {
   if (order === undefined) return undefined
-  if (!/^\d+$/.test(order)) throw usageError(`--order 는 0 이상의 정수입니다: ${order}`)
+  if (!/^\d+$/.test(order)) throw usageError(`--order는 0 이상의 정수여야 합니다: ${order}`)
   return Number(order)
 }
 

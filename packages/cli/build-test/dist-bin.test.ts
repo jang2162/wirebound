@@ -89,7 +89,7 @@ describe('빌드된 wireb', () => {
     const result = runBin(['nope'])
 
     expect(result.status).toBe(1)
-    expect(result.stderr).toContain('모르는 명령입니다: nope')
+    expect(result.stderr).toContain('알 수 없는 명령입니다: nope')
   })
 
   /**

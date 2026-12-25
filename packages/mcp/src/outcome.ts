@@ -85,7 +85,7 @@ export function toolFailureResult(value: unknown): ToolOutcome {
  */
 export function toolFailure(error: CliError, cwd: string): ToolOutcome {
   const head = `[wireb 코드 ${error.code}] ${error.message}`
-  const text = error.code === EXIT.config ? `${head}\n(MCP 서버가 ${cwd} 에서부터 위로 찾았습니다)` : head
+  const text = error.code === EXIT.config ? `${head}\n(MCP 서버가 찾기 시작한 위치: ${cwd})` : head
   return { text, isError: true }
 }
 

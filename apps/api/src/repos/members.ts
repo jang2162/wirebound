@@ -47,7 +47,7 @@ export class DuplicateMemberError extends Error {
  */
 export class LastOwnerError extends Error {
   constructor() {
-    super('프로젝트에는 owner가 최소 한 명 있어야 합니다')
+    super('소유자가 한 명 이상 있어야 합니다')
     this.name = 'LastOwnerError'
   }
 }

@@ -73,7 +73,7 @@ const MENU_TEXT = '메뉴 제목'
 /** `parentId`가 자기 자신일 때 `assertParentValid`가 던진다. */
 export class SelfParentError extends Error {
   constructor() {
-    super('메뉴를 자기 자신의 하위로 옮길 수 없습니다')
+    super('메뉴를 자기 하위로 이동할 수 없습니다')
     this.name = 'SelfParentError'
   }
 }
@@ -81,7 +81,7 @@ export class SelfParentError extends Error {
 /** `parentId`가 이동 대상 노드의 자손일 때 `assertParentValid`가 던진다. */
 export class DescendantParentError extends Error {
   constructor() {
-    super('메뉴를 자기 하위 메뉴로 옮길 수 없습니다')
+    super('메뉴를 자기 하위 메뉴로 이동할 수 없습니다')
     this.name = 'DescendantParentError'
   }
 }

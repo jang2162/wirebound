@@ -46,7 +46,7 @@ describe('로그 목적지의 쓰기가 실패하면', () => {
     status: 0,
     signal: null,
     stdout: '끝까지 왔다\n',
-    stderr: expect.stringMatching(/^로그 목적지\(fd \d+\)에 쓰지 못해\(EBADF\) 이 뒤의 로그를 버립니다 — 서버는 계속 돕니다\n$/),
+    stderr: expect.stringMatching(/^로그를 쓸 수 없어\(fd \d+, EBADF\) 이후의 로그를 남기지 않습니다\. 서버는 계속 실행됩니다\n$/),
   }
 
   /** 오류가 알려진 뒤다 — 받아 버리지 않으면 pino 가 다시 던져 잡히지 않은 예외로 끝난다(종료 1). */
@@ -81,10 +81,10 @@ describe('로그 목적지의 쓰기가 실패하면', () => {
       stream.emit('error', full)
       stream.write('떨굴 줄 1\n')
       stream.write('떨굴 줄 2\n')
-      expect(notices).toEqual([`로그 목적지(fd ${fd})에 쓰지 못해(ENOSPC) 쓸 수 있을 때까지 로그 줄을 버립니다`])
+      expect(notices).toEqual([`로그를 쓸 수 없어(fd ${fd}, ENOSPC) 다시 쓸 수 있을 때까지 로그를 남기지 않습니다`])
 
       await vi.waitFor(() => expect(notices).toHaveLength(2))
-      expect(notices[1]).toBe(`로그 목적지(fd ${fd})에 다시 씁니다 — 못 쓰는 동안 2줄을 버렸습니다`)
+      expect(notices[1]).toBe(`로그를 다시 남깁니다(fd ${fd}). 그동안 남기지 못한 로그: 2줄`)
       stream.write('뒤 줄\n')
       await vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('앞 줄\n뒤 줄\n'))
     } finally {
@@ -107,7 +107,7 @@ describe('로그 목적지의 쓰기가 실패하면', () => {
       status: 0,
       signal: null,
       stdout: '끝까지 왔다\n',
-      stderr: expect.stringMatching(/^로그 목적지\(fd \d+\)에 쓰지 못해\(ENOSPC\) 쓸 수 있을 때까지 로그 줄을 버립니다\n$/),
+      stderr: expect.stringMatching(/^로그를 쓸 수 없어\(fd \d+, ENOSPC\) 다시 쓸 수 있을 때까지 로그를 남기지 않습니다\n$/),
     })
   })
 
@@ -123,7 +123,7 @@ describe('로그 목적지의 쓰기가 실패하면', () => {
       stream.emit('error', lost)
       stream.write('버려질 줄\n')
       await new Promise((resolve) => setTimeout(resolve, 100))
-      expect(notices).toEqual([`로그 목적지(fd ${fd})에 쓰지 못해(EIO) 이 뒤의 로그를 버립니다 — 서버는 계속 돕니다`])
+      expect(notices).toEqual([`로그를 쓸 수 없어(fd ${fd}, EIO) 이후의 로그를 남기지 않습니다. 서버는 계속 실행됩니다`])
       expect(readFileSync(path, 'utf8')).toBe('')
     } finally {
       closeSync(fd)
@@ -148,7 +148,7 @@ describe('로그 목적지의 쓰기가 실패하면', () => {
         expect(() => stream.write('버려질 줄\n')).not.toThrow()
         expect(() => stream.flushSync()).not.toThrow()
       })
-      expect(noticed.mock.calls).toEqual([['로그 목적지(fd 1)에 쓰지 못해(EIO) 이 뒤의 로그를 버립니다 — 서버는 계속 돕니다']])
+      expect(noticed.mock.calls).toEqual([['로그를 쓸 수 없어(fd 1, EIO) 이후의 로그를 남기지 않습니다. 서버는 계속 실행됩니다']])
     } finally {
       noticed.mockRestore()
     }

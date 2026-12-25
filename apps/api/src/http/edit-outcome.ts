@@ -24,7 +24,7 @@ export function editOutcomeToApiError(outcome: Extract<EditOutcome, { ok: false 
       // `{ error: { code, message, issues? } }` 하나뿐이고, 409를 받은 클라이언트는
       // 어차피 페이지를 재조회한다 — 권위 있는 값은 그 재조회 응답의 headSeq다.
       // 여기 숫자는 사람이 로그를 읽을 때를 위한 것이다.
-      return conflict(`페이지가 이미 변경되었습니다 (요청 baseSeq ${baseSeq}, 현재 ${outcome.headSeq})`)
+      return conflict(`다른 곳에서 페이지를 변경했습니다 (요청 baseSeq ${baseSeq}, 현재 ${outcome.headSeq})`)
     case 'patch-failed':
       // 400이 아니라 409인 이유: 본문 자체는 계약을 지켰다(zod를 통과했다). 서버
       // 문서의 현재 모양과 맞지 않을 뿐이라 stale과 같은 성질의 충돌이고, 클라이언트의
@@ -37,7 +37,7 @@ export function editOutcomeToApiError(outcome: Extract<EditOutcome, { ok: false 
     case 'nul-byte':
       return badRequest('문서에 NUL 문자(U+0000)를 포함할 수 없습니다')
     case 'lone-surrogate':
-      return badRequest('문서에 짝 없는 서로게이트 글자를 포함할 수 없습니다')
+      return badRequest('문서에 저장할 수 없는 문자가 있습니다')
     case 'too-deep':
       return badRequest(TOO_DEEP_MESSAGE)
   }

@@ -31,10 +31,10 @@ export async function runInit(io: Io, options: InitOptions): Promise<number> {
   const server = options.server
   const project = options.project
   if (server === undefined || server.length === 0) {
-    throw usageError('--server 가 필요합니다 (예: --server https://wirebound.example.com)')
+    throw usageError('--server를 입력하세요 (예: --server https://wirebound.example.com)')
   }
   if (project === undefined || project.length === 0) {
-    throw usageError('--project 가 필요합니다 (프로젝트 id)')
+    throw usageError('--project에 프로젝트 id를 입력하세요')
   }
 
   // **위로 찾지 않는다.** `init`은 *"여기를 리포 뿌리로 선언한다"*이므로 지금 디렉터리에
@@ -43,14 +43,14 @@ export async function runInit(io: Io, options: InitOptions): Promise<number> {
   const existingText = await io.files.read(path)
 
   if (existingText !== null && !options.force) {
-    throw new CliError(EXIT.config, `${path}이 이미 있습니다. 덮어쓰려면 --force 를 주세요`)
+    throw new CliError(EXIT.config, `이미 있는 파일입니다: ${path}. 덮어쓰려면 --force를 쓰세요.`)
   }
 
   const existing = existingText === null ? undefined : keepUnknown(existingText)
   await io.files.write(path, serializeBinding({ server: normalizeServer(server), projectId: project }, existing))
 
-  io.out(`${existingText === null ? '만들었습니다' : '갈아 끼웠습니다'}: ${path}`)
-  io.out('자격은 여기 담기지 않습니다. `wireb login`으로 토큰을 발급받으세요')
+  io.out(`${existingText === null ? '만들었습니다' : '덮어썼습니다'}: ${path}`)
+  io.out('이 파일에는 토큰이 없습니다. `wireb login`으로 토큰을 발급하세요.')
   return EXIT.ok
 }
 

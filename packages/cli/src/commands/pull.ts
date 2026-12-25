@@ -63,10 +63,10 @@ export async function runPull(io: Io, options: PullOptions): Promise<number> {
 
   // **받은 글자를 그대로 쓰지 않고 한 번 편다.** 사람이 열어 볼 파일이고 `git diff`가
   // 읽혀야 한다 — 서버는 한 줄로 보낸다. 파싱이 곧 봉투 검사이기도 하다.
-  const payload = parseJson(response, '프로젝트 덤프') as { pages?: unknown[]; menu?: unknown[] }
+  const payload = parseJson(response, '프로젝트 스냅샷') as { pages?: unknown[]; menu?: unknown[] }
   await io.files.write(target, `${JSON.stringify(payload, null, 2)}\n`)
 
-  io.out(`${target}에 썼습니다`)
+  io.out(`저장했습니다: ${target}`)
   io.out(`메뉴 ${payload.menu?.length ?? 0}개 · 페이지 ${payload.pages?.length ?? 0}개`)
   return EXIT.ok
 }

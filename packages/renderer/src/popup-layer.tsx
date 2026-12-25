@@ -35,11 +35,11 @@ export interface OpenPopup {
 /** 겹 상한 — 서로를 여는 두 팝업이 끝없이 쌓이지 않게. */
 export const POPUP_DEPTH_MAX = 5
 
-export const POPUP_DEPTH_NOTICE = '팝업은 다섯 겹까지 엽니다'
+export const POPUP_DEPTH_NOTICE = '팝업은 다섯 개까지 겹쳐 열 수 있습니다'
 /** «팝업 닫기» · ✖ 를 눌렀는데 덮개 위에 열린 팝업이 없다. */
 export const NO_OPEN_POPUP = '열린 팝업이 없습니다'
 /** 위와 같은데 그 화면이 팝업 페이지 자체다(메뉴 트리 · 목차에서 바로 열었다). */
-export const NO_OPEN_POPUP_DIRECT = '열린 팝업이 없습니다 — 이 팝업 페이지를 바로 열었습니다'
+export const NO_OPEN_POPUP_DIRECT = '열린 팝업이 없습니다. 이 팝업 페이지를 바로 열었습니다.'
 
 /** 팝업 레이아웃 페이지의 문서인가 — 판정은 `@wirebound/schema` 의 `pageKindOf` 하나다(검증 전 문서도 같은 꼴로 견딘다). */
 export function isPopupDocument(doc: PageDocument | null | undefined): boolean {

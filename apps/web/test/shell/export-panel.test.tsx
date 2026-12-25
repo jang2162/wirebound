@@ -104,7 +104,7 @@ const pptx어긋난: PptxExportPreview = {
   ],
   screenless: ['관리자 회원 목록'],
   screenFailures: [{ title: '관리자 회원 상세', reason: '페이지를 여는 데 실패했습니다: timeout' }],
-  fontWarning: '이 서버에 한글 글꼴이 없어 화면 이미지를 그리지 않았습니다',
+  fontWarning: '이 서버에 한글 글꼴이 없어 화면 이미지를 만들지 않았습니다',
   fileName: 'wirebound-export-admin-console.pptx',
 }
 
@@ -292,7 +292,7 @@ describe('내보내기 화면', () => {
 
   /** 서버가 프로젝트 테마의 패키지를 못 읽으면 기본 뷰로 내보낸다 — 그 한 줄을 내려받기 전에 말한다. */
   it('테마를 못 싣는 까닭을 한 줄로 말한다', async () => {
-    const 까닭 = '테마 패키지를 읽지 못해 기본 뷰로 내보냅니다(acme@1.0.0): zip 을 읽지 못했습니다'
+    const 까닭 = '테마 패키지를 불러오지 못해 기본 모양으로 내보냅니다(acme@1.0.0): zip을 읽을 수 없습니다'
     const panel = await open(api({ ...깨끗한, themeId: null, themeWarning: 까닭 }))
     const 구역 = await within(panel).findByRole('region', { name: '테마 경고', hidden: true })
     expect(within(구역).getByText(까닭)).toBeTruthy()
@@ -455,7 +455,7 @@ describe('내보내기 화면', () => {
       const panel = await openPptx(api(형식별(깨끗한, pptx어긋난)))
 
       const 글꼴 = within(panel).getByRole('region', { name: '글꼴 경고', hidden: true })
-      expect(within(글꼴).getByText('이 서버에 한글 글꼴이 없어 화면 이미지를 그리지 않았습니다')).toBeTruthy()
+      expect(within(글꼴).getByText('이 서버에 한글 글꼴이 없어 화면 이미지를 만들지 않았습니다')).toBeTruthy()
       expect(within(panel).getByRole('region', { name: '화면 이미지가 없는 페이지', hidden: true })).toBeTruthy()
       expect(within(panel).getByRole('region', { name: '화면 이미지를 만들지 못한 페이지', hidden: true })).toBeTruthy()
     })
@@ -744,7 +744,7 @@ describe('내보내기 화면', () => {
 
     it('서버의 문장을 그대로 말하고 저장하지 않는다 — 503 · 409', async () => {
       for (const error of [
-        new ApiError(503, 'internal', '내 내보내기가 이미 돌고 있습니다 — 앞의 것이 끝난 뒤 다시 시도하세요'),
+        new ApiError(503, 'internal', '이미 내보내는 중입니다. 끝난 뒤 다시 시도하세요.'),
         new ApiError(409, 'conflict', '내보낼 페이지가 없습니다'),
       ]) {
         const 저장 = 저장을본다()

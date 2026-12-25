@@ -191,7 +191,7 @@ describe('복원 — 판 3', () => {
 
       const res = await restore(ctx, fx, snapshotId)
       expect(res.statusCode, res.body).toBe(409)
-      expect(res.json().error.message).toBe(`스냅샷의 테마 패키지가 이 서버에 없습니다: gone@${SYSTEM_ADMIN.version} — 복원하지 않았습니다`)
+      expect(res.json().error.message).toBe(`스냅샷의 테마 패키지가 이 서버에 없어 복원하지 못했습니다: gone@${SYSTEM_ADMIN.version}`)
       expect(await binding(ctx, fx)).toEqual(before)
       // 안전망 스냅샷도 안 남는다 — 첫 쓰기보다 앞에서 거절했다.
       expect(await ctx.db.selectFrom('snapshots').select('id').where('project_id', '=', fx.projectId).execute()).toHaveLength(

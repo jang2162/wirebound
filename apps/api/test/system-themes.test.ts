@@ -123,19 +123,21 @@ describe('seedSystemThemes', () => {
     const dir = artifactDir([{ manifest: manifest('system-x', '1.0.0'), body: 'first' }])
     await seedSystemThemes(db, dir)
     writeArtifacts(dir, [{ manifest: manifest('system-x', '1.0.0'), body: 'second' }])
-    await expect(seedSystemThemes(db, dir)).rejects.toThrow('이미 올린 버전의 내용이 바뀌었습니다: system-x@1.0.0 — 판을 올리십시오')
+    await expect(seedSystemThemes(db, dir)).rejects.toThrow(
+      '이미 저장한 버전의 내용이 변경되었습니다: system-x@1.0.0. 테마의 버전을 올리세요',
+    )
   })
 
   it('id 가 system- 로 안 시작하면 던진다', async () => {
     const dir = artifactDir([{ manifest: manifest('acme', '1.0.0') }])
-    await expect(seedSystemThemes(db, dir)).rejects.toThrow('시스템 테마의 id 는 `system-` 로 시작해야 합니다: acme@1.0.0')
+    await expect(seedSystemThemes(db, dir)).rejects.toThrow('시스템 테마의 id는 `system-`로 시작해야 합니다: acme@1.0.0')
     expect(await db.selectFrom('theme_packages').select('theme_id').execute()).toEqual([])
   })
 
   it('sdk 범위 밖이면 던진다', async () => {
     const dir = artifactDir([{ manifest: manifest('system-future', '1.0.0', '^2.0.0') }])
     await expect(seedSystemThemes(db, dir)).rejects.toThrow(
-      `호스트 SDK ${SDK_VERSION} 과 맞지 않습니다: system-future@1.0.0 의 sdk 는 ^2.0.0`,
+      `이 서버의 SDK와 맞지 않습니다: system-future@1.0.0의 sdk ^2.0.0, 서버 ${SDK_VERSION}`,
     )
   })
 
@@ -149,16 +151,16 @@ describe('seedSystemThemes', () => {
   it('산출물이 하나도 없으면 던지고 `pnpm build` 를 말한다', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'wb-system-themes-empty-'))
     scratch.push(empty)
-    await expect(seedSystemThemes(db, empty)).rejects.toThrow('시스템 테마 산출물이 없습니다')
+    await expect(seedSystemThemes(db, empty)).rejects.toThrow('시스템 테마의 빌드 결과가 없습니다')
     await expect(seedSystemThemes(db, empty)).rejects.toThrow('`pnpm build`')
-    await expect(seedSystemThemes(db, join(empty, 'nope'))).rejects.toThrow('시스템 테마 산출물이 없습니다')
+    await expect(seedSystemThemes(db, join(empty, 'nope'))).rejects.toThrow('시스템 테마의 빌드 결과가 없습니다')
   })
 
   it('산출물이 package.json 없는 디렉터리에만 있으면 던지고 그 규칙을 말한다 — WIREBOUND_SYSTEM_THEMES_DIR 에 산출물만 옮긴 판', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'wb-system-themes-bare-'))
     scratch.push(dir)
     writeArtifacts(dir, [{ manifest: manifest('system-bare', '1.0.0'), withPackage: false }])
-    await expect(seedSystemThemes(db, dir)).rejects.toThrow('`package.json` 이 있는 테마 디렉터리만')
+    await expect(seedSystemThemes(db, dir)).rejects.toThrow('`package.json`이 있는 테마 디렉터리만')
   })
 })
 
@@ -255,7 +257,7 @@ describe('기동', () => {
       WIREBOUND_PASSWORD_SCRYPT_N: '1024',
       WIREBOUND_SYSTEM_THEMES_DIR: empty,
     })
-    await expect(buildApp({ db, config })).rejects.toThrow('시스템 테마 산출물이 없습니다')
+    await expect(buildApp({ db, config })).rejects.toThrow('시스템 테마의 빌드 결과가 없습니다')
   })
 
   it('WIREBOUND_SYSTEM_THEMES_DIR 을 비우면 저장소의 system-themes 다', () => {

@@ -339,8 +339,8 @@ describe('그리드 — 그려지지 않는 내용 · 칸 폭이 어긋난 행',
     const gap = row({ kind: 'gap' }, [cell()])
     const issues = issuesOf('ignored-template', grid([numbered, emptyNumbered, column()], [row({ repeat: 3 }), gap, row({ kind: 'gap' })]))
     expect(issues).toEqual([
-      [numbered.id, '번호 열의 셀 틀은 그려지지 않습니다: No 열'],
-      [gap.id, '생략 띠 행은 칸을 그리지 않습니다'],
+      [numbered.id, '번호 열의 셀 템플릿은 표시되지 않습니다: No 열'],
+      [gap.id, '생략 띠 행은 셀을 표시하지 않습니다'],
     ])
     expect(
       lintDesign(project({ pages: [page({ document: doc([numbered]) })] })).find((issue) => issue.rule === 'ignored-template')?.severity,
@@ -353,8 +353,8 @@ describe('그리드 — 그려지지 않는 내용 · 칸 폭이 어긋난 행',
     const fits = row({ kind: 'total' }, [cell({ span: 2 }), cell()])
     const columns = [column(), node('GridColumnGroup', { children: [column(), column()] })]
     expect(issuesOf('grid-row-cells', grid(columns, [row({ repeat: 2 }), short, wide, fits]))).toEqual([
-      [short.id, '그리드 행의 칸 폭 합(2)이 열 수(3)와 다릅니다'],
-      [wide.id, '그리드 행의 칸 폭 합(4)이 열 수(3)와 다릅니다'],
+      [short.id, '그리드 행의 셀 너비 합(2)이 열 수(3)와 다릅니다'],
+      [wide.id, '그리드 행의 셀 너비 합(4)이 열 수(3)와 다릅니다'],
     ])
   })
 
@@ -364,11 +364,11 @@ describe('그리드 — 그려지지 않는 내용 · 칸 폭이 어긋난 행',
     const second = row({}, [cell(), cell()])
     const afterGap = row({}, [cell(), cell()])
     const issues = issuesOf('grid-row-cells', grid([column(), column(), column()], [head, second, row({ kind: 'gap' }), afterGap]))
-    expect(issues).toEqual([[afterGap.id, '그리드 행의 칸 폭 합(2)이 열 수(3)와 다릅니다']])
+    expect(issues).toEqual([[afterGap.id, '그리드 행의 셀 너비 합(2)이 열 수(3)와 다릅니다']])
     // 세로 칸이 되풀이 줄 끝을 넘어 들어가면(두 줄 행의 첫 줄이 셋을 덮음) 둘째 줄은 덮인 하나 + 제 칸 셋이라 넘친다.
     const spill = row({ repeat: 2 }, [cell({ rowSpan: 2 }), cell(), cell()])
     expect(issuesOf('grid-row-cells', grid([column(), column(), column()], [spill]))).toEqual([
-      [spill.id, '그리드 행의 칸 폭 합(4)이 열 수(3)와 다릅니다'],
+      [spill.id, '그리드 행의 셀 너비 합(4)이 열 수(3)와 다릅니다'],
     ])
   })
 })

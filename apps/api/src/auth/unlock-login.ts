@@ -36,8 +36,8 @@ export interface UnlockLoginIo {
   error: (line: string) => void
 }
 
-const NOTHING_CHANGED = '아무것도 바꾸지 않았습니다.'
-const USAGE = '사용법: pnpm --filter @wirebound/api unlock-login [<이메일>] [--address <주소>]  — 둘 중 하나 이상'
+const NOTHING_CHANGED = '변경한 것은 없습니다.'
+const USAGE = '사용법: pnpm --filter @wirebound/api unlock-login [<이메일>] [--address <주소>]  (둘 중 하나 이상)'
 
 /** 인자를 푼다. 어긋나면 사람에게 갈 한 줄을 준다. */
 export function parseUnlockArgs(rawArgs: readonly string[]): UnlockRequest | { error: string } {
@@ -53,15 +53,15 @@ export function parseUnlockArgs(rawArgs: readonly string[]): UnlockRequest | { e
       target.address = value
       i++
     } else if (arg.startsWith('-')) {
-      return { error: `모르는 옵션입니다: ${arg}` }
+      return { error: `알 수 없는 옵션입니다: ${arg}` }
     } else if (arg.trim() === '') {
-      return { error: '빈 인자가 있습니다' }
+      return { error: '빈 인수가 있습니다' }
     } else {
       if (target.email !== undefined) return { error: '이메일은 한 번에 하나만 받습니다' }
       target.email = arg.trim()
     }
   }
-  if (target.email === undefined && target.address === undefined) return { error: '푸는 대상(이메일 · 주소)이 없습니다' }
+  if (target.email === undefined && target.address === undefined) return { error: '제한을 해제할 이메일이나 주소가 없습니다' }
   return target
 }
 
@@ -107,7 +107,7 @@ function send(socketPath: string, body: UnlockRequest, timeoutMs: number): Promi
       },
     )
     req.on('socket', (socket) => socket.once('connect', () => (connected = true)))
-    req.on('timeout', () => req.destroy(new Error(`${timeoutMs}ms 안에 답이 없습니다`)))
+    req.on('timeout', () => req.destroy(new Error(`${timeoutMs}ms 안에 응답이 없습니다`)))
     req.on('error', (error: NodeJS.ErrnoException) =>
       settle(connected ? { kind: 'lost', message: error.message } : { kind: 'unreached', code: error.code, message: error.message }),
     )
@@ -138,12 +138,12 @@ function keyResultOf(value: unknown, label: 'email' | 'key'): (UnlockKeyResult &
 }
 
 function describeKey(result: UnlockKeyResult): string {
-  if (result.cleared === 0) return '창 안의 시도가 없습니다 — 막혀 있지 않았습니다'
+  if (result.cleared === 0) return '최근 시도가 없어 제한되지 않은 상태였습니다'
   const state =
     result.blockedForSeconds === null
-      ? '막혀 있지 않았습니다'
-      : `막혀 있었습니다(그대로 두면 ${Math.ceil(result.blockedForSeconds / 60)}분 뒤 풀렸습니다)`
-  return `창 안의 시도 ${result.cleared}건을 지웠습니다 — ${state}`
+      ? '제한되지 않은 상태였습니다'
+      : `제한된 상태였습니다(그대로 두면 ${Math.ceil(result.blockedForSeconds / 60)}분 뒤 해제됩니다)`
+  return `최근 시도 ${result.cleared}건을 삭제했습니다. ${state}`
 }
 
 /** **명령 한 번 — 종료 코드를 돌려준다.** 0 풀었다(걷은 것이 0 건이어도) · 1 바꾸지 않았다 · 모른다. */
@@ -156,15 +156,15 @@ export async function runUnlockLogin(
   const parsed = parseUnlockArgs(rawArgs)
   if ('error' in parsed) {
     io.error(USAGE)
-    io.error(`${parsed.error} — ${NOTHING_CHANGED}`)
+    io.error(`${parsed.error}. ${NOTHING_CHANGED}`)
     return 1
   }
 
-  io.log(`로그인 막힘을 풀 api: HOST ${target.host} · PORT ${target.port} (${target.socketPath})`)
+  io.log(`로그인 제한을 해제할 api: HOST ${target.host} · PORT ${target.port} (${target.socketPath})`)
   const missing =
-    `api 의 입구가 없습니다 — 이 기계에서 HOST ${target.host} · PORT ${target.port} 의 api 가 안 떠 있거나, 떠 있으면 그 api 의 ` +
-    `기동 로그에 «로그인 막힘을 푸는 입구를 안 엽니다» 줄이 까닭을 말한다. 입구가 열렸는데 경로가 위와 다르면 api 를 띄운 셸과 ` +
-    `XDG_RUNTIME_DIR · TMPDIR 가 다른 것이다. ${NOTHING_CHANGED}`
+    `api의 제한 해제용 소켓이 없습니다. 이 컴퓨터에서 HOST ${target.host} · PORT ${target.port}의 api가 실행 중인지 확인하세요. 실행 중이면 ` +
+    `api의 시작 로그에서 ‘로그인 제한 해제용 소켓을 열지 않습니다’ 줄의 이유를 확인하세요. 소켓이 열렸는데 경로가 위와 다르면 api를 실행한 셸과 ` +
+    `XDG_RUNTIME_DIR, TMPDIR 값이 다른 것입니다. ${NOTHING_CHANGED}`
   let problem: string | undefined
   try {
     problem = await privatePlaceProblem({ dir: target.dir, socket: target.socketPath }, target.uid ?? process.getuid?.())
@@ -173,10 +173,10 @@ export async function runUnlockLogin(
       io.error(missing)
       return 1
     }
-    problem = `자리를 보지 못했습니다(${(error as Error).message})`
+    problem = `위치를 확인하지 못했습니다(${(error as Error).message})`
   }
   if (problem !== undefined) {
-    io.error(`입구의 자리를 믿을 수 없어 보내지 않았습니다 — ${problem}. ${NOTHING_CHANGED}`)
+    io.error(`소켓의 위치를 신뢰할 수 없어 보내지 않았습니다. ${problem}. ${NOTHING_CHANGED}`)
     return 1
   }
 
@@ -187,15 +187,17 @@ export async function runUnlockLogin(
       sent.code === 'ENOENT'
         ? missing
         : sent.code === 'ECONNREFUSED'
-          ? `api 가 떠 있지 않습니다(소켓 파일만 남았다) — 다시 띄우면 기록은 비어 있다. ${NOTHING_CHANGED}`
+          ? `api가 실행 중이 아닙니다(소켓 파일만 남아 있습니다). api를 다시 시작하면 제한 기록도 없어집니다. ${NOTHING_CHANGED}`
           : sent.code === 'EACCES'
-            ? `입구에 들어갈 권한이 없습니다 — api 를 띄운 사용자로 친다. ${NOTHING_CHANGED}`
-            : `api 에 닿지 못했습니다(${printable(sent.message)}) — ${NOTHING_CHANGED}`,
+            ? `소켓에 접근할 권한이 없습니다. api를 실행한 사용자로 다시 실행하세요. ${NOTHING_CHANGED}`
+            : `api에 연결하지 못했습니다(${printable(sent.message)}). ${NOTHING_CHANGED}`,
     )
     return 1
   }
   if (sent.kind === 'lost') {
-    io.error(`api 가 답하지 않았습니다(${printable(sent.message)}) — 풀렸는지 모릅니다. 다시 친다(여러 번 쳐도 결과가 같다).`)
+    io.error(
+      `api가 응답하지 않아 제한이 해제됐는지 확인하지 못했습니다(${printable(sent.message)}). 다시 실행하세요. 여러 번 실행해도 결과는 같습니다.`,
+    )
     return 1
   }
   if (sent.status !== 200) {
@@ -203,7 +205,7 @@ export async function runUnlockLogin(
       typeof sent.body === 'object' && sent.body !== null && typeof (sent.body as { message?: unknown }).message === 'string'
         ? (sent.body as { message: string }).message
         : String(sent.body)
-    io.error(`api 가 거절했습니다(${sent.status}): ${printable(message)} — ${NOTHING_CHANGED}`)
+    io.error(`api가 거절했습니다(${sent.status}): ${printable(message)}. ${NOTHING_CHANGED}`)
     return 1
   }
 
@@ -211,14 +213,16 @@ export async function runUnlockLogin(
   const account = parsed.email === undefined ? undefined : keyResultOf(body.account, 'email')
   const address = parsed.address === undefined ? undefined : keyResultOf(body.address, 'key')
   if ((parsed.email !== undefined && account === undefined) || (parsed.address !== undefined && address === undefined)) {
-    io.error('api 의 답에 보낸 키의 결과가 없습니다 — 풀렸는지 모릅니다. api 를 띄운 체크아웃 · 사용자로 친 것인지 본다.')
+    io.error(
+      'api의 응답에 요청한 대상의 결과가 없어 제한이 해제됐는지 확인하지 못했습니다. api를 실행한 체크아웃과 사용자로 실행했는지 확인하세요.',
+    )
     return 1
   }
-  if (account !== undefined) io.log(`계정 ${printable(account.label)} — ${describeKey(account)}`)
-  if (address !== undefined) io.log(`주소 ${printable(address.label)} — ${describeKey(address)}`)
+  if (account !== undefined) io.log(`계정 ${printable(account.label)}: ${describeKey(account)}`)
+  if (address !== undefined) io.log(`주소 ${printable(address.label)}: ${describeKey(address)}`)
   if (parsed.address === undefined) {
     // 429 문장은 계정 · 주소를 안 가른다(`routes/auth.ts` 의 `loginLimitedMessage`) — 풀었는데 또 막히면 주소 쪽이다.
-    io.log('풀었는데도 «로그인 시도가 너무 많습니다»가 뜨면 그 사람의 주소가 막힌 것이다 — --address <주소> 로 푼다')
+    io.log('해제한 뒤에도 ‘로그인 시도가 너무 많습니다’가 나오면 그 사용자의 주소가 제한된 것입니다. --address <주소>로 해제하세요.')
   }
   return 0
 }

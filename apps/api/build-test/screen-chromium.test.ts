@@ -312,8 +312,8 @@ describe.skipIf(!있다)('진짜 브라우저가 그린 PNG', () => {
     const batch = await draw([block(720, maxHeight), block(720, maxHeight + 1), block(1440, maxHeight / 2 + 1)])
     const [under, tall, wide] = batch.results
     expect(under!.ok ? [under!.width, under!.height] : under).toEqual([1440, maxHeight * 2])
-    expect(tall).toEqual({ ok: false, reason: `${SCREEN_TOO_LARGE} — 720×${maxHeight + 1}px(상한 720×${maxHeight}px 넓이)` })
-    expect(wide).toEqual({ ok: false, reason: `${SCREEN_TOO_LARGE} — 1440×${maxHeight / 2 + 1}px(상한 720×${maxHeight}px 넓이)` })
+    expect(tall).toEqual({ ok: false, reason: `${SCREEN_TOO_LARGE}: 720×${maxHeight + 1}px(한도 720×${maxHeight}px 넓이)` })
+    expect(wide).toEqual({ ok: false, reason: `${SCREEN_TOO_LARGE}: 1440×${maxHeight / 2 + 1}px(한도 720×${maxHeight}px 넓이)` })
   })
 })
 
@@ -335,7 +335,7 @@ describe.skipIf(!있다)('잰 크기와 찍는 크기', () => {
     const batch = await draw([growingPage('padding 1ms linear 5s'), growingPage('padding 1ms linear 5s !important')])
     const seen = batch.results.map((result) => (result.ok ? `그림 ${result.width}×${result.height}` : result.reason))
     // 끝 크기는 여백 둘(40000px) 너머 — 전이 앞에 재면 뷰포트(552px)다.
-    const final = expect.stringMatching(new RegExp(`^${SCREEN_TOO_LARGE} — 720×4\\d{4}px\\(`))
+    const final = expect.stringMatching(new RegExp(`^${SCREEN_TOO_LARGE}: 720×4\\d{4}px\\(`))
     expect(seen).toEqual([final, final])
   })
 
@@ -353,7 +353,7 @@ describe.skipIf(!있다)('잰 크기와 찍는 크기', () => {
     ])
     const [result] = batch.results
     expect(result!.ok ? `그림 ${result!.width}×${result!.height}` : result!.reason).toMatch(
-      new RegExp(`^${SCREEN_TOO_LARGE} — 720×\\d+px\\(`),
+      new RegExp(`^${SCREEN_TOO_LARGE}: 720×\\d+px\\(`),
     )
   })
 
@@ -383,7 +383,7 @@ describe.skipIf(!있다)('잰 크기와 찍는 크기', () => {
       ],
       { timeoutMs: 3000 },
     )
-    expect(batch.results).toEqual([{ ok: false, reason: `${SCREEN_NOT_READY} — 3000ms` }])
+    expect(batch.results).toEqual([{ ok: false, reason: `${SCREEN_NOT_READY}: 3000ms` }])
   })
 
   it('찍는 사이에 자라도 비트맵은 잰 크기를 안 넘고, 위쪽만 잘린 그림을 내지 않는다', async () => {
@@ -413,7 +413,7 @@ describe.skipIf(!있다)('잰 크기와 찍는 크기', () => {
     }
     // 잰 크기(뷰포트 720×552)의 두 배다 — 자란 40000px 를 찍지 않았다.
     expect(captured).toEqual([{ width: 1440, height: 1104 }])
-    expect(batch.results).toEqual([{ ok: false, reason: `${SCREEN_GREW} — 720×552px 에서 720×40100px` }])
+    expect(batch.results).toEqual([{ ok: false, reason: `${SCREEN_GREW}: 720×552px에서 720×40100px` }])
   })
 
   /**
@@ -441,7 +441,7 @@ describe('바이너리가 없으면', () => {
     expect(batch.results.map((result) => result.ok)).toEqual([false, false])
     for (const result of batch.results) {
       if (result.ok) continue
-      expect(result.reason).toContain('브라우저를 띄우지 못했습니다')
+      expect(result.reason).toContain('브라우저를 실행하지 못했습니다')
     }
     expect(batch.fontWarning).toBeNull()
   })
@@ -924,7 +924,7 @@ describe.skipIf(!있다)('번들 페이지를 연다', () => {
     } finally {
       restore()
     }
-    expect(batch.results).toEqual([{ ok: false, reason: `${SCREEN_NOT_READY} — 3000ms` }])
+    expect(batch.results).toEqual([{ ok: false, reason: `${SCREEN_NOT_READY}: 3000ms` }])
   })
 
   /**
@@ -1066,8 +1066,8 @@ describe.skipIf(!있다)('넓은 그리드', () => {
     const reason = wide!.ok ? 'ok' : wide!.reason
     // 잰 크기를 보고에 옮긴다(넓어진 폭 · 그 폭에서의 높이).
     console.log(`[넓고 긴 그리드] ${reason}`)
-    expect(reason.startsWith(`${SCREEN_TOO_LARGE} — `)).toBe(true)
-    expect(reason).toContain(`(상한 720×${Math.floor(SCREEN_DEFAULTS.maxArea / 720)}px 넓이)`)
+    expect(reason.startsWith(`${SCREEN_TOO_LARGE}: `)).toBe(true)
+    expect(reason).toContain(`(한도 720×${Math.floor(SCREEN_DEFAULTS.maxArea / 720)}px 넓이)`)
     expect(plain!.ok).toBe(true)
   })
 })

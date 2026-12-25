@@ -111,7 +111,7 @@ const CONNECTION_ENDED_SQLSTATE = ['08', '57P'] as const
 
 export class DbConnectionLostError extends Error {
   constructor(cause: unknown) {
-    super('데이터베이스와의 연결을 잃었습니다 — 그 질의가 반영됐는지 모릅니다', { cause })
+    super('데이터베이스 연결이 끊겨 저장됐는지 확인하지 못했습니다', { cause })
     this.name = 'DbConnectionLostError'
   }
 }

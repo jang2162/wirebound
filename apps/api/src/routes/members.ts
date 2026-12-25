@@ -61,7 +61,7 @@ export function memberRoutes() {
 
       const user = await findUserByEmail(app.db, body.email)
       if (!user) {
-        throw notFound('해당 이메일의 사용자가 없습니다')
+        throw notFound('이 이메일의 사용자가 없습니다')
       }
       // 꺼진 사람을 새로 들이는 것은 실수일 공산이 크다(spec `2026-10-31-workspace-admin-design.md` «비활성화»). 이미 멤버인 비활성
       // 사용자의 행은 그대로다.

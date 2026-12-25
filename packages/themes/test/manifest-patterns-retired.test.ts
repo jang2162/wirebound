@@ -21,7 +21,7 @@ describe('validateManifest — patterns', () => {
     const r = validateManifest({ ...BASE, patterns: PATTERNS })
     expect(r.manifest).toBeNull()
     expect(r.issues).toEqual([{ code: 'shape', path: 'patterns', message: PATTERNS_RETIRED }])
-    expect(PATTERNS_RETIRED).toContain('patterns 는 더 지원하지 않습니다')
+    expect(PATTERNS_RETIRED).toContain('patterns는 더 이상 지원하지 않습니다')
   })
 
   it('빈 patterns 도 거절한다 — 값이 아니라 키를 본다', () => {

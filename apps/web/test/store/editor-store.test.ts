@@ -493,7 +493,7 @@ const WARNING: ValidationIssue = {
   severity: 'warning',
   nodeId: 'n_000000000001',
   path: '/root/interactions/0/actions/0',
-  message: 'setProp의 타겟 노드가 문서에 없습니다: n_없음',
+  message: 'setProp의 대상 노드가 문서에 없습니다: n_없음',
 }
 
 /** undo가 만든 revision의 `inverse` — 지워진 `props`를 도로 넣는다. */

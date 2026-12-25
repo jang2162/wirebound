@@ -472,7 +472,7 @@ describe.skipIf(!전제.ok)('L-141 — 이 기계에서 잰 칸', () => {
       expect(staleServed).toBeGreaterThanOrEqual(1)
       expect(delivered).not.toContain('page-changed')
       expect(text).toBe('앨리스가 바꿈')
-      expect(alerts.join(' | ')).not.toContain('지워졌습니다')
+      expect(alerts.join(' | ')).not.toContain('삭제되었습니다')
       expect(await page.locator('body').innerText()).not.toContain('열린 페이지가 없습니다')
     } finally {
       await context.close()

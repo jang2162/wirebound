@@ -246,7 +246,7 @@ function serverMessage(text: string, status: number, path: string): string {
   }
   // 옛 서버는 모르는 주소에 옛 봉투의 404 를 준다. 새 서버의 404 는 봉투가 아니다.
   if (status === 404 && path.startsWith(ORG_API) && body?.error != null) {
-    return '이 서버는 wirebound 0.2.0 보다 낮습니다. 서버를 올리거나 0.1.2 의 @wirebound/cli · @wirebound/mcp 를 쓰세요'
+    return '서버의 버전이 wirebound 0.2.0보다 낮습니다. 서버를 업데이트하거나 0.1.2 버전의 @wirebound/cli와 @wirebound/mcp를 사용하세요.'
   }
   const message = body?.userMessage ?? body?.error?.message
   return typeof message === 'string' && message.length > 0 ? `${refused}: ${message}` : refused

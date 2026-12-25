@@ -38,7 +38,7 @@ const USERS_EMAIL_UNIQUE_CONSTRAINT = 'users_email_key'
 /** 이메일이 이미 등록돼 있을 때 `insertUser`가 던진다. 라우트가 postgres 에러 코드를 직접 알 필요가 없도록 여기서 감싼다. */
 export class DuplicateEmailError extends Error {
   constructor() {
-    super('이미 가입된 이메일입니다')
+    super('이미 가입한 이메일입니다')
     this.name = 'DuplicateEmailError'
   }
 }

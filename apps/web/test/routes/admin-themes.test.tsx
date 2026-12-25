@@ -181,7 +181,7 @@ describe('테마 관리 — 숨김 · 템플릿', () => {
   })
 
   it('«스타터 템플릿 다운로드» → downloadThemeTemplate · 404 는 서버 문장 그대로', async () => {
-    const message = '템플릿이 빌드되지 않았습니다 — `pnpm build:template`'
+    const message = '템플릿이 빌드되지 않았습니다. `pnpm build:template`을 실행하세요.'
     const api = renderAdmin(ADMIN, {
       downloadThemeTemplate: vi.fn(async () => {
         throw new ApiError(404, 'not-found', message)

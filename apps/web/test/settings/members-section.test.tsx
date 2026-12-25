@@ -13,9 +13,9 @@ import { isolate } from '../../src/shell/isolate'
 import { press } from '../look'
 
 const ME: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
-const NO_ACCOUNT = '해당 이메일의 사용자가 없습니다'
+const NO_ACCOUNT = '이 이메일의 사용자가 없습니다'
 const ALREADY = '이미 프로젝트 멤버입니다'
-const LAST_OWNER = '프로젝트에는 owner가 최소 한 명 있어야 합니다'
+const LAST_OWNER = '소유자가 한 명 이상 있어야 합니다'
 
 function member(userId: string, name: string, role: ProjectRole): ProjectMember {
   return { userId, email: `${userId}@example.com`, name, role, invitedAt: '2026-09-01T00:00:00.000Z', active: true }

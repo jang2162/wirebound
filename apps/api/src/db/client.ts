@@ -45,7 +45,7 @@ export interface DbTimeLimits {
 export const DEFAULT_DB_TIME_LIMITS: DbTimeLimits = { idleInTransactionMs: 10_000, poolWaitMs: 5_000, keepAliveIdleMs: 10_000 }
 
 function writeToStderr(error: unknown): void {
-  console.error('DB 연결 오류 — 그 연결을 버린다(프로세스는 계속 돈다):', error)
+  console.error('DB 연결 오류로 연결 하나를 닫았습니다. 서버는 계속 실행됩니다:', error)
 }
 
 /**
@@ -168,12 +168,12 @@ function refuseClientSideQueryTimeout(databaseUrl: string): void {
   const resolved = (new Client({ connectionString: databaseUrl }) as unknown as { connectionParameters?: { query_timeout?: unknown } })
     .connectionParameters
   if (resolved === undefined) {
-    throw new Error('DB 접속 설정의 query_timeout 을 판정하지 못했습니다 — pg 의 Client 에 connectionParameters 가 없습니다')
+    throw new Error('DB 접속 설정의 query_timeout을 확인하지 못했습니다. pg의 Client에 connectionParameters가 없습니다')
   }
   if (resolved.query_timeout) {
     throw new Error(
-      `DB 접속 설정에 query_timeout(${String(resolved.query_timeout)})이 있습니다 — 클라이언트 쪽 시간 제한은 COMMIT 의 결과를 ` +
-        '모르게 하고 끊긴 질의를 서버에 남깁니다. 서버 쪽 statement_timeout 을 쓰십시오(apps/api/src/db/client.ts 의 createPool)',
+      `DB 접속 설정에 query_timeout(${String(resolved.query_timeout)})이 있습니다. 클라이언트 쪽 시간 제한은 COMMIT의 결과를 ` +
+        '알 수 없게 하고 끊긴 쿼리를 서버에 남깁니다. 서버 쪽 statement_timeout을 사용하세요(apps/api/src/db/client.ts의 createPool)',
     )
   }
 }
@@ -193,8 +193,8 @@ function refuseUrlLevelIdleTimeout(databaseUrl: string): void {
   const fromUrl = resolved?.idle_in_transaction_session_timeout
   if (fromUrl !== undefined && fromUrl !== false) {
     throw new Error(
-      `DB 접속 설정에 idle_in_transaction_session_timeout(${String(fromUrl)})이 있습니다 — ` +
-        'env 의 WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS 로 주십시오(apps/api/src/db/client.ts 의 createPool)',
+      `DB 접속 설정에 idle_in_transaction_session_timeout(${String(fromUrl)})이 있습니다. ` +
+        '환경 변수 WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS로 설정하세요(apps/api/src/db/client.ts의 createPool)',
     )
   }
 }
@@ -242,9 +242,9 @@ export async function verifyDbTimeLimits(pool: Pool, limits: DbTimeLimits, warn:
   }
   if (applied !== limits.idleInTransactionMs) {
     warn(
-      `DB 세션의 idle_in_transaction_session_timeout 이 ${applied}ms 입니다 — 실은 값은 ${limits.idleInTransactionMs}ms ` +
-        '(WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS). 앞단(풀러)이 기동 인자를 버렸을 수 있습니다(pgbouncer 의 ignore_startup_parameters). ' +
-        '분할에 남은 고아 백엔드를 이 값대로 끝내지 못합니다 — 서버·DB 쪽(ALTER DATABASE … SET · postgresql.conf)에 거십시오',
+      `DB 세션의 idle_in_transaction_session_timeout이 ${applied}ms입니다. 설정한 값은 ${limits.idleInTransactionMs}ms입니다 ` +
+        '(WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS). 앞단 풀러가 시작 인수를 무시했을 수 있습니다(pgbouncer의 ignore_startup_parameters). ' +
+        '연결이 끊긴 뒤 남은 세션을 이 시간에 종료하지 못합니다. 서버나 DB(ALTER DATABASE … SET, postgresql.conf)에 설정하세요',
     )
   }
 }
@@ -253,8 +253,8 @@ export async function verifyDbTimeLimits(pool: Pool, limits: DbTimeLimits, warn:
 function describeSkippedCheck(error: unknown): string {
   const reason = error instanceof Error ? error.message.split('\n')[0] : String(error)
   return (
-    `기동 점검을 건너뜁니다 — DB 에 닿지 못해 idle_in_transaction_session_timeout 이 실제로 걸렸는지 재지 못했습니다(${reason}). ` +
-    '이 점검은 기동 때 한 번뿐입니다 — DB 에 닿는 것을 확인한 뒤 다시 띄우면 잽니다. 근거: apps/api/src/db/client.ts 의 verifyDbTimeLimits'
+    `DB에 연결하지 못해 시작 점검을 건너뜁니다. idle_in_transaction_session_timeout이 적용됐는지 확인하지 못했습니다(${reason}). ` +
+    '이 점검은 시작할 때 한 번만 합니다. DB 연결을 확인한 뒤 서버를 다시 시작하세요. 참고: apps/api/src/db/client.ts의 verifyDbTimeLimits'
   )
 }
 
@@ -267,15 +267,15 @@ function rejectedStartupParameter(error: unknown): string | undefined {
 }
 
 function describeStartupRejection(parameter: string): string {
-  const head = `DB 앞단(풀러 — pgbouncer 부류)이 기동 인자 ${parameter} 을 거절했습니다(08P01 unsupported startup parameter). `
+  const head = `DB 앞단의 풀러(pgbouncer 등)가 시작 인수를 거절했습니다: ${parameter} (08P01 unsupported startup parameter). `
   if (parameter !== 'idle_in_transaction_session_timeout') {
-    return head + `접속 문자열에서 그 인자를 빼거나 풀러의 ignore_startup_parameters 에 더하십시오`
+    return head + `접속 문자열에서 이 인수를 제거하거나 풀러의 ignore_startup_parameters에 추가하세요`
   }
   return (
     head +
-    '둘 중 하나를 하십시오: ① WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=0 — 이 값을 싣지 않고 서버·DB 설정을 따릅니다 ' +
-    '② 풀러의 ignore_startup_parameters 에 idle_in_transaction_session_timeout 을 더한다 — 풀러가 그 값을 버리므로 ' +
-    '서버·DB 쪽(ALTER DATABASE … SET)에 따로 거십시오(안 걸면 기동 때 경고가 납니다). 근거: apps/api/src/db/client.ts 의 verifyDbTimeLimits'
+    '둘 중 하나를 하세요: ① WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=0으로 설정해 서버나 DB의 설정을 따릅니다. ' +
+    '② 풀러의 ignore_startup_parameters에 idle_in_transaction_session_timeout을 추가합니다. 풀러가 이 값을 무시하므로 ' +
+    '서버나 DB(ALTER DATABASE … SET)에 따로 설정하세요. 설정하지 않으면 시작할 때 경고가 나옵니다. 참고: apps/api/src/db/client.ts의 verifyDbTimeLimits'
   )
 }
 

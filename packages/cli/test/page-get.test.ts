@@ -61,7 +61,7 @@ describe('못 찾았을 때·둘 이상일 때를 갈라 말한다', () => {
     expect(await run(['page', 'get', '관리자/없는페이지'], io)).toBe(EXIT.usage)
 
     const said = io.stderr.join('\n')
-    expect(said).toContain('그 경로의 페이지가 없습니다')
+    expect(said).toContain('이 경로의 페이지가 없습니다')
     // **접두를 벗긴 모양이다** — 사람이 그대로 다시 쳐야 하고 `wireb lint`의 출력도 그 모양이다.
     expect(said).toContain('- 관리자/회원/목록')
     expect(said).not.toContain('page:관리자')
@@ -83,14 +83,14 @@ describe('못 찾았을 때·둘 이상일 때를 갈라 말한다', () => {
     expect(await run(['page', 'get', '관리자/목록'], io)).toBe(EXIT.usage)
 
     const said = io.stderr.join('\n')
-    expect(said).toContain('그 경로의 페이지가 2개입니다')
+    expect(said).toContain('이 경로의 페이지가 2개입니다')
     expect(said.match(/- 목록 \(/g)).toHaveLength(2)
   })
 
   it('경로를 안 주면 쓰임말 오류다', async () => {
     const io = 준비()
     expect(await run(['page', 'get'], io)).toBe(EXIT.usage)
-    expect(io.stderr.join('\n')).toContain('페이지 경로를 주세요')
+    expect(io.stderr.join('\n')).toContain('페이지 경로를 입력하세요')
   })
 })
 
@@ -187,7 +187,7 @@ describe('서버가 준 것을 규격으로 검사한다', () => {
     })
 
     expect(await run(['page', 'get', '관리자/회원/목록'], io)).toBe(EXIT.server)
-    expect(io.stderr.join('\n')).toContain('규격과 다릅니다')
+    expect(io.stderr.join('\n')).toContain('형식이 올바르지 않습니다')
   })
 
   /**
@@ -198,7 +198,7 @@ describe('서버가 준 것을 규격으로 검사한다', () => {
   it('모르는 payload 형식은 경고하고 계속한다', async () => {
     const io = 준비(snapshotPayload({ payloadVersion: 99 }))
     expect(await run(['page', 'get', '관리자/회원/목록'], io), io.stderr.join('\n')).toBe(EXIT.ok)
-    expect(io.stderr.join('\n')).toContain('이 wireb는 5까지 압니다')
+    expect(io.stderr.join('\n')).toContain('이 wireb가 지원하는 형식은 5까지입니다')
   })
 
   it('판 3 payload(테마 바인딩)를 읽는다 — 경고 없음', async () => {
@@ -252,7 +252,7 @@ describe('못 올리는 문서 버전을 말한다', () => {
     const io = 준비(미래문서())
     expect(await run(['page', 'get', '관리자/회원/목록'], io), io.stderr.join('\n')).toBe(EXIT.ok)
     expect(io.stdout[0]).toBe('관리자/회원/목록')
-    expect(io.stderr.join('\n')).toContain('올릴 수 없습니다')
+    expect(io.stderr.join('\n')).toContain('새 형식으로 변환하지 못해')
   })
 
   /** **`out`이 아니라 `err`다** — `--json`을 파이프로 받는 쪽에 섞이면 JSON이 아니게 된다. */
@@ -265,7 +265,7 @@ describe('못 올리는 문서 버전을 말한다', () => {
   it('멀쩡한 문서에는 아무 말도 안 한다 — 반대편', async () => {
     const io = 준비()
     expect(await run(['page', 'get', '관리자/회원/목록'], io)).toBe(EXIT.ok)
-    expect(io.stderr.join('\n')).not.toContain('올릴 수 없습니다')
+    expect(io.stderr.join('\n')).not.toContain('새 형식으로 변환하지 못해')
   })
 })
 

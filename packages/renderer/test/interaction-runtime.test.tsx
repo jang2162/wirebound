@@ -363,7 +363,7 @@ describe('깨진 규칙', () => {
         index: 0,
         actionIndex: 0,
         code: 'missing-interaction-target',
-        message: 'setProp의 타겟 노드가 문서에 없습니다: n_gone',
+        message: 'setProp의 대상 노드가 문서에 없습니다: n_gone',
       },
     ])
     // **저장 게이트가 하는 말과 같아야 한다** — 두 벌로 두면 갈린다.

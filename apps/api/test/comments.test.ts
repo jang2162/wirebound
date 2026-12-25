@@ -263,7 +263,7 @@ describe('POST .../comments — 번호 부여', () => {
       const res = await postComment(ctx, fx, 'n_없는노드')
 
       expect(res.statusCode).toBe(404)
-      expect(res.json().error.message).toBe('그 노드가 이 페이지에 없습니다')
+      expect(res.json().error.message).toBe('이 페이지에 없는 노드입니다')
     })
   })
 
@@ -417,7 +417,7 @@ describe('POST .../comments — 멱등 키', () => {
       const moved = await postKeyed(ctx, fx, 'n_b', '처음 쓴 말', 'key-1')
 
       expect(edited.statusCode, edited.body).toBe(409)
-      expect(edited.json().error.message).toBe('같은 멱등 키로 다른 코멘트가 이미 달렸습니다')
+      expect(edited.json().error.message).toBe('같은 멱등 키로 다른 코멘트가 이미 등록되었습니다')
       expect(moved.statusCode, moved.body).toBe(409)
       expect((await rows(ctx, fx)).map((row) => row.body)).toEqual(['처음 쓴 말'])
     })
@@ -443,7 +443,7 @@ describe('POST .../comments — 멱등 키', () => {
       expect(again.statusCode, again.body).toBe(409)
       expect(again.json().error.code).toBe('conflict')
       expect(again.json().error.issues).toEqual([
-        { path: 'idempotencyKey', message: '같은 멱등 키로 다른 코멘트가 이미 달렸습니다', code: 'idempotency-key-reused' },
+        { path: 'idempotencyKey', message: '같은 멱등 키로 다른 코멘트가 이미 등록되었습니다', code: 'idempotency-key-reused' },
       ])
       expect((await rows(ctx, fx)).map((row) => row.body)).toEqual(['다른 탭에서 고친 말'])
     })
@@ -661,7 +661,7 @@ describe('PATCH .../comments/:commentId — 본문 수정', () => {
       })
 
       expect(res.statusCode).toBe(403)
-      expect(res.json().error.message).toBe('다른 사람의 코멘트는 고칠 수 없습니다')
+      expect(res.json().error.message).toBe('다른 사람의 코멘트는 수정할 수 없습니다')
     })
   })
 

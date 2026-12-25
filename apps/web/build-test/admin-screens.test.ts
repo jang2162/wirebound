@@ -187,7 +187,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       expect({ old: await login(NEW_PASSWORD), next: await login(changed) }).toEqual({ old: 401, next: 200 })
       // 같은 링크를 다시 열면 공통 문장 — 한 번 쓰면 끝.
       await g.goto(url)
-      await g.getByText('이 재설정 링크는 더 쓸 수 없습니다 — 관리자에게 새 링크를 받으세요').waitFor()
+      await g.getByText('사용할 수 없는 재설정 링크입니다. 관리자에게 새 링크를 요청하세요.').waitFor()
     } finally {
       await guest.close()
       await admin.context.close()

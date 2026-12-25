@@ -246,7 +246,7 @@ describe('«테마» 절 — 바꾸기 확인', () => {
   it('409 — 문장과 서버 값으로 다시 읽기', async () => {
     const api = renderTheme('owner', {
       putProjectTheme: vi.fn(async () => {
-        throw new ApiError(409, 'conflict', '다른 곳에서 테마를 먼저 저장했습니다', [], true, { ...CURRENT, rev: 5 })
+        throw new ApiError(409, 'conflict', '다른 곳에서 테마를 변경했습니다', [], true, { ...CURRENT, rev: 5 })
       }),
     })
     const confirm = await chooseAcme(api)
@@ -258,8 +258,8 @@ describe('«테마» 절 — 바꾸기 확인', () => {
   it('422 hidden-version — «숨긴 버전이라 선택할 수 없습니다»', async () => {
     const api = renderTheme('owner', {
       putProjectTheme: vi.fn(async () => {
-        throw new ApiError(422, 'validation-failed', '테마를 저장하지 않았습니다', [
-          { code: 'hidden-version', path: 'version', message: '숨긴 버전은 새로 고를 수 없습니다: acme@1.0.0' },
+        throw new ApiError(422, 'validation-failed', '테마를 저장하지 못했습니다', [
+          { code: 'hidden-version', path: 'version', message: '숨긴 버전은 선택할 수 없습니다: acme@1.0.0' },
         ])
       }),
     })
@@ -300,7 +300,7 @@ describe('«테마» 절 — 고르개와 토큰 초안', () => {
     const api = renderTheme('owner', {
       getProjectTheme: vi.fn().mockResolvedValueOnce(CURRENT).mockResolvedValue(reread),
       putProjectTheme: vi.fn(async () => {
-        throw new ApiError(409, 'conflict', '다른 곳에서 테마를 먼저 저장했습니다', [], true, reread)
+        throw new ApiError(409, 'conflict', '다른 곳에서 테마를 변경했습니다', [], true, reread)
       }),
     })
     await ready()

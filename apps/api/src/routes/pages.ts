@@ -130,7 +130,7 @@ const CreatePageBody = z
   .superRefine((body, ctx) => {
     if (body.kind === undefined || body.layout === undefined) return
     if ((body.kind === 'popup') !== (body.layout === 'popup')) {
-      ctx.addIssue({ code: 'custom', path: ['layout'], message: `kind(${body.kind})와 layout(${body.layout})이 어긋납니다` })
+      ctx.addIssue({ code: 'custom', path: ['layout'], message: `kind(${body.kind})와 layout(${body.layout})이 서로 맞지 않습니다` })
     }
   })
 
@@ -178,17 +178,17 @@ const UpdatePageBody = z
   .refine(({ base: _base, ...changes }) => Object.keys(changes).length > 0, { message: '변경할 값이 없습니다' })
   .refine(({ base, ...changes }) => Object.keys(base ?? {}).every((field) => field in changes), {
     path: ['base'],
-    message: '바탕(base)은 바꾸는 칸에만 줄 수 있습니다',
+    message: 'base는 변경하는 값에만 지정할 수 있습니다',
     abort: true,
   })
   .refine(
     ({ base, title, description }) =>
       base === undefined || ((title === undefined || 'title' in base) && (description === undefined || 'description' in base)),
-    { path: ['base'], message: '바탕(base)을 주면 바꾸는 제목 · 설명마다 바탕이 있어야 합니다', abort: true },
+    { path: ['base'], message: 'base에 변경할 제목과 설명이 필요합니다', abort: true },
   )
   .refine(({ base, sortOrder, menuNodeId }) => base === undefined || (sortOrder === undefined && menuNodeId === undefined), {
     path: ['base'],
-    message: '순서 · 메뉴 이동은 바탕(base)과 함께 보낼 수 없습니다 — 따로 보내십시오',
+    message: '순서와 메뉴 이동은 base와 함께 보낼 수 없습니다. 따로 보내세요.',
   })
 
 /**
@@ -197,7 +197,7 @@ const UpdatePageBody = z
  * 웹은 이 코드를 `apps/web/src/api/page-meta.ts`의 `PAGE_META_CHANGED`로 같은 글자로 든다.
  */
 export const PAGE_META_CHANGED = 'page-meta-changed'
-const PAGE_META_CHANGED_MESSAGE = '다른 사람이 이 페이지를 먼저 바꿨습니다'
+const PAGE_META_CHANGED_MESSAGE = '다른 곳에서 페이지를 변경했습니다'
 
 /**
  * `PUT .../schema`의 본문. `schema` 하나만 선언한다 — 그 밖의 키는 게이트 1단계에서
@@ -561,7 +561,7 @@ export function pageRoutes() {
       }
       // 짝 없는 서로게이트도 같은 자리에서 끊는다 — jsonb 캐스팅이 죽어 500 이 된다(`db/nul-guard.ts` 의 `containsLoneSurrogate`).
       if (containsLoneSurrogate(migrated)) {
-        throw badRequest('문서에 짝 없는 서로게이트 글자를 포함할 수 없습니다')
+        throw badRequest('문서에 저장할 수 없는 문자가 있습니다')
       }
 
       // `PATCH .../ops`의 같은 검사와 같은 이유로 `as`로 좁히지 않고 던진다: 아래에서
@@ -659,7 +659,10 @@ export function pageRoutes() {
         throw editOutcomeToApiError(outcome, before.headSeq)
       }
       if (settled.confirmedAfterLoss) {
-        request.log.warn({ pageId, seq: outcome.seq, broadcast: settled.broadcast }, 'COMMIT 답을 잃었지만 새 연결로 커밋을 확인했다')
+        request.log.warn(
+          { pageId, seq: outcome.seq, broadcast: settled.broadcast },
+          'COMMIT 응답을 받지 못했지만 새 연결로 커밋을 확인했습니다',
+        )
       }
 
       // **커밋 뒤에 알린다.** 위 트랜잭션은 풀 핸들 위에서 자기 트랜잭션을 열고 닫으므로 이 줄에 도달한 시점에 이미
@@ -754,7 +757,10 @@ export function pageRoutes() {
         throw editOutcomeToApiError(outcome, body.baseSeq)
       }
       if (settled.confirmedAfterLoss) {
-        request.log.warn({ pageId, seq: outcome.seq, broadcast: settled.broadcast }, 'COMMIT 답을 잃었지만 새 연결로 커밋을 확인했다')
+        request.log.warn(
+          { pageId, seq: outcome.seq, broadcast: settled.broadcast },
+          'COMMIT 응답을 받지 못했지만 새 연결로 커밋을 확인했습니다',
+        )
       }
 
       if (settled.broadcast)

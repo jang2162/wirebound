@@ -10,10 +10,10 @@ import { refusalHead } from '../../src/edit/use-edit-commit'
 
 /** 까닭마다 서버 문장 여럿 — 같은 줄 안은 번호 · 경로 · 이름만 다르다. */
 const SERVER_REFUSALS: Record<string, string[]> = {
-  stale: ['페이지가 이미 변경되었습니다 (요청 baseSeq 0, 현재 2)', '페이지가 이미 변경되었습니다 (요청 baseSeq 7, 현재 2)'],
+  stale: ['다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 0, 현재 2)', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 2)'],
   'patch-failed': [
-    '편집을 적용할 수 없습니다: 바꿀 값을 찾을 수 없습니다: /root/children/9/props/x',
-    '편집을 적용할 수 없습니다: 지울 값을 찾을 수 없습니다: /root/children/3',
+    '편집을 적용할 수 없습니다: 교체할 값을 찾을 수 없습니다: /root/children/9/props/x',
+    '편집을 적용할 수 없습니다: 삭제할 값을 찾을 수 없습니다: /root/children/3',
     '편집을 적용할 수 없습니다: 배열 인덱스가 범위를 벗어납니다: /root/children/12',
   ],
   'unknown-type': ['알 수 없는 컴포넌트 타입: Bogus', '알 수 없는 컴포넌트 타입: Other'],
@@ -26,7 +26,7 @@ const SERVER_REFUSALS: Record<string, string[]> = {
   ],
   'children-not-allowed': ["Divider은 자식을 담을 수 없습니다 ('구분선')", 'Divider은 자식을 담을 수 없습니다'],
   'nul-byte': ['문서에 NUL 문자(U+0000)를 포함할 수 없습니다'],
-  'bad-path': ['경로는 /root · /viewStates 아래이거나 /layout · /version이어야 합니다'],
+  'bad-path': ['경로는 /root나 /viewStates 아래이거나 /layout, /version이어야 합니다'],
   'unsupported-version': ['지원하지 않는 문서 버전: 3', '지원하지 않는 문서 버전: 4'],
 }
 
@@ -37,14 +37,14 @@ describe('refusalHead', () => {
     )
 
     expect(heads).toEqual({
-      stale: ['페이지가 이미 변경되었습니다'],
+      stale: ['다른 곳에서 페이지를 변경했습니다'],
       'patch-failed': ['편집을 적용할 수 없습니다'],
       'unknown-type': ['알 수 없는 컴포넌트 타입'],
       'duplicate-id': ['id가 중복됩니다'],
       'invalid-props': ['List의 props가 올바르지 않습니다'],
       'children-not-allowed': ['Divider은 자식을 담을 수 없습니다'],
       'nul-byte': ['문서에 NUL 문자'],
-      'bad-path': ['경로는 /root · /viewStates 아래이거나 /layout · /version이어야 합니다'],
+      'bad-path': ['경로는 /root나 /viewStates 아래이거나 /layout, /version이어야 합니다'],
       'unsupported-version': ['지원하지 않는 문서 버전'],
     })
   })

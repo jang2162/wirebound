@@ -63,13 +63,13 @@ export async function runLint(io: Io, path: string | undefined, options: LintOpt
 
   const outcome = lintReport(payload, config, path, theme)
   if (outcome.kind === 'no-such-path') {
-    io.err(`그 경로의 페이지가 없습니다: ${outcome.path}`)
+    io.err(`이 경로의 페이지가 없습니다: ${outcome.path}`)
     return EXIT.usage
   }
   const report = outcome.report
 
   if (report.filtered) {
-    io.out(`경로 필터: ${path} — 전체 ${report.totalIssues}건 중 ${report.issues.length}건`)
+    io.out(`경로 필터: ${path} (전체 ${report.totalIssues}건 중 ${report.issues.length}건)`)
   }
 
   for (const line of renderNotes(report.notes)) io.out(line)
@@ -84,7 +84,7 @@ export async function runLint(io: Io, path: string | undefined, options: LintOpt
       : `결함 ${defects}건 (error ${report.errors} · warning ${report.warnings})${infoNote}`
   // **범위를 요약 줄에 단다.** 앞 줄이 *"전체 2건"*이라고 했는데 뒤 줄이
   // *"결함 없음"*이면 **사람은 뒤 줄을 읽는다** — 두 줄이 서로 부딪히지 않게 한다.
-  io.out(report.filtered ? `${summary} — 경로 필터 안에서다 (전체 ${report.totalIssues}건)` : summary)
+  io.out(report.filtered ? `${summary} · 이 경로만 (전체 ${report.totalIssues}건)` : summary)
 
   /**
    * **경로 밖의 `error`를 말한다.**
@@ -97,7 +97,7 @@ export async function runLint(io: Io, path: string | undefined, options: LintOpt
    * **개수를 세는 것은 `read/lint.ts`다** — `validate`가 같은 값을 필드로 낸다.
    */
   if (report.outsideErrors > 0) {
-    io.err(`경로 밖에 error ${report.outsideErrors}건이 더 있습니다 — 전체를 보려면 경로 없이 실행하세요`)
+    io.err(`다른 경로에 error ${report.outsideErrors}건이 더 있습니다. 모두 보려면 경로 없이 실행하세요.`)
   }
 
   /**
@@ -132,13 +132,13 @@ function renderIssue(issue: LintIssue, pathOf: ReadonlyMap<string, string>): str
 /** 빠진 것들. **0건이면 아무 줄도 안 낸다** — 없는 것을 말할 이유가 없다. */
 function renderNotes(notes: readonly SnapshotLintNote[]): string[] {
   if (notes.length === 0) return []
-  return ['검사에서 빠진 것:', ...notes.map((note) => `  - ${note.message}`), '']
+  return ['검사하지 못한 것:', ...notes.map((note) => `  - ${note.message}`), '']
 }
 
 /** `--fail-on`의 값. 모르는 값이면 **말하고 멈춘다** — 조용히 기본값으로 떨어지지 않는다. */
 function readFailOn(io: Io, value: string | undefined): FailOn | null {
   if (value === undefined) return 'error'
   if ((FAIL_ON as readonly string[]).includes(value)) return value as FailOn
-  io.err(`--fail-on 은 ${FAIL_ON.join(' 또는 ')} 입니다: ${value}`)
+  io.err(`--fail-on에는 ${FAIL_ON.join(', ')}만 쓸 수 있습니다: ${value}`)
   return null
 }

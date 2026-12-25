@@ -69,7 +69,7 @@ async function world(ctx: TestContext) {
 
 /** 노드 단계 → JSON 단계(노드 하나가 객체 + `children` 배열 = 둘). 한도 위로 넘치는 깊이. */
 const TOO_DEEP = Math.ceil(MAX_JSON_NESTING / 2) + 50
-const FIXED = { error: { code: 'bad-request', message: expect.stringContaining('너무 깁니다') } }
+const FIXED = { error: { code: 'bad-request', message: expect.stringContaining('너무 깊습니다') } }
 
 describe('입구 — 깊이가 한도를 넘으면 400 이고 아무것도 안 바뀐다', () => {
   it.each([3000, 8000, TOO_DEEP])('PATCH …/ops — 노드 단계 %i', async (depth) => {

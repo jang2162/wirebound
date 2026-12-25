@@ -252,16 +252,16 @@ function server(): {
    * 고쳐졌으면 처음 글을 다시 보내도 409 다.
    */
   const reused = (): ApiError =>
-    new ApiError(409, 'conflict', '같은 멱등 키로 다른 코멘트가 이미 달렸습니다', [
-      { path: 'idempotencyKey', message: '같은 멱등 키로 다른 코멘트가 이미 달렸습니다', code: 'idempotency-key-reused' },
+    new ApiError(409, 'conflict', '같은 멱등 키로 다른 코멘트가 이미 등록되었습니다', [
+      { path: 'idempotencyKey', message: '같은 멱등 키로 다른 코멘트가 이미 등록되었습니다', code: 'idempotency-key-reused' },
     ])
   /**
    * 그 키의 행이 달렸다가 지워졌으면 409 + 이슈 코드다(`apps/api`의 묘비). **키만 기억한다** — 서버의
    * 묘비도 본문을 들지 않는다.
    */
   const deleted = (): ApiError =>
-    new ApiError(409, 'conflict', '같은 멱등 키로 달린 코멘트가 그 뒤 지워졌습니다', [
-      { path: 'idempotencyKey', message: '같은 멱등 키로 달린 코멘트가 그 뒤 지워졌습니다', code: 'idempotency-key-deleted' },
+    new ApiError(409, 'conflict', '같은 멱등 키로 등록한 코멘트가 삭제되었습니다', [
+      { path: 'idempotencyKey', message: '같은 멱등 키로 등록한 코멘트가 삭제되었습니다', code: 'idempotency-key-deleted' },
     ])
   const current = (key: string): Comment | undefined => {
     const found = byKey.get(key)
@@ -327,7 +327,7 @@ function server(): {
         keys.push(body.idempotencyKey)
         if (stale) {
           stale = false
-          return Promise.reject(new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다 (요청 baseSeq 1, 현재 2)'))
+          return Promise.reject(new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 1, 현재 2)'))
         }
         const found = body.idempotencyKey === undefined ? undefined : current(body.idempotencyKey)
         if (found !== undefined) {
@@ -548,7 +548,7 @@ describe('되살린 키 — 그 사이 고쳐졌으면 달림으로 끝낸다', 
     backend.staleNext()
     fireEvent.click(screen.getByRole('button', { name: '등록' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('페이지가 이미 변경되었습니다')
+    expect((await screen.findByRole('alert')).textContent).toContain('다른 곳에서 페이지를 변경했습니다')
     expect(commentBox().value).toBe('낡음에 막힐 말')
     expect(current.session.dump()).toContain('낡음에 막힐 말')
     expect(backend.rows()).toEqual([])
