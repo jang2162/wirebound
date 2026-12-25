@@ -446,3 +446,6 @@ export interface Database {
   admin_audit: AdminAuditTable
   project_view_prefs: ProjectViewPrefsTable
 }
+
+/** 조직과 상관없는 표 — 로그인과 계정, 인스턴스 관리자의 기록. 앱의 풀은 이것만 안다. */
+export type LoginDatabase = Pick<Database, 'users' | 'sessions' | 'invites' | 'password_resets' | 'admin_audit'>

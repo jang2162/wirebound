@@ -1,5 +1,6 @@
 import type { Writable } from 'node:stream'
 import type { FastifyInstance } from 'fastify'
+import { sql } from 'kysely'
 import type { Pool } from 'pg'
 import { buildApp, type BuildAppOptions } from '../src/app'
 import type { ApiConfig } from '../src/config'
@@ -8,6 +9,7 @@ import { DEFAULT_DB_TIME_LIMITS, createDb, createPool, type DbTimeLimits } from 
 import { seedUser } from '../src/db/seed-user'
 import type { DbHandle } from '../src/db/tx'
 import type { ProjectRole } from '../src/db/types'
+import { DEFAULT_ORG_ID } from '../src/tenant'
 import { startFaultProxy, type FaultProxy } from './pg-fault-proxy'
 import { resolveTestDatabaseUrlFrom } from './test-database-url'
 
@@ -125,7 +127,10 @@ export interface WithApiOptions {
 export async function withApi(fn: (ctx: TestContext) => Promise<void>, options?: WithApiOptions): Promise<void> {
   const db = getTestDb()
   try {
-    await db.transaction().execute(async (trx) => {
+    await db.transaction().execute(async (opened) => {
+      const trx = opened as unknown as DbHandle
+      // `run` 밖에서 `repos/` 를 바로 부르는 케이스도 기본 조직의 줄을 넣는다.
+      await sql`select set_config('app.org_id', ${DEFAULT_ORG_ID}, true)`.execute(trx)
       const app = await buildApp({
         db: trx,
         config: options?.config ?? testConfig(),

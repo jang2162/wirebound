@@ -346,7 +346,7 @@ export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig
     if (!request.routeOptions.url?.includes(PROJECT_ID_PARAM)) return
 
     // **잡지 않는다** — 쿠키 갈래와 같다. 형식을 보는 자가 없고(해시만 질의에 실린다) 던지는 것은 DB 오류뿐이다.
-    const principal = await findApiTokenByValue(app.db, bearer)
+    const principal = await request.tenant.run((trx) => findApiTokenByValue(trx, bearer))
     if (!principal) return
     request.currentUser = principal.user
     request.authKind = 'token'

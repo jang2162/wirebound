@@ -26,6 +26,7 @@ import {
   type SignedUpUser,
   type TestContext,
 } from './helpers'
+import type { DbHandle } from '../src/db/tx'
 
 type Body = { title?: string; parentId?: string | null; sortOrder?: number; base?: { title?: string } }
 
@@ -176,7 +177,7 @@ describe('PATCH …/menu/:nodeId — 견주기와 쓰기가 한 잠금 안이다
   }
 
   /** `grab`으로 잠금을 잡고 쥔다 — 돌려준 함수를 부르면 커밋한다. */
-  async function hold(grab: (trx: Parameters<Parameters<typeof withTransaction>[1]>[0]) => Promise<void>): Promise<() => Promise<void>> {
+  async function hold(grab: (trx: DbHandle) => Promise<void>): Promise<() => Promise<void>> {
     let release: () => void = () => {}
     const held = new Promise<void>((resolve) => {
       release = resolve

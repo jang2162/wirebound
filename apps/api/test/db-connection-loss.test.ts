@@ -40,6 +40,7 @@ import { createDb, createPool } from '../src/db/client'
 import { DbConnectionLostError } from '../src/db/connection-loss'
 import { TEST_DATABASE_URL, getTestDb } from './helpers'
 import { startFaultProxy } from './pg-fault-proxy'
+import type { DbHandle } from '../src/db/tx'
 
 /** 이 케이스 동안 난 `uncaughtException` — 연결을 잃은 판에서 api 를 죽이는 것이 이것이다. */
 let uncaught: unknown[] = []
@@ -101,7 +102,7 @@ function settleTransaction(db: ReturnType<typeof createDb>, insert: (trx: Return
   return db
     .transaction()
     .execute(async (trx) => {
-      await insert(trx)
+      await insert(trx as unknown as DbHandle)
     })
     .then(
       () => 'resolved' as const,

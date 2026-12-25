@@ -43,7 +43,12 @@ export function treeRoutes() {
         const pages = await listPageRows(db, projectId)
         return { menu: buildMenuTree(nodes, pages), rev }
       }
-      return app.db.isTransaction ? read(app.db) : app.db.transaction().setIsolationLevel('repeatable read').execute(read)
+      return app.db.isTransaction
+        ? read(app.db)
+        : app.db
+            .transaction()
+            .setIsolationLevel('repeatable read')
+            .execute((trx) => read(trx as unknown as DbHandle))
     })
   }
 }

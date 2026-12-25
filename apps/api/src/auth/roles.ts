@@ -20,7 +20,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest, preHandlerHookHandler } from 'fastify'
 import { z } from 'zod'
 import { assertLocking } from '../db/locking'
-import type { DbHandle } from '../db/tx'
+import type { DbHandle, LoginDb } from '../db/tx'
 import type { ProjectRole } from '../db/types'
 import { forbidden, notFound, unauthenticated } from '../errors'
 import { requestClientKind } from './actor'
@@ -189,15 +189,9 @@ export function projectGuard(min: ProjectRole): preHandlerHookHandler {
       throw unauthenticated()
     }
     request.projectGuardMin = min
-    request.projectRole = await requireProjectRole(
-      request.server.db,
-      projectId,
-      request.currentUser.id,
-      min,
-      // **API 토큰이 실린 요청이면 그 토큰의 프로젝트다**. 세션이면 `null`이라
-      // 위 함수의 스코프 검사가 그대로 지나간다 — 세션 요청의 판정은 스코프와 무관하다.
-      request.tokenProjectId,
-    )
+    const { id: userId } = request.currentUser
+    // **API 토큰이 실린 요청이면 스코프가 그 토큰의 프로젝트다**. 세션이면 `null`이라 스코프 검사가 그대로 지나간다.
+    request.projectRole = await request.tenant.run((trx) => requireProjectRole(trx, projectId, userId, min, request.tokenProjectId))
   }
 }
 
@@ -285,7 +279,15 @@ export function requestCredential(request: FastifyRequest): Credential {
 }
 
 /** 이 쓰기를 낸 자격의 행 — 세션(`sessions.id`) 또는 API 토큰(`api_tokens.id`). */
-export type Credential = { kind: 'session' | 'token'; id: string }
+export type SessionCredential = { kind: 'session'; id: string }
+export type Credential = SessionCredential | { kind: 'token'; id: string }
+
+/** 세션으로 들어온 요청의 자격. 토큰이면 던진다 — 부르는 자리는 토큰을 앞에서 이미 거절했다. */
+export function sessionCredential(request: FastifyRequest): SessionCredential {
+  const credential = requestCredential(request)
+  if (credential.kind !== 'session') throw unauthenticated()
+  return credential
+}
 
 /**
  * **커밋 순간의 재확인 몸통 — REST(`recheckProjectRole`)와 WS `patch`(`ws/patch.ts`)가 이 한 함수를 부른다.** 입력만
@@ -320,9 +322,13 @@ export interface RecheckInput {
  * 자격 행을 잡고 산 것을 본다 — `recheckAtCommit`의 앞 절(그 머리말 «자격이 먼저다»). 죽었으면 401. 프로젝트 밖 쓰기(관리자 —
  * `auth/admin.ts`의 `recheckInstanceAdmin`)도 같은 함수로 자격을 본다.
  */
-export async function recheckCredential(trx: DbHandle, credential: Credential): Promise<void> {
+export function recheckCredential(trx: DbHandle, credential: Credential): Promise<void>
+/** 프로젝트 밖의 쓰기는 세션으로만 부른다 — 로그인의 표만으로 본다. */
+export function recheckCredential(trx: LoginDb, credential: SessionCredential): Promise<void>
+export async function recheckCredential(trx: DbHandle | LoginDb, credential: Credential): Promise<void> {
   assertLocking(trx, 'recheckCredential')
-  const live = credential.kind === 'session' ? await sessionIsLive(trx, credential.id, 'key-share') : await tokenIsLive(trx, credential.id)
+  const live =
+    credential.kind === 'session' ? await sessionIsLive(trx, credential.id, 'key-share') : await tokenIsLive(trx as DbHandle, credential.id)
   if (!live) throw unauthenticated()
 }
 

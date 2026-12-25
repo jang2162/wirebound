@@ -1,7 +1,13 @@
 import { sql, type Kysely } from 'kysely'
-import type { Database } from './types'
+import type { Database, LoginDatabase } from './types'
 
-export type DbHandle = Kysely<Database>
+/**
+ * 조직과 상관없는 표만 아는 핸들. **앱의 풀(`app.db`)이 이 타입이다** — 조직의 표를 읽고 쓰는 함수(`DbHandle` 을 받는다)에 넘기면 타입 검사에서 걸린다.
+ */
+export type LoginDb = Kysely<LoginDatabase>
+
+/** 모든 표를 아는 핸들 — `Tenant.run` 이 주는 트랜잭션, 마이그레이션, 명령. 로그인의 함수에도 그대로 넘긴다. */
+export type DbHandle = Kysely<Database> & LoginDb
 
 /**
  * SAVEPOINT 이름을 매긴다. `Math.random()`이 아니라 모듈 스코프 카운터를 쓴다 —
@@ -67,9 +73,9 @@ function nextSavepointName(): string {
  * 거쳐야 한다 — 그래야 그 실패가 요청(또는 테스트) 트랜잭션 전체를 오염시키지 않고
  * 그 자리에서 회복된다. 409를 내는 라우트를 추가할 때 지킨다.
  */
-export async function withTransaction<T>(db: DbHandle, fn: (trx: DbHandle) => Promise<T>): Promise<T> {
+export async function withTransaction<T, H extends DbHandle | LoginDb>(db: H, fn: (trx: H) => Promise<T>): Promise<T> {
   if (!db.isTransaction) {
-    return db.transaction().execute(fn)
+    return (db as LoginDb).transaction().execute((trx) => fn(trx as unknown as H))
   }
 
   const name = nextSavepointName()
@@ -82,4 +88,19 @@ export async function withTransaction<T>(db: DbHandle, fn: (trx: DbHandle) => Pr
     await sql`rollback to savepoint ${sql.id(name)}`.execute(db)
     throw error
   }
+}
+
+const turns = new WeakMap<DbHandle, Promise<unknown>>()
+
+/**
+ * 이미 열린 트랜잭션 하나를 여럿이 나눠 쓸 때(시험의 되돌리는 하네스) SAVEPOINT 구간을 차례로 돌린다. 겹치면 서로의 SAVEPOINT 를 풀어 버린다.
+ * 안에서 다시 부르면 멈춘다 — `Tenant.run` 이 금한 겹쳐 부르기다.
+ */
+export function takeTurn<T>(db: DbHandle, fn: (trx: DbHandle) => Promise<T>): Promise<T> {
+  const mine = (turns.get(db) ?? Promise.resolve()).then(() => withTransaction(db, fn))
+  turns.set(
+    db,
+    mine.catch(() => undefined),
+  )
+  return mine
 }

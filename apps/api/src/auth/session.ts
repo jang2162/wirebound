@@ -9,7 +9,7 @@
  */
 import { sql } from 'kysely'
 import { assertLocking } from '../db/locking'
-import { withTransaction, type DbHandle } from '../db/tx'
+import { withTransaction, type LoginDb } from '../db/tx'
 import { hashTokenValue, randomTokenValue } from './token-hash'
 
 export interface SessionUser {
@@ -43,7 +43,7 @@ export function hashSessionToken(token: string): string {
  * `withTransaction`으로 감싸 그 실패가(있다면) 이 삽입 하나로 격리되게 한다 —
  * 감싸지 않으면 이 호출을 둘러싼 트랜잭션(테스트 하네스 포함) 전체가 오염된다.
  */
-export async function createSession(db: DbHandle, userId: string, ttlHours: number): Promise<CreatedSession> {
+export async function createSession(db: LoginDb, userId: string, ttlHours: number): Promise<CreatedSession> {
   const token = randomTokenValue()
   const expiresAt = new Date(Date.now() + ttlHours * 3600_000)
 
@@ -74,7 +74,7 @@ export async function createSession(db: DbHandle, userId: string, ttlHours: numb
  * 틀린 비밀번호와 같은 401 이다(`routes/auth.ts`).
  */
 export async function createLoginSession(
-  db: DbHandle,
+  db: LoginDb,
   userId: string,
   comparedHash: string,
   ttlHours: number,
@@ -121,7 +121,7 @@ export async function createLoginSession(
  * 지워진 행에 0 행으로 끝난다 — 그 결과를 안 보면 지워진 세션으로 인증이 서고, 읽기에는 커밋 순간의 재확인이 없어 그 요청이
  * 답한다. 토큰 인증(`repos/api-tokens.ts`의 `findApiTokenByValue`)과 같은 자리다. [api] `session-logout-race.test.ts`.
  */
-export async function resolveSession(db: DbHandle, token: string): Promise<SessionUser | null> {
+export async function resolveSession(db: LoginDb, token: string): Promise<SessionUser | null> {
   const id = hashSessionToken(token)
 
   const row = await db
@@ -154,7 +154,7 @@ export async function resolveSession(db: DbHandle, token: string): Promise<Sessi
  * — 다음 요청이 고친다. **1 분에 한 번인 까닭** — 요청마다 사용자 행을 새로 쓰지 않게(세션 행은 요청마다 쓴다). 그 사이의 값은 세션
  * 행이 들고, 화면이 둘 중 늦은 것을 읽는다.
  */
-async function touchUserLastSeen(db: DbHandle, userId: string): Promise<void> {
+async function touchUserLastSeen(db: LoginDb, userId: string): Promise<void> {
   await db
     .updateTable('users')
     .set({ last_seen_at: sql<Date>`clock_timestamp()` })
@@ -182,7 +182,7 @@ async function touchUserLastSeen(db: DbHandle, userId: string): Promise<void> {
  * 계속 살아난다.
  */
 export async function sessionIsLive(
-  db: DbHandle,
+  db: LoginDb,
   sessionId: string,
   /**
    * `'key-share'`면 그 세션 행을 `FOR KEY SHARE`로 잡는다 — 커밋 순간의 재확인만 쓴다(`auth/roles.ts`의 `recheckAtCommit`).
@@ -205,12 +205,12 @@ export async function sessionIsLive(
 }
 
 /** 세션 하나를 폐기한다(로그아웃). 존재하지 않는 토큰이어도 조용히 끝난다. */
-export async function destroySession(db: DbHandle, token: string): Promise<void> {
+export async function destroySession(db: LoginDb, token: string): Promise<void> {
   await db.deleteFrom('sessions').where('id', '=', hashSessionToken(token)).execute()
 }
 
 /** 한 사용자의 세션을 전부 폐기한다(재설정 — `db/reset-password.ts` 의 `replacePassword`). 지운 행의 id 를 낸다. */
-export async function destroyUserSessions(db: DbHandle, userId: string): Promise<string[]> {
+export async function destroyUserSessions(db: LoginDb, userId: string): Promise<string[]> {
   const rows = await db.deleteFrom('sessions').where('user_id', '=', userId).returning('id').execute()
   return rows.map((row) => row.id)
 }
@@ -219,7 +219,7 @@ export async function destroyUserSessions(db: DbHandle, userId: string): Promise
  * 한 사용자의 세션을 `keep` 하나만 남기고 지운다(비밀번호 바꾸기 — 바꾼 세션만 남는다). 지운 행의 id 를 낸다 — 부르는 쪽이 그
  * 세션들의 WS 연결을 닫는다(`ws/notify.ts` 의 `closeSessionConnections`).
  */
-export async function destroyOtherSessions(db: DbHandle, userId: string, keep: string): Promise<string[]> {
+export async function destroyOtherSessions(db: LoginDb, userId: string, keep: string): Promise<string[]> {
   const rows = await db.deleteFrom('sessions').where('user_id', '=', userId).where('id', '<>', keep).returning('id').execute()
   return rows.map((row) => row.id)
 }

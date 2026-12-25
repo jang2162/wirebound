@@ -69,6 +69,7 @@ import { createLockStore } from '../src/lock/store'
 import { createBroadcaster } from '../src/ws/broadcast'
 import { InMemoryRoomRegistry } from '../src/ws/rooms'
 import { startFaultProxy, type FaultProxy } from './pg-fault-proxy'
+import type { DbHandle } from '../src/db/tx'
 
 afterEach(async () => {
   await resetRealData()
@@ -199,7 +200,7 @@ describe('고아 백엔드 — 서버 쪽 idle_in_transaction_session_timeout', 
             .execute(async (trx) => {
               await sql`insert into zz_idle_kill values (${label})`.execute(trx)
               await sleep(800)
-              await then(trx)
+              await then(trx as unknown as DbHandle)
             })
             .then(
               () => 'resolved',

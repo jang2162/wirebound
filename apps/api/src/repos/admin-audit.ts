@@ -9,7 +9,7 @@
  * `detail` 에 적어 둔 이름(`targetName` · `targetEmail` · `projectName` · `inviteName`)을 쓴다.
  */
 import { sql } from 'kysely'
-import type { DbHandle } from '../db/tx'
+import type { DbHandle, LoginDb } from '../db/tx'
 
 export const AUDIT_ACTIONS = [
   'invite.create',
@@ -53,7 +53,7 @@ export interface AuditRecord {
 }
 
 /** 한 줄을 남긴다. **쓰기 트랜잭션의 `trx` 로 부른다**(머리말). */
-export async function recordAdminAction(trx: DbHandle, entry: AuditRecord): Promise<void> {
+export async function recordAdminAction(trx: LoginDb, entry: AuditRecord): Promise<void> {
   await trx
     .insertInto('admin_audit')
     .values({

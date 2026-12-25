@@ -22,7 +22,7 @@
 import { sql } from 'kysely'
 import { hashTokenValue, randomTokenValue } from '../auth/token-hash'
 import { assertLocking } from '../db/locking'
-import type { DbHandle } from '../db/tx'
+import type { LoginDb } from '../db/tx'
 import { insertUser, type UserRecord } from './users'
 
 export type InviteKind = 'single' | 'multi'
@@ -55,7 +55,7 @@ const STATE_SQL = sql<InviteState>`case
   else 'usable' end`
 
 /** 목록 · 만들기 · 거두기 응답의 한 줄을 읽는다. */
-function inviteRows(db: DbHandle) {
+function inviteRows(db: LoginDb) {
   return db
     .selectFrom('invites as i')
     .innerJoin('users as maker', 'maker.id', 'i.created_by')
@@ -88,19 +88,19 @@ function toInvite(row: InviteRow): AdminInvite {
 }
 
 /** 초대 목록 — 최신이 위. 원문 · 해시는 없다. */
-export async function listInvites(db: DbHandle): Promise<AdminInvite[]> {
+export async function listInvites(db: LoginDb): Promise<AdminInvite[]> {
   const rows = await inviteRows(db).orderBy('i.created_at', 'desc').orderBy('i.id', 'desc').execute()
   return rows.map(toInvite)
 }
 
-export async function findInvite(db: DbHandle, inviteId: string): Promise<AdminInvite | null> {
+export async function findInvite(db: LoginDb, inviteId: string): Promise<AdminInvite | null> {
   const row = await inviteRows(db).where('i.id', '=', inviteId).executeTakeFirst()
   return row === undefined ? null : toInvite(row)
 }
 
 /** 링크를 만든다 — 원문은 돌려주는 값에만 있다. */
 export async function createInvite(
-  trx: DbHandle,
+  trx: LoginDb,
   input: { name: string; kind: InviteKind; expiresAt: Date; createdBy: string },
 ): Promise<{ id: string; token: string }> {
   const token = randomTokenValue()
@@ -122,7 +122,7 @@ export async function createInvite(
  * 링크 하나를 거둔다. 없으면 `null`, 이미 못 쓰는 링크(만료 · 거둠 · 다 씀)면 `'unusable'`. 그 행을 `FOR UPDATE` 로 잡고 상태를 본 뒤
  * 고친다 — 같은 링크로 도는 가입과 그 행에서 줄을 선다.
  */
-export async function revokeInvite(trx: DbHandle, inviteId: string): Promise<'revoked' | 'unusable' | null> {
+export async function revokeInvite(trx: LoginDb, inviteId: string): Promise<'revoked' | 'unusable' | null> {
   assertLocking(trx, 'revokeInvite')
   const locked = await trx.selectFrom('invites').select('id').where('id', '=', inviteId).forUpdate().executeTakeFirst()
   if (locked === undefined) return null
@@ -140,7 +140,7 @@ export async function revokeInvite(trx: DbHandle, inviteId: string): Promise<'re
  * **그 사람이 만든 아직 쓸 수 있는 링크를 거둔다** — 비활성화 · 관리자 해제가 같은 트랜잭션에서 부른다(spec «비활성화 · 관리자 해제는 그
  * 사람이 만든 … 링크를 … 거둔다»). 거둔 수를 낸다. 부르는 쪽이 그 사람의 사용자 행을 먼저 잡았다(머리말 «잠금»).
  */
-export async function revokeInvitesBy(trx: DbHandle, userId: string): Promise<number> {
+export async function revokeInvitesBy(trx: LoginDb, userId: string): Promise<number> {
   assertLocking(trx, 'revokeInvitesBy')
   const rows = await trx
     .updateTable('invites as i')
@@ -153,7 +153,7 @@ export async function revokeInvitesBy(trx: DbHandle, userId: string): Promise<nu
 }
 
 /** 원문으로 링크를 찾아 **지금 쓸 수 있으면** 그 id. 잠그지 않는다 — 가입이 scrypt 를 돌기 전에 못 쓰는 링크를 거른다. */
-export async function findUsableInvite(db: DbHandle, token: string): Promise<string | null> {
+export async function findUsableInvite(db: LoginDb, token: string): Promise<string | null> {
   const row = await db
     .selectFrom('invites as i')
     .innerJoin('users as maker', 'maker.id', 'i.created_by')
@@ -176,7 +176,7 @@ export interface InviteSignup {
  * `InviteUnusableError`, 이메일이 있으면 `DuplicateEmailError`(`insertUser`). 기록 · 세션은 부르는 쪽이 같은 트랜잭션에서 남긴다.
  */
 export async function signupWithInvite(
-  trx: DbHandle,
+  trx: LoginDb,
   input: { token: string; email: string; name: string; passwordHash: string },
 ): Promise<InviteSignup> {
   assertLocking(trx, 'signupWithInvite')

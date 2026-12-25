@@ -332,7 +332,7 @@ describe('목록 질의가 끌어오는 컬럼', () => {
       },
     })
     try {
-      await run(db)
+      await run(db as unknown as DbHandle)
     } finally {
       await db.destroy()
     }

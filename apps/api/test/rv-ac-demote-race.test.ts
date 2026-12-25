@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setInstanceAdmin } from '../src/repos/users'
 import { admin, adminOf, deadlockCount, heldBackend, queueBehind, settledOrQueued } from './accounts-fixtures'
 import { getTestDb, resetRealData, signup, withProxiedRealApi, type SignedUpUser } from './helpers'
+import type { DbHandle } from '../src/db/tx'
 
 const db = getTestDb()
 const ADMIN_RECHECK = '"is_instance_admin" from "users" where "id" = $1 for share'
@@ -113,7 +114,7 @@ describe('재확인을 지난 뒤 · 커밋 전의 강등 — 강등이 그 커�
       let changed!: (outcome: string) => void
       const ran = new Promise<string>((resolve) => (changed = resolve))
       const command = db.transaction().execute(async (trx) => {
-        changed(await setInstanceAdmin(trx, amy.user.email, false))
+        changed(await setInstanceAdmin(trx as unknown as DbHandle, amy.user.email, false))
         await gate
       })
       expect(await ran).toBe('changed')

@@ -42,13 +42,20 @@ import { createLateCommitWatch, type LateCommitWatch } from './services/lost-com
 import { TOO_DEEP_MESSAGE, jsonNestingExceeds } from './services/nesting'
 import { badRequest } from './errors'
 import { backfillProjectThemes, seedSystemThemes } from './services/system-themes'
-import { withTransaction } from './db/tx'
+import { createSystem, type System } from './system'
+import { createTenants, DEFAULT_ORG_ID, readDbMode, type Tenant } from './tenant'
 import { registerRealtime } from './ws'
 import { wsRoutes } from './ws/routes'
 
 declare module 'fastify' {
+  interface FastifyRequest {
+    /** 이 요청의 조직. 조직의 표를 읽고 쓰는 질의는 모두 이것의 `run` 을 지난다. */
+    tenant: Tenant
+  }
   interface FastifyInstance {
     db: DbHandle
+    /** 조직을 가로지르는 관리자의 일만 쓴다(`system.ts`). */
+    system: System
     /**
      * 이 앱의 로그인 시도 기록 — 앱마다 하나다(`auth/login-limit.ts` 머리말 «저장소는 프로세스 메모리다»). 로그인 라우트가 쓰고,
      * 막힘을 푸는 입구(`auth/unlock-socket.ts` — `main.ts` 가 연다)가 푼다.
@@ -227,9 +234,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   // 내보내기 런타임을 읽어 쥔다 — 없으면 기동을 멈춘다(`services/export-runtime.ts` 의 머리말). 내보낸 번들의 목업을 브라우저가 이것으로 그린다.
   readExportRuntime(options.exportRuntimePath)
 
+  const mode = await readDbMode(db)
+  if (mode === null) throw new Error('DB 모드가 정해지지 않았습니다 — migrate 를 먼저 돌립니다')
+  const tenants = createTenants(db, mode)
+  const system = await createSystem(db)
+
   // 시스템 테마를 넣고 테마가 빈 프로젝트를 채운다 — 산출물이 없거나 이미 올린 판의 내용이 바뀌었으면 던져 기동을 멈춘다
   // (`services/system-themes.ts` 의 머리말). 한 트랜잭션이다 — 여러 판 가운데 뒤의 것이 걸리면 앞의 것도 안 남는다.
-  await withTransaction(db, async (trx) => {
+  await tenants(DEFAULT_ORG_ID).run(async (trx) => {
     await seedSystemThemes(trx, config.systemThemesDir)
     await backfillProjectThemes(trx)
   })
@@ -252,6 +264,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   }
 
   app.decorate('db', db)
+  app.decorate('system', system)
+  const tenant = tenants(DEFAULT_ORG_ID)
+  app.decorateRequest('tenant', { getter: () => tenant })
   app.decorate('loginLimiter', createLoginLimiter())
   app.decorate('lateCommits', createLateCommitWatch(db))
   app.addHook('onClose', async () => app.lateCommits.stop())

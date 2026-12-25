@@ -37,8 +37,9 @@ async function withChangedTable<T>(change: (trx: DbHandle) => Promise<unknown>, 
   await getTestDb()
     .transaction()
     .execute(async (trx) => {
-      await change(trx)
-      result = await run(trx)
+      const handle = trx as unknown as DbHandle
+      await change(handle)
+      result = await run(handle)
       throw new Rollback()
     })
     .catch((error: unknown) => {

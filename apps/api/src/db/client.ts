@@ -1,8 +1,8 @@
 import { Kysely, PostgresDialect, type CompiledQuery, type PostgresPool, type PostgresPoolClient } from 'kysely'
-import { Client, Pool, type PoolClient, type QueryResultRow } from 'pg'
+import { Client, Pool, type PoolClient } from 'pg'
 import { DbConnectionLostError, answeredByServer, classifyConnectFailure, classifyQueryFailure } from './connection-loss'
 import type { Database } from './types'
-import type { DbHandle } from './tx'
+import type { DbHandle, LoginDb } from './tx'
 
 /**
  * **잃은 연결** — `db/connection-loss.ts`의 머리말 «경계»의 표지. 세우는 자가 둘이다:
@@ -352,13 +352,13 @@ function classifyingPool(pool: Pool): PostgresPool {
 export function createDb(pool: Pool): DbHandle {
   const db = new Kysely<Database>({
     dialect: new PostgresDialect({ pool: classifyingPool(pool) }),
-  })
+  }) as DbHandle
   poolsOf.set(db, pool)
   return db
 }
 
 /** `createDb`가 만든 핸들의 풀 — `readWithin`이 연결을 버리려고 든다. 트랜잭션 핸들은 여기 없다. */
-const poolsOf = new WeakMap<DbHandle, Pool>()
+const poolsOf = new WeakMap<DbHandle | LoginDb, Pool>()
 
 /**
  * **풀에서 연결 하나를 빌려 읽기 하나를 `ms` 안에 돌린다 — 한도를 넘기면 그 연결을 버린다**(`release(true)`). 한도 안에 못
@@ -379,21 +379,30 @@ const poolsOf = new WeakMap<DbHandle, Pool>()
  * **`signal`이 서면 한도를 기다리지 않고 같은 길로 끝낸다**(그 연결을 버리고 `null`). 닫는 앱이 늦은 커밋 지켜보기를 걷는 자리다
  * (`services/lost-commit.ts`의 `createLateCommitWatch`) — `pool.end()`는 빌려 간 연결이 돌아올 때까지 기다린다.
  */
-export async function readWithin<R>(db: DbHandle, query: CompiledQuery<R>, ms: number, signal?: AbortSignal): Promise<R[] | null> {
+export function readWithin<R>(db: LoginDb, query: CompiledQuery<R>, ms: number, signal?: AbortSignal): Promise<R[] | null> {
+  return borrowWithin(db, ms, signal, async (one) => (await one.executeQuery(query)).rows)
+}
+
+/** 연결 하나를 빌려 `work` 를 `ms` 안에 끝낸다. `work` 의 핸들은 그 연결만 쓴다. */
+export async function borrowWithin<T>(
+  db: LoginDb,
+  ms: number,
+  signal: AbortSignal | undefined,
+  work: (one: DbHandle) => Promise<T>,
+): Promise<T | null> {
   const pool = poolsOf.get(db)
   if (pool === undefined || signal?.aborted === true) return null
-  return new Promise<R[] | null>((resolve) => {
+  return new Promise<T | null>((resolve) => {
     let settled = false
     let held: PoolClient | null = null
-    const settle = (rows: R[] | null) => {
+    const settle = (value: T | null) => {
       settled = true
       clearTimeout(timer)
       signal?.removeEventListener('abort', giveUp)
-      resolve(rows)
+      resolve(value)
     }
     const giveUp = () => {
       if (settled) return
-      // 질의 중이면 그 연결을 버린다 — 걸린 질의는 연결이 닫히며 거절된다(아래 `catch`가 삼킨다).
       if (held !== null) held.release(true)
       held = null
       settle(null)
@@ -409,14 +418,13 @@ export async function readWithin<R>(db: DbHandle, query: CompiledQuery<R>, ms: n
         }
         held = client
         try {
-          const result = await client.query<R & QueryResultRow>(query.sql, [...query.parameters])
+          const value = await work(onClient(client))
           if (settled) return
           held = null
           client.release()
-          settle(result.rows)
+          settle(value)
         } catch {
           if (settled) return
-          // 서버가 답한 거절인지 가르지 않는다 — 읽기 하나라 버려도 잃는 것이 없다.
           held = null
           client.release(true)
           settle(null)
@@ -427,4 +435,13 @@ export async function readWithin<R>(db: DbHandle, query: CompiledQuery<R>, ms: n
       },
     )
   })
+}
+
+/** 빌린 연결 하나만 쓰는 핸들. 돌려주는 것은 빌린 쪽이 한다. */
+function onClient(client: PoolClient): DbHandle {
+  const query = (sql: string, parameters: ReadonlyArray<unknown>) => client.query(sql, [...parameters])
+  const facade = { query: query as unknown as PostgresPoolClient['query'], release: () => undefined } as PostgresPoolClient
+  return new Kysely<Database>({
+    dialect: new PostgresDialect({ pool: { connect: async () => facade, end: async () => undefined, options: {} } as PostgresPool }),
+  }) as DbHandle
 }

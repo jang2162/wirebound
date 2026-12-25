@@ -620,7 +620,7 @@ function holdInTransaction(take: (trx: DbHandle) => Promise<unknown>): { acquire
   const done = getTestDb()
     .transaction()
     .execute(async (trx) => {
-      await take(trx)
+      await take(trx as unknown as DbHandle)
       acquire()
       await freed
     })

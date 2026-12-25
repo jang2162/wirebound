@@ -8,7 +8,7 @@ import { sql } from 'kysely'
 import { DatabaseError } from 'pg'
 import { destroyUserSessions } from '../auth/session'
 import { assertLocking } from '../db/locking'
-import { withTransaction, type DbHandle } from '../db/tx'
+import { withTransaction, type DbHandle, type LoginDb } from '../db/tx'
 import { recordAdminAction } from './admin-audit'
 import { deleteAllUserTokens } from './api-tokens'
 import { revokeInvitesBy } from './invites'
@@ -54,7 +54,7 @@ function isEmailUniqueViolation(error: unknown): boolean {
  * 사용자를 다시 확인할 뿐 비밀번호를 검증할 필요가 없다.)
  */
 export async function findUserByEmail(
-  db: DbHandle,
+  db: LoginDb,
   email: string,
 ): Promise<(UserRecord & { passwordHash: string; active: boolean }) | null> {
   const row = await db
@@ -79,7 +79,7 @@ export async function findUserByEmail(
  * `25P02`로 실패한다(`src/db/tx.ts` 참고).
  */
 export async function insertUser(
-  db: DbHandle,
+  db: LoginDb,
   input: { email: string; name: string; passwordHash: string; isInstanceAdmin?: boolean; inviteId?: string },
 ): Promise<UserRecord> {
   try {
@@ -108,7 +108,7 @@ export async function insertUser(
  * 그 사용자의 비밀번호 해시를 바꾼다(`POST /api/auth/password`). 그 행이 없으면 `false`. `UPDATE` 는 사용자 행을 잡는다 — 같은
  * 사람의 비밀번호 바꾸기 둘이 여기서 줄을 선다(차례의 까닭은 `routes/auth.ts` 의 `/password`).
  */
-export async function setPasswordHash(db: DbHandle, userId: string, passwordHash: string): Promise<boolean> {
+export async function setPasswordHash(db: LoginDb, userId: string, passwordHash: string): Promise<boolean> {
   const updated = await db
     .updateTable('users')
     .set({ password_hash: passwordHash })
@@ -132,7 +132,7 @@ export async function setPasswordHash(db: DbHandle, userId: string, passwordHash
  * `ids`가 비어 있으면 질의를 돌지 않는다 — Kysely의 `in []`은 `false`로 컴파일되어
  * 결과는 같지만, 왕복을 하나 아끼고 *"물어볼 것이 없다"*를 코드가 말하게 한다.
  */
-export async function countExistingUsers(db: DbHandle, ids: string[]): Promise<string[]> {
+export async function countExistingUsers(db: LoginDb, ids: string[]): Promise<string[]> {
   if (ids.length === 0) return []
   const rows = await db.selectFrom('users').select('id').where('id', 'in', ids).execute()
   return rows.map((row) => row.id)
@@ -161,7 +161,7 @@ export interface LockedUser {
  * **`FOR UPDATE` 가 아니라 `FOR NO KEY UPDATE` 다** — 그 사람이 낸 편집 · 코멘트의 FK 검사(`KEY SHARE`)와 안 부딪혀, 비활성화가 그 사람의
  * 진행 중인 쓰기를 사용자 행에서 기다리지 않는다(세션 `DELETE` 에서 기다린다 — 그 쓰기가 사용자 행을 기다리지 않으니 고리가 없다).
  */
-export async function lockUserRows(trx: DbHandle, rows: { id: string; mode: 'update' | 'share' }[]): Promise<Map<string, LockedUser>> {
+export async function lockUserRows(trx: LoginDb, rows: { id: string; mode: 'update' | 'share' }[]): Promise<Map<string, LockedUser>> {
   assertLocking(trx, 'lockUserRows')
   const modes = new Map<string, 'update' | 'share'>()
   for (const row of rows) modes.set(row.id, modes.get(row.id) === 'update' ? 'update' : row.mode)
@@ -186,7 +186,7 @@ export async function lockUserRows(trx: DbHandle, rows: { id: string; mode: 'upd
 }
 
 /** 그 사람이 만든 아직 쓸 수 있는 링크(초대 · 재설정)를 거둔다 — 비활성화 · 관리자 해제. 거둔 수. */
-async function revokeLinksMadeBy(trx: DbHandle, userId: string): Promise<number> {
+async function revokeLinksMadeBy(trx: LoginDb, userId: string): Promise<number> {
   return (await revokeInvitesBy(trx, userId)) + (await blockResetsBy(trx, userId))
 }
 
@@ -196,7 +196,7 @@ async function revokeLinksMadeBy(trx: DbHandle, userId: string): Promise<number>
  * (`actorId` 가 `null` 이면 서버 명령). 거둔 링크 수를 낸다.
  */
 export async function applyInstanceAdmin(
-  trx: DbHandle,
+  trx: LoginDb,
   target: LockedUser,
   value: boolean,
   actorId: string | null,
@@ -221,7 +221,7 @@ export async function applyInstanceAdmin(
  * 사람의 링크를 거두고, 둘 다 기록에 «서버 명령» 으로 남는다. 비활성 계정은 지정하지 않는다(`'inactive'`).
  */
 export async function setInstanceAdmin(
-  db: DbHandle,
+  db: LoginDb,
   email: string,
   value: boolean,
 ): Promise<'changed' | 'unchanged' | 'missing' | 'inactive'> {
@@ -277,7 +277,7 @@ export async function deactivateUser(
 }
 
 /** **다시 활성화** — 표시만 지운다. 비밀번호 · 관리자 표시는 그대로다(관리자는 비활성화가 이미 지웠다). 부르는 쪽이 대상 행을 잡았다. */
-export async function activateUser(trx: DbHandle, target: LockedUser, actorId: string): Promise<void> {
+export async function activateUser(trx: LoginDb, target: LockedUser, actorId: string): Promise<void> {
   assertLocking(trx, 'activateUser')
   await trx.updateTable('users').set({ deactivated_at: null }).where('id', '=', target.id).execute()
   await recordAdminAction(trx, {
@@ -353,7 +353,7 @@ export async function findAdminUser(db: DbHandle, userId: string): Promise<Admin
  * 그 사용자가 지금 인스턴스 관리자인가. 없는 사용자는 `false`. **요청마다 부른다** — 세션에 얼려 두면 강등이 그 세션이 끝날
  * 때까지 안 먹는다. `lock: 'share'` 는 커밋 직전 재확인이 쓴다(`setInstanceAdmin` 의 머리말).
  */
-export async function isInstanceAdmin(db: DbHandle, userId: string, lock?: 'share'): Promise<boolean> {
+export async function isInstanceAdmin(db: LoginDb, userId: string, lock?: 'share'): Promise<boolean> {
   let query = db.selectFrom('users').select('is_instance_admin').where('id', '=', userId)
   if (lock === 'share') query = query.forShare()
   const row = await query.executeTakeFirst()
@@ -361,7 +361,7 @@ export async function isInstanceAdmin(db: DbHandle, userId: string, lock?: 'shar
 }
 
 /** 인스턴스 관리자 이메일 전부 — 이메일의 코드 포인트 순이다(콜레이션에 안 기댄다 · 출력이 기계마다 같다). */
-export async function listInstanceAdmins(db: DbHandle): Promise<string[]> {
+export async function listInstanceAdmins(db: LoginDb): Promise<string[]> {
   const rows = await db.selectFrom('users').select('email').where('is_instance_admin', '=', true).execute()
   return rows.map((row) => row.email).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }

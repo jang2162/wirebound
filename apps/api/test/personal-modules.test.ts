@@ -30,6 +30,7 @@ import {
   type SignedUpUser,
   type TestContext,
 } from './helpers'
+import type { DbHandle } from '../src/db/tx'
 
 const NUL = String.fromCharCode(0)
 const BUTTON: WbNode = { id: 'm_btn', type: 'Button', props: { label: '저장' } }
@@ -285,7 +286,7 @@ describe('프로젝트 삭제를 쥔 동안', () => {
       const settled = await getTestDb()
         .transaction()
         .execute(async (trx) => {
-          await deleteProject(trx, project.id)
+          await deleteProject(trx as unknown as DbHandle, project.id)
           // 카나리아 — 같은 창에서 프로젝트 모듈 저장은 프로젝트 행에 **선다**(쥔 것이 진짜 잠금이다).
           canary = send(ctx, as(alice), 'POST', `/api/projects/${project.id}/modules`, { name: '선다', nodes: [BUTTON] }).then(
             (res) => res.statusCode,

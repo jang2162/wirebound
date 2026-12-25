@@ -1,4 +1,4 @@
-import type { DbHandle } from './tx'
+import type { LoginDb } from './tx'
 
 /**
  * `FOR UPDATE`를 거는 함수가 **트랜잭션 핸들로 불렸는지** 확인한다.
@@ -13,7 +13,7 @@ import type { DbHandle } from './tx'
  * 코드가 아무것도 잠그지 않은 채로 도는데, 그 상태는 **평소에 잘 돌고 경합에서만 틀린다.**
  * 조용히 동시성 방어를 없애는 종류이므로 그 자리에서 크게 죽인다.
  */
-export function assertLocking(trx: DbHandle, fnName: string): void {
+export function assertLocking(trx: LoginDb, fnName: string): void {
   if (!trx.isTransaction) {
     throw new Error(`${fnName}은 트랜잭션 핸들(trx)로만 불러야 합니다 — 그렇지 않으면 FOR UPDATE 잠금이 이 문장 직후 즉시 풀립니다.`)
   }

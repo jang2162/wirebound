@@ -27,6 +27,7 @@ import {
   type ResetPasswordIo,
 } from '../src/db/reset-password'
 import { addMember, createProject, getTestDb, signup, testConfig, withApi, type TestContext } from './helpers'
+import type { DbHandle } from '../src/db/tx'
 
 const TEST_SCRYPT_N = testConfig().passwordScryptN
 const NEW_PASSWORD = '새-비밀번호-5678'
@@ -465,7 +466,7 @@ describe('DB 오류 — 스택 대신 무엇이 됐는지 말한다', () => {
   it('계정을 찾다가 끊기면 묻지 않고 «아무것도 바꾸지 않았습니다»', async () => {
     await withApi(async (ctx) => {
       await signup(ctx, { email: 'me@example.com' })
-      const db = ctx.db.withPlugin(failing((node) => node.kind === 'SelectQueryNode', 'query'))
+      const db = ctx.db.withPlugin(failing((node) => node.kind === 'SelectQueryNode', 'query')) as unknown as DbHandle
       const t = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['me@example.com'], { ...target(ctx), db }, t.io)).toBe(1)
       expect(t.err).toEqual(['DB 에서 계정을 찾지 못했습니다(Connection terminated unexpectedly) — 아무것도 바꾸지 않았습니다.'])
@@ -477,7 +478,7 @@ describe('DB 오류 — 스택 대신 무엇이 됐는지 말한다', () => {
     await withApi(async (ctx) => {
       const me = await signup(ctx, { email: 'me@example.com' })
       const before = await hashOf(ctx, 'me@example.com')
-      const db = ctx.db.withPlugin(failing((node) => node.kind === 'UpdateQueryNode', 'query'))
+      const db = ctx.db.withPlugin(failing((node) => node.kind === 'UpdateQueryNode', 'query')) as unknown as DbHandle
       const t = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['me@example.com'], { ...target(ctx), db }, t.io)).toBe(1)
       expect(t.err).toEqual(['DB 에 쓰지 못했습니다(Connection terminated unexpectedly) — 아무것도 바꾸지 않았습니다.'])
@@ -491,7 +492,7 @@ describe('DB 오류 — 스택 대신 무엇이 됐는지 말한다', () => {
     await withApi(async (ctx) => {
       await signup(ctx, { email: 'me@example.com' })
       // `withApi` 의 핸들은 트랜잭션이라 쓰기의 «커밋»이 `release savepoint` 다. 그것이 DB 에서 돈 뒤에 끊긴 판이다.
-      const db = ctx.db.withPlugin(failing((node) => rawText(node).startsWith('release savepoint'), 'result'))
+      const db = ctx.db.withPlugin(failing((node) => rawText(node).startsWith('release savepoint'), 'result')) as unknown as DbHandle
       const t = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['me@example.com'], { ...target(ctx), db }, t.io)).toBe(1)
       expect(t.err).toHaveLength(1)

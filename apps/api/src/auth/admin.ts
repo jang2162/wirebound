@@ -11,15 +11,15 @@
  */
 import type { FastifyRequest } from 'fastify'
 import { assertLocking } from '../db/locking'
-import type { DbHandle } from '../db/tx'
+import type { LoginDb } from '../db/tx'
 import { forbidden, unauthenticated } from '../errors'
 import { isInstanceAdmin } from '../repos/users'
-import { recheckCredential, requestCredential } from './roles'
+import { recheckCredential, sessionCredential } from './roles'
 
 const NOT_ADMIN = '인스턴스 관리자만 할 수 있습니다'
 
 /** 로그인한 사람이 지금 관리자인지 본다 — 아니면 403. 로그인 안 한 요청은 `requireAuth` 가 먼저 401 로 끊는다. 그 사람의 id 를 돌려준다. */
-export async function requireInstanceAdmin(db: DbHandle, request: FastifyRequest): Promise<string> {
+export async function requireInstanceAdmin(db: LoginDb, request: FastifyRequest): Promise<string> {
   const user = request.currentUser
   if (!user) throw unauthenticated()
   if (!(await isInstanceAdmin(db, user.id))) throw forbidden(NOT_ADMIN)
@@ -44,11 +44,11 @@ export async function requireInstanceAdmin(db: DbHandle, request: FastifyRequest
  * 관리자 쓰기와 고리가 서서 한쪽이 교착(40P01)으로 500 이다([api] `auth-password-review.test.ts`). 사용자 행을 먼저 잡으면 둘이
  * 거기서 줄을 선다 — 이 쓰기가 먼저면 바꾸기가 이 커밋을 기다리고, 바꾸기가 먼저면 여기서 지워진 세션을 보고 401 로 되돌아간다.
  */
-export async function recheckInstanceAdmin(trx: DbHandle, request: FastifyRequest): Promise<void> {
+export async function recheckInstanceAdmin(trx: LoginDb, request: FastifyRequest): Promise<void> {
   assertLocking(trx, 'recheckInstanceAdmin')
   const user = request.currentUser
   if (!user) throw new Error('recheckInstanceAdmin 은 로그인한 요청에서만 부른다')
   const admin = await isInstanceAdmin(trx, user.id, 'share')
-  await recheckCredential(trx, requestCredential(request))
+  await recheckCredential(trx, sessionCredential(request))
   if (!admin) throw forbidden(NOT_ADMIN)
 }
