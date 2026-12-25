@@ -37,7 +37,7 @@ import {
   type ThemeManifest,
 } from '@wirebound/themes'
 import { requireBinding, type LoadedBinding } from './binding'
-import { callApi, parseJson } from './client'
+import { callApi, parseJson, projectApi } from './client'
 import { findToken } from './credentials'
 import { CliError, configError, serverError } from './exit'
 import type { Io } from './io'
@@ -65,7 +65,7 @@ export async function requireProject(io: Io): Promise<ProjectAccess> {
 export async function fetchSnapshot(io: Io, access: ProjectAccess): Promise<SnapshotPayload> {
   const response = await callApi(io, access.binding.server, {
     method: 'GET',
-    path: `/api/projects/${access.binding.projectId}/snapshot`,
+    path: `${projectApi(access.binding.projectId)}/snapshot`,
     token: access.token,
   })
 
@@ -98,7 +98,7 @@ export async function fetchLintTheme(io: Io, access: ProjectAccess): Promise<Lin
   try {
     const response = await callApi(io, access.binding.server, {
       method: 'GET',
-      path: `/api/projects/${access.binding.projectId}/theme`,
+      path: `${projectApi(access.binding.projectId)}/theme`,
       token: access.token,
     })
     body = parseJson(response, '프로젝트 테마')

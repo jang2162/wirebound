@@ -132,7 +132,7 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
     const route = routes.get(`${request.method} ${path}`)
     const outcome: StubResponse | Error = route
       ? route(request)
-      : { status: 404, body: { error: { code: 'not-found', message: '대상을 찾을 수 없습니다' } } }
+      : { status: 404, body: { code: 'not_found', userMessage: '대상을 찾을 수 없습니다' } }
 
     // **던지는 것이 *"닿지 못했다"*다** — 전역 `fetch`가 DNS·연결 거부에서 그렇게 한다.
     if (outcome instanceof Error) throw outcome

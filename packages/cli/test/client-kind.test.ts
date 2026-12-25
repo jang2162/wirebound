@@ -124,7 +124,7 @@ describe('`wireb` 가 실제로 낸 요청 전부에 실린다', () => {
       body: { id: 'u1', email: 'a@b.c', name: '사람' },
       setCookie: ['wb_session=abc; Path=/; HttpOnly'],
     })
-    stub(io, 'POST', `/api/projects/${PROJECT}/tokens`, {
+    stub(io, 'POST', `/api/v1/orgs/default/projects/${PROJECT}/tokens`, {
       status: 201,
       body: { id: 't1', name: 'wireb', value: 'RAWTOKEN', createdAt: '2026-08-16T00:00:00.000Z', lastUsedAt: null },
     })
@@ -149,7 +149,7 @@ function pullIo(): FakeIo {
       }),
     },
   })
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, {
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, {
     status: 200,
     body: {
       payloadVersion: 2,

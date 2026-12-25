@@ -23,7 +23,7 @@ function loginIo(overrides: { env?: Record<string, string | undefined>; secret?:
     body: { id: 'u1', email: 'a@example.com', name: '사용자' },
     setCookie: [SESSION_COOKIE],
   })
-  stub(io, 'POST', `/api/projects/${PROJECT}/tokens`, {
+  stub(io, 'POST', `/api/v1/orgs/default/projects/${PROJECT}/tokens`, {
     status: 201,
     body: { id: 'tok_1', name: 'wireb', createdAt: '2026-08-16T00:00:00.000Z', lastUsedAt: null, value: 'RAWTOKEN' },
   })
@@ -39,7 +39,7 @@ describe('wireb login — 자격을 만드는 유일한 명령', () => {
     expect(code, io.stderr.join('\n')).toBe(EXIT.ok)
     expect(io.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
       `POST ${SERVER}/api/auth/login`,
-      `POST ${SERVER}/api/projects/${PROJECT}/tokens`,
+      `POST ${SERVER}/api/v1/orgs/default/projects/${PROJECT}/tokens`,
       `POST ${SERVER}/api/auth/logout`,
     ])
 
@@ -253,7 +253,7 @@ describe('자격 저장소', () => {
     const io = loginIo()
     await run(['login', '--email', 'a@example.com'], io)
 
-    stub(io, 'POST', `/api/projects/${PROJECT}/tokens`, { status: 201, body: { value: 'SECONDTOKEN' } })
+    stub(io, 'POST', `/api/v1/orgs/default/projects/${PROJECT}/tokens`, { status: 201, body: { value: 'SECONDTOKEN' } })
     await run(['login', '--email', 'a@example.com'], io)
 
     const stored = JSON.parse(io.text('/home/tester/.wirebound/credentials.json') ?? '')
@@ -264,7 +264,7 @@ describe('자격 저장소', () => {
     const io = loginIo()
     await run(['login', '--email', 'a@example.com'], io)
 
-    stub(io, 'POST', '/api/projects/prj_other/tokens', { status: 201, body: { value: 'OTHERTOKEN' } })
+    stub(io, 'POST', '/api/v1/orgs/default/projects/prj_other/tokens', { status: 201, body: { value: 'OTHERTOKEN' } })
     await run(['login', '--email', 'a@example.com', '--server', SERVER, '--project', 'prj_other'], io)
 
     const stored = JSON.parse(io.text('/home/tester/.wirebound/credentials.json') ?? '')

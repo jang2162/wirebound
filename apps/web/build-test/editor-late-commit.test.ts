@@ -364,7 +364,7 @@ function countPageReads(page: Page, pageId: string): { count(): number } {
 function countTreeReads(page: Page): { count(): number } {
   let reads = 0
   page.on('request', (request) => {
-    if (request.method() === 'GET' && /\/api\/projects\/[^/]+\/tree/.test(request.url())) reads += 1
+    if (request.method() === 'GET' && /\/orgs\/default\/projects\/[^/]+\/tree/.test(request.url())) reads += 1
   })
   return { count: () => reads }
 }

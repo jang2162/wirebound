@@ -33,7 +33,7 @@ if (!전제.ok) {
 /** 앨리스가 아무것도 안 하고 기다리는 한도. 넘으면 그때의 화면으로 견준다 — 안 서는 판이 시간 초과가 아니라 값으로 죽게. */
 const SETTLE_MS = 5_000
 
-const COMMENTS_GET = /\/api\/projects\/[^/]+\/pages\/[^/]+\/comments$/
+const COMMENTS_GET = /\/orgs\/default\/projects\/[^/]+\/pages\/[^/]+\/comments$/
 
 describe.skipIf(!전제.ok)('코멘트 목록 실시간 갱신 — 실브라우저', () => {
   let stack: EditorStack

@@ -68,7 +68,7 @@ describe('CanvasIframe', () => {
       <CanvasIframe
         styles={[
           { id: 'base', css: 'p{}' },
-          { id: 'theme', href: '/api/theme-packages/a/1.0.0/files/theme.css' },
+          { id: 'theme', href: '/api/v1/orgs/default/theme-packages/a/1.0.0/files/theme.css' },
           { id: 'tokens', css: ':root{}' },
         ]}
         width={1280}
@@ -84,7 +84,7 @@ describe('CanvasIframe', () => {
       'style:tokens',
     ])
     expect(sheets[1]!.getAttribute('rel')).toBe('stylesheet')
-    expect(sheets[1]!.getAttribute('href')).toBe('/api/theme-packages/a/1.0.0/files/theme.css')
+    expect(sheets[1]!.getAttribute('href')).toBe('/api/v1/orgs/default/theme-packages/a/1.0.0/files/theme.css')
   })
 
   it('같은 id 의 종류가 바뀌면 그 자리에서 바꾼다 — css → href', async () => {

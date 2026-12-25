@@ -29,7 +29,7 @@ function 준비(zip: Uint8Array = bundleZip(), files: Record<string, string> = {
       ...files,
     },
   })
-  stub(io, 'GET', `/api/projects/${PROJECT}/export?format=html`, { status: 200, bytes: zip })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, { status: 200, bytes: zip })
   return io
 }
 
@@ -43,7 +43,7 @@ describe('서버가 만든 zip을 받아 푼다', () => {
     expect(await run(['export', '--format', 'html', '-o', 'dist'], io), io.stderr.join('\n')).toBe(EXIT.ok)
 
     expect(io.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
-      `GET ${SERVER}/api/projects/${PROJECT}/export?format=html`,
+      `GET ${SERVER}/api/v1/orgs/default/projects/${PROJECT}/export?format=html`,
     ])
   })
 
@@ -118,7 +118,7 @@ describe('서버가 만든 zip을 받아 푼다', () => {
         }),
       },
     })
-    stub(io, 'GET', `/api/projects/${PROJECT}/export?format=html`, { status: 200, bytes: bundleZip() })
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, { status: 200, bytes: bundleZip() })
 
     await run(['export', '-o', 'out'], io)
     expect(io.fs.has('/repo/apps/web/out/index.html')).toBe(true)
@@ -276,9 +276,9 @@ describe('쓰임말과 서버 거절', () => {
   /** 페이지가 없는 프로젝트는 409다. **서버가 쓴 문장을 그대로 옮긴다.** */
   it('서버가 거절하면 코드 3이고 서버의 문장이 나온다', async () => {
     const io = 준비()
-    stub(io, 'GET', `/api/projects/${PROJECT}/export?format=html`, {
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, {
       status: 409,
-      body: { error: { code: 'conflict', message: '내보낼 페이지가 없습니다' } },
+      body: { code: 'conflict', userMessage: '내보낼 페이지가 없습니다' },
     })
 
     expect(await run(['export', '-o', 'dist'], io)).toBe(EXIT.server)
@@ -312,7 +312,7 @@ function pptx준비(options: { fileName?: string | null; files?: Record<string, 
     },
   })
   const fileName = options.fileName === undefined ? 'wirebound-export-foo.pptx' : options.fileName
-  stub(io, 'GET', `/api/projects/${PROJECT}/export?format=pptx`, {
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=pptx`, {
     status: 200,
     bytes: PPTX_BYTES,
     headers: fileName === null ? {} : { 'content-disposition': `attachment; filename="${fileName}"` },
@@ -325,7 +325,7 @@ describe('--format pptx 는 파일 하나다', () => {
     const io = pptx준비()
     expect(await run(['export', '--format', 'pptx', '-o', 'dist'], io), io.stderr.join('\n')).toBe(EXIT.ok)
     expect(io.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
-      `GET ${SERVER}/api/projects/${PROJECT}/export?format=pptx`,
+      `GET ${SERVER}/api/v1/orgs/default/projects/${PROJECT}/export?format=pptx`,
     ])
   })
 
@@ -388,7 +388,7 @@ describe('--format pptx 는 파일 하나다', () => {
 const BUSY: StubResponse = {
   status: 503,
   headers: { 'retry-after': '5' },
-  body: { error: { code: 'internal', message: '내보내기가 밀려 있습니다 — 잠시 뒤 다시 시도하세요' } },
+  body: { code: 'unavailable', userMessage: '내보내기가 밀려 있습니다 — 잠시 뒤 다시 시도하세요' },
 }
 
 /** 처음 `busyCount`번은 `busy`를, 그 뒤로는 `ok`를 낸다. */
@@ -400,7 +400,7 @@ function 차례로(busyCount: number, busy: StubResponse, ok: StubResponse): () 
 describe('밀려 있으면 Retry-After 를 따라 다시 보낸다', () => {
   it('503 + Retry-After 면 그 초만큼 쉬고 다시 보내 쓴다 — 기다릴 때마다 한 줄을 적는다', async () => {
     const io = 준비()
-    stub(io, 'GET', `/api/projects/${PROJECT}/export?format=html`, 차례로(2, BUSY, { status: 200, bytes: bundleZip() }))
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, 차례로(2, BUSY, { status: 200, bytes: bundleZip() }))
 
     expect(await run(['export', '-o', 'dist'], io), io.stderr.join('\n')).toBe(EXIT.ok)
     expect(io.requests).toHaveLength(3)
@@ -413,7 +413,7 @@ describe('밀려 있으면 Retry-After 를 따라 다시 보낸다', () => {
 
   it(`${EXPORT_BUSY_RETRIES}번 다시 보내도 밀려 있으면 마지막 거절을 그대로 낸다 — 코드 3`, async () => {
     const io = 준비()
-    stub(io, 'GET', `/api/projects/${PROJECT}/export?format=html`, BUSY)
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, BUSY)
 
     expect(await run(['export', '-o', 'dist'], io)).toBe(EXIT.server)
     expect(io.requests).toHaveLength(EXPORT_BUSY_RETRIES + 1)
@@ -424,7 +424,7 @@ describe('밀려 있으면 Retry-After 를 따라 다시 보낸다', () => {
 
   it('Retry-After 가 없는 503 은 다시 보내지 않는다 — 서버가 «언제»를 말하지 않았다', async () => {
     const io = 준비()
-    stub(io, 'GET', `/api/projects/${PROJECT}/export?format=html`, { ...BUSY, headers: {} })
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, { ...BUSY, headers: {} })
 
     expect(await run(['export', '-o', 'dist'], io)).toBe(EXIT.server)
     expect(io.requests).toHaveLength(1)
@@ -433,7 +433,7 @@ describe('밀려 있으면 Retry-After 를 따라 다시 보낸다', () => {
 
   it(`${EXPORT_BUSY_WAIT_LIMIT_S}초보다 긴 Retry-After 는 따르지 않는다 · 503 이 아닌 거절도 다시 보내지 않는다`, async () => {
     const long = 준비()
-    stub(long, 'GET', `/api/projects/${PROJECT}/export?format=html`, {
+    stub(long, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, {
       ...BUSY,
       headers: { 'retry-after': String(EXPORT_BUSY_WAIT_LIMIT_S + 1) },
     })
@@ -441,10 +441,10 @@ describe('밀려 있으면 Retry-After 를 따라 다시 보낸다', () => {
     expect(long.requests).toHaveLength(1)
 
     const conflict = 준비()
-    stub(conflict, 'GET', `/api/projects/${PROJECT}/export?format=html`, {
+    stub(conflict, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, {
       status: 409,
       headers: { 'retry-after': '5' },
-      body: { error: { code: 'conflict', message: '내보낼 페이지가 없습니다' } },
+      body: { code: 'conflict', userMessage: '내보낼 페이지가 없습니다' },
     })
     expect(await run(['export', '-o', 'dist'], conflict)).toBe(EXIT.server)
     expect(conflict.requests).toHaveLength(1)
@@ -454,7 +454,7 @@ describe('밀려 있으면 Retry-After 를 따라 다시 보낸다', () => {
 describe('--format pptx 가 빠진 화면을 말한다', () => {
   function 화면(headers: Record<string, string>): FakeIo {
     const io = pptx준비()
-    stub(io, 'GET', `/api/projects/${PROJECT}/export?format=pptx`, {
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=pptx`, {
       status: 200,
       bytes: PPTX_BYTES,
       headers: { 'content-disposition': 'attachment; filename="wirebound-export-foo.pptx"', ...headers },

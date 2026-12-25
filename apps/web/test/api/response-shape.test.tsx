@@ -39,6 +39,7 @@ import { ApiError } from '../../src/api/client'
 import { createHttpClient } from '../../src/api/http-client'
 import type { ApiClient } from '../../src/api/client'
 import { renderWithProviders } from '../helpers'
+import { orgWire } from '../org-wire'
 
 const UNREADABLE = '서버 응답을 읽을 수 없습니다'
 
@@ -85,10 +86,12 @@ const REVISION = {
 
 /** 경로 끝으로 응답을 고르는 가짜 `fetch`. 전부 200 JSON이다 — 여기서 재는 것은 성공 대역이다. */
 function routedFetch(bodies: Record<string, unknown>): typeof fetch {
-  return (input) => {
+  return (input, init) => {
     const url = String(input)
-    const key = Object.keys(bodies).find((suffix) => url.endsWith(suffix))
-    return Promise.resolve(
+    const key = Object.keys(bodies).find((suffix) => url.endsWith(suffix) || url.split('?')[0]!.endsWith(suffix))
+    return orgWire(
+      url,
+      init?.method,
       new Response(JSON.stringify(key === undefined ? null : bodies[key]), {
         status: 200,
         headers: { 'content-type': 'application/json' },
@@ -283,7 +286,7 @@ describe('성공 응답이 계약을 어기면 — 화면 층', () => {
     // **검사를 빼고 잰 값:** `<main>` 없음 · `innerHTML` **11자**. 관문이 막으면 다른 계약 위반과
     // 같은 경로(`ApiError('internal')` → 실패 → 화면 규칙)로 모여 **셸이 살고 문장이 남는다.**
     renderWithProviders(<App />, {
-      client: client({ '/api/auth/me': USER, '/api/projects': [{ ...PROJECT_ITEM, description: { x: 1 } }] }),
+      client: client({ '/api/auth/me': USER, '/api/v1/orgs/default/projects': [{ ...PROJECT_ITEM, description: { x: 1 } }] }),
       route: '/',
     })
 

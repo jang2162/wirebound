@@ -194,7 +194,7 @@ describe.skipIf(!전제.ok)('페이지 JSON 내보내기 상자 — 실브라우
     const tab = await open(P)
     try {
       // 그 페이지의 코멘트 조회만 붙잡는다 — 내보내기가 페이지와 함께 읽는다(에디터의 다른 조회는 이미 끝났다).
-      await tab.page.route(`**/api/projects/*/pages/${first}/comments**`, async (route) => {
+      await tab.page.route(`**/orgs/default/projects/*/pages/${first}/comments**`, async (route) => {
         caught += 1
         await held
         await route.continue()

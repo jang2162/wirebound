@@ -75,6 +75,11 @@ HTTPS 리버스 프록시를 거쳐 열거나, 서버 자신에서 `http://local
 저장소가 연결되지 않았거나 토큰이 없습니다. 저장소 뿌리에서 `wireb init` 을, 그다음 `wireb login` 을 실행하세요.
 `.wirebound.json` 의 서버 주소를 바꿨다면 `wireb login` 을 다시 하세요. 토큰은 주소에 매입니다.
 
+## `wireb` 가 «이 서버는 wirebound 0.2.0 보다 낮습니다» 라고 한다
+
+CLI 와 MCP 서버 0.2.0 은 옛 서버에 없는 주소를 씁니다.
+서버를 올리거나 `@wirebound/cli` 와 `@wirebound/mcp` 의 0.1.2 를 설치하세요. 0.1.2 는 새 서버에서도 됩니다.
+
 ## MCP 도구가 «[wireb 코드 2] .wirebound.json을 찾을 수 없습니다» 로 답한다
 
 MCP 서버가 연결한 저장소 밖에서 떠서 `.wirebound.json` 을 못 찾았습니다.

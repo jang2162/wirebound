@@ -78,7 +78,7 @@ describe.skipIf(!전제.ok)('배너 «다시 불러오기»와 blur 커밋의 �
       })
     })
     page.on('request', (request) => {
-      if (request.method() === 'GET' && request.url().endsWith(`/api${P}`)) events.push(`${at()} GET page`)
+      if (request.method() === 'GET' && request.url().endsWith(`/orgs/default${P}`)) events.push(`${at()} GET page`)
     })
     try {
       await page.goto(P)
@@ -151,8 +151,8 @@ describe.skipIf(!전제.ok)('배너 «다시 불러오기»와 blur 커밋의 �
     const events: string[] = []
     const t0 = Date.now()
     const at = (): number => Date.now() - t0
-    const firstPath = `/api/projects/${project.id}/pages/${first.id}`
-    const secondPath = `/api/projects/${project.id}/pages/${second.id}`
+    const firstPath = `/api/v1/orgs/default/projects/${project.id}/pages/${first.id}`
+    const secondPath = `/api/v1/orgs/default/projects/${project.id}/pages/${second.id}`
     try {
       await page.goto(`/projects/${project.id}/pages/${first.id}`)
       await canvasFrame(page).locator('body', { hasText: '첫째 원문' }).waitFor()

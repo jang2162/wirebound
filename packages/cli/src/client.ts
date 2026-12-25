@@ -53,6 +53,16 @@ import type { HttpRequestInit, HttpResponse, Io } from './io'
  */
 export const CLIENT_KIND_HEADER = 'x-wb-client'
 
+/**
+ * 프로젝트 데이터의 주소(`/api/v1/orgs/{orgSlug}/projects/…`). 조직이 하나뿐이라 이름은 늘 `default` 다. 0.1.2 까지의 서버에는 없는 주소다 —
+ * 그때의 답은 `serverMessage` 가 알아본다.
+ */
+const ORG_API = '/api/v1/orgs/default'
+
+export function projectApi(projectId: string): string {
+  return `${ORG_API}/projects/${projectId}`
+}
+
 export interface ApiRequest {
   /**
    * **`PATCH`가 있다** — 설계서 「MCP 도구」의 `patch_page`가 `PATCH .../ops`를 부른다.
@@ -176,7 +186,7 @@ function assertOk(response: HttpResponse, text: string, request: ApiRequest, url
     // **상태 코드를 값으로도 나른다**(`CliError.status`의 머리말). 문장은 그대로다.
     throw new CliError(
       EXIT.server,
-      `${serverMessage(text, status)} (${request.method} ${url})`,
+      `${serverMessage(text, status, request.path)} (${request.method} ${url})`,
       status,
       retryAfterSeconds(response.headers.get('retry-after')),
     )
@@ -226,15 +236,20 @@ export function parseJson(response: ApiResponse, what: string): unknown {
  * 봉투가 아니면(프록시가 만든 502 HTML 같은 것) 상태 코드만 말한다 — HTML 본문을
  * 그대로 터미널에 쏟지 않는다.
  */
-function serverMessage(text: string, status: number): string {
+function serverMessage(text: string, status: number, path: string): string {
+  const refused = `서버가 거절했습니다 (${status})`
+  let body: { userMessage?: unknown; error?: { message?: unknown } | null } | null
   try {
-    const parsed = JSON.parse(text) as { error?: { message?: unknown } }
-    const message = parsed.error?.message
-    if (typeof message === 'string' && message.length > 0) return `서버가 거절했습니다 (${status}): ${message}`
+    body = JSON.parse(text)
   } catch {
-    // 아래로 떨어진다.
+    return refused
   }
-  return `서버가 거절했습니다 (${status})`
+  // 옛 서버는 모르는 주소에 옛 봉투의 404 를 준다. 새 서버의 404 는 봉투가 아니다.
+  if (status === 404 && path.startsWith(ORG_API) && body?.error != null) {
+    return '이 서버는 wirebound 0.2.0 보다 낮습니다. 서버를 올리거나 0.1.2 의 @wirebound/cli · @wirebound/mcp 를 쓰세요'
+  }
+  const message = body?.userMessage ?? body?.error?.message
+  return typeof message === 'string' && message.length > 0 ? `${refused}: ${message}` : refused
 }
 
 function describe(error: unknown): string {

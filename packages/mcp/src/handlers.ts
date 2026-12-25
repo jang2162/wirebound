@@ -29,6 +29,7 @@ import {
   lintReport,
   listProject,
   lookupPage,
+  projectApi,
   readCodeEdit,
   readLintConfig,
   requireProject,
@@ -267,7 +268,7 @@ const patchPage: ToolHandler = async (io, args) => {
   try {
     const said = (await callProject(io, open, {
       method: 'PATCH',
-      path: `/api/projects/${open.access.binding.projectId}/pages/${resolved.pageId}/ops`,
+      path: `${projectApi(open.access.binding.projectId)}/pages/${resolved.pageId}/ops`,
       // **`ops`를 그대로 넘긴다** — 검증하는 자리는 서버다(`tools.ts`의 머리말).
       body: { baseSeq, ops: args.ops },
     })) as { seq: number; revisionId: string; warnings?: unknown[] }
@@ -358,7 +359,7 @@ const addComment: ToolHandler = async (io, args) => {
   try {
     const said = (await callProject(io, open, {
       method: 'POST',
-      path: `/api/projects/${open.access.binding.projectId}/pages/${resolved.pageId}/comments`,
+      path: `${projectApi(open.access.binding.projectId)}/pages/${resolved.pageId}/comments`,
       body: { nodeId: args.nodeId, body: args.body },
     })) as { comment: { id: string; authorName: string }; marker: number; seq: number; markerOps: unknown[] }
 

@@ -283,7 +283,7 @@ describe('get_page도 붙지 못하면 결과로 말한다', () => {
 /** `stub`을 쓰지 않는 파일이 되면 import가 죽는다 — 하네스가 그것을 쓴다는 것을 고정한다. */
 it('하네스가 스냅샷 라우트를 실제로 건다', async () => {
   const io = harness({ snapshot: 'none' })
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body: snapshotPayload() })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body: snapshotPayload() })
   const said = (await callJson(io, 'list_pages')) as { pages: unknown[] }
   expect(said.pages).toHaveLength(3)
 })

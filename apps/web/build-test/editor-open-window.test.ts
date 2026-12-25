@@ -266,7 +266,7 @@ function holdNextRead(page: Page, path: string, log: { lines: string[] }): { rea
   let letGo!: () => void
   const read = new Promise<void>((resolve) => (readDone = resolve))
   const gate = new Promise<void>((resolve) => (letGo = resolve))
-  void page.route(`**/api${path}`, async (route: Route) => {
+  void page.route(`**/orgs/default${path}`, async (route: Route) => {
     if (!armed || route.request().method() !== 'GET') return route.fallback()
     armed = false
     const response = await route.fetch()

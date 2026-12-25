@@ -75,7 +75,7 @@
  * 파일의 바이트는 건드리지 않는다.
  */
 import { strFromU8, unzipSync } from 'fflate'
-import { callApiBytes, type ApiBytesResponse, type ApiRequest } from '../client'
+import { callApiBytes, projectApi, type ApiBytesResponse, type ApiRequest } from '../client'
 import { CliError, EXIT, serverError, usageError } from '../exit'
 import type { Io } from '../io'
 import { join, resolveFrom } from '../paths'
@@ -128,7 +128,7 @@ export async function runExport(io: Io, options: ExportOptions): Promise<number>
   const response = await fetchExport(io, access.binding.server, {
     method: 'GET',
     // **형식을 그대로 싣는다.** 서버가 아는 값이 아니면 그쪽이 400을 내고 그 문장이 나온다.
-    path: `/api/projects/${access.binding.projectId}/export?format=${format}`,
+    path: `${projectApi(access.binding.projectId)}/export?format=${format}`,
     token: access.token,
   })
 

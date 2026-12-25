@@ -185,7 +185,7 @@ describe.skipIf(!전제.ok)('자리표시자의 그림 — 실브라우저', () 
   it('SVG 주소를 탭으로 직접 열어도 스크립트가 안 돈다 — 격리 머리 · 카나리아: 머리 없이 낸 같은 바이트는 돈다', async () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 800, height: 600 } })
     try {
-      const url = `/api/projects/${projectId}/assets/${sha256(SVG)}`
+      const url = `/api/v1/orgs/default/projects/${projectId}/assets/${sha256(SVG)}`
       const response = await page.goto(url)
       const headers = response!.headers()
       expect({
@@ -204,7 +204,7 @@ describe.skipIf(!전제.ok)('자리표시자의 그림 — 실브라우저', () 
       await sleep(300)
       const opened = await page.evaluate(() => (window as { __wbSvgRan?: number }).__wbSvgRan ?? 0)
       // 카나리아 — 같은 origin 의 다른 주소에서 같은 바이트를 격리 머리 없이 내면 스크립트가 돈다(이 판이 «도는 것» 을 볼 수 있다).
-      const bare = `/api/projects/${projectId}/assets/bare-canary.svg`
+      const bare = `/api/v1/orgs/default/projects/${projectId}/assets/bare-canary.svg`
       await page.route(`**${bare}`, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG }))
       await page.goto(bare)
       await sleep(300)
@@ -418,7 +418,7 @@ describe.skipIf(!전제.ok)('자리표시자의 그림 — 실브라우저', () 
     await writeFile(file, solidPng(10, 10, [10, 20, 30]))
     let uploads = 0
     page.on('request', (request) => {
-      if (request.method() === 'POST' && /\/api\/projects\/[^/]+\/assets$/.test(new URL(request.url()).pathname)) uploads += 1
+      if (request.method() === 'POST' && /\/orgs\/default\/projects\/[^/]+\/assets$/.test(new URL(request.url()).pathname)) uploads += 1
     })
     try {
       await page.goto(P)

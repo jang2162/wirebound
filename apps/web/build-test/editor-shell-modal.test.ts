@@ -247,7 +247,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
     const snapshot = await call('POST', `/projects/${projectId}/snapshots`, { tag: 'narrow' })
     if (snapshot.status !== 201) throw new Error(`픽스처 snapshot ${snapshot.status}`)
     const { context, page } = await stack.openTab(stack.users.bob, { viewport: { width: 1024, height: 700 } })
-    await page.route(`**/api/projects/${projectId}/theme`, (route) =>
+    await page.route(`**/orgs/default/projects/${projectId}/theme`, (route) =>
       route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: '테마 실패' }) }),
     )
     try {

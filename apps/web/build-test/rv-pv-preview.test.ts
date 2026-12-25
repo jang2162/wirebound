@@ -287,17 +287,17 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
     ]) {
       const { context, page } = await stack.openTab(stack.users.alice, { viewport })
       try {
-        await page.route(`**/api/projects/${projectId}/theme`, async (route) => {
+        await page.route(`**/orgs/default/projects/${projectId}/theme`, async (route) => {
           if (route.request().method() !== 'PUT') return route.fallback()
           await route.fulfill({
-            status: 422,
-            contentType: 'application/json',
+            status: 400,
+            contentType: 'application/problem+json',
             body: JSON.stringify({
-              error: {
-                code: 'validation-failed',
-                message: '검증 실패',
-                issues: [{ path: 'tokens.semantic.primary', message: '서버가 거절한 색' }],
-              },
+              status: 400,
+              code: 'validation_failed',
+              reason: 'invalid_document',
+              userMessage: '검증 실패',
+              issues: [{ path: 'tokens.semantic.primary', message: '서버가 거절한 색' }],
             }),
           })
         })
@@ -345,17 +345,17 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
   it('M2b — 390 에서 «토큰 저장» 이 다른 탭의 422 를 받으면 «값을 확인하세요» 문장이 창 안에 선다', async () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 390, height: 844 } })
     try {
-      await page.route(`**/api/projects/${projectId}/theme`, async (route) => {
+      await page.route(`**/orgs/default/projects/${projectId}/theme`, async (route) => {
         if (route.request().method() !== 'PUT') return route.fallback()
         await route.fulfill({
-          status: 422,
-          contentType: 'application/json',
+          status: 400,
+          contentType: 'application/problem+json',
           body: JSON.stringify({
-            error: {
-              code: 'validation-failed',
-              message: '검증 실패',
-              issues: [{ path: 'tokens.semantic.primary', message: '서버가 거절한 색' }],
-            },
+            status: 400,
+            code: 'validation_failed',
+            reason: 'invalid_document',
+            userMessage: '검증 실패',
+            issues: [{ path: 'tokens.semantic.primary', message: '서버가 거절한 색' }],
           }),
         })
       })

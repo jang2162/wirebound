@@ -77,7 +77,7 @@ function harness(options?: { heartbeatMs?: number; reconnectDelaysMs?: number[] 
   const frames: ServerFrame[] = []
   const statuses: RealtimeStatus[] = []
   const connection = openRealtime({
-    url: 'ws://x/api/projects/p/ws',
+    url: 'ws://x/api/v1/orgs/default/projects/p/ws',
     onFrame: (frame) => frames.push(frame),
     onStatus: (status) => statuses.push(status),
     createSocket: () => {

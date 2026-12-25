@@ -7,7 +7,7 @@
  * 그래서 앞에서 이미 된 것을 결과가 말한다(`applied`).
  */
 import type { CodeGroup } from '@wirebound/schema'
-import { callApi, parseJson } from './client'
+import { callApi, parseJson, projectApi } from './client'
 import { CliError, usageError } from './exit'
 import type { Io } from './io'
 import type { ProjectAccess } from './project'
@@ -40,7 +40,7 @@ export type CodeEdit =
 export const CODE_EDIT_OPS = ['add-group', 'update-group', 'delete-group', 'add-item', 'update-item', 'delete-item'] as const
 
 function base(access: ProjectAccess): string {
-  return `/api/projects/${access.binding.projectId}/codes`
+  return `${projectApi(access.binding.projectId)}/codes`
 }
 
 const seg = (value: string): string => encodeURIComponent(value)
@@ -49,20 +49,20 @@ const seg = (value: string): string => encodeURIComponent(value)
 export async function fetchCodeTable(io: Io, access: ProjectAccess): Promise<CodeTableListing> {
   const { server } = access.binding
   const table = parseJson(await callApi(io, server, { method: 'GET', path: base(access), token: access.token }), '공통코드 표') as {
-    groups: CodeGroup[]
+    data: CodeGroup[]
   }
   const counts = parseJson(
     await callApi(io, server, { method: 'GET', path: `${base(access)}/usage-counts`, token: access.token }),
     '공통코드 사용 수',
   ) as { counts: CodeUsageCounts }
-  return { groups: table.groups, counts: counts.counts }
+  return { groups: table.data, counts: counts.counts }
 }
 
 /** 그 그룹(· 항목)을 가리키는 노드. */
 export async function fetchCodeUsage(io: Io, access: ProjectAccess, group: string, item?: string): Promise<CodeUsageHit[]> {
   const query = `group=${seg(group)}${item === undefined ? '' : `&item=${seg(item)}`}`
   const response = await callApi(io, access.binding.server, { method: 'GET', path: `${base(access)}/usage?${query}`, token: access.token })
-  return (parseJson(response, '공통코드 사용처') as { usage: CodeUsageHit[] }).usage
+  return (parseJson(response, '공통코드 사용처') as { data: CodeUsageHit[] }).data
 }
 
 /** 쓰기 하나를 보낸다. 서버가 거절하면 `CliError`(상태 코드를 든다)를 던진다. */

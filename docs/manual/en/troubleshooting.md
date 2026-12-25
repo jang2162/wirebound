@@ -75,6 +75,11 @@ Those lines show which step stopped. The developer guide [`docs/guides/drag-debu
 The repository is not linked, or the token is missing. Run `wireb init` in the repository root and then `wireb login`.
 If you changed the server URL in `.wirebound.json`, run `wireb login` again. Tokens are bound to the URL.
 
+## `wireb` says "이 서버는 wirebound 0.2.0 보다 낮습니다"
+
+The message means "this server is older than wirebound 0.2.0". The CLI and MCP server 0.2.0 use addresses that older servers do not have.
+Upgrade the server, or install version 0.1.2 of `@wirebound/cli` and `@wirebound/mcp`. Version 0.1.2 also works with newer servers.
+
 ## The MCP tool answers "[wireb 코드 2] .wirebound.json을 찾을 수 없습니다"
 
 The MCP server started outside the linked repository, so it could not find `.wirebound.json`.

@@ -109,7 +109,7 @@ describe.skipIf(!전제.ok)('트리 끌어 놓기 · 줄 행동 — 실브라우
     const writes: string[] = []
     const patches: string[] = []
     page.on('request', (request: Request) => {
-      if (request.method() !== 'GET' && /\/api\/projects\/[^/]+\/(menu|pages)\//.test(request.url())) {
+      if (request.method() !== 'GET' && /\/orgs\/default\/projects\/[^/]+\/(menu|pages)\//.test(request.url())) {
         writes.push(`${request.method()} ${new URL(request.url()).pathname}`)
       }
     })
@@ -197,7 +197,7 @@ describe.skipIf(!전제.ok)('트리 끌어 놓기 · 줄 행동 — 실브라우
       )
       expect(titles(tree.find((m) => m.title === '나')!.pages)).toEqual(['나1', '가2', '나2'])
       expect(titles(tree.find((m) => m.title === '가')!.pages)).toEqual(['가1'])
-      expect(writes).toEqual([`PATCH /api/projects/${projectId}/pages/${ids['가2']}`])
+      expect(writes).toEqual([`PATCH /api/v1/orgs/default/projects/${projectId}/pages/${ids['가2']}`])
       // 끈 링크가 열리지 않았다 — 뗀 뒤 브라우저가 그 링크에 내는 click 을 삼킨다(`use-pointer-drag.ts` «끈 뒤의 클릭을 삼킨다»).
       expect(new URL(page.url()).pathname).toBe(P)
     } finally {

@@ -32,7 +32,7 @@ function pullIo(options: { cwd?: string; token?: string; env?: Record<string, st
     })
   }
   const io = createFakeIo({ cwd: options.cwd ?? '/repo', files, env: options.env })
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body: PAYLOAD })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body: PAYLOAD })
   return io
 }
 
@@ -44,7 +44,7 @@ describe('wireb pull', () => {
     expect(code, io.stderr.join('\n')).toBe(EXIT.ok)
     expect(io.requests).toHaveLength(1)
     expect(io.requests[0]?.method).toBe('GET')
-    expect(io.requests[0]?.url).toBe(`${SERVER}/api/projects/${PROJECT}/snapshot`)
+    expect(io.requests[0]?.url).toBe(`${SERVER}/api/v1/orgs/default/projects/${PROJECT}/snapshot`)
     expect(io.requests[0]?.headers.authorization).toBe('Bearer RAWTOKEN')
   })
 
@@ -112,9 +112,9 @@ describe('세 갈래를 갈라 말한다', () => {
 
   it('② 프로젝트가 안 맞는다 → 3, 서버가 쓴 문장을 옮긴다', async () => {
     const io = pullIo({ token: 'RAWTOKEN' })
-    stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, {
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, {
       status: 404,
-      body: { error: { code: 'not-found', message: '프로젝트를 찾을 수 없습니다' } },
+      body: { code: 'not_found', userMessage: '프로젝트를 찾을 수 없습니다' },
     })
     const code = await run(['pull'], io)
 
@@ -124,9 +124,20 @@ describe('세 갈래를 갈라 말한다', () => {
     expect(io.fs.has(`/repo/${DEFAULT_PULL_FILE}`)).toBe(false)
   })
 
+  it('0.1.2 까지의 서버는 이 주소를 모른다 → 3, 서버를 올리라고 말한다', async () => {
+    const io = pullIo({ token: 'RAWTOKEN' })
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, {
+      status: 404,
+      body: { error: { code: 'not-found', message: '대상을 찾을 수 없습니다' } },
+    })
+    expect(await run(['pull'], io)).toBe(EXIT.server)
+    expect(io.stderr.join('\n')).toContain('0.2.0')
+    expect(io.stderr.join('\n')).not.toContain('대상을 찾을 수 없습니다')
+  })
+
   it('③ 서버가 죽었다 → 4, 주소와 원인을 말한다', async () => {
     const io = pullIo({ token: 'RAWTOKEN' })
-    stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, () => {
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, () => {
       const error = new TypeError('fetch failed')
       ;(error as { cause?: unknown }).cause = new Error('connect ECONNREFUSED 127.0.0.1:3001')
       return error
@@ -160,7 +171,7 @@ describe('세 갈래를 갈라 말한다', () => {
 
   it('JSON이 아닌 응답도 3이다 — 본문을 터미널에 쏟지 않는다', async () => {
     const io = pullIo({ token: 'RAWTOKEN' })
-    stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, {
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, {
       status: 502,
       text: '<html><body>Bad Gateway</body></html>',
     })

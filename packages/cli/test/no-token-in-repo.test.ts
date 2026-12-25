@@ -31,20 +31,20 @@ function fullRun(): FakeIo {
     body: { id: 'u1' },
     setCookie: ['wb_session=SESSIONVALUE; Path=/; HttpOnly'],
   })
-  stub(io, 'POST', `/api/projects/${PROJECT}/tokens`, { status: 201, body: { value: TOKEN } })
+  stub(io, 'POST', `/api/v1/orgs/default/projects/${PROJECT}/tokens`, { status: 201, body: { value: TOKEN } })
   stub(io, 'POST', '/api/auth/logout', { status: 204 })
   // **빈 프로젝트로 재지 않는다.** `page get`은 페이지가 없으면 코드 1로 끝나고, 그러면
   // `runAllCommands`의 대조가 죽거나(그쪽이 먼저 말한다) 아무것도 안 훑는 census가 된다.
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body: snapshotPayload() })
-  stub(io, 'GET', `/api/projects/${PROJECT}/export?format=html`, { status: 200, bytes: bundleZip() })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body: snapshotPayload() })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/export?format=html`, { status: 200, bytes: bundleZip() })
   // `codes …` 다섯 — 표 · 사용 수 · 사용처 · 쓰기(지금 서버 값을 부른다 — 리포에 아무것도 안 쓴다).
-  const codes = `/api/projects/${PROJECT}/codes`
+  const codes = `/api/v1/orgs/default/projects/${PROJECT}/codes`
   stub(io, 'GET', codes, {
     status: 200,
-    body: { groups: [{ key: 'KIND', name: '구분', items: [{ value: 'A', name: '가', active: true }] }] },
+    body: { data: [{ key: 'KIND', name: '구분', items: [{ value: 'A', name: '가', active: true }] }] },
   })
   stub(io, 'GET', `${codes}/usage-counts`, { status: 200, body: { counts: {} } })
-  stub(io, 'GET', `${codes}/usage?group=KIND`, { status: 200, body: { usage: [] } })
+  stub(io, 'GET', `${codes}/usage?group=KIND`, { status: 200, body: { data: [] } })
   stub(io, 'PATCH', `${codes}/KIND`, { status: 200, body: { group: { key: 'KIND', name: '구분', items: [] } } })
   stub(io, 'PATCH', `${codes}/KIND/items/A`, { status: 200, body: { item: { value: 'A', name: '가', active: true } } })
   stub(io, 'DELETE', `${codes}/KIND/items/A`, { status: 204 })

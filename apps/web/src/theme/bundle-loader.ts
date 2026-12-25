@@ -25,6 +25,7 @@
  */
 import type { ThemeDefinition, ThemeManifest } from '@wirebound/theme-sdk'
 import { adoptManifest, installRuntime, type RuntimeHandle } from '@wirebound/theme-sdk/runtime'
+import { ORG_API } from '../api/org-api'
 import type { ThemeRef } from '../api/types'
 
 export type { ThemeRef } from '../api/types'
@@ -39,9 +40,9 @@ export interface ThemeBundleLoader {
 /** 번들 하나를 기다리는 한도. 넘으면 캔버스는 기본 뷰로 그리고 알린다(`theme/project-theme.tsx`). */
 export const BUNDLE_DEADLINE_MS = 10_000
 
-/** 판 안 파일의 주소(api `GET /api/theme-packages/:id/:version/files/*`). */
+/** 판 안 파일의 주소(api `GET …/theme-packages/:id/:version/files/*`). */
 export function themeFileUrl(ref: ThemeRef, file: string): string {
-  return `/api/theme-packages/${encodeURIComponent(ref.themeId)}/${encodeURIComponent(ref.version)}/files/${file}`
+  return `${ORG_API}/theme-packages/${encodeURIComponent(ref.themeId)}/${encodeURIComponent(ref.version)}/files/${file}`
 }
 
 export function refKey(ref: ThemeRef): string {

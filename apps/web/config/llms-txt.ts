@@ -270,9 +270,12 @@ export function renderLlmsTxt(): string {
   line('## REST API (summary)')
   line()
   line(
-    '- Auth: `Authorization: Bearer <token>` (the token from `wireb login`). A token works only on routes under `/api/projects/:projectId/` of its own project — another project answers 404. It cannot open the WebSocket or manage tokens. Permission is the member role at request time: viewer < editor < owner.',
+    '- Auth: `Authorization: Bearer <token>` (the token from `wireb login`). A token works only on routes under `/api/v1/orgs/:orgSlug/projects/:projectId/` of its own project — another project answers 404. It cannot open the WebSocket or manage tokens. Permission is the member role at request time: viewer < editor < owner.',
   )
-  line('- Bodies are JSON with camelCase keys. Errors: `{ "error": { "code", "message", "issues"? } }`.')
+  line('- `:orgSlug` is always `default`. Any other value answers 404.')
+  line(
+    '- Bodies are JSON with camelCase keys. Lists answer `{ "data": [...], "nextCursor": string | null }`; pass `nextCursor` back as `?cursor=` until it is null. Errors are `application/problem+json` with `status`, `code`, `reason`?, `userMessage` and `issues`?.',
+  )
   line(
     `- Edits are optimistic: send the \`headSeq\` you read as \`baseSeq\`. A stale \`baseSeq\` is 409 — re-read and rebuild, never resend the same ops on a new \`baseSeq\`. At most ${MAX_OPS_PER_EDIT} ops per edit.`,
   )

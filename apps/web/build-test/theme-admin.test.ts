@@ -78,7 +78,7 @@ describe.skipIf(!전제.ok)('관리자 화면에서 올리고 설정에서 바�
       ])
       expect(await canvasSheets(b.page)).toEqual(['style:base', 'link:theme', 'style:tokens'])
       const href = await canvasFrame(b.page).locator('head link[data-wb-style="theme"]').getAttribute('href')
-      expect(href).toBe('/api/theme-packages/sample/1.0.0/files/theme.css')
+      expect(href).toBe('/api/v1/orgs/default/theme-packages/sample/1.0.0/files/theme.css')
     } finally {
       await a.context.close()
       await b.context.close()

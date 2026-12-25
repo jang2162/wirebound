@@ -14,7 +14,7 @@
  *   기본값과 같은 값을 뺀다. 판 3 복원도 같은 함수를 지난다(그쪽은 이슈가 난 키를 버린다).
  * - 커밋 직전에 역할 · 자격을 다시 보고(`recheckProjectRole`), 커밋 뒤 `theme-changed` 를 방송한다.
  */
-import type { FastifyInstance, FastifyReply } from 'fastify'
+import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import type { ThemeManifest } from '@wirebound/themes'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
@@ -88,7 +88,7 @@ export function projectThemeRoutes() {
       })
     })
 
-    app.put('/:projectId/theme', { preHandler: projectGuard('owner') }, async (request, reply) => {
+    app.put('/:projectId/theme', { preHandler: projectGuard('owner') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
       const body = parseBody(ThemeBody, request.body)
 

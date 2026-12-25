@@ -353,7 +353,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         await canvasFrame(page).locator('[data-wb-id="n_btngo000001"]').click()
         await page.keyboard.press('ControlOrMeta+c')
         let held = 0
-        await page.route(/\/api\/projects\/[^/]+\/tree$/, async (route) => {
+        await page.route(/\/orgs\/default\/projects\/[^/]+\/tree$/, async (route) => {
           held += 1
           await sleep(hold)
           if (failsTree(name)) await route.abort().catch(() => {})

@@ -15,6 +15,7 @@ import {
   type ReadOptions,
   type WriteOptions,
 } from './client'
+import { ORG_PATH, screenError } from './org-api'
 import { isSessionUserChanged, KNOWN_USER_HEADER, type KnownUserHolder } from './known-user'
 import type {
   AdminInvite,
@@ -1044,6 +1045,18 @@ function isMarkerChange(value: unknown): boolean {
  *
  * 본문이 리터럴 `null`인 경우와는 구분된다(그때는 `null`이 돌아온다).
  */
+interface ListPage {
+  data: unknown[]
+  nextCursor: string | null
+}
+
+/** 나눠 주는 목록을 한 번에 받는 수 — 서버의 상한이다(`apps/api/src/http/paging.ts`). */
+const LIST_LIMIT = 200
+
+function isListPage(value: unknown): boolean {
+  return isRecord(value) && Array.isArray(value['data']) && (value['nextCursor'] === null || typeof value['nextCursor'] === 'string')
+}
+
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json()
@@ -1069,7 +1082,15 @@ async function toApiError(response: Response): Promise<ApiError> {
     return new ApiError(response.status, 'internal', UNREADABLE)
   }
 
-  const error = (body as { error?: unknown }).error
+  // 조직 주소의 오류(RFC 9457). 로그인 · 계정 · 서버 관리는 아래의 봉투다.
+  const problem = body as Record<string, unknown>
+  if (typeof problem['code'] === 'string') {
+    const { status, code } = screenError(response.status, problem['code'], problem['reason'])
+    const message = typeof problem['userMessage'] === 'string' ? problem['userMessage'] : UNREADABLE
+    return new ApiError(status, code, message, readIssues(problem), true, problem['current'])
+  }
+
+  const error = problem['error']
   if (typeof error !== 'object' || error === null) {
     return new ApiError(response.status, 'internal', UNREADABLE)
   }
@@ -1472,7 +1493,32 @@ export function createHttpClient(
     return parsed as T
   }
 
-  const projectPath = (projectId: string): string => `/projects/${encodeURIComponent(projectId)}`
+  /**
+   * 조직 주소의 목록(`{ data, nextCursor, … }`)을 읽는다. `key` 는 부르는 쪽이 아는 칸의 이름이고, `null` 이면 배열만 돌려준다. 나눠 준 것의
+   * 다음 쪽은 읽지 않는다 — 끝까지 읽어야 하는 목록은 `listAll` 이다.
+   */
+  async function list<T>(path: string, key: string | null, shape: Shape, options?: SendOptions): Promise<T> {
+    const { data, nextCursor: _, ...rest } = await request<ListPage>('GET', path, isListPage, undefined, options)
+    const value = key === null ? data : { ...rest, [key]: data }
+    if (!shape(value)) throw new ApiError(200, 'internal', UNREADABLE)
+    return value as T
+  }
+
+  /** 코멘트 · 스냅샷처럼 나눠 주는 목록을 끝까지 읽는다. 화면이 전부를 센다(번호 · 태그). */
+  async function listAll<T>(path: string, shape: Shape, options?: SendOptions): Promise<T[]> {
+    const all: T[] = []
+    let cursor: string | null = null
+    do {
+      const query: string = `?limit=${LIST_LIMIT}${cursor === null ? '' : `&cursor=${encodeURIComponent(cursor)}`}`
+      const page: ListPage = await request<ListPage>('GET', path + query, isListPage, undefined, options)
+      if (!shape(page.data)) throw new ApiError(200, 'internal', UNREADABLE)
+      all.push(...(page.data as T[]))
+      cursor = page.nextCursor
+    } while (cursor !== null)
+    return all
+  }
+
+  const projectPath = (projectId: string): string => `${ORG_PATH}/projects/${encodeURIComponent(projectId)}`
 
   /**
    * **그림 올리기는 `XMLHttpRequest` 다** — `fetch` 는 올리는 바이트의 진행을 못 준다(설계 «그림 칸» 의 «진행»). 머리(연결 id · 아는 사용자)와 실패
@@ -1536,7 +1582,7 @@ export function createHttpClient(
   const menuPath = (projectId: string, nodeId: string): string => `${projectPath(projectId)}/menu/${encodeURIComponent(nodeId)}`
   const modulesPath = (projectId: string): string => `${projectPath(projectId)}/modules`
   const modulePath = (projectId: string, moduleId: string): string => `${modulesPath(projectId)}/${encodeURIComponent(moduleId)}`
-  const myModulePath = (moduleId: string): string => `/me/modules/${encodeURIComponent(moduleId)}`
+  const myModulePath = (moduleId: string): string => `${ORG_PATH}/personal-modules/${encodeURIComponent(moduleId)}`
   const codesPath = (projectId: string): string => `${projectPath(projectId)}/codes`
   const codeGroupPath = (projectId: string, key: string): string => `${codesPath(projectId)}/${encodeURIComponent(key)}`
   const codeItemPath = (projectId: string, key: string, value: string): string =>
@@ -1544,20 +1590,20 @@ export function createHttpClient(
 
   const commentsPath = (projectId: string, pageId: string): string => `${pagePath(projectId, pageId)}/comments`
 
-  const packagePath = (ref: ThemeRef): string => `/theme-packages/${encodeURIComponent(ref.themeId)}/${encodeURIComponent(ref.version)}`
+  const packagePath = (ref: ThemeRef): string =>
+    `${ORG_PATH}/theme-packages/${encodeURIComponent(ref.themeId)}/${encodeURIComponent(ref.version)}`
 
   return {
     login: (email, password) => request<SessionUser>('POST', '/auth/login', SHAPES.sessionUser, { email, password }),
     logout: () => request<void>('POST', '/auth/logout', SHAPES.noBody),
     me: (options) => request<SessionUser>('GET', '/auth/me', SHAPES.sessionUser, undefined, options),
-    listProjects: () => request<ProjectListItem[]>('GET', '/projects', SHAPES.projectList),
+    listProjects: () => list<ProjectListItem[]>(`${ORG_PATH}/projects`, null, SHAPES.projectList),
     listMyTokens: () => request<MyApiToken[]>('GET', '/auth/tokens', SHAPES.myTokens),
     revokeMyToken: (tokenId) => request<void>('DELETE', `/auth/tokens/${encodeURIComponent(tokenId)}`, SHAPES.noBody),
     revokeAllMyTokens: () => request<{ revoked: number }>('DELETE', '/auth/tokens', SHAPES.revokedCount),
     changePassword: (currentPassword, newPassword) =>
       request<void>('POST', '/auth/password', SHAPES.noBody, { currentPassword, newPassword }),
-    listMembers: (projectId, options) =>
-      request<ProjectMember[]>('GET', `${projectPath(projectId)}/members`, SHAPES.members, undefined, options),
+    listMembers: (projectId, options) => list<ProjectMember[]>(`${projectPath(projectId)}/members`, null, SHAPES.members, options),
     addMember: (projectId, email, role) =>
       request<ProjectMember>('POST', `${projectPath(projectId)}/members`, SHAPES.member, { email, role }),
     updateMemberRole: (projectId, userId, role) =>
@@ -1573,7 +1619,7 @@ export function createHttpClient(
       // **선언된 키만 담는다**(`declaredOnly`). `description`을 주지 않으면 그 키를 만들지 않고,
       // 응답 객체처럼 `id`·`role`이 섞인 것을 넘겨도 그 둘이 나가지 않는다 — 나가면 서버가
       // 400을 낸다(그 머리말의 표).
-      request<ProjectDetail>('POST', '/projects', SHAPES.projectDetail, declaredOnly(body, BODY_KEYS.createProject)),
+      request<ProjectDetail>('POST', `${ORG_PATH}/projects`, SHAPES.projectDetail, declaredOnly(body, BODY_KEYS.createProject)),
     // **`async`인 것이 요점이다** — `updateBody`가 빈 본문에서 던지는데, 동기 `throw`면
     // `await` 없이 `.catch`를 붙인 호출부가 잡지 못한다(`updateMenu`와 같은 자리).
     // **실측: `async`를 지우면 3 사망**(빈 본문 · undefined만 담긴 본문 · 동기 throw 케이스).
@@ -1681,8 +1727,7 @@ export function createHttpClient(
       ),
     // 코멘트 다섯. **경로가 전부 `.../pages/:pageId/comments` 아래다** — 코멘트는
     // 프로젝트가 아니라 **페이지의 노드**에 붙는다(노드 id는 그 문서 안에서만 뜻이 있다).
-    listComments: (projectId, pageId, options) =>
-      request<Comment[]>('GET', commentsPath(projectId, pageId), SHAPES.commentList, undefined, options),
+    listComments: (projectId, pageId, options) => listAll<Comment>(commentsPath(projectId, pageId), SHAPES.commentList, options),
     commentIndex: (projectId, options) =>
       request<CommentIndex>('GET', `${projectPath(projectId)}/comments/index`, SHAPES.commentIndex, undefined, options),
     createComment: (projectId, pageId, body, options) =>
@@ -1718,7 +1763,7 @@ export function createHttpClient(
       request<MarkerChange>('POST', `${commentsPath(projectId, pageId)}/renumber`, SHAPES.markerChange, undefined, options),
     // `{ modules }` · `{ module }` 봉투를 여기서 벗긴다 — `getTree` 와 같은 자리다(봉투가 계약대로인 것은 `request` 가 이미 확인했다).
     listModules: async (projectId, options) =>
-      (await request<{ modules: ProjectModule[] }>('GET', modulesPath(projectId), SHAPES.moduleListEnvelope, undefined, options)).modules,
+      (await list<{ modules: ProjectModule[] }>(modulesPath(projectId), 'modules', SHAPES.moduleListEnvelope, options)).modules,
     getModule: async (projectId, moduleId, options) =>
       (await request<{ module: ProjectModule }>('GET', modulePath(projectId, moduleId), SHAPES.moduleEnvelope, undefined, options)).module,
     createModule: async (projectId, body) =>
@@ -1742,7 +1787,7 @@ export function createHttpClient(
     deleteModule: (projectId, moduleId) => request<void>('DELETE', modulePath(projectId, moduleId), SHAPES.noBody),
     // 공통코드 — 봉투(`{ groups }` · `{ group }` · `{ item }` · `{ usage }` · `{ counts }`)를 여기서 벗긴다.
     listCodes: async (projectId, options) =>
-      (await request<{ groups: CodeGroup[] }>('GET', codesPath(projectId), SHAPES.codeTable, undefined, options)).groups,
+      (await list<{ groups: CodeGroup[] }>(codesPath(projectId), 'groups', SHAPES.codeTable, options)).groups,
     createCodeGroup: async (projectId, body) =>
       (
         await request<{ group: CodeGroup }>(
@@ -1783,8 +1828,7 @@ export function createHttpClient(
     deleteCodeItem: (projectId, key, value) => request<void>('DELETE', codeItemPath(projectId, key, value), SHAPES.noBody),
     codeUsage: async (projectId, group, item, options) => {
       const query = new URLSearchParams({ group, ...(item === undefined ? {} : { item }) })
-      return (await request<{ usage: UsageHit[] }>('GET', `${codesPath(projectId)}/usage?${query}`, SHAPES.codeUsage, undefined, options))
-        .usage
+      return (await list<{ usage: UsageHit[] }>(`${codesPath(projectId)}/usage?${query}`, 'usage', SHAPES.codeUsage, options)).usage
     },
     codeUsageCounts: async (projectId, options) =>
       (
@@ -1798,14 +1842,14 @@ export function createHttpClient(
       ).counts,
     // 개인 모듈 — 봉투 · 검사가 프로젝트 모듈과 같다(같은 꼴을 낸다).
     listMyModules: async (options) =>
-      (await request<{ modules: PersonalModule[] }>('GET', '/me/modules', SHAPES.moduleListEnvelope, undefined, options)).modules,
+      (await list<{ modules: PersonalModule[] }>(`${ORG_PATH}/personal-modules`, 'modules', SHAPES.moduleListEnvelope, options)).modules,
     getMyModule: async (moduleId, options) =>
       (await request<{ module: PersonalModule }>('GET', myModulePath(moduleId), SHAPES.moduleEnvelope, undefined, options)).module,
     createMyModule: async (body) =>
       (
         await request<{ module: PersonalModule }>(
           'POST',
-          '/me/modules',
+          `${ORG_PATH}/personal-modules`,
           SHAPES.moduleEnvelope,
           declaredOnly(body, BODY_KEYS.createMyModule),
         )
@@ -1821,12 +1865,15 @@ export function createHttpClient(
       ).module,
     deleteMyModule: (moduleId) => request<void>('DELETE', myModulePath(moduleId), SHAPES.noBody),
     uploadAsset: (projectId, file, name, options) => uploadAsset(projectId, file, name, options),
-    listAssets: (projectId, options) => request<AssetList>('GET', `${projectPath(projectId)}/assets`, SHAPES.assetList, undefined, options),
+    listAssets: (projectId, options) => list<AssetList>(`${projectPath(projectId)}/assets`, 'assets', SHAPES.assetList, options),
     claimAssets: (projectId, ids, from) =>
       request<AssetClaimResult>('POST', `${projectPath(projectId)}/assets/claim`, SHAPES.assetClaim, { ids: [...ids], from }),
     claimMyAssets: (ids, fromProjectId) =>
-      request<AssetClaimResult>('POST', '/me/assets/claim', SHAPES.assetClaim, { ids: [...ids], from: { projectId: fromProjectId } }),
-    listSnapshots: (projectId) => request<SnapshotSummary[]>('GET', `${projectPath(projectId)}/snapshots`, SHAPES.snapshotList),
+      request<AssetClaimResult>('POST', `${ORG_PATH}/personal-assets/claim`, SHAPES.assetClaim, {
+        ids: [...ids],
+        from: { projectId: fromProjectId },
+      }),
+    listSnapshots: (projectId) => listAll<SnapshotSummary>(`${projectPath(projectId)}/snapshots`, SHAPES.snapshotList),
     // **응답이 더 넓다(`payload`가 붙는다).** `SHAPES.snapshot`은 그것을 보지 않고 통과시킨다 —
     // 이 화면이 payload를 읽지 않기 때문이다(`api/client.ts`의 `createSnapshot` 주석).
     createSnapshot: (projectId, body) =>
@@ -1878,21 +1925,19 @@ export function createHttpClient(
       }
     },
     listMyRevisions: (projectId, pageId, options) =>
-      request<RevisionInverse[]>(
-        'GET',
+      list<RevisionInverse[]>(
         // `mine=true`와 `fields=inverse`(`ops`를 안 싣는다 — `RevisionInverse`)뿐이다. 선언하지 않은 쿼리 키는 400이므로(README) 캐시 버스터도
         // 붙일 수 없고, `limit`은 기본값 50이 설계서 「개인 undo/redo」의 "최근 50개"와 같아 생략한다.
         `${pagePath(projectId, pageId)}/revisions?mine=true&fields=inverse`,
+        null,
         SHAPES.revisionList,
-        undefined,
         options,
       ),
     listRevisionsBefore: (projectId, pageId, range, options) =>
-      request<RevisionInverse[]>(
-        'GET',
+      list<RevisionInverse[]>(
         `${pagePath(projectId, pageId)}/revisions?beforeSeq=${range.beforeSeq}&limit=${range.limit}&fields=inverse`,
+        null,
         SHAPES.revisionList,
-        undefined,
         options,
       ),
     getProjectTheme: (projectId, options) =>
@@ -1922,18 +1967,12 @@ export function createHttpClient(
         undefined,
         options,
       ),
-    listThemePackages: (options) => request<ThemePackageSummary[]>('GET', '/theme-packages', SHAPES.themePackageList, undefined, options),
+    listThemePackages: (options) => list<ThemePackageSummary[]>(`${ORG_PATH}/theme-packages`, null, SHAPES.themePackageList, options),
     getThemeManifest: (ref, options) =>
       request<ThemeManifest>('GET', `${packagePath(ref)}/manifest`, SHAPES.themeManifest, undefined, options),
     uploadThemePackage: async (file) =>
-      shaped<ThemePackageUploaded>(await sendBody('POST', '/admin/theme-packages', file, THEME_PACKAGE_TYPE), SHAPES.themeUploaded),
-    setThemePackageHidden: (ref, hidden) =>
-      request<ThemePackageVersion>(
-        'PATCH',
-        `/admin/theme-packages/${encodeURIComponent(ref.themeId)}/${encodeURIComponent(ref.version)}`,
-        SHAPES.themePackageVersion,
-        { hidden },
-      ),
+      shaped<ThemePackageUploaded>(await sendBody('POST', `${ORG_PATH}/theme-packages`, file, THEME_PACKAGE_TYPE), SHAPES.themeUploaded),
+    setThemePackageHidden: (ref, hidden) => request<ThemePackageVersion>('PATCH', packagePath(ref), SHAPES.themePackageVersion, { hidden }),
     // `downloadExport` 와 같은 꼴 — 시간 제한을 안 걸고 받은 것의 형식을 본다(개발 프록시가 빠지면 `index.html` 이 200 으로 온다).
     downloadThemeTemplate: async (options) => {
       const response = await send('GET', '/admin/theme-template.zip', undefined, {
@@ -1973,11 +2012,16 @@ export function createHttpClient(
       request<CreatedInvite>('POST', '/admin/invites', SHAPES.createdInvite, declaredOnly(body, BODY_KEYS.createInvite)),
     revokeInvite: (inviteId) =>
       request<{ invite: AdminInvite }>('POST', `/admin/invites/${encodeURIComponent(inviteId)}/revoke`, SHAPES.adminInviteResult),
-    listAdminProjects: (options) => request<AdminProject[]>('GET', '/admin/projects', SHAPES.adminProjects, undefined, options),
+    listAdminProjects: (options) => list<AdminProject[]>(`${ORG_PATH}/admin-projects`, null, SHAPES.adminProjects, options),
     transferProjectOwner: (projectId, userId) =>
-      request<{ project: AdminProject }>('POST', `/admin/projects/${encodeURIComponent(projectId)}/owner`, SHAPES.adminProjectResult, {
-        userId,
-      }),
+      request<{ project: AdminProject }>(
+        'POST',
+        `${ORG_PATH}/admin-projects/${encodeURIComponent(projectId)}/owner`,
+        SHAPES.adminProjectResult,
+        {
+          userId,
+        },
+      ),
     listAudit: (query, options) => {
       const params = new URLSearchParams()
       if (query.action !== undefined) params.set('action', query.action)

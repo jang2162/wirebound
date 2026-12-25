@@ -326,7 +326,7 @@ describe('캔버스', () => {
     const sheets = [...canvasDocument().head.querySelectorAll('[data-wb-style]')]
     expect(sheets.map((sheet) => sheet.getAttribute('data-wb-style'))).toEqual(['base', 'theme', 'tokens'])
     // 테마 시트는 고정한 판의 파일이다(`<link>`) — 토큰 시트는 manifest 의 기본값을 싣는다.
-    expect(sheets[1]?.getAttribute('href')).toBe('/api/theme-packages/system-admin/0.1.0/files/theme.css')
+    expect(sheets[1]?.getAttribute('href')).toBe('/api/v1/orgs/default/theme-packages/system-admin/0.1.0/files/theme.css')
     expect(sheets[2]?.textContent).toContain('--wb-semantic-primary')
     expect(document.head.querySelector('[data-wb-style]')).toBeNull()
   })

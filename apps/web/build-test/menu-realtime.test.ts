@@ -114,7 +114,8 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
     const treeReads: number[] = []
     const frames: { rev: number; at: number }[] = []
     page.on('request', (request: Request) => {
-      if (request.method() === 'GET' && /\/api\/projects\/[^/]+\/tree$/.test(new URL(request.url()).pathname)) treeReads.push(Date.now())
+      if (request.method() === 'GET' && /\/orgs\/default\/projects\/[^/]+\/tree$/.test(new URL(request.url()).pathname))
+        treeReads.push(Date.now())
     })
     page.on('websocket', (socket) => {
       socket.on('framereceived', (frame) => {
@@ -290,7 +291,8 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
   /** 다음 트리 조회의 답이 오고 그 판이 그려질 때까지 — 단언할 값(줄 자리 · 입력)을 끝 조건에 안 넣는다. */
   async function rereadSettled(page: Page, write: () => Promise<unknown>): Promise<void> {
     const answered = page.waitForResponse(
-      (response) => response.request().method() === 'GET' && /\/api\/projects\/[^/]+\/tree$/.test(new URL(response.url()).pathname),
+      (response) =>
+        response.request().method() === 'GET' && /\/orgs\/default\/projects\/[^/]+\/tree$/.test(new URL(response.url()).pathname),
       { timeout: ARRIVAL_LIMIT_MS },
     )
     await write()
@@ -479,7 +481,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       const base = bob.treeReads.length
       let readsEnded = 0
       const ended = (request: Request) => {
-        if (request.method() === 'GET' && /\/api\/projects\/[^/]+\/tree$/.test(new URL(request.url()).pathname)) readsEnded += 1
+        if (request.method() === 'GET' && /\/orgs\/default\/projects\/[^/]+\/tree$/.test(new URL(request.url()).pathname)) readsEnded += 1
       }
       bob.page.on('requestfinished', ended)
       bob.page.on('requestfailed', ended)
@@ -741,7 +743,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
     const bob = await openBob(fx.url, proxy.origin)
     try {
       const readsBefore = bob.treeReads.length
-      const cut = proxy.reset(/GET \/api\/projects\/[^ ]+\/ws/)
+      const cut = proxy.reset(/GET \/api\/v1\/orgs\/default\/projects\/[^ ]+\/ws/)
       expect(cut).toBe(1)
       const start = Date.now()
       const made = created(await call('POST', `${fx.P}/menu`, { parentId: null, title: '끊긴 사이' })).id

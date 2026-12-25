@@ -23,7 +23,7 @@ On plain HTTP the sign-in request succeeds but the next request returns 401.
 
 1. Point your reverse proxy (nginx, Caddy, Traefik, and so on) at the `web` service.
    Forward the whole site to it. Do not split `/api` off to another backend.
-2. Let the proxy pass WebSocket upgrades on `/api/projects/<id>/ws`, and set its idle timeout above 25 seconds.
+2. Let the proxy pass WebSocket upgrades on `/api/v1/orgs/default/projects/<id>/ws`, and set its idle timeout above 25 seconds.
 3. Add the proxy's IP address to `TRUSTED_PROXIES` in `.env`.
    Without it, every client appears to come from the proxy, and the sign-in rate limit applies to everyone at once.
 4. Keep the server-specific changes (closing port 8080, joining the proxy's network) in `compose.override.yaml` next to `compose.yaml`.

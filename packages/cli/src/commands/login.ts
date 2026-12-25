@@ -5,7 +5,7 @@
  *
  * 1. `.wirebound.json`을 읽는다(`--server`·`--project`가 덮는다)
  * 2. 이메일·비밀번호로 **세션**을 만든다 (`POST /api/auth/login`)
- * 3. 그 세션으로 **그 프로젝트의 토큰**을 발급받는다 (`POST /api/projects/:id/tokens`)
+ * 3. 그 세션으로 **그 프로젝트의 토큰**을 발급받는다 (`POST …/projects/:id/tokens`)
  * 4. 토큰을 홈 아래에 쓴다 (`credentials.ts` — 리포가 아니다)
  * 5. **세션을 정리한다** (`POST /api/auth/logout`)
  *
@@ -32,7 +32,7 @@
  * 규칙이 하나 더 생기고, 순서를 틀린 사람이 자기 비밀번호를 이메일 자리에 넣게 된다.
  */
 import { requireBinding, normalizeServer } from '../binding'
-import { callApi, cookieHeader, parseJson } from '../client'
+import { callApi, cookieHeader, parseJson, projectApi } from '../client'
 import { saveToken } from '../credentials'
 import { EXIT, configError, serverError, usageError } from '../exit'
 import type { Io } from '../io'
@@ -73,7 +73,7 @@ export async function runLogin(io: Io, options: LoginOptions): Promise<number> {
   try {
     const issued = await callApi(io, server, {
       method: 'POST',
-      path: `/api/projects/${projectId}/tokens`,
+      path: `${projectApi(projectId)}/tokens`,
       body: { name: options.name ?? 'wireb' },
       cookie,
     })

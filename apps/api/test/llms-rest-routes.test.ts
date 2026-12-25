@@ -9,6 +9,7 @@
  */
 import { LLMS_REST_ROUTES } from '@wirebound/mcp'
 import { describe, expect, it } from 'vitest'
+import { successorOf } from '../src/http/org-scope'
 import { routeCensus } from './guarded-routes'
 
 describe('/llms.txt 의 REST 표', () => {
@@ -16,7 +17,10 @@ describe('/llms.txt 의 REST 표', () => {
     const { guarded } = await routeCensus()
     // 이음매가 어긋나 분모가 비면 아래 `undefined` 비교가 모든 줄에서 같이 빨갛다 — 그래도 원인이 보이게 먼저 단언한다.
     expect(guarded.length).toBeGreaterThan(20)
-    const minOf = new Map(guarded.map((route) => [`${route.method} ${route.url}`, route.min]))
+    // 센 것은 옛 주소다. 표는 조직 주소로 적는다 — 두 주소의 역할이 같은 것은 `orgs.test.ts` 가 본다.
+    const minOf = new Map(
+      guarded.map((route) => [`${route.method} ${successorOf(route.url)?.replace('/orgs/default', '/orgs/:orgSlug')}`, route.min]),
+    )
 
     expect(LLMS_REST_ROUTES.length).toBeGreaterThan(0)
     const mismatched = LLMS_REST_ROUTES.filter((route) => minOf.get(`${route.method} ${route.path}`) !== route.min).map(

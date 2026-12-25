@@ -1030,7 +1030,7 @@ export async function poll<T>(what: string, read: () => Promise<T>, done: (value
  * `apps/web/src` 에 `restore` 가 든 새 파일이 늘 때마다 가짜 요청이 끼어 순서 단언이 죽는다.
  */
 export function isRestoreUrl(url: string): boolean {
-  return /\/api\/projects\/[^/]+\/snapshots\/[^/]+\/restore(?:[?#]|$)/.test(url)
+  return /\/orgs\/default\/projects\/[^/]+\/snapshots\/[^/]+\/restore(?:[?#]|$)/.test(url)
 }
 
 /** `delayServerFrames` 가 돌려주는 것 — 늦춘 프레임 수(판이 섰는지의 카나리아)와 이 탭이 서버로 보낸 프레임의 종류 차례. */

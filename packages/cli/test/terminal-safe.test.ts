@@ -36,7 +36,7 @@ async function pageGet(args: string[], payload = hostilePayload()): Promise<{ st
       }),
     },
   })
-  stub(fake, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body: payload })
+  stub(fake, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body: payload })
   const real = createNodeIo()
   const out: string[] = []
   const err: string[] = []

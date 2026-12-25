@@ -58,7 +58,7 @@ export const CODE_GROUPS = [{ key: 'KIND', name: '구분', items: [{ value: 'A',
 
 /** 서버가 내는 오류 봉투 하나. */
 function apiError(status: number, code: string, message: string): { status: number; body: unknown } {
-  return { status, body: { error: { code, message } } }
+  return { status, body: { code, userMessage: message } }
 }
 
 export function harness(options: HarnessOptions = {}): FakeIo {
@@ -79,7 +79,7 @@ export function harness(options: HarnessOptions = {}): FakeIo {
   const io = createFakeIo({ cwd, files })
 
   const mode = options.snapshot ?? 'ok'
-  const path = `/api/projects/${PROJECT}/snapshot`
+  const path = `/api/v1/orgs/default/projects/${PROJECT}/snapshot`
   if (mode === 'ok') {
     // **두 번째부터 다른 payload를 낼 수 있다** — 409 뒤의 재조회를 재는 자리다.
     let seen = 0
@@ -89,36 +89,36 @@ export function harness(options: HarnessOptions = {}): FakeIo {
       return { status: 200, body }
     })
   } else if (mode === 'refused') {
-    stub(io, 'GET', path, apiError(403, 'forbidden', '이 프로젝트에 대한 권한이 없습니다'))
+    stub(io, 'GET', path, apiError(403, 'permission_denied', '이 프로젝트에 대한 권한이 없습니다'))
   } else if (mode === 'unreachable') {
     stub(io, 'GET', path, () => new Error('connect ECONNREFUSED 127.0.0.1:443'))
   }
 
   // `validate` 가 테마 규칙을 돌리려 프로젝트의 manifest 를 받는다(`fetchLintTheme`).
-  stub(io, 'GET', `/api/projects/${PROJECT}/theme`, { status: 200, body: options.theme ?? projectThemeResponse() })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/theme`, { status: 200, body: options.theme ?? projectThemeResponse() })
 
   // 공통코드 표 · 사용 수 · 사용처 · 쓰기(`list_codes` · `code_usage` · `edit_codes`). 본문은 `apps/api` 의 응답 꼴이다(`apps/api/README.md`).
   // 스냅샷을 거절 · 못 닿음으로 세운 판은 이 경로들도 같다 — 그 판들이 도구마다 그 갈래를 잰다(`no-token-in-response.test.ts`).
-  const codes = `/api/projects/${PROJECT}/codes`
+  const codes = `/api/v1/orgs/default/projects/${PROJECT}/codes`
   const codeRoute = (method: string, at: string, ok: { status: number; body: unknown }): void => {
-    if (mode === 'refused') stub(io, method, at, apiError(403, 'forbidden', '이 프로젝트에 대한 권한이 없습니다'))
+    if (mode === 'refused') stub(io, method, at, apiError(403, 'permission_denied', '이 프로젝트에 대한 권한이 없습니다'))
     else if (mode === 'unreachable') stub(io, method, at, () => new Error('connect ECONNREFUSED 127.0.0.1:443'))
     else if (method === 'GET') stub(io, method, at, ok)
     else stubWrite(io, method, at, options.codeWrite ?? 'ok', ok)
   }
-  codeRoute('GET', codes, { status: 200, body: { groups: options.codes ?? CODE_GROUPS } })
+  codeRoute('GET', codes, { status: 200, body: { data: options.codes ?? CODE_GROUPS } })
   codeRoute('GET', `${codes}/usage-counts`, { status: 200, body: { counts: { KIND: { group: 1, items: { A: 1 } } } } })
   codeRoute('GET', `${codes}/usage?group=KIND`, {
     status: 200,
-    body: { usage: [{ kind: 'page', id: WRITE_PAGE, title: '목록', nodes: [{ nodeId: 'list', name: '구분 칩' }] }] },
+    body: { data: [{ kind: 'page', id: WRITE_PAGE, title: '목록', nodes: [{ nodeId: 'list', name: '구분 칩' }] }] },
   })
   codeRoute('POST', codes, { status: 201, body: { group: { key: 'NEW', name: '새 그룹', items: [] } } })
 
-  stubWrite(io, 'PATCH', `/api/projects/${PROJECT}/pages/${WRITE_PAGE}/ops`, options.patch ?? 'ok', {
+  stubWrite(io, 'PATCH', `/api/v1/orgs/default/projects/${PROJECT}/pages/${WRITE_PAGE}/ops`, options.patch ?? 'ok', {
     status: 200,
     body: { seq: 1, revisionId: 'rev_0001', inverse: [], schemaVersion: 4 },
   })
-  stubWrite(io, 'POST', `/api/projects/${PROJECT}/pages/${WRITE_PAGE}/comments`, options.comment ?? 'ok', {
+  stubWrite(io, 'POST', `/api/v1/orgs/default/projects/${PROJECT}/pages/${WRITE_PAGE}/comments`, options.comment ?? 'ok', {
     status: 201,
     body:
       options.comment === 'existing-marker'
@@ -165,13 +165,13 @@ function stubWrite(
       stub(io, method, path, apiError(423, 'locked', '장병현님이 편집 중인 영역입니다'))
       return
     case 'invalid':
-      stub(io, method, path, apiError(422, 'validation-failed', '스키마 검증에 실패했습니다'))
+      stub(io, method, path, apiError(400, 'validation_failed', '스키마 검증에 실패했습니다'))
       return
     case 'forbidden':
-      stub(io, method, path, apiError(403, 'forbidden', '권한이 없습니다'))
+      stub(io, method, path, apiError(403, 'permission_denied', '권한이 없습니다'))
       return
     case 'no-node':
-      stub(io, method, path, apiError(404, 'not-found', '그 노드가 이 페이지에 없습니다'))
+      stub(io, method, path, apiError(404, 'not_found', '그 노드가 이 페이지에 없습니다'))
       return
     default:
       stub(io, method, path, ok)

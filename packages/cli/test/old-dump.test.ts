@@ -49,8 +49,8 @@ function 준비(body: unknown): FakeIo {
       }),
     },
   })
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body })
-  stub(io, 'GET', `/api/projects/${PROJECT}/theme`, { status: 200, body: projectThemeResponse() })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/theme`, { status: 200, body: projectThemeResponse() })
   return io
 }
 

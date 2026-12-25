@@ -24,7 +24,7 @@
 
 1. 리버스 프록시(nginx · Caddy · Traefik 등)가 `web` 서비스를 가리키게 하세요.
    사이트 전체를 넘깁니다. `/api` 를 다른 백엔드로 떼어 내지 마세요.
-2. 프록시가 `/api/projects/<id>/ws` 의 WebSocket 업그레이드를 넘기게 하고, 유휴 제한을 25초보다 길게 두세요.
+2. 프록시가 `/api/v1/orgs/default/projects/<id>/ws` 의 WebSocket 업그레이드를 넘기게 하고, 유휴 제한을 25초보다 길게 두세요.
 3. 프록시의 IP 주소를 `.env` 의 `TRUSTED_PROXIES` 에 적으세요.
    안 적으면 모든 클라이언트가 프록시 하나로 보여 로그인 시도 제한이 모두에게 한꺼번에 걸립니다.
 4. 서버마다 다른 변경(8080 포트 닫기 · 프록시의 네트워크에 붙기)은 `compose.yaml` 옆의 `compose.override.yaml` 에 두세요.

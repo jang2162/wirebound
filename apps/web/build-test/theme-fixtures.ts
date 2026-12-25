@@ -197,7 +197,8 @@ export function countThemeFiles(page: Page): { js: () => number; css: () => numb
   const lines: string[] = []
   page.on('request', (request) => {
     const url = request.url()
-    if (url.includes('/files/theme.js') || url.includes('/files/theme.css')) lines.push(url.replace(/^.*\/api\/theme-packages\//, ''))
+    if (url.includes('/files/theme.js') || url.includes('/files/theme.css'))
+      lines.push(url.replace(/^.*\/api\/v1\/orgs\/default\/theme-packages\//, ''))
   })
   return {
     js: () => lines.filter((line) => line.endsWith('theme.js')).length,

@@ -27,7 +27,7 @@ function 준비(): FakeIo {
   })
   const payload = snapshotPayload()
   payload.comments = payload.comments.map((comment) => ({ ...comment, body: BODY }))
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body: payload })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body: payload })
   return io
 }
 

@@ -15,6 +15,7 @@
  * 낡은 클라이언트가 **연결째 죽지 않게** 하기 위해서다.
  */
 import { KNOWN_USER_QUERY } from '../api/known-user'
+import { ORG_API, screenError } from '../api/org-api'
 import type { PatchOp, ValidationIssue } from '@wirebound/schema'
 import type { ApiErrorIssue } from '../api/client'
 
@@ -385,8 +386,7 @@ export function parseServerFrame(raw: string): ServerFrame | null {
             projectId: value.projectId,
             pageId: value.pageId,
             clientOpId: value.clientOpId,
-            status: value.status,
-            code: value.code,
+            ...screenError(value.status, value.code, value.reason),
             message: value.message,
             issues: value.issues as ApiErrorIssue[],
           }
@@ -408,5 +408,5 @@ export function parseServerFrame(raw: string): ServerFrame | null {
 export function realtimeUrl(origin: string, projectId: string, knownUser?: string): string {
   const scheme = origin.startsWith('https:') ? 'wss:' : 'ws:'
   const query = knownUser === undefined ? '' : `?${KNOWN_USER_QUERY}=${encodeURIComponent(knownUser)}`
-  return `${scheme}//${origin.replace(/^https?:\/\//, '')}/api/projects/${projectId}/ws${query}`
+  return `${scheme}//${origin.replace(/^https?:\/\//, '')}${ORG_API}/projects/${projectId}/ws${query}`
 }

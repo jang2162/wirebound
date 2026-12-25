@@ -112,7 +112,7 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
     const writes: string[] = []
     const patches: string[] = []
     page.on('request', (request: Request) => {
-      if (request.method() !== 'GET' && /\/api\/projects\/[^/]+\/(menu|pages)\//.test(request.url())) {
+      if (request.method() !== 'GET' && /\/orgs\/default\/projects\/[^/]+\/(menu|pages)\//.test(request.url())) {
         writes.push(`${request.method()} ${new URL(request.url()).pathname}`)
       }
     })

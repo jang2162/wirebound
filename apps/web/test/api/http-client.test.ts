@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError, type ApiErrorCode } from '../../src/api/client'
 import { createHttpClient } from '../../src/api/http-client'
 import type { MenuNode, PageDetail, PageImported, ProjectDetail, ProjectListItem, SessionUser, TreeMenuNode } from '../../src/api/types'
+import { orgWire } from '../org-wire'
 import { stripComments } from '../store-access-guard'
 
 interface RecordedCall {
@@ -40,7 +41,7 @@ function stubFetch(...responses: Response[]): FetchStub {
     if (response === undefined) {
       return Promise.reject(new Error(`가짜 fetch에 준비된 응답이 없다 (${index}번째 호출)`))
     }
-    return Promise.resolve(response)
+    return orgWire(String(input), init?.method, response)
   }
   return { fetchImpl, calls }
 }
@@ -314,7 +315,7 @@ const ENDPOINTS: Array<{
   { client: 'login', url: '/api/auth/login', method: 'POST', body: user, call: (c) => c.login('a@b.c', 'pw') },
   { client: 'logout', url: '/api/auth/logout', method: 'POST', body: null, call: (c) => c.logout() },
   { client: 'me', url: '/api/auth/me', method: 'GET', body: user, call: (c) => c.me() },
-  { client: 'listProjects', url: '/api/projects', method: 'GET', body: [listed], call: (c) => c.listProjects() },
+  { client: 'listProjects', url: '/api/v1/orgs/default/projects', method: 'GET', body: [listed], call: (c) => c.listProjects() },
   {
     client: 'listMyTokens',
     url: '/api/auth/tokens',
@@ -335,78 +336,90 @@ const ENDPOINTS: Array<{
   },
   {
     client: 'listMembers',
-    url: '/api/projects/p1/members',
+    url: '/api/v1/orgs/default/projects/p1/members',
     method: 'GET',
     body: [{ userId: 'u2', email: 'b@b.c', name: '밥', role: 'editor', invitedAt: '2026-09-01T00:00:00.000Z', active: true }],
     call: (c) => c.listMembers('p1'),
   },
   {
     client: 'addMember',
-    url: '/api/projects/p1/members',
+    url: '/api/v1/orgs/default/projects/p1/members',
     method: 'POST',
     body: { userId: 'u2', email: 'b@b.c', name: '밥', role: 'editor', invitedAt: '2026-09-01T00:00:00.000Z', active: true },
     call: (c) => c.addMember('p1', 'b@b.c', 'editor'),
   },
   {
     client: 'updateMemberRole',
-    url: '/api/projects/p1/members/u2',
+    url: '/api/v1/orgs/default/projects/p1/members/u2',
     method: 'PATCH',
     body: { userId: 'u2', email: 'b@b.c', name: '밥', role: 'editor', invitedAt: '2026-09-01T00:00:00.000Z', active: true },
     call: (c) => c.updateMemberRole('p1', 'u2', 'viewer'),
   },
-  { client: 'removeMember', url: '/api/projects/p1/members/u2', method: 'DELETE', body: null, call: (c) => c.removeMember('p1', 'u2') },
-  { client: 'getProject', url: '/api/projects/p1', method: 'GET', body: projectView, call: (c) => c.getProject('p1') },
-  { client: 'getTree', url: '/api/projects/p1/tree', method: 'GET', body: { menu: [] }, call: (c) => c.getTree('p1') },
-  { client: 'readTree', url: '/api/projects/p1/tree', method: 'GET', body: { menu: [], rev: 3 }, call: (c) => c.readTree('p1') },
-  { client: 'getPage', url: '/api/projects/p1/pages/pg1', method: 'GET', body: page, call: (c) => c.getPage('p1', 'pg1') },
+  {
+    client: 'removeMember',
+    url: '/api/v1/orgs/default/projects/p1/members/u2',
+    method: 'DELETE',
+    body: null,
+    call: (c) => c.removeMember('p1', 'u2'),
+  },
+  { client: 'getProject', url: '/api/v1/orgs/default/projects/p1', method: 'GET', body: projectView, call: (c) => c.getProject('p1') },
+  { client: 'getTree', url: '/api/v1/orgs/default/projects/p1/tree', method: 'GET', body: { menu: [] }, call: (c) => c.getTree('p1') },
+  {
+    client: 'readTree',
+    url: '/api/v1/orgs/default/projects/p1/tree',
+    method: 'GET',
+    body: { menu: [], rev: 3 },
+    call: (c) => c.readTree('p1'),
+  },
+  { client: 'getPage', url: '/api/v1/orgs/default/projects/p1/pages/pg1', method: 'GET', body: page, call: (c) => c.getPage('p1', 'pg1') },
   // --- 아래 줄들은 **각자 자기 describe에서도 URL이 단언되지만 이 표에도 있어야 한다** —
   // 표에서 빠진 것은 `표의 완전성`이 세고, 그 절이 없으면 아무도 모른다(`표의 완전성` 머리말). ---
   {
     client: 'createProject',
-    url: '/api/projects',
+    url: '/api/v1/orgs/default/projects',
     method: 'POST',
     body: project,
     call: (c) => c.createProject({ name: '가', slug: 'ga' }),
   },
   {
     client: 'updateProject',
-    url: '/api/projects/p1',
+    url: '/api/v1/orgs/default/projects/p1',
     method: 'PATCH',
     body: project,
     call: (c) => c.updateProject('p1', { name: '가' }),
   },
-  { client: 'deleteProject', url: '/api/projects/p1', method: 'DELETE', body: null, call: (c) => c.deleteProject('p1') },
+  { client: 'deleteProject', url: '/api/v1/orgs/default/projects/p1', method: 'DELETE', body: null, call: (c) => c.deleteProject('p1') },
   {
     client: 'createMenu',
-    url: '/api/projects/p1/menu',
+    url: '/api/v1/orgs/default/projects/p1/menu',
     method: 'POST',
     body: menuNode,
     call: (c) => c.createMenu('p1', { parentId: null, title: '가' }),
   },
   {
     client: 'updateMenu',
-    url: '/api/projects/p1/menu/m1',
+    url: '/api/v1/orgs/default/projects/p1/menu/m1',
     method: 'PATCH',
     body: menuNode,
     call: (c) => c.updateMenu('p1', 'm1', { title: '가' }),
   },
   {
     client: 'deleteMenu',
-    url: '/api/projects/p1/menu/m1',
+    url: '/api/v1/orgs/default/projects/p1/menu/m1',
     method: 'DELETE',
     body: null,
     call: (c) => c.deleteMenu('p1', 'm1'),
   },
   {
     client: 'deleteMenuCascade',
-    url: '/api/projects/p1/menu/m1',
+    url: '/api/v1/orgs/default/projects/p1/menu/m1',
     method: 'DELETE',
     body: cascadeResult,
     call: (c) => c.deleteMenuCascade('p1', 'm1', { menuIds: ['m2'], pageIds: ['pg1', 'pg2'] }),
   },
   {
     client: 'createPage',
-    url: '/api/projects/p1/pages',
+    url: '/api/v1/orgs/default/projects/p1/pages',
     method: 'POST',
     body: page,
     call: (c) => c.createPage('p1', { menuNodeId: 'm1', title: '목록' }),
@@ -417,28 +430,28 @@ const ENDPOINTS: Array<{
     // 응답을 받는 부류와 반대로 안전한 자리다). 그래도 표에 두는 것은 **메서드**가 틀리면
     // (`PUT`으로 보내면) 페이지 생성이 아니라 아무것도 아닌 곳으로 가기 때문이다.
     client: 'importPage',
-    url: '/api/projects/p1/pages/import',
+    url: '/api/v1/orgs/default/projects/p1/pages/import',
     method: 'POST',
     body: pageImported,
     call: (c) => c.importPage('p1', { menuNodeId: 'm1', file: {} }),
   },
   {
     client: 'updatePage',
-    url: '/api/projects/p1/pages/pg1',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1',
     method: 'PATCH',
     body: page,
     call: (c) => c.updatePage('p1', 'pg1', { title: '가' }),
   },
   {
     client: 'deletePage',
-    url: '/api/projects/p1/pages/pg1',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1',
     method: 'DELETE',
     body: null,
     call: (c) => c.deletePage('p1', 'pg1'),
   },
   {
     client: 'patchOps',
-    url: '/api/projects/p1/pages/pg1/ops',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1/ops',
     method: 'PATCH',
     body: patchResult,
     call: (c) =>
@@ -451,7 +464,7 @@ const ENDPOINTS: Array<{
   // `?mine=true`가 빠지거나 다른 키가 붙는 것은 경로 오타와 같은 부류의 사고다.
   {
     client: 'listMyRevisions',
-    url: '/api/projects/p1/pages/pg1/revisions?mine=true&fields=inverse',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1/revisions?mine=true&fields=inverse',
     method: 'GET',
     body: [revision],
     call: (c) => c.listMyRevisions('p1', 'pg1'),
@@ -460,7 +473,7 @@ const ENDPOINTS: Array<{
   // (`RevisionInverse`).
   {
     client: 'listRevisionsBefore',
-    url: '/api/projects/p1/pages/pg1/revisions?beforeSeq=9&limit=3&fields=inverse',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1/revisions?beforeSeq=9&limit=3&fields=inverse',
     method: 'GET',
     body: [revision],
     call: (c) => c.listRevisionsBefore('p1', 'pg1', { beforeSeq: 9, limit: 3 }),
@@ -470,28 +483,28 @@ const ENDPOINTS: Array<{
   // 죽는다.
   {
     client: 'listComments',
-    url: '/api/projects/p1/pages/pg1/comments',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1/comments?limit=200',
     method: 'GET',
     body: [comment],
     call: (c) => c.listComments('p1', 'pg1'),
   },
   {
     client: 'commentIndex',
-    url: '/api/projects/p1/comments/index',
+    url: '/api/v1/orgs/default/projects/p1/comments/index',
     method: 'GET',
     body: { pages: [], markers: [] },
     call: (c) => c.commentIndex('p1'),
   },
   {
     client: 'createComment',
-    url: '/api/projects/p1/pages/pg1/comments',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1/comments',
     method: 'POST',
     body: commentCreated,
     call: (c) => c.createComment('p1', 'pg1', { nodeId: 'n_000000000001', body: '가' }),
   },
   {
     client: 'updateComment',
-    url: '/api/projects/p1/pages/pg1/comments/c1',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1/comments/c1',
     method: 'PATCH',
     body: comment,
     call: (c) => c.updateComment('p1', 'pg1', 'c1', { body: '가' }),
@@ -500,7 +513,7 @@ const ENDPOINTS: Array<{
   // 바꿀 수 있어 200에 `{ seq, markerOps }`를 싣는다(서버 README).
   {
     client: 'deleteComment',
-    url: '/api/projects/p1/pages/pg1/comments/c1',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1/comments/c1',
     method: 'DELETE',
     body: markerChange,
     call: (c) => c.deleteComment('p1', 'pg1', 'c1'),
@@ -508,7 +521,7 @@ const ENDPOINTS: Array<{
   // **`/renumber`는 정적 세그먼트다** — `:commentId` 자리와 한 칸 차이라 나란히 둔다.
   {
     client: 'renumberComments',
-    url: '/api/projects/p1/pages/pg1/comments/renumber',
+    url: '/api/v1/orgs/default/projects/p1/pages/pg1/comments/renumber',
     method: 'POST',
     body: markerChange,
     call: (c) => c.renumberComments('p1', 'pg1'),
@@ -517,14 +530,14 @@ const ENDPOINTS: Array<{
   // **전체** 상태를 얼린다(설계서 「스냅샷」).
   {
     client: 'listSnapshots',
-    url: '/api/projects/p1/snapshots',
+    url: '/api/v1/orgs/default/projects/p1/snapshots?limit=200',
     method: 'GET',
     body: [snapshot],
     call: (c) => c.listSnapshots('p1'),
   },
   {
     client: 'createSnapshot',
-    url: '/api/projects/p1/snapshots',
+    url: '/api/v1/orgs/default/projects/p1/snapshots',
     method: 'POST',
     body: snapshot,
     call: (c) => c.createSnapshot('p1', { tag: 'v1', description: '첫 릴리스 직전' }),
@@ -532,35 +545,35 @@ const ENDPOINTS: Array<{
   // **모듈 다섯.** 프로젝트 아래에 산다(페이지를 건너 다니는 묶음이다). 목록 · 하나 · 저장 · 이름 응답은 봉투(`{ modules }` · `{ module }`)다.
   {
     client: 'listModules',
-    url: '/api/projects/p1/modules',
+    url: '/api/v1/orgs/default/projects/p1/modules',
     method: 'GET',
     body: { modules: [projectModule] },
     call: (c) => c.listModules('p1'),
   },
   {
     client: 'getModule',
-    url: '/api/projects/p1/modules/m1',
+    url: '/api/v1/orgs/default/projects/p1/modules/m1',
     method: 'GET',
     body: { module: projectModule },
     call: (c) => c.getModule('p1', 'm1'),
   },
   {
     client: 'createModule',
-    url: '/api/projects/p1/modules',
+    url: '/api/v1/orgs/default/projects/p1/modules',
     method: 'POST',
     body: { module: projectModule },
     call: (c) => c.createModule('p1', { name: '내 모듈', nodes: [{ id: 'a', type: 'DataGrid' }] }),
   },
   {
     client: 'renameModule',
-    url: '/api/projects/p1/modules/m1',
+    url: '/api/v1/orgs/default/projects/p1/modules/m1',
     method: 'PATCH',
     body: { module: projectModule },
     call: (c) => c.renameModule('p1', 'm1', { name: '새 이름' }),
   },
   {
     client: 'deleteModule',
-    url: '/api/projects/p1/modules/m1',
+    url: '/api/v1/orgs/default/projects/p1/modules/m1',
     method: 'DELETE',
     body: null,
     call: (c) => c.deleteModule('p1', 'm1'),
@@ -568,66 +581,78 @@ const ENDPOINTS: Array<{
   // 표시 옵션 둘 — 봉투 `{ hiddenRegions }`.
   {
     client: 'getViewPrefs',
-    url: '/api/projects/p1/view-prefs',
+    url: '/api/v1/orgs/default/projects/p1/view-prefs',
     method: 'GET',
     body: { hiddenRegions: [] },
     call: (c) => c.getViewPrefs('p1'),
   },
   {
     client: 'putViewPrefs',
-    url: '/api/projects/p1/view-prefs',
+    url: '/api/v1/orgs/default/projects/p1/view-prefs',
     method: 'PUT',
     body: { hiddenRegions: ['subpage.gnb'] },
     call: (c) => c.putViewPrefs('p1', ['subpage.gnb']),
   },
   // **공통코드 아홉.** 키 · 값은 경로 조각이라 감싼다(`encodeURIComponent` — 코드값에 `/` · 한글이 든다).
-  { client: 'listCodes', url: '/api/projects/p1/codes', method: 'GET', body: { groups: [CODE_GROUP] }, call: (c) => c.listCodes('p1') },
+  {
+    client: 'listCodes',
+    url: '/api/v1/orgs/default/projects/p1/codes',
+    method: 'GET',
+    body: { groups: [CODE_GROUP] },
+    call: (c) => c.listCodes('p1'),
+  },
   {
     client: 'createCodeGroup',
-    url: '/api/projects/p1/codes',
+    url: '/api/v1/orgs/default/projects/p1/codes',
     method: 'POST',
     body: { group: CODE_GROUP },
     call: (c) => c.createCodeGroup('p1', { key: 'S', name: '상태' }),
   },
   {
     client: 'updateCodeGroup',
-    url: '/api/projects/p1/codes/S',
+    url: '/api/v1/orgs/default/projects/p1/codes/S',
     method: 'PATCH',
     body: { group: CODE_GROUP },
     call: (c) => c.updateCodeGroup('p1', 'S', { name: '상태' }),
   },
-  { client: 'deleteCodeGroup', url: '/api/projects/p1/codes/S', method: 'DELETE', body: null, call: (c) => c.deleteCodeGroup('p1', 'S') },
+  {
+    client: 'deleteCodeGroup',
+    url: '/api/v1/orgs/default/projects/p1/codes/S',
+    method: 'DELETE',
+    body: null,
+    call: (c) => c.deleteCodeGroup('p1', 'S'),
+  },
   {
     client: 'createCodeItem',
-    url: '/api/projects/p1/codes/S/items',
+    url: '/api/v1/orgs/default/projects/p1/codes/S/items',
     method: 'POST',
     body: { item: CODE_GROUP.items[0] },
     call: (c) => c.createCodeItem('p1', 'S', { value: 'A', name: '가' }),
   },
   {
     client: 'updateCodeItem',
-    url: '/api/projects/p1/codes/S/items/%EA%B0%80%2F1',
+    url: '/api/v1/orgs/default/projects/p1/codes/S/items/%EA%B0%80%2F1',
     method: 'PATCH',
     body: { item: CODE_GROUP.items[0] },
     call: (c) => c.updateCodeItem('p1', 'S', '가/1', { active: false }),
   },
   {
     client: 'deleteCodeItem',
-    url: '/api/projects/p1/codes/S/items/A',
+    url: '/api/v1/orgs/default/projects/p1/codes/S/items/A',
     method: 'DELETE',
     body: null,
     call: (c) => c.deleteCodeItem('p1', 'S', 'A'),
   },
   {
     client: 'codeUsage',
-    url: '/api/projects/p1/codes/usage?group=S&item=A',
+    url: '/api/v1/orgs/default/projects/p1/codes/usage?group=S&item=A',
     method: 'GET',
     body: { usage: [] },
     call: (c) => c.codeUsage('p1', 'S', 'A'),
   },
   {
     client: 'codeUsageCounts',
-    url: '/api/projects/p1/codes/usage-counts',
+    url: '/api/v1/orgs/default/projects/p1/codes/usage-counts',
     method: 'GET',
     body: { counts: {} },
     call: (c) => c.codeUsageCounts('p1'),
@@ -635,51 +660,51 @@ const ENDPOINTS: Array<{
   // **개인 모듈 다섯.** 프로젝트 밖(`/api/me`)에 산다 — 사람이 소유한다. 봉투 · 응답 꼴이 프로젝트 모듈과 같다.
   {
     client: 'listMyModules',
-    url: '/api/me/modules',
+    url: '/api/v1/orgs/default/personal-modules',
     method: 'GET',
     body: { modules: [projectModule] },
     call: (c) => c.listMyModules(),
   },
   {
     client: 'getMyModule',
-    url: '/api/me/modules/m1',
+    url: '/api/v1/orgs/default/personal-modules/m1',
     method: 'GET',
     body: { module: projectModule },
     call: (c) => c.getMyModule('m1'),
   },
   {
     client: 'createMyModule',
-    url: '/api/me/modules',
+    url: '/api/v1/orgs/default/personal-modules',
     method: 'POST',
     body: { module: projectModule },
     call: (c) => c.createMyModule({ name: '내 모듈', nodes: [{ id: 'a', type: 'DataGrid' }] }),
   },
   {
     client: 'renameMyModule',
-    url: '/api/me/modules/m1',
+    url: '/api/v1/orgs/default/personal-modules/m1',
     method: 'PATCH',
     body: { module: projectModule },
     call: (c) => c.renameMyModule('m1', { name: '새 이름' }),
   },
   {
     client: 'deleteMyModule',
-    url: '/api/me/modules/m1',
+    url: '/api/v1/orgs/default/personal-modules/m1',
     method: 'DELETE',
     body: null,
     call: (c) => c.deleteMyModule('m1'),
   },
   // **그림 셋**(올리기는 `XMLHttpRequest` 라 이 표 밖 — 아래 «uploadAsset»). 가져오기 둘은 본문의 출처 꼴을 함께 잰다.
-  { client: 'listAssets', url: '/api/projects/p1/assets', method: 'GET', body: assetList, call: (c) => c.listAssets('p1') },
+  { client: 'listAssets', url: '/api/v1/orgs/default/projects/p1/assets', method: 'GET', body: assetList, call: (c) => c.listAssets('p1') },
   {
     client: 'claimAssets',
-    url: '/api/projects/p1/assets/claim',
+    url: '/api/v1/orgs/default/projects/p1/assets/claim',
     method: 'POST',
     body: assetClaim,
     call: (c) => c.claimAssets('p1', ['a'.repeat(64)], { personal: true }),
   },
   {
     client: 'claimMyAssets',
-    url: '/api/me/assets/claim',
+    url: '/api/v1/orgs/default/personal-assets/claim',
     method: 'POST',
     body: assetClaim,
     call: (c) => c.claimMyAssets(['a'.repeat(64)], 'p2'),
@@ -688,7 +713,7 @@ const ENDPOINTS: Array<{
   // 한 칸 차이인데 그쪽은 `ApiClient`에 없다(payload를 읽는 것은 서버다).
   {
     client: 'restoreSnapshot',
-    url: '/api/projects/p1/snapshots/s1/restore',
+    url: '/api/v1/orgs/default/projects/p1/snapshots/s1/restore',
     method: 'POST',
     body: restoreResult,
     call: (c) => c.restoreSnapshot('p1', 's1'),
@@ -697,14 +722,14 @@ const ENDPOINTS: Array<{
   // 생략하는 가지를 두면 형식을 붙이는 길과 안 붙이는 길이 둘 생긴다(`http-client.ts`).
   {
     client: 'getExportPreview',
-    url: '/api/projects/p1/export/preview?format=html',
+    url: '/api/v1/orgs/default/projects/p1/export/preview?format=html',
     method: 'GET',
     body: exportPreview,
     call: (c) => c.getExportPreview('p1', 'html'),
   },
   {
     client: 'getExportPreview',
-    url: '/api/projects/p1/export/preview?format=pptx',
+    url: '/api/v1/orgs/default/projects/p1/export/preview?format=pptx',
     method: 'GET',
     body: pptxPreview,
     call: (c) => c.getExportPreview('p1', 'pptx'),
@@ -713,24 +738,30 @@ const ENDPOINTS: Array<{
   // 그것은 아래 `downloadExport` 케이스들이 잰다.
   {
     client: 'downloadExport',
-    url: '/api/projects/p1/export?format=html',
+    url: '/api/v1/orgs/default/projects/p1/export?format=html',
     method: 'GET',
     body: {},
     call: (c) => c.downloadExport('p1', 'html').catch(() => null),
   },
   {
     client: 'downloadExport',
-    url: '/api/projects/p1/export?format=pptx',
+    url: '/api/v1/orgs/default/projects/p1/export?format=pptx',
     method: 'GET',
     body: {},
     call: (c) => c.downloadExport('p1', 'pptx').catch(() => null),
   },
   // **테마 여덟.** 바인딩 셋은 프로젝트 아래이고(API 토큰도 닿는다), 패키지 읽기 둘은 `/theme-packages`(세션 전용), 관리자 셋은
   // `/admin` 아래다(api README 「테마 패키지와 프로젝트 테마」).
-  { client: 'getProjectTheme', url: '/api/projects/p1/theme', method: 'GET', body: projectTheme, call: (c) => c.getProjectTheme('p1') },
+  {
+    client: 'getProjectTheme',
+    url: '/api/v1/orgs/default/projects/p1/theme',
+    method: 'GET',
+    body: projectTheme,
+    call: (c) => c.getProjectTheme('p1'),
+  },
   {
     client: 'putProjectTheme',
-    url: '/api/projects/p1/theme',
+    url: '/api/v1/orgs/default/projects/p1/theme',
     method: 'PUT',
     body: projectTheme,
     call: (c) => c.putProjectTheme('p1', { themeId: 'system-admin', version: '0.1.0', tokens: {}, rev: 2 }),
@@ -738,29 +769,35 @@ const ENDPOINTS: Array<{
   // 질의 두 키가 다 있어야 한다 — 없으면 400 이다. 값은 인코딩한다.
   {
     client: 'getThemeImpact',
-    url: '/api/projects/p1/theme/impact?themeId=system-x&version=1.0.0%2Bb',
+    url: '/api/v1/orgs/default/projects/p1/theme/impact?themeId=system-x&version=1.0.0%2Bb',
     method: 'GET',
     body: themeImpact,
     call: (c) => c.getThemeImpact('p1', { themeId: 'system-x', version: '1.0.0+b' }),
   },
-  { client: 'listThemePackages', url: '/api/theme-packages', method: 'GET', body: [themeSummary], call: (c) => c.listThemePackages() },
+  {
+    client: 'listThemePackages',
+    url: '/api/v1/orgs/default/theme-packages',
+    method: 'GET',
+    body: [themeSummary],
+    call: (c) => c.listThemePackages(),
+  },
   {
     client: 'getThemeManifest',
-    url: '/api/theme-packages/system-admin/0.1.0/manifest',
+    url: '/api/v1/orgs/default/theme-packages/system-admin/0.1.0/manifest',
     method: 'GET',
     body: manifest,
     call: (c) => c.getThemeManifest({ themeId: 'system-admin', version: '0.1.0' }),
   },
   {
     client: 'uploadThemePackage',
-    url: '/api/admin/theme-packages',
+    url: '/api/v1/orgs/default/theme-packages',
     method: 'POST',
     body: themeUploaded,
     call: (c) => c.uploadThemePackage(new Blob([Uint8Array.from([0x50, 0x4b])])),
   },
   {
     client: 'setThemePackageHidden',
-    url: '/api/admin/theme-packages/system-x/1.0.0',
+    url: '/api/v1/orgs/default/theme-packages/system-x/1.0.0',
     method: 'PATCH',
     body: themeVersion,
     call: (c) => c.setThemePackageHidden({ themeId: 'system-x', version: '1.0.0' }, true),
@@ -848,10 +885,16 @@ const ENDPOINTS: Array<{
     body: { invite: adminInvite },
     call: (c) => c.revokeInvite('i/1'),
   },
-  { client: 'listAdminProjects', url: '/api/admin/projects', method: 'GET', body: [adminProject], call: (c) => c.listAdminProjects() },
+  {
+    client: 'listAdminProjects',
+    url: '/api/v1/orgs/default/admin-projects',
+    method: 'GET',
+    body: [adminProject],
+    call: (c) => c.listAdminProjects(),
+  },
   {
     client: 'transferProjectOwner',
-    url: '/api/admin/projects/p1/owner',
+    url: '/api/v1/orgs/default/admin-projects/p1/owner',
     method: 'POST',
     body: { project: adminProject },
     call: (c) => c.transferProjectOwner('p1', 'u2'),
@@ -1896,7 +1939,7 @@ describe('createHttpClient', () => {
     const stub = stubFetch(jsonResponse(200, { menu: [] }))
     await createHttpClient(stub.fetchImpl).getTree('p 1/../x')
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p%201%2F..%2Fx/tree')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p%201%2F..%2Fx/tree')
   })
 
   /**
@@ -2102,7 +2145,7 @@ describe('createHttpClient', () => {
 
     await client.getPage('p 1/x', '../pg1').catch(() => undefined)
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p%201%2Fx/pages/..%2Fpg1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx/pages/..%2Fpg1')
   })
 })
 
@@ -2115,7 +2158,7 @@ describe('patchOps', () => {
 
     await client.patchOps('p-1', 'pg-1', { baseSeq: 7, ops: OPS, clientOpId: 'op-1' })
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p-1/pages/pg-1/ops')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p-1/pages/pg-1/ops')
     expect(stub.calls[0]?.init?.method).toBe('PATCH')
     expect(JSON.parse(String(stub.calls[0]?.init?.body))).toEqual({
       baseSeq: 7,
@@ -2199,7 +2242,7 @@ describe('patchOps', () => {
 
     await client.patchOps('p 1/x', '../pg1', { baseSeq: 7, ops: OPS })
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p%201%2Fx/pages/..%2Fpg1/ops')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx/pages/..%2Fpg1/ops')
   })
 })
 
@@ -2212,7 +2255,7 @@ describe('listMyRevisions', () => {
 
     await client.listMyRevisions('p-1', 'pg-1')
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p-1/pages/pg-1/revisions?mine=true&fields=inverse')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p-1/pages/pg-1/revisions?mine=true&fields=inverse')
     expect(stub.calls[0]?.init?.method).toBe('GET')
   })
 
@@ -2234,7 +2277,7 @@ describe('listMyRevisions', () => {
 
     await client.listMyRevisions('p 1/x', '../pg1')
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p%201%2Fx/pages/..%2Fpg1/revisions?mine=true&fields=inverse')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx/pages/..%2Fpg1/revisions?mine=true&fields=inverse')
   })
 })
 
@@ -2259,7 +2302,7 @@ describe('메뉴 CRUD', () => {
 
     await client.createMenu('p1', { parentId: null, title: '회원관리' })
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p1/menu')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p1/menu')
     expect(stub.calls[0]?.init?.method).toBe('POST')
     expect(JSON.parse(String(stub.calls[0]?.init?.body))).toEqual({ parentId: null, title: '회원관리' })
   })
@@ -2298,7 +2341,7 @@ describe('메뉴 CRUD', () => {
 
     await client.updateMenu('p1', 'm1', { title: '가' })
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p1/menu/m1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p1/menu/m1')
     expect(stub.calls[0]?.init?.method).toBe('PATCH')
     expect(JSON.parse(String(stub.calls[0]?.init?.body))).toEqual({ title: '가' })
   })
@@ -2391,7 +2434,7 @@ describe('메뉴 CRUD', () => {
 
     await expect(client.deleteMenu('p1', 'm1')).resolves.toBeUndefined()
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p1/menu/m1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p1/menu/m1')
     expect(stub.calls[0]?.init?.method).toBe('DELETE')
     expect(json).not.toHaveBeenCalled()
   })
@@ -2465,8 +2508,8 @@ describe('메뉴 CRUD', () => {
     await client.updateMenu('p 1/x', '../m1', { title: '가' })
     await client.deleteMenu('p 1/x', '../m1')
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p%201%2Fx/menu/..%2Fm1')
-    expect(stub.calls[1]?.url).toBe('/api/projects/p%201%2Fx/menu/..%2Fm1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx/menu/..%2Fm1')
+    expect(stub.calls[1]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx/menu/..%2Fm1')
   })
 })
 
@@ -2479,7 +2522,7 @@ describe('페이지 CRUD', () => {
 
     const result = await client.createPage('p1', { menuNodeId: 'm1', title: '목록' })
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p1/pages')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p1/pages')
     expect(stub.calls[0]?.init?.method).toBe('POST')
     expect(JSON.parse(String(stub.calls[0]?.init?.body))).toEqual({ menuNodeId: 'm1', title: '목록' })
     // 만든 페이지로 이동하려면 응답의 `id`가 필요하다.
@@ -2492,7 +2535,7 @@ describe('페이지 CRUD', () => {
 
     await client.updatePage('p1', 'pg1', { title: '새 이름' })
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p1/pages/pg1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p1/pages/pg1')
     expect(stub.calls[0]?.init?.method).toBe('PATCH')
     expect(JSON.parse(String(stub.calls[0]?.init?.body))).toEqual({ title: '새 이름' })
   })
@@ -2554,7 +2597,7 @@ describe('페이지 CRUD', () => {
 
     await expect(client.deletePage('p1', 'pg1')).resolves.toBeUndefined()
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p1/pages/pg1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p1/pages/pg1')
     expect(stub.calls[0]?.init?.method).toBe('DELETE')
     expect(json).not.toHaveBeenCalled()
   })
@@ -2695,8 +2738,8 @@ describe('페이지 CRUD', () => {
     await client.updatePage('p 1/x', '../pg1', { title: '가' })
     await client.deletePage('p 1/x', '../pg1')
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p%201%2Fx/pages/..%2Fpg1')
-    expect(stub.calls[1]?.url).toBe('/api/projects/p%201%2Fx/pages/..%2Fpg1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx/pages/..%2Fpg1')
+    expect(stub.calls[1]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx/pages/..%2Fpg1')
   })
 })
 
@@ -2730,7 +2773,7 @@ describe('프로젝트 CRUD', () => {
 
     const result = await client.createProject({ name: '프로젝트', slug: 'proj', description: '설명' })
 
-    expect(stub.calls[0]?.url).toBe('/api/projects')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects')
     expect(stub.calls[0]?.init?.method).toBe('POST')
     expect(JSON.parse(String(stub.calls[0]?.init?.body))).toEqual({
       name: '프로젝트',
@@ -2847,7 +2890,7 @@ describe('프로젝트 CRUD', () => {
 
     await client.updateProject('p1', { name: '새 이름' })
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p1')
     expect(stub.calls[0]?.init?.method).toBe('PATCH')
     expect(JSON.parse(String(stub.calls[0]?.init?.body))).toEqual({ name: '새 이름' })
   })
@@ -2928,7 +2971,7 @@ describe('프로젝트 CRUD', () => {
 
     await expect(client.deleteProject('p1')).resolves.toBeUndefined()
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p1')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p1')
     expect(stub.calls[0]?.init?.method).toBe('DELETE')
     expect(json).not.toHaveBeenCalled()
   })
@@ -2940,8 +2983,8 @@ describe('프로젝트 CRUD', () => {
     await client.updateProject('p 1/x', { name: '가' })
     await client.deleteProject('p 1/x')
 
-    expect(stub.calls[0]?.url).toBe('/api/projects/p%201%2Fx')
-    expect(stub.calls[1]?.url).toBe('/api/projects/p%201%2Fx')
+    expect(stub.calls[0]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx')
+    expect(stub.calls[1]?.url).toBe('/api/v1/orgs/default/projects/p%201%2Fx')
   })
 })
 
@@ -3238,12 +3281,12 @@ describe('uploadAsset — XMLHttpRequest', () => {
     return { pending, xhr }
   }
 
-  it('POST /api/projects/:p/assets · 몸은 파일 그대로 · 꼴 · 이름 머리 · 쿠키를 싣는다 · 진행을 넘긴다 · 답은 그림 하나', async () => {
+  it('POST /api/v1/orgs/default/projects/:p/assets · 몸은 파일 그대로 · 꼴 · 이름 머리 · 쿠키를 싣는다 · 진행을 넘긴다 · 답은 그림 하나', async () => {
     const progress: [number, number][] = []
     const { pending, xhr } = start({ onProgress: (loaded, total) => progress.push([loaded, total]) })
     expect({ method: xhr.method, url: xhr.url, credentials: xhr.withCredentials, body: xhr.sent === file }).toEqual({
       method: 'POST',
-      url: '/api/projects/p1/assets',
+      url: '/api/v1/orgs/default/projects/p1/assets',
       credentials: true,
       body: true,
     })

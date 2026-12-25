@@ -44,7 +44,7 @@ function 준비(): FakeIo {
       }),
     },
   })
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body: 레이아웃이_섞인_프로젝트() })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body: 레이아웃이_섞인_프로젝트() })
   return io
 }
 

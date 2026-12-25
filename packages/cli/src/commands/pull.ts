@@ -1,7 +1,7 @@
 /**
  * `wireb pull` — 설계서 「CLI」의 *"프로젝트 스냅샷을 로컬 JSON으로 (읽기 전용)"*.
  *
- * `GET /api/projects/:projectId/snapshot`(**단수**)을 부른다. 복수(`POST .../snapshots`)는
+ * `GET …/projects/:projectId/snapshot`(**단수**)을 부른다. 복수(`POST .../snapshots`)는
  * **쓰기이고 editor 전용이며 지울 수 없는 태그를 남긴다** — 리포를 동기화할 때마다 그것을
  * 부르면 태그가 무한히 쌓인다(`apps/api/README.md` 「읽기 전용 프로젝트 덤프」 절의 표).
  *
@@ -35,7 +35,7 @@
  * 셋을 *"에러 처리"*로 뭉뚱그리지 않는 것이 이 명령의 값이다. 가르는 코드는
  * `client.ts` 한 자리에 있다.
  */
-import { callApi, parseJson } from '../client'
+import { callApi, parseJson, projectApi } from '../client'
 import { EXIT } from '../exit'
 import type { Io } from '../io'
 import { join, resolveFrom } from '../paths'
@@ -55,7 +55,7 @@ export async function runPull(io: Io, options: PullOptions): Promise<number> {
 
   const response = await callApi(io, binding.server, {
     method: 'GET',
-    path: `/api/projects/${binding.projectId}/snapshot`,
+    path: `${projectApi(binding.projectId)}/snapshot`,
     token,
   })
 

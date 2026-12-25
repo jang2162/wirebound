@@ -84,7 +84,7 @@ describe('자격을 다시 짜지 않는다', () => {
 
     expect(io.requests).toHaveLength(1)
     expect(io.requests[0]!.headers.authorization).toBe(`Bearer ${TOKEN}`)
-    expect(io.requests[0]!.url).toBe(`${SERVER}/api/projects/${PROJECT}/snapshot`)
+    expect(io.requests[0]!.url).toBe(`${SERVER}/api/v1/orgs/default/projects/${PROJECT}/snapshot`)
   })
 
   it('`WIREB_TOKEN`이 파일을 이긴다 — CLI와 같은 우선순위다', async () => {

@@ -11,8 +11,8 @@
  *
  * - **HTTP** — 진짜 `createHttpClient`에 가짜 `fetch`를 문다. **`GET` 이 아닌 요청은 전부 쓰기**로 적고 서버처럼
  *   403 으로 답한다. 메서드 이름 표로 가르지 않으므로 `ApiClient`에 쓰기가 늘어도 이 자가 따로 안 낡는다.
- *   **`/api/me/` 아래의 쓰기(개인 모듈)는 따로 적는다**(`personal`) — 설계서가 아니라 그 사람의 데이터라 viewer 도 낸다(설계 spec
- *   `2026-10-20-personal-modules-design.md` «사용자가 정한 것» 6). 경로 머리로 가르므로 `/api/me/` 밖의 새 쓰기는 그대로 `http` 에 든다.
+ *   **`…/personal-` 아래의 쓰기(개인 모듈)는 따로 적는다**(`personal`) — 설계서가 아니라 그 사람의 데이터라 viewer 도 낸다(설계 spec
+ *   `2026-10-20-personal-modules-design.md` «사용자가 정한 것» 6). 경로 머리로 가르므로 `…/personal-` 밖의 새 쓰기는 그대로 `http` 에 든다.
  * - **WS** — 가짜 소켓이 보낸 프레임을 적는다. **`ping` 이 아닌 프레임은 전부 쓰기**다(`patch` · `lock` · `unlock` —
  *   서버가 셋 다 editor 게이트로 받는다: `apps/api/src/ws/protocol.ts`의 `MIN_ROLE_FOR_FRAME`).
  *
@@ -72,6 +72,7 @@ import { createLockChannel } from '../../src/realtime/lock-channel'
 import { DRAFT_KEY_PREFIX, openDraftStore, type DraftStore } from '../../src/panels/draft-store'
 import { clickAsBrowser } from '../click-as-browser'
 import { renderWithProviders } from '../helpers'
+import { orgWire } from '../org-wire'
 import { adminThemeView } from '../theme-loader'
 import { canvasQuery } from '../editor-harness'
 import { isMenuToggle, labelOf, modeTool } from '../shell-ui'
@@ -167,7 +168,7 @@ function page(pageId: string): PageDetail {
 
 /** 조회 — `GET` 경로(쿼리 제외) → 몸통. 없는 경로는 404 로 답하고 `unrouted`에 적는다. */
 function reads(role: ProjectRole): Record<string, unknown> {
-  const project = `/api/projects/${PROJECT_ID}`
+  const project = `/api/v1/orgs/default/projects/${PROJECT_ID}`
   return {
     '/api/auth/me': ME,
     [project]: { id: PROJECT_ID, name: PROJECT_NAME, slug: 'admin-console', description: null, role, themeRev: 0 },
@@ -185,8 +186,8 @@ function reads(role: ProjectRole): Record<string, unknown> {
     [`${project}/comments/index`]: { pages: [], markers: [] },
     // 내가 끈 레이아웃 영역 — 셸이 열 때 읽는다(`store/use-view-prefs.ts`).
     [`${project}/view-prefs`]: { hiddenRegions: [] },
-    // 개인 모듈(`/api/me/modules`) — 하단 판은 넣을 수 없는 판에도 서서 이 목록을 읽는다.
-    '/api/me/modules': { modules: [] },
+    // 개인 모듈(`…/personal-modules`) — 하단 판은 넣을 수 없는 판에도 서서 이 목록을 읽는다.
+    '/api/v1/orgs/default/personal-modules': { modules: [] },
     [`${project}/snapshots`]: SNAPSHOTS,
     // 셸이 읽는 테마 바인딩 — 번들은 시험용 로더가 준다(`helpers.tsx`의 `bundleLoader`).
     [`${project}/theme`]: adminThemeView(),
@@ -242,7 +243,7 @@ interface Wire {
   frames: string[]
   /** 가짜가 모르는 `GET` — 조회가 비어 입구가 안 섰을 수 있다는 신호다. */
   unrouted: string[]
-  /** `METHOD 경로` — `/api/me/` 아래의 쓰기(개인 모듈). 프로젝트 쓰기가 아니다(머리말 «HTTP»). */
+  /** `METHOD 경로` — `…/personal-` 아래의 쓰기(개인 모듈). 프로젝트 쓰기가 아니다(머리말 «HTTP»). */
   personal: string[]
 }
 
@@ -270,18 +271,18 @@ function mount(role: ProjectRole, draftStore?: DraftStore): Wire {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const method = (init?.method ?? 'GET').toUpperCase()
     const path = url.split('?')[0] ?? url
-    if (method !== 'GET' && path.startsWith('/api/me/')) {
+    if (method !== 'GET' && path.startsWith('/api/v1/orgs/default/personal-')) {
       wire.personal.push(`${method} ${path}`)
-      return json(403, { code: 'forbidden', message: '이 작업을 수행할 권한이 없습니다' })
+      return json(403, { code: 'permission_denied', userMessage: '이 작업을 수행할 권한이 없습니다' })
     }
     if (method !== 'GET') {
       wire.http.push(`${method} ${path}`)
       wire.writes.push({ method, path, keys: bodyKeys(init?.body) })
-      return json(403, { code: 'forbidden', message: '이 작업을 수행할 권한이 없습니다' })
+      return json(403, { code: 'permission_denied', userMessage: '이 작업을 수행할 권한이 없습니다' })
     }
-    if (path in table) return json(200, table[path])
+    if (path in table) return orgWire(path, method, json(200, table[path]))
     // 내보내기 미리보기 — 갈래가 쿼리(`format`)로 갈린다.
-    if (path === `/api/projects/${PROJECT_ID}/export/preview`) {
+    if (path === `/api/v1/orgs/default/projects/${PROJECT_ID}/export/preview`) {
       const format = new URL(url, 'http://localhost').searchParams.get('format')
       const pages = [{ pageId: PAGE_ID, title: '회원 목록', path: '회원관리/회원 목록' }]
       return json(
@@ -301,7 +302,7 @@ function mount(role: ProjectRole, draftStore?: DraftStore): Wire {
       )
     }
     // 내려받기 — 파일 그 자체. jsdom 에는 `URL.createObjectURL`이 없어 저장은 거기서 실패하지만 이 자가 세는 것은 쓰기다.
-    if (path === `/api/projects/${PROJECT_ID}/export`) {
+    if (path === `/api/v1/orgs/default/projects/${PROJECT_ID}/export`) {
       return new Response(new Uint8Array([0x50, 0x4b]), { status: 200, headers: { 'content-type': 'application/zip' } })
     }
     wire.unrouted.push(path)
@@ -349,7 +350,7 @@ function mount(role: ProjectRole, draftStore?: DraftStore): Wire {
   const demote = (): void => {
     const socket = sockets.at(-1)
     if (socket === undefined) return
-    const key = `/api/projects/${PROJECT_ID}`
+    const key = `/api/v1/orgs/default/projects/${PROJECT_ID}`
     table[key] = { ...(table[key] as object), role: 'viewer' }
     act(() => {
       socket.onmessage?.({ data: JSON.stringify({ type: 'membership-changed', projectId: PROJECT_ID }) })
@@ -802,7 +803,7 @@ export const REACH: { name: string; hit: (wire: Wire) => boolean }[] = [
 
 /** 이 프로젝트 **아래의** 경로 조각(`/api/projects/p-1/` 뒤). 그 밖의 경로면 `['']` — 어느 칸에도 안 맞는다. */
 function route(write: Write): string[] {
-  const base = `/api/projects/${PROJECT_ID}/`
+  const base = `/api/v1/orgs/default/projects/${PROJECT_ID}/`
   return write.path.startsWith(base) ? write.path.slice(base.length).split('/') : ['']
 }
 

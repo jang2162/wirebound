@@ -259,7 +259,7 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     try {
       let aborted = 0
-      await page.route('**/api/projects', async (route) => {
+      await page.route('**/orgs/default/projects', async (route) => {
         if (route.request().method() === 'GET') {
           aborted += 1
           await route.abort('connectionreset')

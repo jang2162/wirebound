@@ -18,8 +18,8 @@ import { PROJECT, SERVER, WRITE_PAGE, callJson, harness } from './harness'
 const PATH = '관리자/회원/목록'
 const OPS = [{ op: 'remove', path: '/root/children/1' }]
 
-const OPS_URL = `${SERVER}/api/projects/${PROJECT}/pages/${WRITE_PAGE}/ops`
-const COMMENTS_URL = `${SERVER}/api/projects/${PROJECT}/pages/${WRITE_PAGE}/comments`
+const OPS_URL = `${SERVER}/api/v1/orgs/default/projects/${PROJECT}/pages/${WRITE_PAGE}/ops`
+const COMMENTS_URL = `${SERVER}/api/v1/orgs/default/projects/${PROJECT}/pages/${WRITE_PAGE}/comments`
 
 describe('patch_page — 사람 편집과 같은 라우트로 간다', () => {
   it('경로를 페이지로 풀어 `PATCH .../ops` 를 부른다', async () => {
@@ -197,7 +197,7 @@ describe('patch_page — 423 은 넷째 갈래다', () => {
     const said = JSON.parse(outcome.text) as { reason: string; status: number; message: string }
 
     expect(said.reason).toBe('rejected')
-    expect(said.status).toBe(422)
+    expect(said.status).toBe(400)
     expect(said.message).toContain('스키마 검증에 실패했습니다')
   })
 })

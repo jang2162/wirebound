@@ -278,7 +278,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
           try {
             let cut = 0
             if (kind === 'cut') {
-              await page.route('**/api/projects', async (route) => {
+              await page.route('**/orgs/default/projects', async (route) => {
                 if (route.request().method() === 'POST') {
                   cut += 1
                   await route.abort('connectionreset')
@@ -353,7 +353,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
       try {
         const held: Route[] = []
         let mode: 'hold' | 'pass' | 'abort' = 'hold'
-        await page.route('**/api/projects', async (route) => {
+        await page.route('**/orgs/default/projects', async (route) => {
           if (route.request().method() !== 'GET') return route.continue()
           if (mode === 'pass') return route.continue()
           if (mode === 'abort') return route.abort('connectionreset')

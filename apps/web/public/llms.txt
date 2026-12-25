@@ -500,21 +500,22 @@ Zones: `body` (children) "내용".
 
 ## REST API (summary)
 
-- Auth: `Authorization: Bearer <token>` (the token from `wireb login`). A token works only on routes under `/api/projects/:projectId/` of its own project — another project answers 404. It cannot open the WebSocket or manage tokens. Permission is the member role at request time: viewer < editor < owner.
-- Bodies are JSON with camelCase keys. Errors: `{ "error": { "code", "message", "issues"? } }`.
+- Auth: `Authorization: Bearer <token>` (the token from `wireb login`). A token works only on routes under `/api/v1/orgs/:orgSlug/projects/:projectId/` of its own project — another project answers 404. It cannot open the WebSocket or manage tokens. Permission is the member role at request time: viewer < editor < owner.
+- `:orgSlug` is always `default`. Any other value answers 404.
+- Bodies are JSON with camelCase keys. Lists answer `{ "data": [...], "nextCursor": string | null }`; pass `nextCursor` back as `?cursor=` until it is null. Errors are `application/problem+json` with `status`, `code`, `reason`?, `userMessage` and `issues`?.
 - Edits are optimistic: send the `headSeq` you read as `baseSeq`. A stale `baseSeq` is 409 — re-read and rebuild, never resend the same ops on a new `baseSeq`. At most 200 ops per edit.
 
-- `GET /api/projects/:projectId` (viewer) — The project (name, slug, your role).
-- `GET /api/projects/:projectId/tree` (viewer) — Menu tree with the pages under each menu node (no page documents).
-- `GET /api/projects/:projectId/pages/:pageId` (viewer) — One page with its document (`schema`) and `headSeq` — the `baseSeq` for the next edit.
-- `PATCH /api/projects/:projectId/pages/:pageId/ops` (editor) — Edit the document: `{ baseSeq, ops }` (JSON Patch). 409 when `baseSeq` is stale, 423 when a person holds the area.
-- `GET /api/projects/:projectId/pages/:pageId/revisions` (viewer) — Edit history, newest first (`?limit=`, `?beforeSeq=`).
-- `GET /api/projects/:projectId/pages/:pageId/comments` (viewer) — Comments on the page, oldest first.
-- `POST /api/projects/:projectId/pages/:pageId/comments` (editor) — Add a comment to a node: `{ nodeId, body }`. May number the node, which changes the document.
-- `GET /api/projects/:projectId/snapshot` (viewer) — Read-only dump of the whole project: menu, pages with their stored documents, comments, theme binding, common codes.
-- `GET /api/projects/:projectId/snapshots` (viewer) — Saved snapshots (tags), without their payload.
-- `GET /api/projects/:projectId/theme` (viewer) — The project's theme binding and token values.
-- `GET /api/projects/:projectId/assets` (viewer) — The project's uploaded images (`id` is what a Placeholder's `image` prop holds), used bytes and limits.
-- `POST /api/projects/:projectId/assets` (editor) — Upload an image: the body is the file bytes (PNG, JPEG, WebP, GIF, SVG — not multipart), optional `X-Asset-Name` header. Answers `{ id, … }`; the same bytes answer the same id.
-- `GET /api/projects/:projectId/export` (viewer) — Download the design: `?format=html` (static bundle, zip) or `?format=pptx`.
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId` (viewer) — The project (name, slug, your role).
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/tree` (viewer) — Menu tree with the pages under each menu node (no page documents).
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/pages/:pageId` (viewer) — One page with its document (`schema`) and `headSeq` — the `baseSeq` for the next edit.
+- `PATCH /api/v1/orgs/:orgSlug/projects/:projectId/pages/:pageId/ops` (editor) — Edit the document: `{ baseSeq, ops }` (JSON Patch). 409 when `baseSeq` is stale, 423 when a person holds the area.
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/pages/:pageId/revisions` (viewer) — Edit history, newest first (`?limit=`, `?cursor=`).
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/pages/:pageId/comments` (viewer) — Comments on the page, oldest first (`?limit=`, `?cursor=`).
+- `POST /api/v1/orgs/:orgSlug/projects/:projectId/pages/:pageId/comments` (editor) — Add a comment to a node: `{ nodeId, body }`. May number the node, which changes the document.
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/snapshot` (viewer) — Read-only dump of the whole project: menu, pages with their stored documents, comments, theme binding, common codes.
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/snapshots` (viewer) — Saved snapshots (tags), newest first, without their payload (`?limit=`, `?cursor=`).
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/theme` (viewer) — The project's theme binding and token values.
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/assets` (viewer) — The project's uploaded images (`id` is what a Placeholder's `image` prop holds), used bytes and limits.
+- `POST /api/v1/orgs/:orgSlug/projects/:projectId/assets` (editor) — Upload an image: the body is the file bytes (PNG, JPEG, WebP, GIF, SVG — not multipart), optional `X-Asset-Name` header. Answers `{ id, … }`; the same bytes answer the same id.
+- `GET /api/v1/orgs/:orgSlug/projects/:projectId/export` (viewer) — Download the design: `?format=html` (static bundle, zip) or `?format=pptx`.
 

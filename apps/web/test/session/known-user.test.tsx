@@ -32,7 +32,7 @@ describe('HTTP 클라이언트 — 이 탭이 아는 사용자를 싣고, 거절
     const calls: (RequestInit | undefined)[] = []
     const fetchImpl: typeof fetch = async (_input, init) => {
       calls.push(init)
-      return json(200, [listItem(PROJECT)])
+      return json(200, { data: [listItem(PROJECT)], nextCursor: null })
     }
     const client = createHttpClient(fetchImpl, () => undefined, holder)
     await client.listProjects()
@@ -96,8 +96,8 @@ describe('HTTP 클라이언트 — 이 탭이 아는 사용자를 싣고, 거절
 
   /** 혼자 죽는 변조: `realtimeUrl`이 쿼리를 안 싣는다. */
   it('WS 주소는 아는 사람을 쿼리로 싣는다 — 모르면 쿼리가 없다', () => {
-    expect(realtimeUrl('http://localhost:5173', 'p1', 'u a')).toBe('ws://localhost:5173/api/projects/p1/ws?knownUser=u%20a')
-    expect(realtimeUrl('http://localhost:5173', 'p1')).toBe('ws://localhost:5173/api/projects/p1/ws')
+    expect(realtimeUrl('http://localhost:5173', 'p1', 'u a')).toBe('ws://localhost:5173/api/v1/orgs/default/projects/p1/ws?knownUser=u%20a')
+    expect(realtimeUrl('http://localhost:5173', 'p1')).toBe('ws://localhost:5173/api/v1/orgs/default/projects/p1/ws')
   })
 })
 

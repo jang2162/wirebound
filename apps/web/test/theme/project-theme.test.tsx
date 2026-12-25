@@ -78,7 +78,11 @@ describe('에디터의 프로젝트 테마', () => {
     const getProjectTheme = vi.fn(async () => adminThemeView({ 'semantic.primary': '#ff0000' }))
     await openPage(DOC, { bundleLoader: loader, apiOverrides: { getProjectTheme } })
     await waitFor(() => expect(themeMarker()).toBe('admin'))
-    expect(sheets()).toEqual(['style:base', 'link:theme=/api/theme-packages/system-admin/0.1.0/files/theme.css', 'style:tokens'])
+    expect(sheets()).toEqual([
+      'style:base',
+      'link:theme=/api/v1/orgs/default/theme-packages/system-admin/0.1.0/files/theme.css',
+      'style:tokens',
+    ])
     expect(tokenCss()).toContain('--wb-semantic-primary: #ff0000;')
     expect(getProjectTheme).toHaveBeenCalledTimes(1)
     expect(loader.calls).toEqual(['system-admin@0.1.0'])
@@ -118,11 +122,11 @@ describe('에디터의 프로젝트 테마', () => {
     expect(getProjectTheme).toHaveBeenCalledTimes(2)
     // 싣는 동안 — 노드도 옛 정의도 옛 시트도 그대로다.
     expect(themeMarker()).toBe('admin')
-    expect(sheets()[1]).toBe('link:theme=/api/theme-packages/system-admin/0.1.0/files/theme.css')
+    expect(sheets()[1]).toBe('link:theme=/api/v1/orgs/default/theme-packages/system-admin/0.1.0/files/theme.css')
 
     await act(async () => loader.release('acme@1.0.0', { status: 'ok', definition: ACME }))
     await waitFor(() => expect(themeMarker()).toBe('acme'))
-    expect(sheets()[1]).toBe('link:theme=/api/theme-packages/acme/1.0.0/files/theme.css')
+    expect(sheets()[1]).toBe('link:theme=/api/v1/orgs/default/theme-packages/acme/1.0.0/files/theme.css')
   })
 
   it('다시 읽기의 themeRev 가 쥔 rev 보다 크면 다시 읽는다 — 같으면 안 부른다', async () => {
@@ -208,7 +212,11 @@ describe('에디터의 프로젝트 테마', () => {
     fireEvent.click(screen.getByRole('link', { name: '회원 상세' }))
     await waitFor(() => expect(canvasDocument()).not.toBe(first))
     await waitFor(() => expect(themeMarker()).toBe('admin'))
-    expect(sheets()).toEqual(['style:base', 'link:theme=/api/theme-packages/system-admin/0.1.0/files/theme.css', 'style:tokens'])
+    expect(sheets()).toEqual([
+      'style:base',
+      'link:theme=/api/v1/orgs/default/theme-packages/system-admin/0.1.0/files/theme.css',
+      'style:tokens',
+    ])
     expect(tokenCss()).toContain('--wb-semantic-primary: #ff0000;')
     expect(loader.calls).toEqual(['system-admin@0.1.0'])
   })

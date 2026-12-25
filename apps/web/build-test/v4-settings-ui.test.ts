@@ -139,7 +139,7 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
       const preview = page.frameLocator('[role="region"][aria-label="미리보기"] iframe[title="캔버스 문서"]')
       await preview.locator('body', { hasText: '샘플 카드' }).waitFor()
       expect(await preview.locator('head link[data-wb-style="theme"]').getAttribute('href')).toBe(
-        '/api/theme-packages/sample/1.0.0/files/theme.css',
+        '/api/v1/orgs/default/theme-packages/sample/1.0.0/files/theme.css',
       )
       // 표지 토큰 — sample 의 `color.primary` 기본값이 미리보기 문서의 변수로 선다.
       const primary = await preview
@@ -155,7 +155,7 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
       await page.getByRole('heading', { name: /^system-admin@\S+ 미리보기$/ }).waitFor()
       await expect
         .poll(() => preview.locator('head link[data-wb-style="theme"]').getAttribute('href'), { timeout: 10_000 })
-        .toMatch(/^\/api\/theme-packages\/system-admin\/[^/]+\/files\/theme\.css$/)
+        .toMatch(/^\/api\/v1\/orgs\/default\/theme-packages\/system-admin\/[^/]+\/files\/theme\.css$/)
       expect(await preview.locator('body', { hasText: '샘플 카드' }).count()).toBe(0)
     } finally {
       await tab.context.close()

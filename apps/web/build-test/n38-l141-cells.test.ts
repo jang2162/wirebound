@@ -429,7 +429,7 @@ describe.skipIf(!전제.ok)('L-141 — 이 기계에서 잰 칸', () => {
     let staleServed = 0
     try {
       const delay = await delayServerFrames(page, ['page-changed'], 20_000)
-      await page.route(/\/api\/projects\/[^/]+\/tree$/, async (route) => {
+      await page.route(/\/orgs\/default\/projects\/[^/]+\/tree$/, async (route) => {
         const response = await route.fetch()
         if (!stale) return route.fulfill({ response })
         const body = await response.json()

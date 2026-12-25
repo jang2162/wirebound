@@ -76,7 +76,7 @@ beforeAll(async () => {
   http = createServer((request, response) => {
     seenAuth.push(request.headers.authorization ?? '')
     seenClient.push(String(request.headers['x-wb-client'] ?? ''))
-    if (request.url === `/api/projects/${PROJECT}/snapshot`) {
+    if (request.url === `/api/v1/orgs/default/projects/${PROJECT}/snapshot`) {
       response.writeHead(200, { 'content-type': 'application/json' })
       response.end(JSON.stringify(payload))
       return
@@ -103,7 +103,7 @@ beforeAll(async () => {
     }
 
     response.writeHead(404, { 'content-type': 'application/json' })
-    response.end(JSON.stringify({ error: { code: 'not-found', message: '대상을 찾을 수 없습니다' } }))
+    response.end(JSON.stringify({ code: 'not_found', userMessage: '대상을 찾을 수 없습니다' }))
   })
   await new Promise<void>((done) => http.listen(0, '127.0.0.1', done))
   const address = http.address()
@@ -129,11 +129,11 @@ function writeAnswer(isOps: boolean): { status: number; body: unknown } {
   if (writeMode === 'stale') {
     return {
       status: 409,
-      body: { error: { code: 'conflict', message: '페이지가 이미 변경되었습니다 (요청 baseSeq 0, 현재 2)' } },
+      body: { code: 'conflict', userMessage: '페이지가 이미 변경되었습니다 (요청 baseSeq 0, 현재 2)' },
     }
   }
   if (writeMode === 'locked') {
-    return { status: 423, body: { error: { code: 'locked', message: '장병현님이 편집 중인 영역입니다' } } }
+    return { status: 423, body: { code: 'locked', userMessage: '장병현님이 편집 중인 영역입니다' } }
   }
   if (isOps) {
     return { status: 200, body: { seq: 5, revisionId: 'rev_smoke', inverse: [], schemaVersion: 1 } }

@@ -695,7 +695,7 @@ function watch(page: Page): { lines: string[]; at(): number } {
     if (isRestoreUrl(response.url())) lines.push(`${at()} 복원 답 ${response.status()}`)
   })
   page.on('request', (request) => {
-    if (request.method() === 'GET' && /\/api\/projects\/[^/]+\/pages\/[^/?]+$/.test(request.url())) lines.push(`${at()} GET page`)
+    if (request.method() === 'GET' && /\/orgs\/default\/projects\/[^/]+\/pages\/[^/?]+$/.test(request.url())) lines.push(`${at()} GET page`)
   })
   return { lines, at }
 }

@@ -153,7 +153,7 @@ describe.skipIf(!전제.ok)('페이지 레이아웃의 에디터 입구 — 실�
     let releasePut!: () => void
     const putGate = new Promise<void>((resolve) => (releasePut = resolve))
     const count = { heldReads: 0, cutPuts: 0 }
-    await page.route(/\/api\/projects\/[^/]+\/view-prefs$/, async (route: Route) => {
+    await page.route(/\/orgs\/default\/projects\/[^/]+\/view-prefs$/, async (route: Route) => {
       if (route.request().method() === 'GET') {
         count.heldReads += 1
         await readGate

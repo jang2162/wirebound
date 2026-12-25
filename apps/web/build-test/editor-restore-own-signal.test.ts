@@ -61,7 +61,7 @@ describe.skipIf(!전제.ok)('연결 id 없이 나간 내 복원', () => {
       if (request.method() === 'POST' && isRestoreUrl(request.url())) {
         events.push(`${at()} POST restore 연결id=${request.headers()['x-wb-connection-id'] === undefined ? '없음' : '있음'}`)
       }
-      if (request.method() === 'GET' && request.url().endsWith(`/api${P}`)) events.push(`${at()} GET page`)
+      if (request.method() === 'GET' && request.url().endsWith(`/orgs/default${P}`)) events.push(`${at()} GET page`)
     })
     page.on('response', (response) => {
       if (isRestoreUrl(response.url())) events.push(`${at()} 복원 응답 ${response.status()}`)

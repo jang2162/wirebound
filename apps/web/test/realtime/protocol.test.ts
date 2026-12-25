@@ -309,10 +309,10 @@ describe('멤버십 프레임', () => {
 
 describe('주소', () => {
   it('http면 ws다', () => {
-    expect(realtimeUrl('http://localhost:5173', 'p1')).toBe('ws://localhost:5173/api/projects/p1/ws')
+    expect(realtimeUrl('http://localhost:5173', 'p1')).toBe('ws://localhost:5173/api/v1/orgs/default/projects/p1/ws')
   })
 
   it('https면 wss다 — 안 바꾸면 브라우저가 혼합 콘텐츠로 막는다', () => {
-    expect(realtimeUrl('https://wirebound.example', 'p1')).toBe('wss://wirebound.example/api/projects/p1/ws')
+    expect(realtimeUrl('https://wirebound.example', 'p1')).toBe('wss://wirebound.example/api/v1/orgs/default/projects/p1/ws')
   })
 })

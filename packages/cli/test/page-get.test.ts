@@ -26,7 +26,7 @@ function 준비(payload: SnapshotPayload = snapshotPayload()): FakeIo {
       }),
     },
   })
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body: payload })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body: payload })
   return io
 }
 
@@ -181,7 +181,7 @@ describe('--json 은 같은 값을 낸다', () => {
 describe('서버가 준 것을 규격으로 검사한다', () => {
   it('규격과 다르면 코드 3이다 — 서버 쪽 문제다', async () => {
     const io = 준비()
-    stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, {
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, {
       status: 200,
       body: { payloadVersion: 1, capturedAt: '2026-08-16T00:00:00.000Z', menu: [], pages: [] },
     })

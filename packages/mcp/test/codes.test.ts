@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { callTool } from '../src/server'
 import { CODE_GROUPS, PROJECT, SERVER, WRITE_PAGE, callJson, harness } from './harness'
 
-const CODES = `/api/projects/${PROJECT}/codes`
+const CODES = `/api/v1/orgs/default/projects/${PROJECT}/codes`
 const writes = (io: ReturnType<typeof harness>): string[] =>
   io.requests.filter((request) => request.method !== 'GET').map((request) => `${request.method} ${request.url.replace(SERVER, '')}`)
 

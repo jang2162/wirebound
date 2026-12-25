@@ -322,7 +322,7 @@ function holdReads(page: Page, path: string, log: { lines: string[] }): { arm():
   let letGo!: () => void
   const held = new Promise<void>((resolve) => (readDone = resolve))
   const gate = new Promise<void>((resolve) => (letGo = resolve))
-  void page.route(`**/api${path}`, async (route: Route) => {
+  void page.route(`**/orgs/default${path}`, async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     const response = await route.fetch()
     const body = await response.json()

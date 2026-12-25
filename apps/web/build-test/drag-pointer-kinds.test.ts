@@ -181,7 +181,7 @@ describe.skipIf(!전제.ok)('끌기 — 마우스 · 펜 · 터치 × 입구 —
     }
     const writes: string[] = []
     page.on('request', (request) => {
-      if (request.method() !== 'GET' && /\/api\/projects\/[^/]+\/(menu|pages)\//.test(request.url()))
+      if (request.method() !== 'GET' && /\/orgs\/default\/projects\/[^/]+\/(menu|pages)\//.test(request.url()))
         writes.push(`${request.method()} ${new URL(request.url()).pathname}`)
     })
     // 구조 편집은 WS 프레임(`patch`)으로 나간다 — 보낸 프레임을 센다.

@@ -675,7 +675,10 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
         asked.push(String(input))
         if (answers) {
           return Promise.resolve(
-            new Response(JSON.stringify([bobInsert(HEAD_SEQ)]), { status: 200, headers: { 'content-type': 'application/json' } }),
+            new Response(JSON.stringify({ data: [bobInsert(HEAD_SEQ)], nextCursor: null }), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
           )
         }
         return new Promise((_resolve, reject) => {

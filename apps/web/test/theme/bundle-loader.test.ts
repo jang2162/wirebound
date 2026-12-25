@@ -54,7 +54,7 @@ describe('createScriptBundleLoader', () => {
     expect(realms()).toHaveLength(1)
     expect(realms()[0]!.getAttribute('aria-hidden')).toBe('true')
     const [script] = scripts()
-    expect(script!.getAttribute('src')).toContain('/api/theme-packages/system-admin/0.1.0/files/theme.js')
+    expect(script!.getAttribute('src')).toContain('/api/v1/orgs/default/theme-packages/system-admin/0.1.0/files/theme.js')
     const def = definition('system-admin')
     runScript(script!, def)
     await expect(pending).resolves.toEqual({ status: 'ok', definition: def })
@@ -169,7 +169,9 @@ describe('createScriptBundleLoader', () => {
 
 describe('themeFileUrl', () => {
   it('판의 파일 주소 — 이름을 인코딩한다', () => {
-    expect(themeFileUrl({ themeId: 'a b', version: '1.0.0+x' }, 'theme.css')).toBe('/api/theme-packages/a%20b/1.0.0%2Bx/files/theme.css')
+    expect(themeFileUrl({ themeId: 'a b', version: '1.0.0+x' }, 'theme.css')).toBe(
+      '/api/v1/orgs/default/theme-packages/a%20b/1.0.0%2Bx/files/theme.css',
+    )
   })
 })
 

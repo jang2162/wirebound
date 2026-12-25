@@ -14,7 +14,7 @@ import { MENU_MEMBER, PAGE_LIST, page, snapshotPayload } from './snapshot-fixtur
 const SERVER = 'https://wb.example.com'
 const PROJECT = 'prj_a1b2'
 const TOKEN = 'RAW-TOKEN-ZZQ7-Vd9k2sLxPq'
-const CODES = `/api/projects/${PROJECT}/codes`
+const CODES = `/api/v1/orgs/default/projects/${PROJECT}/codes`
 
 const GROUPS = [
   {
@@ -38,9 +38,9 @@ function 준비(groups: unknown[] = GROUPS, payload: SnapshotPayload = snapshotP
       }),
     },
   })
-  stub(io, 'GET', CODES, { status: 200, body: { groups } })
+  stub(io, 'GET', CODES, { status: 200, body: { data: groups } })
   stub(io, 'GET', `${CODES}/usage-counts`, { status: 200, body: { counts: { KIND: { group: 3, items: { A: 2 } } } } })
-  stub(io, 'GET', `/api/projects/${PROJECT}/snapshot`, { status: 200, body: payload })
+  stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/snapshot`, { status: 200, body: payload })
   return io
 }
 
@@ -65,7 +65,7 @@ describe('wireb codes', () => {
     const io = 준비()
     stub(io, 'GET', `${CODES}/usage?group=KIND&item=A`, {
       status: 200,
-      body: { usage: [{ kind: 'page', id: PAGE_LIST, title: '목록', nodes: [{ nodeId: 'n1', name: '새 이름 칩' }] }] },
+      body: { data: [{ kind: 'page', id: PAGE_LIST, title: '목록', nodes: [{ nodeId: 'n1', name: '새 이름 칩' }] }] },
     })
     expect(await run(['codes', 'usage', 'KIND', 'A'], io)).toBe(EXIT.ok)
     expect(io.stdout).toEqual(['KIND › A 을(를) 쓰는 곳 1개', '  페이지 목록 · 노드 1개', '    새 이름 칩'])
@@ -108,7 +108,7 @@ describe('wireb codes', () => {
 
   it('권한 없는 토큰 — 서버 문장을 옮기고 코드 3', async () => {
     const io = 준비()
-    stub(io, 'POST', CODES, { status: 403, body: { error: { code: 'forbidden', message: '권한이 없습니다' } } })
+    stub(io, 'POST', CODES, { status: 403, body: { code: 'permission_denied', userMessage: '권한이 없습니다' } })
     expect(await run(['codes', 'set-group', 'NEW', '--name', '새 그룹'], io)).toBe(EXIT.server)
     expect(io.stderr.join('\n')).toContain('서버가 거절했습니다 (403): 권한이 없습니다')
   })

@@ -8,7 +8,7 @@
 npm install -g @wirebound/cli     # 또는 프로젝트에: npm install -D @wirebound/cli
 ```
 
-Node 22.18 이상.
+Node 22.18 이상. 0.2.0 부터는 wirebound 0.2.0 이상의 서버가 필요하다. 0.1.2 는 옛 서버와 새 서버에서 모두 돈다.
 
 ## 쓰기
 

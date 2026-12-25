@@ -177,9 +177,9 @@ describe('검사에서 빠진 것을 싣는다', () => {
 
   it('테마를 못 받으면 theme-unavailable 을 싣고 나머지는 돈다', async () => {
     const io = harness({ payload: 오류가_있는_프로젝트() })
-    stub(io, 'GET', `/api/projects/${PROJECT}/theme`, {
+    stub(io, 'GET', `/api/v1/orgs/default/projects/${PROJECT}/theme`, {
       status: 404,
-      body: { error: { code: 'not-found', message: '대상을 찾을 수 없습니다' } },
+      body: { code: 'not_found', userMessage: '대상을 찾을 수 없습니다' },
     })
     const said = (await callJson(io, 'validate')) as Report
     expect(said.notes.map((n) => n.kind)).toEqual(['theme-unavailable'])
