@@ -312,7 +312,46 @@ latest 한 사이클을 돌려 `down` 방향까지 검증한다) — 따로 `mig
 - 요청 본문의 키는 camelCase다(`sortOrder`, `menuNodeId` 등). DB 컬럼(snake_case)과의
   변환은 서버 내부(`repos/`)에서만 일어난다 — API 밖으로 snake_case가 나가지 않는다.
 
+### 조직 주소와 옛 주소
+
+프로젝트 · 개인 모듈과 그림 · 테마 패키지처럼 조직에 속한 데이터는 **`/api/v1/orgs/{orgSlug}/…`** 로 부른다. 조직이 하나뿐이라 `orgSlug` 는 `default` 만
+받고, 다른 값은 로그인한 사람에게 모두 같은 404 다(로그인하지 않았으면 401). 로그인 · 계정 · 초대 · 서버 관리(`/api/auth/*` · 나머지 `/api/admin/*`)는 조직에
+속하지 않아 주소가 하나다.
+
+0.1.2 까지의 주소도 다음 메이저 버전까지 그대로 받는다. 답의 모양도 그대로이고, 응답에 `Deprecation` 과 새 주소를 적은 `Link: <…>; rel="successor-version"` 이
+붙는다. **아래 「엔드포인트」 표는 옛 주소로 적는다** — 새 주소는 앞부분만 이렇게 바뀐다(`src/http/org-scope.ts`).
+
+| 옛 주소 | 조직 주소(`/api/v1/orgs/default` 뒤) |
+|---|---|
+| `/api/projects…` | `/projects…` |
+| `/api/me/modules…` · `/api/me/assets…` | `/personal-modules…` · `/personal-assets…` |
+| `/api/theme-packages…` · `/api/admin/theme-packages…` | `/theme-packages…` |
+| `/api/admin/projects…` | `/admin-projects…` |
+
+조직 주소가 옛 주소와 다른 것은 셋이다. 하나를 주는 답과 파일은 같다.
+
+- **목록은 `{ "data": […], "nextCursor": null }` 이다.** 옆에 있던 값(`usedBytes` 등)은 그대로 함께 온다. 코멘트 · 스냅샷 · 편집 이력은 나눠 준다 —
+  `?limit=`(1–200, 기본 100)와 앞 답의 `nextCursor` 를 넣은 `?cursor=`. 끝이면 `nextCursor` 가 `null` 이다. 나머지 목록은 한 번에 다 주고 늘 `null` 이다.
+- **오류는 `application/problem+json`(RFC 9457)이다.** `code` 로 가르고, 더 좁은 까닭은 `reason` 에 있다. 사람에게 보일 문장은 `userMessage` 다.
+  `issues` 는 옛 봉투의 것과 같다.
+- **WS 의 `patch-error` 는 같은 `code` 와 `reason` 을 싣는다.** 다른 프레임은 같다.
+
+| 옛 상태와 `code` | 조직 주소의 상태와 `code` | `reason` |
+|---|---|---|
+| 400 `bad-request` | 400 `validation_failed` | `invalid_request` |
+| 422 `validation-failed` | 400 `validation_failed` | `invalid_document` |
+| 401 `unauthenticated` | 401 `unauthenticated` | |
+| 403 `forbidden` | 403 `permission_denied` | |
+| 404 `not-found` · `snapshot-gone` | 404 `not_found` | — · `snapshot_gone` |
+| 409 `conflict` · `asset-quota` | 409 `conflict` | 첫 이슈의 코드(`code_key_taken` 등) · `asset_quota` |
+| 413 · 415 | 같은 상태의 `bad_request` | `too_large` · `unsupported_media` |
+| 423 `locked` · 429 `rate-limited` | 같은 상태의 `locked` · `rate_limited` | |
+| 500 `internal` | 500 `internal_error` | |
+| 503 `internal` | 503 `unavailable` | `result_unknown` · `db_unreachable` · `export_busy` |
+
 ### 에러 형식
+
+아래는 옛 주소와 `/api/auth/*` · `/api/admin/*` 의 봉투다. 조직 주소의 모양은 위 절에 있다.
 
 ```jsonc
 { "error": { "code": "not-found", "message": "대상을 찾을 수 없습니다", "issues": [ /* 있을 때만 */ ] } }

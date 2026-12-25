@@ -3,18 +3,8 @@ import { DbConnectionLostError } from '../db/connection-loss'
 import { NulByteError } from '../db/nul-guard'
 import { ProjectGoneError } from '../repos/projects'
 import { ExportBusyError } from '../services/export-worker'
-import { ApiError, ERROR_STATUS, type ApiErrorIssue } from '../errors'
-
-interface ErrorBody {
-  code: string
-  message: string
-  issues?: ApiErrorIssue[]
-}
-
-/** issues가 없으면 응답 객체에 그 키 자체를 만들지 않는다(빈 배열이 아니다). */
-function send(reply: FastifyReply, status: number, body: ErrorBody): void {
-  reply.status(status).send({ error: body })
-}
+import { ApiError, ERROR_STATUS, notFound, type ApiErrorCode, type ApiErrorIssue } from '../errors'
+import { replyWithProblem } from './problem'
 
 /**
  * 본문이 상한을 넘었을 때 Fastify가 붙이는 상태 코드.
@@ -93,20 +83,37 @@ function statusCodeOf(error: unknown): number | undefined {
 export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler(replyWithEnvelope)
 
-  app.setNotFoundHandler((_request, reply) => {
-    send(reply, ERROR_STATUS['not-found'], { code: 'not-found', message: '대상을 찾을 수 없습니다' })
+  // 조직 주소와 그 옆(`/api/v1/…`)의 없는 주소는 RFC 9457 로 답한다.
+  app.setNotFoundHandler((request, reply) => {
+    const answer = request.url.startsWith('/api/v1/') ? replyWithProblem : replyWithEnvelope
+    answer(notFound(), request, reply)
   })
+}
+
+/** 오류 하나를 답으로 옮기기 앞의 판정 — 옛 주소의 봉투와 조직 주소의 RFC 9457(`problem.ts`)이 같은 것을 쓴다. */
+export interface Failure {
+  status: number
+  code: ApiErrorCode
+  message: string
+  issues?: ApiErrorIssue[]
+  extra?: Record<string, unknown>
+  /** 503 을 가르는 이름. 조직 주소만 싣는다 — 옛 주소는 문장과 `Retry-After` 로 가른다. */
+  reason?: string
+  retryAfterSeconds?: number
 }
 
 /** 이 앱의 오류 처리기. 표는 `registerErrorHandler` 의 설명이 갖는다. */
 export function replyWithEnvelope(error: unknown, request: FastifyRequest, reply: FastifyReply): void {
+  const { status, code, message, issues, extra, retryAfterSeconds } = failureOf(error, request)
+  if (retryAfterSeconds !== undefined) reply.header('retry-after', String(retryAfterSeconds))
+  reply.status(status).send({ error: { code, message, ...(issues ? { issues } : {}) }, ...extra })
+}
+
+/** 서버의 고장이면 원본을 로그에 남긴다. 답에는 까닭을 싣지 않는다. */
+export function failureOf(error: unknown, request: FastifyRequest): Failure {
   if (error instanceof ApiError) {
-    send(reply, error.status, {
-      code: error.code,
-      message: error.message,
-      ...(error.issues ? { issues: error.issues } : {}),
-    })
-    return
+    const { status, code, message, issues, extra } = error
+    return { status, code, message, issues, extra }
   }
 
   const statusCode = statusCodeOf(error)
@@ -124,41 +131,40 @@ export function replyWithEnvelope(error: unknown, request: FastifyRequest, reply
     const tooLarge = (request.routeOptions.config as { tooLarge?: (length: number | null) => string } | undefined)?.tooLarge
     if (statusCode === ERROR_STATUS_PAYLOAD_TOO_LARGE && typeof tooLarge === 'function') {
       const length = Number(request.headers['content-length'])
-      send(reply, statusCode, { code: 'too-large', message: tooLarge(Number.isFinite(length) ? length : null) })
-      return
+      return { status: statusCode, code: 'too-large', message: tooLarge(Number.isFinite(length) ? length : null) }
     }
     const message = statusCode === ERROR_STATUS_PAYLOAD_TOO_LARGE ? '요청 본문이 너무 큽니다' : '요청 형식이 올바르지 않습니다'
-    send(reply, statusCode, { code: 'bad-request', message })
-    return
+    return { status: statusCode, code: 'bad-request', message }
   }
 
   // **DB 가 답하지 않았다 — 결과를 모른다**(위 상수). 아래 500 보다 먼저다.
   if (error instanceof DbConnectionLostError) {
     request.log.error(error, 'DB 연결을 잃었다 — 요청의 결과를 모른다')
-    const { status, ...body } = dbUnreachableFailure(READ_METHODS.has(request.method))
-    send(reply, status, body)
-    return
+    const reads = READ_METHODS.has(request.method)
+    return { ...dbUnreachableFailure(reads), reason: reads ? 'db_unreachable' : 'result_unknown' }
   }
 
   if (error instanceof ExportBusyError) {
-    reply.header('retry-after', String(error.retryAfterSeconds))
-    send(reply, ERROR_STATUS_EXPORT_BUSY, { code: 'internal', message: error.message })
-    return
+    return {
+      status: ERROR_STATUS_EXPORT_BUSY,
+      code: 'internal',
+      message: error.message,
+      reason: 'export_busy',
+      retryAfterSeconds: error.retryAfterSeconds,
+    }
   }
 
   // **사용자가 보낸 글자에 NUL 이 있다**(`db/nul-guard.ts`의 `NulByteError`) — 쓰기 전에 거절했다.
   if (error instanceof NulByteError) {
-    send(reply, ERROR_STATUS['bad-request'], { code: 'bad-request', message: error.message })
-    return
+    return { status: ERROR_STATUS['bad-request'], code: 'bad-request', message: error.message }
   }
 
   // **트리 쓰기가 기다리는 사이 프로젝트가 지워졌다**(`repos/projects.ts`의 `lockProjectTree`) — 가드가 지워진 프로젝트에
   // 내는 것과 같은 404 다(`auth/roles.ts`).
   if (error instanceof ProjectGoneError) {
-    send(reply, ERROR_STATUS['not-found'], { code: 'not-found', message: error.message })
-    return
+    return { status: ERROR_STATUS['not-found'], code: 'not-found', message: error.message }
   }
 
   request.log.error(error, '처리되지 않은 예외')
-  send(reply, ERROR_STATUS.internal, { code: 'internal', message: '서버 오류가 발생했습니다' })
+  return { status: ERROR_STATUS.internal, code: 'internal', message: '서버 오류가 발생했습니다' }
 }

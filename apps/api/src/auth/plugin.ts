@@ -195,7 +195,7 @@ export function knownUserConflict(request: FastifyRequest, cookieUserId: string)
  * `withRealApi`의 `close`가 그 소켓을 기다려 케이스가 시간 초과로 죽는다(`test/known-user.test.ts`). 브라우저는
  * 실패한 핸드셰이크의 소켓을 스스로 닫지만 서버가 그것에 기대지 않는다.
  */
-function closeUpgradeAfterReply(request: FastifyRequest, reply: FastifyReply): void {
+export function closeUpgradeAfterReply(request: FastifyRequest, reply: FastifyReply): void {
   if (request.headers.upgrade?.toLowerCase() !== 'websocket') return
   reply.raw.once('finish', () => request.raw.socket.destroy())
 }

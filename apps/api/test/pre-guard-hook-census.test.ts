@@ -67,6 +67,7 @@ import type { RegisteredRoute } from '../src/app'
 import { replayBeforeGuard } from '../src/routes/comments'
 import { requireSessionAuth } from '../src/ws/routes'
 import { withApi } from './helpers'
+import { legacyRoutes } from './legacy-routes'
 
 type Stage = 'onRequest' | 'preParsing' | 'preValidation' | 'preHandler'
 
@@ -102,7 +103,7 @@ async function withRoutes(fn: (routes: RegisteredRoute[]) => void): Promise<void
     async () => {
       fn(routes)
     },
-    { onRoute: (route) => routes.push(route) },
+    { onRoute: legacyRoutes(routes) },
   )
 }
 

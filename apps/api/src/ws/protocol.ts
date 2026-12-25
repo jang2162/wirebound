@@ -249,7 +249,9 @@ export type ServerFrame =
        * 그대로 지나온 값을 싣는다 — 받는 쪽은 접속 방식과 무관하게 한 규칙으로 읽는다.
        */
       status: number
-      code: ApiErrorCode
+      /** 조직 주소로 붙은 연결은 새 이름(`validation_failed` …)과 `reason` 을 받는다(`http/problem.ts` 의 `problemCode`). */
+      code: ApiErrorCode | (string & {})
+      reason?: string
       message: string
       issues: ApiErrorIssue[]
     }

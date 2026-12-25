@@ -155,6 +155,7 @@ import {
   findPostRevision,
   hasCommentTombstone,
   insertComment,
+  listCommentPage,
   listComments,
   lockProjectForBurial,
   updateCommentBody,
@@ -167,6 +168,7 @@ import { applyEdit, type EditOutcome } from '../services/edit-pipeline'
 import { NO_REVISION, runRevisionTransaction, type Settled, type WrittenRevision } from '../services/lost-commit'
 import { broadcastOrigin, notifyCommentsChanged, notifyPageChanged, pageStaleOnLateCommit } from '../ws/notify'
 import type { Tenant } from '../tenant'
+import { cutPage, pageRequest, TIMESTAMP_KEY, UUID_KEY } from '../http/paging'
 
 /**
  * 파이프라인 실패를 **트랜잭션 밖으로 던져** 그 구간을 되돌린다(머리말의 규칙 1).
@@ -618,9 +620,13 @@ export function commentRoutes() {
       // 나간다 — `routes/revisions.ts`가 같은 이유로 같은 확인을 한다(설계서 「권한 모델」).
 
       // 배열을 그대로 낸다 — `/members`·`/menu`·`/revisions`가 전부 그렇다.
+      const page = request.orgAddress ? pageRequest(request.query, [TIMESTAMP_KEY, UUID_KEY]) : null
       return request.tenant.run(async (trx) => {
         if ((await findPageById(trx, projectId, pageId)) === null) throw notFound()
-        return (await listComments(trx, pageId)).map(toResponse)
+        if (page === null) return (await listComments(trx, pageId)).map(toResponse)
+        const { rows, next } = cutPage(await listCommentPage(trx, pageId, page), page.limit, ({ key }) => key)
+        request.nextCursor = next
+        return rows.map(({ record }) => toResponse(record))
       })
     })
 

@@ -15,6 +15,7 @@ import { PROJECT_ID_PARAM } from '../src/auth/plugin'
 import { insertApiToken } from '../src/repos/api-tokens'
 import { admin, adminOf } from './accounts-fixtures'
 import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { legacyRoutes } from './legacy-routes'
 
 const METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'] as const
 type Method = (typeof METHODS)[number]
@@ -35,7 +36,7 @@ function fill(pattern: string, projectId: string): string {
 
 async function withRoutes(fn: (ctx: TestContext, routes: RegisteredRoute[]) => Promise<void>): Promise<void> {
   const routes: RegisteredRoute[] = []
-  await withApi((ctx) => fn(ctx, routes), { onRoute: (route) => routes.push(route) })
+  await withApi((ctx) => fn(ctx, routes), { onRoute: legacyRoutes(routes) })
 }
 
 describe('관리자 × 멤버가 아닌 프로젝트의 내용 라우트', () => {

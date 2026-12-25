@@ -243,9 +243,9 @@ export function assetRoutes(limits: AssetLimits) {
 }
 
 /** `app.ts` 가 `/api/me` 로 등록한다 — 사람의 몫. 세션으로만(토큰은 프로젝트 하나의 스코프다). */
-export function meAssetRoutes(limits: AssetLimits) {
+export function meAssetRoutes(limits: AssetLimits, base = '/assets') {
   return async function plugin(app: FastifyInstance): Promise<void> {
-    app.post('/assets/claim', { preHandler: app.requireAuth }, async (request) => {
+    app.post(`${base}/claim`, { preHandler: app.requireAuth }, async (request) => {
       const currentUser = requireSessionUser(request, TOKEN_REFUSAL)
       const body = parseBody(MeClaimBody, request.body)
       return request.tenant.run(async (trx) => {
@@ -258,7 +258,7 @@ export function meAssetRoutes(limits: AssetLimits) {
       })
     })
 
-    app.get('/assets/:id', { preHandler: app.requireAuth }, async (request, reply) => {
+    app.get(`${base}/:id`, { preHandler: app.requireAuth }, async (request, reply) => {
       const { id } = parseParams(MeAssetParams, request.params)
       const currentUser = requireSessionUser(request, TOKEN_REFUSAL)
       const asset = await request.tenant.run((trx) => readPersonalAsset(trx, currentUser.id, id))

@@ -34,14 +34,14 @@ export const PROJECT_NOT_FOUND = '프로젝트를 찾을 수 없습니다'
 export const ACTIVE_OWNER_EXISTS = '이 프로젝트에는 이미 활성 owner 가 있습니다'
 export const OWNER_TARGET_INACTIVE = '활성 사용자만 owner 로 만들 수 있습니다'
 
-export function adminProjectRoutes() {
+export function adminProjectRoutes(base = '/projects') {
   return async function plugin(app: FastifyInstance): Promise<void> {
-    app.get('/projects', { preHandler: app.requireAuth }, async (request) => {
+    app.get(base, { preHandler: app.requireAuth }, async (request) => {
       await requireInstanceAdmin(app.db, request)
       return request.tenant.run((trx) => listAdminProjects(trx))
     })
 
-    app.post('/projects/:id/owner', { preHandler: app.requireAuth }, async (request) => {
+    app.post(`${base}/:id/owner`, { preHandler: app.requireAuth }, async (request) => {
       const actorId = await requireInstanceAdmin(app.db, request)
       const { id: projectId } = parseParams(ProjectParams, request.params)
       const { userId } = parseBody(OwnerBody, request.body)

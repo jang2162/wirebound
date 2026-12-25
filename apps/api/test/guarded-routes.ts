@@ -2,6 +2,7 @@ import type { RegisteredRoute } from '../src/app'
 import { projectGuard } from '../src/auth/roles'
 import type { ProjectRole } from '../src/db/types'
 import { withApi } from './helpers'
+import { legacyRoutes } from './legacy-routes'
 
 /**
  * **`projectGuard` 가 걸린 라우트와 그 최소 역할 — 값으로 센다.** `permission-matrix.test.ts` 와
@@ -91,7 +92,7 @@ function autoHead(route: RegisteredRoute, routes: RegisteredRoute[]): boolean {
 
 export async function routeCensus(): Promise<RouteCensus> {
   const routes: RegisteredRoute[] = []
-  await withApi(async () => {}, { onRoute: (route) => routes.push(route) })
+  await withApi(async () => {}, { onRoute: legacyRoutes(routes) })
   const census: RouteCensus = { guarded: [], unguardedProjectRoutes: [] }
   for (const route of routes) {
     const methods = route.method.split(',').filter((method) => method !== 'HEAD' || !autoHead(route, routes))

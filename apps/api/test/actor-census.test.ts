@@ -49,6 +49,7 @@ import {
   type TestContext,
 } from './helpers'
 import { sourceFiles, stripComments, SRC_ROOT } from './source-census'
+import { legacyRoutes } from './legacy-routes'
 
 const db = getTestDb()
 
@@ -829,7 +830,7 @@ describe('`:projectId` 라우트 전부가 나쁜 헤더를 핸들러 앞에서 
         const project = await createProject(ctx, owner.cookie)
         await fn({ ctx, routes, projectId: project.id, cookie: owner.cookie })
       },
-      { onRoute: (route) => routes.push(route) },
+      { onRoute: legacyRoutes(routes) },
     )
   }
 

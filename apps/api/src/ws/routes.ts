@@ -113,6 +113,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
         tenant: request.tenant,
         projectId,
         room: roomOf(request.tenant, projectId),
+        orgAddress: request.orgAddress,
         userId: currentUser.id,
         userName: currentUser.name,
         sessionId: hashSessionToken(token),
@@ -190,7 +191,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
             // 조회 두 건 그대로다.
             if (minRole !== MIN_ROLE_TO_JOIN && (await broadcast.stillAllowed(connection, MIN_ROLE_TO_JOIN))) {
               if (frame.type === 'patch') {
-                push(patchErrorFrame(projectId, frame, forbidden('편집 권한이 없습니다')))
+                push(patchErrorFrame(connection, frame, forbidden('편집 권한이 없습니다')))
               }
               return
             }
@@ -251,7 +252,13 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
             if (frame.type !== 'patch' && frame.type !== 'lock') return
             try {
               if (frame.type === 'patch') {
-                push(patchErrorFrame(projectId, frame, error instanceof DbConnectionLostError ? dbUnreachableFailure(false) : internal()))
+                push(
+                  patchErrorFrame(
+                    connection,
+                    frame,
+                    error instanceof DbConnectionLostError ? { ...dbUnreachableFailure(false), reason: 'result_unknown' } : internal(),
+                  ),
+                )
               } else if (current()) denyLock(app, connection, frame)
             } catch (pushError: unknown) {
               // 소켓이 이미 죽었으면 보낼 수 없다. 여기서 던지면 unhandled가 된다.

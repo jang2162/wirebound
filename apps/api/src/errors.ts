@@ -116,13 +116,16 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode
   readonly status: number
   readonly issues?: ApiErrorIssue[]
+  /** 답의 맨 바깥에 함께 싣는 칸(테마 저장이 겹쳤을 때의 지금 값). */
+  readonly extra?: Record<string, unknown>
 
-  constructor(code: ApiErrorCode, message: string, issues?: ApiErrorIssue[]) {
+  constructor(code: ApiErrorCode, message: string, issues?: ApiErrorIssue[], extra?: Record<string, unknown>) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.status = ERROR_STATUS[code]
     this.issues = issues
+    this.extra = extra
   }
 }
 

@@ -21,6 +21,7 @@ import { notFound, unauthenticated } from '../errors'
 import { parseParams, parseQuery } from '../http/parse'
 import { findPageById } from '../repos/pages'
 import { listRevisions, listRevisionsInverse, type RevisionInverseRecord, type RevisionRecord } from '../repos/revisions'
+import { cutPage, pageRequest, SEQ_KEY } from '../http/paging'
 
 const PageParams = z.object({ projectId: z.uuid(), pageId: z.uuid() })
 
@@ -49,6 +50,8 @@ const RevisionQuery = z.strictObject({
    * 안 바뀐다.
    */
   fields: z.enum(['inverse']).optional(),
+  /** 조직 주소의 커서 — 앞 답의 `nextCursor`. `beforeSeq` 와 같은 일을 한다. */
+  cursor: z.string().optional(),
 })
 
 /**
@@ -121,18 +124,25 @@ export function revisionRoutes() {
       // 지배적인 비용이 아니다. 가벼운 존재 확인 전용 조회를 새로 만드는 것보다
       // 페이지 조회 경로가 하나인 편이 낫다.
 
+      const paged = request.orgAddress ? pageRequest({ cursor: query.cursor }, [SEQ_KEY]) : null
+      const beforeSeq = paged?.after?.[0] === undefined ? query.beforeSeq : Number(paged.after[0])
       const options = {
         ...(query.mine === 'true' ? { actorId: currentUser.id } : {}),
-        ...(query.beforeSeq === undefined ? {} : { beforeSeq: query.beforeSeq }),
-        limit: query.limit,
+        ...(beforeSeq === undefined ? {} : { beforeSeq }),
+        limit: query.limit + (paged === null ? 0 : 1),
+      }
+      const cut = <T extends { seq: number }>(records: T[]): T[] => {
+        if (paged === null) return records
+        const { rows, next } = cutPage(records, query.limit, (record) => [String(record.seq)])
+        request.nextCursor = next
+        return rows
       }
 
-      // 배열을 그대로 낸다 — `/projects`·`/members`·`/menu`가 전부 그렇다.
-      // `{ revisions: [...] }` 같은 두 번째 관용구를 늘리지 않는다.
+      // 배열을 그대로 낸다 — `/projects`·`/members`·`/menu`가 전부 그렇다. 조직 주소의 모양은 `http/org-scope.ts` 가 옮긴다.
       return request.tenant.run(async (trx) => {
         if ((await findPageById(trx, projectId, pageId)) === null) throw notFound()
-        if (query.fields === 'inverse') return (await listRevisionsInverse(trx, pageId, options)).map(toInverseResponse)
-        return (await listRevisions(trx, pageId, options)).map(toResponse)
+        if (query.fields === 'inverse') return cut(await listRevisionsInverse(trx, pageId, options)).map(toInverseResponse)
+        return cut(await listRevisions(trx, pageId, options)).map(toResponse)
       })
     })
   }

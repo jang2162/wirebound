@@ -128,6 +128,23 @@ export async function listComments(db: DbHandle, pageId: string): Promise<Commen
   return rows.map((row) => toRecord(row as CommentRow))
 }
 
+/** 목록의 한 쪽 — 순서는 `selectComments` 의 것이고 열쇠는 `[created_at, id]` 다. 다음 쪽이 있는지 보려고 `limit` 보다 하나 더 읽는다. */
+export async function listCommentPage(
+  db: DbHandle,
+  pageId: string,
+  page: { limit: number; after: string[] | null },
+): Promise<{ record: CommentRecord; key: string[] }[]> {
+  let query = selectComments(db)
+    .select(sql<string>`comments.created_at::text`.as('at'))
+    .where('comments.page_id', '=', pageId)
+    .limit(page.limit + 1)
+  if (page.after !== null) {
+    const [at, id] = page.after as [string, string]
+    query = query.where(sql<boolean>`(comments.created_at, comments.id) > (${at}::timestamptz, ${id}::uuid)`)
+  }
+  return (await query.execute()).map((row) => ({ record: toRecord(row as CommentRow), key: [row.at, row.id] }))
+}
+
 /**
  * 프로젝트의 코멘트 **전부**(스냅샷 캡처가 부른다). 페이지를 조인해 프로젝트로 좁힌다 —
  * `comments`는 `page_id`만 알고 `project_id`를 모른다(0008의 머리말: 코멘트는 페이지의

@@ -82,6 +82,7 @@ import {
   SnapshotNulByteError,
   findSnapshotById,
   insertSnapshot,
+  listSnapshotPage,
   listSnapshots,
   type SnapshotDetail,
   type SnapshotSummary,
@@ -94,6 +95,7 @@ import { releaseLocksOnPages } from '../ws/lock'
 import { clientRestoreId, notifyCodesChanged, notifyMenuChanged, notifyRestored, notifyThemeChanged } from '../ws/notify'
 import { bumpMenuRev } from '../repos/menu'
 import { roomOf } from '../ws/room-key'
+import { cutPage, pageRequest, TIMESTAMP_KEY } from '../http/paging'
 
 const ProjectIdParams = z.object({ projectId: z.uuid() })
 const SnapshotParams = z.object({ projectId: z.uuid(), snapshotId: z.uuid() })
@@ -273,6 +275,13 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
     /** 목록. **payload 본문을 싣지 않는다** — 크기만 낸다. */
     app.get('/:projectId/snapshots', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
+      if (request.orgAddress) {
+        const page = pageRequest(request.query, [TIMESTAMP_KEY, /^[\s\S]{1,1000}$/])
+        const found = await request.tenant.run((trx) => listSnapshotPage(trx, projectId, page))
+        const { rows, next } = cutPage(found, page.limit, ({ key }) => key)
+        request.nextCursor = next
+        return rows.map(({ record }) => toSummaryResponse(record))
+      }
       const records = await request.tenant.run((trx) => listSnapshots(trx, projectId))
       return records.map(toSummaryResponse)
     })

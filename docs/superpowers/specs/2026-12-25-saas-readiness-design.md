@@ -623,3 +623,4 @@ sillplate 의 인증과 조직이 나온 뒤에 한다.
   - **`app_system` 에 준 로그인 테이블의 권한**은 `users` 의 해시 밖의 열과 `is_instance_admin`, `deactivated_at` 고치기, `sessions` 읽기와 지우기, `invites` 와 `password_resets` 의 해시 밖의 열과 거두기, `admin_audit` 읽기와 넣기다.
   - **되돌리는 시험 하네스에서는 `run` 이 차례로 돈다.** 앱 전체가 트랜잭션 하나를 나눠 써서, 동시에 온 요청의 SAVEPOINT 가 엇갈린다. 실제 서버는 연결이 따로라 해당하지 않는다.
 - **6단계.** 내보내기 작업에 `orgId` 를 싣지 않았다. 작업 스레드는 요청이 이미 읽은 줄만 받고 DB 나 파일에 닿지 않아, 실어도 읽는 곳이 없다. 룸의 열쇠는 글자가 아닌 전용 타입(`RoomKey`)이라 프로젝트 ID 를 그대로 넘기면 타입 검사에서 걸린다. 방송 하나의 권한 확인은 연결 50개에서 질의 100개(세션과 멤버십을 연결마다)이던 것이 트랜잭션 하나와 질의 하나가 됐다.
+- **7단계.** 목록의 표와 앞부분의 훅을 `http/org-scope.ts` 한 파일에 두고 `org-shape.ts` 를 만들지 않았다. 개인 모듈과 그림의 새 이름은 `me/…` 가 아니라 `personal-modules`, `personal-assets` 다. `{orgSlug}` 바로 아래의 `me` 는 sillplate 가 쓴다. 관리자의 프로젝트 목록은 `admin-projects` 다. 프로젝트 목록과 답이 다르기 때문이다.

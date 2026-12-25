@@ -40,6 +40,8 @@ import { runEditTransaction } from '../services/lost-commit'
 import { notifyPageChanged, pageStaleOnLateCommit } from './notify'
 import { MIN_ROLE_FOR_FRAME, type ClientFrame, type ServerFrame } from './protocol'
 import type { RoomConnection } from './rooms'
+import type { Failure } from '../http/error-handler'
+import { problemCode } from '../http/problem'
 
 export type PatchFrame = Extract<ClientFrame, { type: 'patch' }>
 
@@ -48,17 +50,19 @@ export type PatchFrame = Extract<ClientFrame, { type: 'patch' }>
  * 문장·이슈가 REST 봉투와 같은 값이라 받는 쪽이 접속 방식을 몰라도 된다.
  */
 export function patchErrorFrame(
-  projectId: string,
+  connection: Pick<RoomConnection, 'projectId' | 'orgAddress'>,
   frame: PatchFrame,
-  error: Pick<ApiError, 'status' | 'code' | 'message' | 'issues'>,
+  error: Pick<Failure, 'status' | 'code' | 'message' | 'issues' | 'reason'>,
 ): ServerFrame {
+  const { status, code, reason } = connection.orgAddress ? problemCode(error) : { ...error, reason: undefined }
   return {
     type: 'patch-error',
-    projectId,
+    projectId: connection.projectId,
     pageId: frame.pageId,
     clientOpId: frame.clientOpId,
-    status: error.status,
-    code: error.code,
+    status,
+    code,
+    ...(reason === undefined ? {} : { reason }),
     // 봉투의 `issues`는 optional이지만 프레임에서는 항상 배열이다 — 받는 쪽이 그냥 순회할 수
     // 있어야 한다(`apps/web`의 `ApiError`가 같은 관례를 쓴다).
     issues: error.issues ?? [],
@@ -127,13 +131,13 @@ export async function handlePatchFrame(app: FastifyInstance, connection: RoomCon
   } catch (error) {
     // 잠금 충돌(423)과 재확인의 거절은 REST 봉투와 같은 값으로 낸 사람에게 돌려준다. 그 밖의 예외는 그대로 던진다 —
     // `ws/routes.ts`의 `catch`가 500 프레임으로 답한다.
-    if (error instanceof ApiError) return patchErrorFrame(connection.projectId, frame, error)
+    if (error instanceof ApiError) return patchErrorFrame(connection, frame, error)
     throw error
   }
 
   const outcome = settled.outcome
   if (!outcome.ok) {
-    return patchErrorFrame(connection.projectId, frame, editOutcomeToApiError(outcome, frame.baseSeq))
+    return patchErrorFrame(connection, frame, editOutcomeToApiError(outcome, frame.baseSeq))
   }
   if (settled.confirmedAfterLoss) {
     app.log.warn({ pageId: frame.pageId, seq: outcome.seq, broadcast: settled.broadcast }, 'COMMIT 답을 잃었지만 새 연결로 커밋을 확인했다')

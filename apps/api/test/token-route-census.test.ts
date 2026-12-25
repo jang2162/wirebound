@@ -53,6 +53,7 @@ import type { RegisteredRoute } from '../src/app'
 import { PROJECT_ID_PARAM } from '../src/auth/plugin'
 import { insertApiToken } from '../src/repos/api-tokens'
 import { createProject, signup, withApi, type TestContext } from './helpers'
+import { legacyRoutes } from './legacy-routes'
 
 /** `HEAD`는 Fastify가 `GET`마다 자동으로 다는 것이라 따로 세지 않는다. */
 const METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'] as const
@@ -126,7 +127,7 @@ async function withCensus(
         otherProjectId: other.id,
       })
     },
-    { onRoute: (route) => routes.push(route) },
+    { onRoute: legacyRoutes(routes) },
   )
 }
 

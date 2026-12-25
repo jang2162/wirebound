@@ -281,6 +281,25 @@ export async function listSnapshots(db: DbHandle, projectId: string): Promise<Sn
   return rows.map((row) => toSummary(row as SummaryRow))
 }
 
+/** 목록의 한 쪽 — 순서는 `selectSnapshots` 의 것이고 열쇠는 `[created_at, tag]` 다. 다음 쪽이 있는지 보려고 `limit` 보다 하나 더 읽는다. */
+export async function listSnapshotPage(
+  db: DbHandle,
+  projectId: string,
+  page: { limit: number; after: string[] | null },
+): Promise<{ record: SnapshotSummary; key: string[] }[]> {
+  let query = selectSnapshots(db)
+    .select(sql<string>`snapshots.created_at::text`.as('at'))
+    .where('snapshots.project_id', '=', projectId)
+    .limit(page.limit + 1)
+  if (page.after !== null) {
+    const [at, tag] = page.after as [string, string]
+    query = query.where(
+      sql<boolean>`(snapshots.created_at < ${at}::timestamptz or (snapshots.created_at = ${at}::timestamptz and snapshots.tag > ${tag}))`,
+    )
+  }
+  return (await query.execute()).map((row) => ({ record: toSummary(row as SummaryRow), key: [row.at, row.tag] }))
+}
+
 /**
  * 스냅샷 하나. **payload 본문을 함께 낸다.**
  *

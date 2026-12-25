@@ -63,6 +63,7 @@ import {
 import { joinRoom, type WsProbe } from './ws-client'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
 import { png, sha256 } from './asset-samples'
+import { legacyRoutes } from './legacy-routes'
 
 const db = getTestDb()
 
@@ -2956,7 +2957,7 @@ const NOT_LOCKED: Record<string, string> = {
 /** Fastify 가 등록한 쓰기 라우트 — `METHOD /api/…`. */
 async function registeredWrites(): Promise<string[]> {
   const routes: RegisteredRoute[] = []
-  await withApi(async () => {}, { onRoute: (route) => routes.push(route) })
+  await withApi(async () => {}, { onRoute: legacyRoutes(routes) })
   return routes.flatMap((route) =>
     route.method
       .split(',')

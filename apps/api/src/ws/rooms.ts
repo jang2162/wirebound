@@ -40,6 +40,8 @@ export interface RoomConnection {
   /** `roomOf(tenant, projectId)` — 붙은 룸이자 쥔 잠금이 사는 곳. */
   readonly room: RoomKey
   readonly userId: string
+  /** 조직 주소로 붙었는가 — `patch-error` 에 새 상태와 코드를 싣는다. 없으면 옛 주소다. */
+  readonly orgAddress?: boolean
   readonly userName: string
   /**
    * `sessions.id` — **토큰 원문의 sha256 hex이지 토큰이 아니다**(`auth/session.ts`).

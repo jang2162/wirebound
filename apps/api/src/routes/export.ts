@@ -281,14 +281,10 @@ async function projectSlug(tenant: Tenant, projectId: string): Promise<string> {
  * **`screenRenderer`를 안 주면 pptx가 이미지 없이 나간다** — `buildApp`의
  * 같은 이름 필드를 그대로 받는다. 근거는 그쪽 머리말에 있다.
  */
-export function exportRoutes(options?: { screenRenderer?: ScreenRenderer; renderLimit?: number }) {
+export function exportRoutes(workers: ExportWorkerPool, options?: { screenRenderer?: ScreenRenderer }) {
   const screenRenderer = options?.screenRenderer
 
   return async function plugin(app: FastifyInstance): Promise<void> {
-    // **앱 하나에 풀 하나** — 앱이 닫히면 워커도 끝낸다. 워커는 처음 내보낼 때 뜬다(`services/export-worker.ts`).
-    const workers = new ExportWorkerPool({ renderLimit: options?.renderLimit })
-    app.addHook('onClose', () => workers.close())
-
     /**
      * **내려받기 버튼이 조용히 성공하면 안 된다.**
      *

@@ -34,7 +34,7 @@ const ZIP_TYPES = ['application/zip', 'application/octet-stream']
 
 const REJECTED = '테마 패키지를 받지 않았습니다'
 
-export function adminThemeRoutes(config: ApiConfig) {
+export function adminThemeRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     /**
      * 업로드는 zip 본문만 받는 하위 플러그인에 둔다 — 이 범위의 파서를 전부 걷고 zip 둘만 건다. 그래서 JSON 본문은 핸들러에 닿기
@@ -127,6 +127,12 @@ export function adminThemeRoutes(config: ApiConfig) {
      * 스타터 템플릿 zip — 저장소 빌드(`pnpm build:template` → kit 의 `pack-template`)가 지어 둔 파일을 그대로 낸다. 서버는 짓지
      * 않는다(짓는 데 SDK · kit 의 pnpm pack 이 든다).
      */
+  }
+}
+
+/** 테마 스타터 zip. 조직 데이터가 아니라 서버에 딸린 파일이다. */
+export function themeTemplateRoutes(config: ApiConfig) {
+  return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/theme-template.zip', { preHandler: app.requireAuth }, async (request, reply) => {
       await requireInstanceAdmin(app.db, request)
       if (!existsSync(config.themeTemplateZip)) {

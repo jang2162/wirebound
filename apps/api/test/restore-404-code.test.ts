@@ -25,9 +25,18 @@ import {
 /** 응답마다 달라지는 헤더 — 이것만 빼고 견준다(아래 카나리아가 «이것뿐» 임을 센다). */
 const VOLATILE_HEADERS = new Set(['date', 'x-request-id'])
 
+/** `link` 는 부른 주소를 새 주소로 옮겨 되돌려 준다. 부른 쪽이 보낸 id 라 지우고 견준다. */
+function comparableHeaders(headers: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(headers)
+      .filter(([name]) => !VOLATILE_HEADERS.has(name))
+      .map(([name, value]) => [name, name === 'link' ? String(value).replace(/[0-9a-f-]{36}/g, ':id') : value]),
+  )
+}
+
 async function restoreAs(ctx: TestContext, cookie: { wb_session: string }, projectId: string, snapshotId: string) {
   const res = await ctx.app.inject({ method: 'POST', url: `/api/projects/${projectId}/snapshots/${snapshotId}/restore`, cookies: cookie })
-  const headers = Object.fromEntries(Object.entries(res.headers).filter(([name]) => !VOLATILE_HEADERS.has(name)))
+  const headers = comparableHeaders(res.headers)
   return {
     status: res.statusCode,
     body: res.body,
@@ -291,7 +300,7 @@ describe('가드 뒤에 빠진 사람 — 실패 갈래도 재확인한다', () 
       url: `/api/projects/${projectId}/snapshots/${snapshotId}/restore`,
       ...('cookie' in auth ? { cookies: auth.cookie } : { headers: { authorization: auth.bearer } }),
     })
-    const headers = Object.fromEntries(Object.entries(res.headers).filter(([name]) => !VOLATILE_HEADERS.has(name)))
+    const headers = comparableHeaders(res.headers)
     return {
       status: res.statusCode,
       body: res.body,

@@ -16,7 +16,7 @@ import { adminProjectRoutes } from './routes/admin-projects'
 import { adminUserRoutes } from './routes/admin-users'
 import { inviteSignupRoutes } from './routes/invite-signup'
 import { passwordResetRoutes } from './routes/password-reset'
-import { adminThemeRoutes } from './routes/admin-themes'
+import { adminThemeRoutes, themeTemplateRoutes } from './routes/admin-themes'
 import { authRoutes } from './routes/auth'
 import { codeRoutes } from './routes/codes'
 import { commentRoutes } from './routes/comments'
@@ -46,6 +46,8 @@ import { createSystem, type System } from './system'
 import { createTenants, DEFAULT_ORG_ID, readDbMode, type Tenant } from './tenant'
 import { registerRealtime } from './ws'
 import { wsRoutes } from './ws/routes'
+import { decorateOrgRequest, legacyScope, ORG_PREFIX, orgScope } from './http/org-scope'
+import { ExportWorkerPool } from './services/export-worker'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -287,60 +289,97 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   })
   await registerAuthPlugin(app, config)
   registerProjectRoleDecorator(app)
+  decorateOrgRequest(app)
   // 실시간 층. **인증·역할 데코레이터 뒤여야 한다** — WS 라우트가
   // `projectGuard`를 preHandler로 달고, 그 가드가 `request.currentUser`·
   // `request.projectRole`을 쓴다. 라우트보다 **앞**인 것은 `app.realtime`을
   // 데코레이트해야 라우트 핸들러가 그것으로 알릴 수 있기 때문이다.
   await registerRealtime(app)
+  // **앱 하나에 풀 하나** — 두 주소가 나눠 쓴다. 앱이 닫히면 워커도 끝낸다. 워커는 처음 내보낼 때 뜬다(`services/export-worker.ts`).
+  const exportWorkers = new ExportWorkerPool({ renderLimit: config.exportRenderLimit })
+  app.addHook('onClose', () => exportWorkers.close())
+
+  /**
+   * 조직 데이터의 라우트 전부 — 옛 주소와 조직 주소에 같은 것을 붙인다. 여기에 더하면 두 주소에 함께 선다.
+   *
+   * 개인 모듈 · 그림의 새 이름이 `me/…` 가 아닌 것은 `{orgSlug}` 바로 아래의 `me` 를 sillplate 가 쓰기 때문이다.
+   */
+  const orgRoutes = async (
+    api: FastifyInstance,
+    at: { projects: string; themes: string; themeAdmin: string; modules: string; assets: string; adminProjects: string },
+  ): Promise<void> => {
+    const projects = { prefix: at.projects }
+    await api.register(wsRoutes(config), projects)
+    await api.register(projectRoutes(), projects)
+    await api.register(memberRoutes(), projects)
+    await api.register(menuRoutes(), projects)
+    await api.register(pageRoutes(), projects)
+    await api.register(treeRoutes(), projects)
+    await api.register(revisionRoutes(), projects)
+    // 코멘트도 페이지 아래에 산다(`/:projectId/pages/:pageId/comments`) — 파일은 분리하되 URL 네임스페이스는 `pageRoutes`와 공유한다.
+    await api.register(commentRoutes(), projects)
+    // **인자 없이 부른다** — 그 팩토리의 `captureHooks`는 테스트 전용 이음매다(`routes/snapshots.ts`의 머리말).
+    await api.register(snapshotRoutes(), projects)
+    // 모듈은 프로젝트가 소유한다(설계서 「모듈」). 개인 모듈은 사람이 소유해 프로젝트 밖에 산다.
+    await api.register(moduleRoutes(), projects)
+    await api.register(codeRoutes(), projects)
+    await api.register(personalModuleRoutes(at.modules))
+    // 그림 — 프로젝트의 그림(올리기 · 목록 · 읽기 · 가져오기)과 사람의 몫(`routes/assets.ts` 머리말).
+    await api.register(assetRoutes(config.assetLimits), projects)
+    await api.register(meAssetRoutes(config.assetLimits, at.assets))
+    // 내보내기의 **URL에 파일 이름이 없다** — 파일 이름은 안정한 열쇠가 아니라 페이지를 하나 더하면 번호가 밀린다.
+    await api.register(exportRoutes(exportWorkers, { screenRenderer }), projects)
+    // 프로젝트의 API 토큰 — 발급은 viewer 이상 누구나이고, 세션으로만 부른다(`routes/tokens.ts`의 머리말).
+    await api.register(tokenRoutes(), projects)
+    // 프로젝트가 고정한 테마 — 토큰으로도 닿는다(CLI · MCP 의 lint 가 manifest 를 읽는다).
+    await api.register(projectThemeRoutes(), projects)
+    // 표시 옵션 — 사람 × 프로젝트의 끈 레이아웃 영역. 세션으로만(`routes/view-prefs.ts` 머리말).
+    await api.register(viewPrefRoutes(), projects)
+    // 테마 패키지 — 읽기는 로그인한 사람 누구나, 올리기와 숨기기는 인스턴스 관리자. 둘 다 세션 전용이다.
+    await api.register(themePackageRoutes(), { prefix: at.themes })
+    await api.register(adminThemeRoutes(), { prefix: at.themeAdmin })
+    await api.register(adminProjectRoutes(at.adminProjects))
+  }
+
+  await app.register(
+    async (api) => {
+      orgScope(api)
+      await orgRoutes(api, {
+        projects: '/projects',
+        themes: '/theme-packages',
+        themeAdmin: '',
+        modules: '/personal-modules',
+        assets: '/personal-assets',
+        adminProjects: '/admin-projects',
+      })
+    },
+    { prefix: ORG_PREFIX },
+  )
+  await app.register(async (api) => {
+    legacyScope(api)
+    await orgRoutes(api, {
+      projects: '/api/projects',
+      themes: '/api/theme-packages',
+      themeAdmin: '/api/admin',
+      modules: '/api/me/modules',
+      assets: '/api/me/assets',
+      adminProjects: '/api/admin/projects',
+    })
+  })
+
+  // 계정과 서버의 일 — 조직 데이터가 아니다.
   await app.register(async (api) => {
     registerErrorHandler(api)
-    await api.register(wsRoutes(config), { prefix: '/api/projects' })
     await api.register(authRoutes(config, app.loginLimiter), { prefix: '/api/auth' })
-    await api.register(projectRoutes(), { prefix: '/api/projects' })
-    await api.register(memberRoutes(), { prefix: '/api/projects' })
-    await api.register(menuRoutes(), { prefix: '/api/projects' })
-    await api.register(pageRoutes(), { prefix: '/api/projects' })
-    await api.register(treeRoutes(), { prefix: '/api/projects' })
-    await api.register(revisionRoutes(), { prefix: '/api/projects' })
-    // 코멘트도 페이지 아래에 산다(`/:projectId/pages/:pageId/comments`) — 파일은 분리하되
-    // URL 네임스페이스는 `pageRoutes`와 공유한다.
-    await api.register(commentRoutes(), { prefix: '/api/projects' })
-    // 스냅샷도 프로젝트 아래에 산다(`/:projectId/snapshots`). **인자 없이 부른다** — 그
-    // 팩토리의 `captureHooks`는 테스트 전용 이음매다(`routes/snapshots.ts`의 머리말).
-    await api.register(snapshotRoutes(), { prefix: '/api/projects' })
-    // 모듈도 프로젝트 아래에 산다(`/:projectId/modules`) — 모듈은 프로젝트가 소유한다(설계서 「모듈」). 개인 모듈은 사람이 소유해 프로젝트
-    // 밖에 산다(`/api/me/modules` — `routes/personal-modules.ts`). 세션으로만 부른다.
-    await api.register(moduleRoutes(), { prefix: '/api/projects' })
-    await api.register(codeRoutes(), { prefix: '/api/projects' })
-    await api.register(personalModuleRoutes(), { prefix: '/api/me' })
-    // 그림 — 프로젝트의 그림(올리기 · 목록 · 읽기 · 가져오기)과 사람의 몫(`routes/assets.ts` 머리말).
-    await api.register(assetRoutes(config.assetLimits), { prefix: '/api/projects' })
-    await api.register(meAssetRoutes(config.assetLimits), { prefix: '/api/me' })
-    // 내보내기도 프로젝트 아래에 산다(`/:projectId/export`). **URL에 파일 이름이 없다** —
-    // 파일 이름은 안정한 열쇠가 아니라 페이지를 하나 더하면 번호가 밀린다.
-    await api.register(exportRoutes({ screenRenderer, renderLimit: config.exportRenderLimit }), { prefix: '/api/projects' })
-    // API 토큰도 프로젝트 아래에 산다(`/:projectId/tokens`) — 설계서 「권한 모델」이 *"토큰 스코프는
-    // 프로젝트 단위"*라고 적었으므로 그 밖에 둘 자리가 없다. 발급은 viewer 이상 누구나이고,
-    // 이 셋은 **세션으로만** 부를 수 있다 — 근거는 `routes/tokens.ts`의 머리말에 있다.
-    await api.register(tokenRoutes(), { prefix: '/api/projects' })
-    // 프로젝트가 고정한 테마(`/:projectId/theme`) — 토큰으로도 닿는다(CLI · MCP 의 lint 가 manifest 를 읽는다).
-    await api.register(projectThemeRoutes(), { prefix: '/api/projects' })
-    // 표시 옵션(`/:projectId/view-prefs`) — 사람 × 프로젝트의 끈 레이아웃 영역. 세션으로만(`routes/view-prefs.ts` 머리말).
-    await api.register(viewPrefRoutes(), { prefix: '/api/projects' })
     // **로그인한 사람의 토큰 전부**는 프로젝트 밖(`/api/auth/tokens`)이다 — 멤버가 아닌 프로젝트의 토큰도 거둬야 한다
     // (`routes/tokens.ts`의 «내 토큰은 프로젝트를 가로지른다»).
     await api.register(myTokenRoutes(), { prefix: '/api/auth' })
-    // 인스턴스 관리자의 테마 패키지 동작(`/api/admin/theme-packages` · `/api/admin/theme-template.zip`) — 세션 전용이고 판정은 핸들러
-    // 안이다(`routes/admin-themes.ts`의 머리말).
-    await api.register(adminThemeRoutes(config), { prefix: '/api/admin' })
+    await api.register(themeTemplateRoutes(config), { prefix: '/api/admin' })
     await api.register(adminUserRoutes(), { prefix: '/api/admin' })
     await api.register(adminInviteRoutes(), { prefix: '/api/admin' })
-    await api.register(adminProjectRoutes(), { prefix: '/api/admin' })
     await api.register(adminAuditRoutes(), { prefix: '/api/admin' })
     await api.register(inviteSignupRoutes(config, app.loginLimiter), { prefix: '/api/auth' })
     await api.register(passwordResetRoutes(config, app.loginLimiter), { prefix: '/api/auth' })
-    // 테마 패키지 읽기 — 로그인한 사람 누구나 · 세션 전용(`routes/theme-packages.ts`의 머리말).
-    await api.register(themePackageRoutes(), { prefix: '/api/theme-packages' })
   })
 
   return app

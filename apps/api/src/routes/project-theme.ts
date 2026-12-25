@@ -19,7 +19,7 @@ import { z } from 'zod'
 import type { ThemeManifest } from '@wirebound/themes'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
 import type { DbHandle } from '../db/tx'
-import { notFound, validationFailed, type ApiErrorIssue } from '../errors'
+import { ApiError, notFound, validationFailed, type ApiErrorIssue } from '../errors'
 import { parseBody, parseParams, parseQuery } from '../http/parse'
 import { findProjectTheme, updateProjectTheme, type ProjectThemeBinding } from '../repos/projects'
 import { findThemePackage, latestVisiblePackage } from '../repos/theme-packages'
@@ -73,10 +73,8 @@ function cleanTokens(manifest: ThemeManifest, tokens: Record<string, string | nu
   return checked.tokens
 }
 
-function sendConflict(reply: FastifyReply, current: Awaited<ReturnType<typeof themeView>>) {
-  return reply
-    .status(409)
-    .send({ error: { code: 'conflict', message: '다른 곳에서 테마를 먼저 저장했습니다 — 지금 값을 보고 다시 저장합니다' }, current })
+function themeConflict(current: Awaited<ReturnType<typeof themeView>>): ApiError {
+  return new ApiError('conflict', '다른 곳에서 테마를 먼저 저장했습니다 — 지금 값을 보고 다시 저장합니다', undefined, { current })
 }
 
 export function projectThemeRoutes() {
@@ -102,7 +100,7 @@ export function projectThemeRoutes() {
       // 요청의 `rev` 가 읽은 바탕의 `rev` 와 같은지 보고, 갱신 문장이 같은 `rev` 로 거른다(읽은 뒤 · 갱신 전에 남이 저장한 판).
       // 여기를 떼면 옮긴 뒤의 `rev` 를 짐작해 실은 요청이 옛 바탕으로 숨김 판정을 지나 숨긴 판을 새로 고른다(`project-theme-review.test.ts`
       // «숨긴 판을 다시 고르는 경주»). 행을 잠가 다시 읽는 길은 잠금 순서 인구조사를 넓혀 고르지 않았다.
-      if (current.rev !== body.rev) return sendConflict(reply, await request.tenant.run((trx) => themeView(trx, current)))
+      if (current.rev !== body.rev) throw themeConflict(await request.tenant.run((trx) => themeView(trx, current)))
       const pinned = current.themeId === body.themeId && current.version === body.version
       if (target.hiddenAt !== null && !pinned) {
         throw validationFailed(REJECTED, [
@@ -121,7 +119,7 @@ export function projectThemeRoutes() {
       if (saved === null) {
         const now = await request.tenant.run((trx) => findProjectTheme(trx, projectId))
         if (now === null) throw notFound('프로젝트를 찾을 수 없습니다')
-        return sendConflict(reply, await request.tenant.run((trx) => themeView(trx, now)))
+        throw themeConflict(await request.tenant.run((trx) => themeView(trx, now)))
       }
 
       notifyThemeChanged(app, request.tenant, {

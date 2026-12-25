@@ -10,6 +10,7 @@ import { buildApp, type RegisteredRoute } from '../src/app'
 import { APP_DATABASE_URL, getAppDb, getTestDb, resetRealData, signup, testConfig } from './helpers'
 import { createDb, createPool } from '../src/db/client'
 import { callSitesByFile } from './source-census'
+import { legacyRoutes } from './legacy-routes'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64')
 const THEME = readFileSync(new URL('./fixtures/0.1.2/sample.wbtheme', import.meta.url))
@@ -22,7 +23,7 @@ afterAll(resetRealData)
 describe('앱 전용 DB 로그인', () => {
   it('등록된 라우트를 모두 부른다 — 하나도 권한 오류로 안 죽는다', async () => {
     const routes: RegisteredRoute[] = []
-    const app = await buildApp({ db: getAppDb(), config: testConfig(), onRoute: (route) => routes.push(route) })
+    const app = await buildApp({ db: getAppDb(), config: testConfig(), onRoute: legacyRoutes(routes) })
     const called = new Set<string>()
 
     const as =

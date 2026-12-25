@@ -98,14 +98,14 @@ async function storing<T>(write: () => Promise<T>): Promise<T> {
 }
 
 /** `app.ts`가 `app.register(personalModuleRoutes(), { prefix: '/api/me' })`로 등록하는 팩토리. */
-export function personalModuleRoutes() {
+export function personalModuleRoutes(base = '/modules') {
   return async function plugin(app: FastifyInstance): Promise<void> {
-    app.get('/modules', { preHandler: app.requireAuth }, async (request) => {
+    app.get(base, { preHandler: app.requireAuth }, async (request) => {
       const currentUser = requireSessionUser(request)
       return { modules: (await request.tenant.run((trx) => listPersonalModules(trx, currentUser.id))).map(toResponse) }
     })
 
-    app.get('/modules/:moduleId', { preHandler: app.requireAuth }, async (request) => {
+    app.get(`${base}/:moduleId`, { preHandler: app.requireAuth }, async (request) => {
       const { moduleId } = parseParams(ModuleParams, request.params)
       const currentUser = requireSessionUser(request)
       const record = await request.tenant.run((trx) => findPersonalModule(trx, currentUser.id, moduleId))
@@ -113,7 +113,7 @@ export function personalModuleRoutes() {
       return { module: toResponse(record) }
     })
 
-    app.post('/modules', { preHandler: app.requireAuth }, async (request, reply) => {
+    app.post(base, { preHandler: app.requireAuth }, async (request, reply) => {
       const currentUser = requireSessionUser(request)
       const body = parseBody(ModuleBody, request.body)
       rejectUnstorable(body.name, body.nodes)
@@ -126,7 +126,7 @@ export function personalModuleRoutes() {
       return reply.status(201).send({ module: toResponse(record) })
     })
 
-    app.patch('/modules/:moduleId', { preHandler: app.requireAuth }, async (request) => {
+    app.patch(`${base}/:moduleId`, { preHandler: app.requireAuth }, async (request) => {
       const { moduleId } = parseParams(ModuleParams, request.params)
       const currentUser = requireSessionUser(request)
       const body = parseBody(RenameBody, request.body)
@@ -136,7 +136,7 @@ export function personalModuleRoutes() {
       return { module: toResponse(renamed) }
     })
 
-    app.delete('/modules/:moduleId', { preHandler: app.requireAuth }, async (request, reply) => {
+    app.delete(`${base}/:moduleId`, { preHandler: app.requireAuth }, async (request, reply) => {
       const { moduleId } = parseParams(ModuleParams, request.params)
       const currentUser = requireSessionUser(request)
       if (!(await request.tenant.run((trx) => deletePersonalModule(trx, currentUser.id, moduleId)))) throw notFound(NOT_FOUND)
