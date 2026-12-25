@@ -64,6 +64,16 @@ export function sourceFiles(dir: string = SRC_ROOT, prefix = ''): string[] {
   return found
 }
 
+/** 주석을 걷은 소스 — 이름마다 `src/` 전체를 다시 걷으면 그것만으로 시험의 시간 한도에 닿는다. 열쇠가 내용이라 낡지 않는다. */
+const stripped = new Map<string, string>()
+
+function strippedSource(relative: string): string {
+  const raw = readFileSync(join(SRC_ROOT, relative), 'utf8')
+  const source = stripped.get(raw) ?? stripComments(raw)
+  stripped.set(raw, source)
+  return source
+}
+
 /**
  * 소스에 있는 그 함수의 **호출** 자리를 파일별로 센다.
  *
@@ -75,7 +85,7 @@ export function callSitesByFile(name: string): Map<string, number> {
   const call = new RegExp(`\\b${name}\\s*\\(`, 'g')
   const found = new Map<string, number>()
   for (const relative of sourceFiles()) {
-    const source = stripComments(readFileSync(join(SRC_ROOT, relative), 'utf8')).replace(declaration, '')
+    const source = strippedSource(relative).replace(declaration, '')
     const count = [...source.matchAll(call)].length
     if (count > 0) {
       found.set(relative, count)
