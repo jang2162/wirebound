@@ -48,7 +48,7 @@ describe.skipIf(!전제.ok)('에디터 셸 가로 배치 — 실브라우저', (
     try {
       await page.goto(P)
       await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
-      const handle = page.getByRole('separator', { name: '우측 패널 폭' })
+      const handle = page.getByRole('separator', { name: '오른쪽 패널 너비' })
       const box = (await handle.boundingBox())!
       await page.mouse.move(box.x + box.width / 2, box.y + 200)
       await page.mouse.down()
@@ -139,9 +139,9 @@ describe.skipIf(!전제.ok)('에디터 셸 가로 배치 — 실브라우저', (
       const demoted = await call('PATCH', `/projects/${projectId}/members/${member.body.userId}`, { role: 'viewer' })
       if (demoted.status >= 300) throw new Error(`demote ${demoted.status}`)
 
-      const footer = page.getByRole('contentinfo', { name: '하단 바' })
-      await footer.getByText('스냅샷이 복원됐습니다', { exact: false }).waitFor()
-      await footer.getByText('편집 권한이 없어져', { exact: false }).waitFor()
+      const footer = page.getByRole('contentinfo', { name: '상태 표시줄' })
+      await footer.getByText('스냅샷이 복원되었습니다', { exact: false }).waitFor()
+      await footer.getByText('편집 권한이 없어졌습니다', { exact: false }).waitFor()
       const seen = await page.evaluate(() => {
         const bar = document.querySelector('.wb-shell-footer')!
         const barRect = bar.getBoundingClientRect()
@@ -200,8 +200,8 @@ describe.skipIf(!전제.ok)('에디터 셸 가로 배치 — 실브라우저', (
           }
           await canvasFrame(page).locator('[data-wb-id="n_text0000040"]').waitFor()
           for (const preset of [1920, 1440, 1280, 1024, 768, 375]) {
-            await page.getByLabel('뷰포트 폭').selectOption(String(preset))
-            await page.getByRole('button', { name: '화면 맞춤' }).click({ timeout: 3_000 })
+            await page.getByLabel('화면 너비').selectOption(String(preset))
+            await page.getByRole('button', { name: '화면에 맞추기' }).click({ timeout: 3_000 })
             const m = await poll(
               '맞춘 줌이 무대에 실린다',
               () =>

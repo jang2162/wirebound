@@ -113,16 +113,16 @@ function useRowTouched(box: RefObject<HTMLElement | null>): boolean {
  * 세운다.
  */
 export const MENU_WHY_DISABLED: Record<keyof TreeAbilities, string> = {
-  addMenu: '메뉴를 고르세요',
-  addPage: '메뉴를 고르세요',
-  rename: '메뉴나 페이지를 고르세요',
+  addMenu: '메뉴를 선택하세요',
+  addPage: '메뉴를 선택하세요',
+  rename: '메뉴나 페이지를 선택하세요',
   // 찾은 메뉴 · 페이지는 늘 지울 수 있다 — 하위가 있는 메뉴는 확인 상자가 연쇄로 보낸다(`tree/tree-actions.ts`의 `treeAbilities`).
-  remove: '메뉴나 페이지를 고르세요',
-  moveUp: '앞에 형제가 있어야 합니다',
-  moveDown: '뒤에 형제가 있어야 합니다',
-  indent: '앞에 형제 메뉴가 있어야 합니다',
-  outdent: '부모 메뉴가 있어야 합니다',
-  reparent: '옮길 메뉴가 둘 이상이어야 합니다',
+  remove: '메뉴나 페이지를 선택하세요',
+  moveUp: '첫 번째 항목입니다',
+  moveDown: '마지막 항목입니다',
+  indent: '위에 같은 단계의 메뉴가 없습니다',
+  outdent: '상위 메뉴가 없습니다',
+  reparent: '이동할 다른 메뉴가 없습니다',
 }
 
 /**
@@ -171,7 +171,7 @@ export function menuRowItems(
 ): { add?: ActionMenuItem[]; more: ActionMenuItem[] } {
   const item = (key: keyof TreeAbilities, label: string, icon: LucideIcon, onSelect: () => void, danger = false): ActionMenuItem =>
     menuItem(commands, key, { label, onSelect, danger, icon })
-  const rename = item('rename', '이름 변경', ICONS.rename, () => commands.openInput('rename'))
+  const rename = item('rename', '이름 바꾸기', ICONS.rename, () => commands.openInput('rename'))
   const up = item('moveUp', '위로', ICONS.moveUp, () => commands.move(-1))
   const down = item('moveDown', '아래로', ICONS.moveDown, () => commands.move(1))
   const remove = item('remove', '삭제', ICONS.remove, commands.askRemove, true)
@@ -191,7 +191,7 @@ export function menuRowItems(
             },
           ]
     return {
-      more: [rename, item('reparent', '옮기기', ICONS.reparent, commands.openReparent), up, down, ...exported, remove],
+      more: [rename, item('reparent', '이동', ICONS.reparent, commands.openReparent), up, down, ...exported, remove],
     }
   }
   return {
@@ -207,7 +207,7 @@ export function menuRowItems(
       }),
       menuItem(commands, 'addPage', {
         key: 'import-json',
-        label: 'JSON 에서 가져오기…',
+        label: 'JSON 가져오기…',
         onSelect: commands.openImport,
         icon: ICONS.importJson,
       }),
@@ -233,13 +233,13 @@ export const STRUCTURE_WHY_DISABLED: Record<keyof StructureAbilities, string> = 
   // **조건 둘을 다 말한다.** `acceptsChildren`은 카탈로그의 `many` 여부만이 아니라
   // 문서의 `children`이 배열인지도 본다 — 앞엣것만 적으면 `Card`인데 꺼진 자리에서
   // 사용자가 이유를 알 수 없다.
-  addInside: '자식을 담을 수 있는 타입이어야 하고, children이 배열이어야 합니다',
-  addAfter: '루트가 아닌 노드를 고르세요',
-  remove: '루트가 아닌 노드를 고르세요',
-  moveUp: '앞에 형제가 있는 노드를 고르세요',
-  moveDown: '뒤에 형제가 있는 노드를 고르세요',
-  indent: '앞 형제가 자식을 담을 수 있어야 합니다',
-  outdent: '부모가 루트가 아니어야 합니다',
+  addInside: '하위 노드를 넣을 수 없는 노드입니다',
+  addAfter: '최상위 노드에는 쓸 수 없습니다',
+  remove: '최상위 노드에는 쓸 수 없습니다',
+  moveUp: '첫 번째 노드입니다',
+  moveDown: '마지막 노드입니다',
+  indent: '위 노드에 하위 노드를 넣을 수 없습니다',
+  outdent: '이미 최상위 단계입니다',
 }
 
 /** 구조 트리 줄 `…` 의 «모듈로 저장…» 항목 이름. */

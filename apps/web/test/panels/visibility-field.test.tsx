@@ -122,7 +122,7 @@ async function chooseState(name: string): Promise<void> {
   fireEvent.click(await screen.findByRole('menuitemradio', { name }))
 }
 
-describe('«상태 보임» — 세 갈래', () => {
+describe('«상태별 표시» — 세 갈래', () => {
   it('«비활성» → «표시»는 지금 상태 하나로 시작한다 · «숨김»으로 옮겨도 상태가 그대로 · «비활성»은 보임을 걷는다 — 고칠 때마다 편집 하나', async () => {
     const srv = await open(doc())
     await chooseState('관리자')
@@ -170,7 +170,7 @@ describe('«상태 보임» — 세 갈래', () => {
   })
 })
 
-describe('«상태 보임» — 상태 고르기', () => {
+describe('«상태별 표시» — 상태 고르기', () => {
   it('«기본» + 트리 차례 · 깊이 표지 · 여럿을 켜는 토글 — 적는 차례는 켠 차례가 아니라 «기본» 다음 트리 차례다', async () => {
     const srv = await open(doc(undefined, { mode: 'only', states: ['s_guest'] }))
     select('Button')
@@ -210,7 +210,7 @@ describe('«상태 보임» — 상태 고르기', () => {
   })
 })
 
-describe('«상태 보임» — 서지 않는 판 · 한 줄', () => {
+describe('«상태별 표시» — 서지 않는 판 · 한 줄', () => {
   it('상태가 없는 페이지는 고르개 대신 한 줄이다', async () => {
     await open(doc([]))
     select('Button')

@@ -77,7 +77,7 @@ describe.skipIf(!전제.ok)('N27 그 페이지의 내 첫 편집을 ack 전에 �
       const ACK_DELAY_MS = 1_500
       const b = await stack.openTab(stack.users.bob, { viewport: { width: 1440, height: 900 } })
       const delay = await delayServerFrames(b.page, ['patch-ack'], ACK_DELAY_MS)
-      const undoButton = b.page.locator('button[aria-label="되돌리기"]')
+      const undoButton = b.page.locator('button[aria-label="실행 취소"]')
       const screen = () =>
         canvasFrame(b.page)
           .locator('[data-wb-id^="n_text"]')

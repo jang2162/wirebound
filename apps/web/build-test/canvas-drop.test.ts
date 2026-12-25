@@ -221,7 +221,7 @@ describe.skipIf(!전제.ok)('캔버스 손잡이로 옮기기 — 실브라우�
         (s) => JSON.stringify(s) !== JSON.stringify(into),
       )
 
-      const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' })
+      const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' })
       await undo.click()
       await poll(
         '서버 문서',
@@ -431,7 +431,7 @@ describe.skipIf(!전제.ok)('캔버스 손잡이로 옮기기 — 실브라우�
 
   /** 줌 단추로 그 배율까지 민다. */
   async function zoomTo(page: Page, target: number): Promise<void> {
-    const group = page.getByRole('group', { name: '줌' })
+    const group = page.getByRole('group', { name: '확대/축소' })
     for (let step = 0; step < 12; step += 1) {
       const now = Number((await group.locator('.wb-shell-zoom-value').textContent())?.replace('%', '')) / 100
       if (Math.abs(now - target) < 0.01) return

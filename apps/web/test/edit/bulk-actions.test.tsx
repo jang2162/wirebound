@@ -125,13 +125,13 @@ function clip(type: 'copy' | 'cut', target: EventTarget): { written: string | un
   return { written: data.get('text/plain'), prevented: event.defaultPrevented }
 }
 
-function historyButton(name: '되돌리기' | '다시 실행'): HTMLButtonElement {
+function historyButton(name: '실행 취소' | '다시 실행'): HTMLButtonElement {
   return within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name })
 }
 
 /** Ctrl+Z 한 번 — 편집 하나가 더 나가고 서버 문서가 처음으로 돌아온다. */
 async function undoOnce(srv: ReturnType<typeof server>, before: number): Promise<void> {
-  await waitFor(() => expect(historyButton('되돌리기').disabled).toBe(false))
+  await waitFor(() => expect(historyButton('실행 취소').disabled).toBe(false))
   key({ key: 'z', code: 'KeyZ', ctrlKey: true })
   await waitFor(() => expect(srv.calls).toHaveLength(before + 1))
   expect(children(srv.held())).toEqual(children(doc()))
@@ -254,9 +254,9 @@ describe('일괄 삭제 · 복제 · 복사 · 잘라내기 — 편집 하나 ·
       reason: reasonOf(remove),
     }).toEqual({
       calls: 0,
-      alert: ['보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다'],
+      alert: ['보라님이 편집 중이라 선택할 수 없습니다'],
       removeOff: true,
-      reason: '보라님이 편집 중인 노드가 있어 함께 지울 수 없습니다',
+      reason: '보라님이 편집 중인 노드가 있어 함께 삭제할 수 없습니다',
     })
   })
 })
@@ -355,7 +355,7 @@ describe('일괄 속성', () => {
     pick('n-a', 'n-box')
 
     expect(screen.getByText(MIXED_TYPES_NOTICE)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '고른 노드 삭제' }))
+    fireEvent.click(screen.getByRole('button', { name: '선택한 노드 삭제' }))
 
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     expect(children(srv.held())).toEqual(['Text:나', 'Text:다'])
@@ -378,12 +378,12 @@ describe('상호작용 · 코멘트 탭은 하나일 때만', () => {
     pick('n-a', 'n-b')
 
     fireEvent.click(screen.getByRole('tab', { name: '상호작용' }))
-    expect(screen.getByText('상호작용은 노드 하나를 골랐을 때 겁니다')).toBeTruthy()
+    expect(screen.getByText('상호작용을 추가할 노드를 하나만 선택하세요')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     const box = (await screen.findByLabelText('새 코멘트')) as HTMLTextAreaElement
     expect({
       disabled: box.disabled,
-      notice: screen.queryByText('코멘트는 노드 하나를 골랐을 때 답니다') !== null,
+      notice: screen.queryByText('코멘트를 등록할 노드를 하나만 선택하세요') !== null,
     }).toEqual({ disabled: true, notice: true })
   })
 })

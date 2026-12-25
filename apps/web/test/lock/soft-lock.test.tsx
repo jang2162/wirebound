@@ -568,13 +568,13 @@ describe('꺼진 항목의 이유 — 잠긴 조상의 이유는 배지가 아�
   it('그 이유가 고른 줄의 꺼진 항목에 온다 — 이름과 함께', async () => {
     const view = await board()
     expect(rowReason(structureRegion(), '별칭 바꾸기')).toBeNull()
-    expect(rowReason(structureRegion(), '삭제')).toBe('루트가 아닌 노드를 고르세요')
+    expect(rowReason(structureRegion(), '삭제')).toBe('최상위 노드에는 쓸 수 없습니다')
 
     view.push(locksFrame([foreign('n-b')]))
 
     // 별칭도 루트 노드를 바꾸는 편집이라 잠긴 자손과 부딪친다 — 잠금 없이 켜져 있던 항목을 잠금이 끈다.
-    expect(rowReason(structureRegion(), '별칭 바꾸기')).toBe('보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다')
-    expect(rowReason(structureRegion(), '삭제')).toBe('보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다')
+    expect(rowReason(structureRegion(), '별칭 바꾸기')).toBe('보라님이 편집 중이라 선택할 수 없습니다')
+    expect(rowReason(structureRegion(), '삭제')).toBe('보라님이 편집 중이라 선택할 수 없습니다')
   })
 
   it('**잠긴 서브트리 밖을 고르면 잠금을 말하지 않는다** — 하나면 *"잠금이 있으면 무조건"*과 구분되지 않는다', async () => {
@@ -597,17 +597,17 @@ describe('꺼진 항목의 이유 — 잠긴 조상의 이유는 배지가 아�
     view.push(locksFrame([foreign('n-b', { userId: ME, userName: '테스터' })]))
 
     expect(rowReason(structureRegion(), '별칭 바꾸기')).toBeNull()
-    expect(rowReason(structureRegion(), '삭제')).toBe('루트가 아닌 노드를 고르세요')
+    expect(rowReason(structureRegion(), '삭제')).toBe('최상위 노드에는 쓸 수 없습니다')
   })
 
   it('잠금이 풀리면 이유도 돌아온다', async () => {
     const view = await board()
     view.push(locksFrame([foreign('n-b')]))
-    expect(rowReason(structureRegion(), '삭제')).toBe('보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다')
+    expect(rowReason(structureRegion(), '삭제')).toBe('보라님이 편집 중이라 선택할 수 없습니다')
 
     view.push(locksFrame([]))
 
-    expect(rowReason(structureRegion(), '삭제')).toBe('루트가 아닌 노드를 고르세요')
+    expect(rowReason(structureRegion(), '삭제')).toBe('최상위 노드에는 쓸 수 없습니다')
     expect(rowReason(structureRegion(), '별칭 바꾸기')).toBeNull()
   })
 
@@ -637,8 +637,8 @@ describe('꺼진 항목의 이유 — 잠긴 조상의 이유는 배지가 아�
     const rootRow = root.closest('li')
     expect(rootRow?.querySelector(':scope > .wb-shell-structure-lock')?.textContent).toBe('보라 편집 중')
     // 문장은 «조상» 경우(`그 이유가 고른 줄의 꺼진 항목에 온다`)와 **글자까지 같다.**
-    expect(rowReason(structureRegion(), '삭제')).toBe('보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다')
-    expect(rowReason(structureRegion(), '별칭 바꾸기')).toBe('보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다')
+    expect(rowReason(structureRegion(), '삭제')).toBe('보라님이 편집 중이라 선택할 수 없습니다')
+    expect(rowReason(structureRegion(), '별칭 바꾸기')).toBe('보라님이 편집 중이라 선택할 수 없습니다')
   })
 
   it('사람이 둘이면 부딪치는 쪽의 이름이 온다', async () => {
@@ -648,7 +648,7 @@ describe('꺼진 항목의 이유 — 잠긴 조상의 이유는 배지가 아�
     // `selectionConflicts`가 낸 **첫 잠금** 하나다(`packages/schema/src/lock.ts`).
     view.push(locksFrame([foreign('n-a'), foreign('n-b', { userId: 'u-dahye', userName: '다혜' })]))
 
-    expect(rowReason(structureRegion(), '삭제')).toBe('보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다')
+    expect(rowReason(structureRegion(), '삭제')).toBe('보라님이 편집 중이라 선택할 수 없습니다')
   })
 })
 
@@ -700,7 +700,7 @@ describe('여러 노드 선택의 잠금', () => {
     }).toEqual({
       ids: ['n-a'],
       anchor: 'n-a',
-      notice: { kind: 'message', message: '보라님이 편집 중이라 고를 수 없습니다' },
+      notice: { kind: 'message', message: '보라님이 편집 중이라 선택할 수 없습니다' },
       sent: 0,
     })
   })
@@ -711,7 +711,7 @@ describe('여러 노드 선택의 잠금', () => {
 
     view.push({ type: 'lock-denied', projectId: PROJECT_ID, pageId: PAGE_ID, nodeIds: ['n-b'], lockId: lastLockId(view) })
 
-    expect(view.store.getState().editFailure).toEqual({ kind: 'message', message: '다른 사람이 편집 중이라 고를 수 없습니다' })
+    expect(view.store.getState().editFailure).toEqual({ kind: 'message', message: '다른 사람이 편집 중이라 선택할 수 없습니다' })
   })
 
   /** 혼자 죽는 변조: 전부 거절도 선택에서 뺀다(보던 것을 잃는다). */

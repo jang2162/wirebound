@@ -80,7 +80,7 @@ function selectedType(): string | null {
   return structureRowType(structureRegion().querySelector('.wb-shell-structure-node[aria-current="true"]'))
 }
 
-function historyButton(name: '되돌리기' | '다시 실행'): HTMLButtonElement {
+function historyButton(name: '실행 취소' | '다시 실행'): HTMLButtonElement {
   return within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name })
 }
 
@@ -93,7 +93,7 @@ function snapshot(calls: PatchOp[][]) {
   return {
     calls: structuredClone(calls),
     types: structureTypes(),
-    canUndo: !historyButton('되돌리기').disabled,
+    canUndo: !historyButton('실행 취소').disabled,
     canRedo: !historyButton('다시 실행').disabled,
   }
 }
@@ -103,7 +103,7 @@ describe('에디터 단축키 — 셸', () => {
     expect(platformOf(navigator)).toBe('other')
   })
 
-  it('Ctrl+Z 는 머리의 «되돌리기» 단추와 같은 요청 · 같은 화면 · 같은 단추 상태를 낸다', async () => {
+  it('Ctrl+Z 는 머리의 «실행 취소» 단추와 같은 요청 · 같은 화면 · 같은 단추 상태를 낸다', async () => {
     const results = []
     for (const via of ['button', 'key'] as const) {
       const srv = server()
@@ -111,9 +111,9 @@ describe('에디터 단축키 — 셸', () => {
       fireEvent.click(row('Card'))
       fireEvent.keyDown(row('Card'), { key: 'ArrowUp', altKey: true })
       await waitFor(() => expect(srv.calls).toHaveLength(1))
-      await waitFor(() => expect(historyButton('되돌리기').disabled).toBe(false))
+      await waitFor(() => expect(historyButton('실행 취소').disabled).toBe(false))
 
-      if (via === 'button') fireEvent.click(historyButton('되돌리기'))
+      if (via === 'button') fireEvent.click(historyButton('실행 취소'))
       else fireEvent.keyDown(document.body, ctrl('z'))
       await waitFor(() => expect(srv.calls).toHaveLength(2))
       await waitFor(() => expect(historyButton('다시 실행').disabled).toBe(false))
@@ -132,15 +132,15 @@ describe('에디터 단축키 — 셸', () => {
       fireEvent.click(row('Card'))
       fireEvent.keyDown(row('Card'), { key: 'ArrowUp', altKey: true })
       await waitFor(() => expect(srv.calls).toHaveLength(1))
-      await waitFor(() => expect(historyButton('되돌리기').disabled).toBe(false))
-      fireEvent.click(historyButton('되돌리기'))
+      await waitFor(() => expect(historyButton('실행 취소').disabled).toBe(false))
+      fireEvent.click(historyButton('실행 취소'))
       await waitFor(() => expect(historyButton('다시 실행').disabled).toBe(false))
 
       if (via === 'button') fireEvent.click(historyButton('다시 실행'))
       else if (via === 'shift-z') fireEvent.keyDown(document.body, ctrl('Z', { shiftKey: true }))
       else fireEvent.keyDown(document.body, ctrl('y'))
       await waitFor(() => expect(srv.calls).toHaveLength(3))
-      await waitFor(() => expect(historyButton('되돌리기').disabled).toBe(false))
+      await waitFor(() => expect(historyButton('실행 취소').disabled).toBe(false))
       results.push(snapshot(srv.calls))
       cleanup()
     }
@@ -161,7 +161,7 @@ describe('에디터 단축키 — 셸', () => {
 
     fireEvent.keyDown(canvas.body, { key: 'Delete' })
     await waitFor(() => expect(srv.calls).toEqual([[{ op: 'remove', path: '/root/children/1' }]]))
-    await waitFor(() => expect(historyButton('되돌리기').disabled).toBe(false))
+    await waitFor(() => expect(historyButton('실행 취소').disabled).toBe(false))
 
     fireEvent.keyDown(canvas.body, ctrl('z'))
     await waitFor(() => expect(srv.calls).toHaveLength(2))
@@ -242,10 +242,10 @@ describe('에디터 단축키 — 셸', () => {
     fireEvent.click(row('Card'))
     fireEvent.keyDown(row('Card'), { key: 'ArrowUp', altKey: true })
     await waitFor(() => expect(srv.calls).toHaveLength(1))
-    await waitFor(() => expect(historyButton('되돌리기').disabled).toBe(false))
+    await waitFor(() => expect(historyButton('실행 취소').disabled).toBe(false))
 
     fireEvent.click(row('Text'))
-    const field = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText('내용')
+    const field = within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByLabelText('내용')
     fireEvent.keyDown(field, ctrl('z'))
     fireEvent.keyDown(field, { key: 'Backspace' })
     fireEvent.keyDown(field, { key: 'ArrowUp' })
@@ -283,7 +283,7 @@ describe('에디터 단축키 — 셸', () => {
       ...EDITOR_SHORTCUTS.map((shortcut) => [shortcut.keys('other'), shortcut.label]),
       ...CLIPBOARD_SHORTCUT_LINES.map((line) => [line.keys('other'), line.label]),
     ])
-    expect(rows[0]).toEqual(['Ctrl+Z', '되돌리기'])
+    expect(rows[0]).toEqual(['Ctrl+Z', '실행 취소'])
     // 구조 트리의 넣기 단축키(Alt+Shift+I · P)는 걷었다 — 도움말에도 없다.
     expect(rows.filter(([keys]) => keys === 'Alt+Shift+I' || keys === 'Alt+Shift+P')).toEqual([])
 
@@ -343,7 +343,7 @@ function infoTexts(): string[] {
 
 /** 서버에 닿은 편집을 적용한 문서의 뿌리 자식 타입들 — 화면이 아니라 서버 문서로 본다. */
 async function undoOnceRestores(srv: ReturnType<typeof server>, before: number): Promise<void> {
-  await waitFor(() => expect(historyButton('되돌리기').disabled).toBe(false))
+  await waitFor(() => expect(historyButton('실행 취소').disabled).toBe(false))
   fireEvent.keyDown(document.body, ctrl('z'))
   await waitFor(() => expect(srv.calls).toHaveLength(before + 1))
   await waitFor(() => expect(structureTypes()).toEqual(INITIAL_TYPES))
@@ -553,7 +553,7 @@ describe('클립보드 · 복제 — 셸', () => {
     await openPage(doc(), { apiOverrides: srv.api })
     fireEvent.click(row('Page'))
     fireEvent.keyDown(document.body, ctrl('d'))
-    await waitFor(() => expect(alertTexts()).toEqual(['루트가 아닌 노드를 고르세요']))
+    await waitFor(() => expect(alertTexts()).toEqual(['최상위 노드에는 쓸 수 없습니다']))
     expect(srv.calls).toHaveLength(0)
   })
 

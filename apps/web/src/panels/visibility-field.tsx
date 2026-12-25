@@ -22,14 +22,14 @@ import { Button, Segment, SegmentedControl } from '@develma/ui'
 import { PropNote } from './prop-note'
 import { DEFAULT_VIEW_STATE, viewStateName, viewStateOrder, type NodeVisibility, type ViewState } from '@wirebound/schema'
 
-export const VISIBILITY_LABEL = '상태 보임'
+export const VISIBILITY_LABEL = '상태별 표시'
 /** 첫 줄의 차례 그대로다 — 기본값 «비활성»이 맨 앞. */
 export const VISIBILITY_MODE_LABELS = { none: '비활성', except: '숨김', only: '표시' } as const
-export const NO_STATES_NOTICE = '«페이지 정보» 탭에서 상태를 더하세요'
+export const NO_STATES_NOTICE = '‘페이지 정보’ 탭에서 상태를 추가하세요'
 /** 마지막 하나 남은 상태 단추가 꺼진 까닭. */
-export const LAST_STATE_REASON = '하나는 켜 두어야 합니다 — 보임을 걷으려면 «비활성»을 고르세요'
+export const LAST_STATE_REASON = '상태를 하나 이상 켜 두세요. 모든 상태에서 보이게 하려면 ‘비활성’을 선택하세요.'
 /** 지금 상태에서 숨은 노드를 고른 판의 한 줄 — 캔버스에 외곽선이 없는 까닭. */
-export const HIDDEN_NOW_NOTICE = '지금 상태에서 숨어 있어 캔버스에 그리지 않습니다'
+export const HIDDEN_NOW_NOTICE = '현재 상태에서는 캔버스에 보이지 않습니다'
 /** 하위 상태 이름 앞 표지 한 단. */
 export const STATE_DEPTH_MARK = '›'
 
@@ -106,7 +106,7 @@ export function VisibilityField(props: {
               ))}
             </SegmentedControl>
             {visibility !== null && (
-              <div className="wb-shell-group" role="group" aria-label={mode === 'only' ? '보이는 상태' : '숨는 상태'}>
+              <div className="wb-shell-group" role="group" aria-label={mode === 'only' ? '보이는 상태' : '숨기는 상태'}>
                 {rows.map((row) => {
                   const on = picked.has(row.id)
                   const last = on && picked.size === 1

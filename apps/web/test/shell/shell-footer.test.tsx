@@ -34,7 +34,7 @@ function project(role: ProjectRole): ProjectView {
 }
 
 function footer(): HTMLElement {
-  return screen.getByRole('contentinfo', { name: '하단 바' })
+  return screen.getByRole('contentinfo', { name: '상태 표시줄' })
 }
 
 function header(): HTMLElement {
@@ -63,23 +63,23 @@ async function moveDown(): Promise<void> {
 describe('캔버스 도구는 머리에 있다', () => {
   it('뷰포트 폭 · 줌(축소 · 값 · 확대 · 화면 맞춤)이 머리의 모드 뒤 · `…` 앞에 있고 하단 바에는 «컴포넌트»만 있다', async () => {
     await openPage(PAIR)
-    expect(within(header()).getByRole('combobox', { name: '뷰포트 폭' })).toBeTruthy()
-    const zoom = within(header()).getByRole('group', { name: '줌' })
+    expect(within(header()).getByRole('combobox', { name: '화면 너비' })).toBeTruthy()
+    const zoom = within(header()).getByRole('group', { name: '확대/축소' })
     expect(
       within(zoom)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label') ?? button.textContent),
-    ).toEqual(['축소', '확대', '화면 맞춤'])
+    ).toEqual(['축소', '확대', '화면에 맞추기'])
     expect(within(zoom).getByText('100%')).toBeTruthy()
-    const order = [...header().querySelectorAll<HTMLElement>(`[aria-label="모드"], select, [aria-label="줌"], ${MENU_TOGGLE}`)].map(
+    const order = [...header().querySelectorAll<HTMLElement>(`[aria-label="모드"], select, [aria-label="확대/축소"], ${MENU_TOGGLE}`)].map(
       (element) => (element.tagName === 'SELECT' ? 'select' : element.getAttribute('aria-label')),
     )
     // 상태 전환기(`shell/view-state-switcher.tsx`)는 머리 도구의 맨 앞이다 — 이 판은 상태 목록이 없어 «기본».
     // «보기»(`shell/view-menu.tsx`)는 «배치 선» 곁 · 모드 앞이다 — 하네스 테마가 영역을 선언하지 않아 꺼진 채 선다.
-    expect(order).toEqual(['화면 상태: 기본', '보기', '모드', 'select', '줌', '더 보기'])
+    expect(order).toEqual(['화면 상태: 기본', '보기', '모드', 'select', '확대/축소', '더 보기'])
 
-    expect(within(footer()).queryByRole('combobox', { name: '뷰포트 폭' })).toBeNull()
-    expect(within(footer()).queryByRole('group', { name: '줌' })).toBeNull()
+    expect(within(footer()).queryByRole('combobox', { name: '화면 너비' })).toBeNull()
+    expect(within(footer()).queryByRole('group', { name: '확대/축소' })).toBeNull()
     expect(
       within(footer())
         .getAllByRole('button')
@@ -91,8 +91,8 @@ describe('캔버스 도구는 머리에 있다', () => {
     await openPage(PAIR)
     fireEvent.click(modeTool('뷰 모드', header()))
     expect([
-      within(header()).queryAllByRole('combobox', { name: '뷰포트 폭' }).length,
-      within(header()).queryAllByRole('group', { name: '줌' }).length,
+      within(header()).queryAllByRole('combobox', { name: '화면 너비' }).length,
+      within(header()).queryAllByRole('group', { name: '확대/축소' }).length,
       within(footer())
         .queryAllByRole('button')
         .map((button) => button.textContent),
@@ -148,11 +148,11 @@ describe('통지는 하단 바에 선다', () => {
     rt.deliver({ type: 'restored', projectId: PROJECT_ID, snapshotId: 's1' })
     role = 'viewer'
     rt.deliver({ type: 'membership-changed', projectId: PROJECT_ID })
-    await waitFor(() => expect(notices(footer()).join(' | ')).toContain('편집 권한이 없어져'))
+    await waitFor(() => expect(notices(footer()).join(' | ')).toContain('편집 권한이 없어졌습니다'))
 
     const said = notices(footer())
-    expect(said.some((text) => text.includes('스냅샷이 복원됐습니다'))).toBe(true)
-    expect(said.some((text) => text.startsWith('편집 권한이 없어져'))).toBe(true)
+    expect(said.some((text) => text.includes('스냅샷이 복원되었습니다'))).toBe(true)
+    expect(said.some((text) => text.startsWith('편집 권한이 없어졌습니다'))).toBe(true)
     expect(notices(header())).toEqual([])
   })
 })

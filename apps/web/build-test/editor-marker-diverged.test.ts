@@ -19,7 +19,7 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-const DIVERGED = '번호를 화면에 반영하지 못했습니다'
+const DIVERGED = '코멘트 번호를 표시하지 못했습니다'
 
 describe.skipIf(!전제.ok)('번호 어긋남 통지 — 실제 이력', () => {
   let stack: EditorStack
@@ -65,7 +65,7 @@ describe.skipIf(!전제.ok)('번호 어긋남 통지 — 실제 이력', () => {
       await selectFirstText(page, '원문')
       await page.getByRole('tab', { name: /^코멘트/ }).click()
       await page.getByLabel('새 코멘트', { exact: true }).fill('번호를 붙일 코멘트')
-      await page.getByRole('button', { name: '코멘트 달기' }).click()
+      await page.getByRole('button', { name: '등록' }).click()
       await poll(
         '번호가 붙는다',
         () => server(stack, alice, fx.P1),
@@ -76,7 +76,7 @@ describe.skipIf(!전제.ok)('번호 어긋남 통지 — 실제 이력', () => {
       await selectFirstText(page, '원문')
       await page.getByRole('tab', { name: /^코멘트/ }).click()
       await watchDiverged(page)
-      const undo = page.getByRole('button', { name: '되돌리기', exact: true })
+      const undo = page.getByRole('button', { name: '실행 취소', exact: true })
       const hold = await stack.holdRow('pages', fx.first)
       try {
         await page.getByRole('tabpanel').getByRole('button', { name: '삭제', exact: true }).first().click()

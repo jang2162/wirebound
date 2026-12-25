@@ -93,7 +93,7 @@ function recordingPatchOps(): { sent: PatchOp[][]; patchOps: ApiClient['patchOps
 async function openWithPalette(doc: PageDocument = DOC): Promise<PatchOp[][]> {
   const { sent, patchOps } = recordingPatchOps()
   await openPage(doc, { apiOverrides: { patchOps } })
-  fireEvent.click(within(screen.getByRole('contentinfo', { name: '하단 바' })).getByRole('button', { name: '컴포넌트' }))
+  fireEvent.click(within(screen.getByRole('contentinfo', { name: '상태 표시줄' })).getByRole('button', { name: '컴포넌트' }))
   return sent
 }
 
@@ -106,7 +106,7 @@ function card(type: string): HTMLElement {
 }
 
 function search(text: string): void {
-  fireEvent.change(screen.getByRole('searchbox', { name: '컴포넌트 찾기' }), { target: { value: text } })
+  fireEvent.change(screen.getByRole('searchbox', { name: '컴포넌트 검색' }), { target: { value: text } })
 }
 
 const POINTER = { pointerId: 1, pointerType: 'mouse' }
@@ -274,7 +274,7 @@ describe('첫 행 확인으로 물은 놓기', () => {
     return { afterDrop, afterAnswer: tail(), dialog, sent: sent.length }
   }
 
-  it('놓기는 `drop result=asked` 로 서고, «계속» 은 `ask result=continued` 와 낸 편집 하나', async () => {
+  it('놓기는 `drop result=asked` 로 서고, «변경» 은 `ask result=continued` 와 낸 편집 하나', async () => {
     expect(await dropThenAnswer(FIRST_ROW_ASK_CONFIRM)).toEqual({
       afterDrop: ['drop result=asked parent=n-r1 index=0 placing=new:GridCell'],
       afterAnswer: [

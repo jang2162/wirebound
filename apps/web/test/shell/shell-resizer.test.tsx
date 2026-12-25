@@ -16,7 +16,7 @@ function setup(overrides: Partial<ResizeHandleProps> = {}) {
     const [value, setValue] = useState(overrides.value ?? 264)
     return (
       <ResizeHandle
-        label="사이드바 폭"
+        label="왼쪽 패널 너비"
         minValue={200}
         maxValue={811}
         defaultValue={264}
@@ -30,7 +30,7 @@ function setup(overrides: Partial<ResizeHandleProps> = {}) {
     )
   }
   render(<Host />)
-  return { onChange, handle: screen.getByRole('separator', { name: overrides.label ?? '사이드바 폭' }) }
+  return { onChange, handle: screen.getByRole('separator', { name: overrides.label ?? '왼쪽 패널 너비' }) }
 }
 
 describe('접근성 — window splitter 모양', () => {
@@ -99,7 +99,7 @@ describe('마우스', () => {
     fireEvent.pointerDown(row.handle, { button: 0, clientX: 130, clientY: 471 })
     fireEvent.pointerMove(row.handle, { clientX: 999, clientY: 371 })
     expect(row.onChange.mock.calls).toEqual([[300]])
-    const end = setup({ panel: 'end', value: 300, label: '우측 패널 폭' })
+    const end = setup({ panel: 'end', value: 300, label: '오른쪽 패널 너비' })
     fireEvent.pointerDown(end.handle, { button: 0, clientX: 700, clientY: 400 })
     fireEvent.pointerMove(end.handle, { clientX: 640, clientY: 400 })
     expect(end.onChange.mock.calls).toEqual([[360]])

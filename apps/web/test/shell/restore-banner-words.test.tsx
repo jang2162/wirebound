@@ -54,8 +54,8 @@ const NAMES_WHO = /다른 사람|받지 못한 스냅샷 복원이/
 
 /** 성질: 복원이 일어났다고 말하고, 누가 했는지는 말하지 않는다. */
 function expectRestoredWithoutWho(text: string | null): void {
-  expect(text).toMatch(/복원됐|복원했|반영됐/)
-  expect(text).not.toMatch(/알 수 없/)
+  expect(text).toMatch(/복원되었|복원했습/)
+  expect(text).not.toMatch(/확인하지 못/)
   expect(text).not.toMatch(NAMES_WHO)
 }
 
@@ -63,7 +63,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('복원 배너의 문장 — 신호로 가를 수 없는 «누가»를 말하지 않는다', () => {
+describe('복원 배너의 문장 — 신호로 가를 수 없는 «사용자»를 말하지 않는다', () => {
   it('흉내: 답을 잃은 내 복원 id 를 실은 남의 복원 — «내 복원이 반영됐다»고 하지 않는다', () => {
     const store = opened()
     act(() => {
@@ -73,7 +73,7 @@ describe('복원 배너의 문장 — 신호로 가를 수 없는 «누가»를 
       store.markRestoreUnanswered('r-1')
     })
     // 판 카나리아 — 답을 잃은 문장이 먼저 섰다(이 문장은 참이다 — 모른다).
-    expect(bannerText()).toMatch(/알 수 없습니다/)
+    expect(bannerText()).toMatch(/확인하지 못했습니다/)
 
     act(() => {
       store.markRestored({ safetySnapshotId: 's-bob', clientRestoreId: 'r-1' })
@@ -171,6 +171,6 @@ describe('복원 배너의 문장 — 신호로 가를 수 없는 «누가»를 
       store.markRestoreUnanswered('r-1')
     })
 
-    expect(bannerText()).toBe('스냅샷 복원의 답을 받지 못해 복원됐는지 알 수 없습니다. 다시 불러와 지금 상태를 확인하세요.')
+    expect(bannerText()).toBe('스냅샷을 복원했는지 확인하지 못했습니다. 다시 불러와 확인하세요.')
   })
 })

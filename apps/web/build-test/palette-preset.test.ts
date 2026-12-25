@@ -130,10 +130,10 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
 
   async function openPalette(page: Page, query: string): Promise<void> {
     if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) === 0) {
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
     }
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(query)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(query)
   }
 
   /** 카드의 «넣기» — 같은 카드의 둘째 누름으로 안 읽히게 더블클릭 간격(`DOUBLE_CLICK_MS`)을 넘긴다. */
@@ -174,13 +174,13 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
 
       // 카드 — 데이터 갈래에서 «그리드» 바로 뒤 · 축소판에 열 셋 · 입력 둘(첫 줄) 이상.
       await openPalette(page, '')
-      await page.locator('[aria-label="갈래"]').getByText('데이터', { exact: true }).click()
+      await page.locator('[aria-label="분류"]').getByText('데이터', { exact: true }).click()
       const keys = await page
         .locator('[data-wb-palette-card]')
         .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-wb-palette-card')))
       expect(keys.slice(keys.indexOf('DataGrid'), keys.indexOf('DataGrid') + 2)).toEqual(['DataGrid', PRESET])
       expect(await page.locator(`[data-wb-palette-card="${PRESET}"] .wb-shell-palette-add`).getAttribute('aria-label')).toBe(
-        '반복 행 표 넣기',
+        '반복 행 표 추가',
       )
       const thumb = await poll(
         '축소판',
@@ -222,17 +222,17 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
       const rootId = (await server(P)).id
       await treeRow(page, rootId).locator('button').first().click()
       await add(page, PRESET)
-      await landed('뿌리 넣기', 2)
+      await landed('뿌리 추가', 2)
       // ③ 카드 «바닥» 구역 줄.
       // 빈 구역 줄은 그 카드를 고르면 선다(`StructureNode` 의 `showEmpty`).
       await treeRow(page, 'n_card000001').locator('button').first().click()
       await zoneRow(page, 'n_card000001', 'footer').click()
       await add(page, PRESET)
-      await landed('구역 줄 넣기', 3)
+      await landed('구역 줄 추가', 3)
       // ④ 잎(파일첨부 — 몸통 없음)을 고른 넣기 — 그 뒤.
       await treeRow(page, 'n_fa00000001').locator('button').first().click()
       await add(page, PRESET)
-      await landed('잎 뒤 넣기', 4)
+      await landed('잎 뒤 추가', 4)
       // ⑤ 캔버스 — 앞 글 아래 띠에 놓는다(문서 맨 위라 넣은 표에 밀려 캔버스 칸 밖으로 안 간다).
       await grab(page, PRESET)
       const head = (await canvasFrame(page).locator('[data-wb-id="n_text000001"]').boundingBox())!
@@ -296,7 +296,7 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
         (n) => n === 2,
       )
       expect(presetGrids(await server(P))).toHaveLength(1)
-      await page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' }).click()
+      await page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' }).click()
       await poll(
         '되돌리기 한 번에 원래대로',
         async () => JSON.stringify(await server(P)),
@@ -325,7 +325,7 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
     }
   }, 120_000)
 
-  it('필드를 고른 «파일첨부 넣기» 는 값 칸 끝에 단추 셋 든 파일첨부 · 속성 «파일» 칸을 고치면 캔버스 줄이 바뀐다', async () => {
+  it('필드를 고른 «파일첨부 추가» 는 값 칸 끝에 단추 셋 든 파일첨부 · 속성 «파일» 칸을 고치면 캔버스 줄이 바뀐다', async () => {
     const P = await seed('file-attach', SEED)
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
     try {
@@ -353,7 +353,7 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
       expect(((await box.locator('[data-wb-part="limit"]').textContent()) ?? '').replace(/\s+/g, ' ').trim()).toBe('최대 1개 100 MB 제한')
 
       // 고른 파일첨부의 «파일» 칸 — «항목 추가» 뒤 이름 칸에 쳐서 떠난다.
-      const files = page.getByRole('complementary', { name: '우측 패널' }).getByRole('group', { name: '파일' })
+      const files = page.getByRole('complementary', { name: '오른쪽 패널' }).getByRole('group', { name: '파일' })
       await files.getByRole('button', { name: '항목 추가' }).click()
       await poll(
         '빈 줄',
@@ -431,7 +431,7 @@ describe.skipIf(!전제.ok)('팔레트 프리셋 · 파일첨부 — 실브라�
       await page.goto(P)
       await canvasFrame(page).locator('[data-wb-id="n_fa00000001"]').waitFor()
       await treeRow(page, 'n_fa00000001').locator('button').first().click()
-      const panel = page.getByRole('complementary', { name: '우측 패널' })
+      const panel = page.getByRole('complementary', { name: '오른쪽 패널' })
       const name = panel.getByRole('group', { name: '파일' }).getByRole('textbox', { name: '파일 1번째 이름' })
       const size = panel.getByRole('group', { name: '파일' }).getByRole('textbox', { name: '파일 1번째 크기' })
       const maxSize = panel.getByRole('textbox', { name: '최대 크기' })

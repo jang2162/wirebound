@@ -46,9 +46,9 @@ describe.skipIf(!전제.ok)('복원 404 가르기', () => {
     page.on('request', (request) => requests.push(`${request.method()} ${new URL(request.url()).pathname}`))
     await after()
 
-    await row.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+    await row.getByRole('button', { name: '복원' }).click()
     await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
-    await page.getByRole('button', { name: '되돌린다' }).click()
+    await page.getByRole('button', { name: '복원' }).click()
     await poll(
       '복원의 답이 화면에 선다',
       async () => (await page.locator('[role="group"][aria-label="스냅샷"] [role="alert"]').allTextContents()).join(' | '),
@@ -71,8 +71,8 @@ describe.skipIf(!전제.ok)('복원 404 가르기', () => {
     expect(shown.restorePosted).toBe(true)
     // 성질 — 서버 문장 그대로(가드의 404), 지워진 안전망의 문장이 아니고, 목록을 다시 받지 않고, 저장 · 복원의 앞머리가 안 붙는다.
     expect(alert).toContain('프로젝트를 찾을 수 없습니다')
-    expect(alert).not.toContain('이미 지워졌습니다')
-    expect(alert).not.toContain('됐지만')
+    expect(alert).not.toContain('이미 삭제된 스냅샷입니다')
+    expect(alert).not.toContain('했지만')
     expect(shown.목록조회).toBe(0)
     expect(shown.행.후).toBe(shown.행.전)
   }

@@ -104,7 +104,7 @@ describe.skipIf(!전제.ok)('컴포넌트 목록 줄바꿈 — 실브라우저',
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: size })
     await page.goto(P)
     await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
     return { page, close: () => context.close() }
   }
@@ -177,7 +177,7 @@ describe.skipIf(!전제.ok)('컴포넌트 목록 줄바꿈 — 실브라우저',
       const { P } = await fixture(`wrap-${size.width}`)
       const { page, close } = await open(P, size)
       try {
-        await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('e')
+        await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('e')
         const base = await cards(page)
         const tops = [...new Set(base.map((card) => card.top))]
         const perRow = tops.map((top) => base.filter((card) => card.top === top).length)
@@ -203,7 +203,7 @@ describe.skipIf(!전제.ok)('컴포넌트 목록 줄바꿈 — 실브라우저',
 
         // 검색으로 카드 수가 바뀐 판 — 다시 맞는다.
         await paletteHeight(page, 'End')
-        await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('a')
+        await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('a')
         const searched = await cards(page)
         const tall = Object.fromEntries(
           base.filter((card) => card.type === 'KeyValue' || card.type === 'Media').map((card) => [card.type, card.scale]),
@@ -251,7 +251,7 @@ describe.skipIf(!전제.ok)('컴포넌트 목록 줄바꿈 — 실브라우저',
     try {
       const card = page.locator('[data-wb-palette-card]').first()
       const type = (await card.getAttribute('data-wb-palette-card'))!
-      const button = (await card.getByRole('button', { name: / 넣기$/ }).boundingBox())!
+      const button = (await card.getByRole('button', { name: / 추가$/ }).boundingBox())!
       const types = async () =>
         ((await stack.request(alice, 'GET', P)).body.schema.root.children as { type: string }[]).map((node) => node.type)
       const before = (await types()).length
@@ -275,7 +275,7 @@ describe.skipIf(!전제.ok)('컴포넌트 목록 줄바꿈 — 실브라우저',
     const { P } = await fixture('wrap-bottom')
     const { page, close } = await open(P, { width: 1440, height: 900 })
     try {
-      await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('e')
+      await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('e')
       // 사람의 휠로 민다 — 스크롤 상자가 아니면(`overflow-y: hidden`) 코드의 `scrollTop` 은 서도 휠은 안 민다.
       const cardsBox = (await page.locator('.wb-shell-palette-cards').boundingBox())!
       await page.mouse.move(cardsBox.x + cardsBox.width / 2, cardsBox.y + cardsBox.height / 2)
@@ -295,7 +295,7 @@ describe.skipIf(!전제.ok)('컴포넌트 목록 줄바꿈 — 실브라우저',
 
       await page
         .locator(`[data-wb-palette-card="${last.type}"]`)
-        .getByRole('button', { name: / 넣기$/ })
+        .getByRole('button', { name: / 추가$/ })
         .click()
       const added = await poll(
         '넣은 노드',

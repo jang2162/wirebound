@@ -224,7 +224,7 @@ describe.skipIf(!전제.ok)('내 복원의 신호와 답의 차례', () => {
       expect(after.서버).toBe('원문')
       // 성질 — 화면이 서버와 다르면 그렇다고 말한다(단추가 있다). 누가 복원했는지는 말하지 않는다(`shell/remote-alert.tsx`의 `NOTICE`).
       expect({ 맞음: after.캔버스.includes(after.서버), 배너: after.배너 }).toEqual({ 맞음: false, 배너: true })
-      expect(statuses.some((text) => text.includes('스냅샷이 복원됐습니다'))).toBe(true)
+      expect(statuses.some((text) => text.includes('스냅샷이 복원되었습니다'))).toBe(true)
       expect(statuses.filter((text) => /다른 사람|알 수 없/.test(text))).toEqual([])
 
       await page.locator('[data-wb-notice="remote"]').getByRole('button', { name: '다시 불러오기' }).click()
@@ -480,12 +480,9 @@ describe.skipIf(!전제.ok)('내 복원의 신호와 답의 차례', () => {
       await countBanners(page)
       await page.getByRole('button', { name: '더 보기', exact: true }).click()
       await page.getByRole('menuitem', { name: '스냅샷' }).click()
-      await page
-        .locator('section[aria-label="스냅샷 목록"] li', { hasText: 'v1' })
-        .getByRole('button', { name: '이 상태로 되돌리기' })
-        .click()
+      await page.locator('section[aria-label="스냅샷 목록"] li', { hasText: 'v1' }).getByRole('button', { name: '복원' }).click()
       await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
-      await page.getByRole('button', { name: '되돌린다' }).click()
+      await page.getByRole('button', { name: '복원' }).click()
       await poll(
         '앨리스 복원이 서버에서 끝남',
         async () => events.slice(),
@@ -716,9 +713,9 @@ function last(lines: string[], tail: string): number {
 async function restore(page: Page): Promise<void> {
   await page.getByRole('button', { name: '더 보기', exact: true }).click()
   await page.getByRole('menuitem', { name: '스냅샷' }).click()
-  await page.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+  await page.getByRole('button', { name: '복원' }).click()
   await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
-  await page.getByRole('button', { name: '되돌린다' }).click()
+  await page.getByRole('button', { name: '복원' }).click()
 }
 
 /** 복원 배너(«다시 불러오기» 단추가 있는 머리 통지)가 DOM 에 선 횟수를 세기 시작한다. */

@@ -48,7 +48,7 @@ class FakeSocket implements RealtimeSocket {
 
 const text = (id: string, content: string) => ({ id, type: 'Text', props: { content, role: 'body' } })
 /** 다시 싣기가 버린 목록을 말하는 한 줄(`routes/editor.tsx`의 `UNDO_RESTORE_DROPPED_NOTICE`). */
-const UNDO_LINE = '페이지를 다시 불러와 되돌리기 이력을 싣지 않았습니다 — 새로고침하면 다시 불러옵니다.'
+const UNDO_LINE = '페이지를 다시 불러왔습니다. 이전 편집을 실행 취소하려면 새로고침하세요.'
 
 function doc(...children: ReturnType<typeof text>[]): PageDocument {
   return pageDoc({ id: 'n-root', type: 'Page', children })
@@ -64,7 +64,7 @@ const myEdit = (seq: number, at: number) => summary(seq, [{ op: 'replace', path:
 const bobInsert = (seq: number) => summary(seq, [{ op: 'remove', path: '/root/children/0' }], 'u-bob')
 
 function undoButton(): HTMLButtonElement {
-  return within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name: '되돌리기' })
+  return within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name: '실행 취소' })
 }
 
 function redoButton(): HTMLButtonElement {
@@ -455,7 +455,7 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
         name: structureRowName('Text'),
       })[1]!,
     )
-    const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
+    const box = within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '가 고침' } })
     fireEvent.blur(box)
     await waitFor(() => expect(patch.calls).toHaveLength(1))
@@ -489,7 +489,7 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
         name: structureRowName('Text'),
       })[1]!,
     )
-    const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
+    const box = within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '가 고침' } })
     fireEvent.blur(box)
     await waitFor(() => expect(patch.calls).toHaveLength(1))
@@ -540,7 +540,7 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
         name: structureRowName('Text'),
       })[1]!,
     )
-    const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
+    const box = within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '가 고침' } })
     fireEvent.blur(box)
     await waitFor(() => expect(patches()).toHaveLength(1))
@@ -601,14 +601,14 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
     })
 
     fireEvent.click(undoButton())
-    const notice = await screen.findByText('되돌리지 않았습니다', { exact: false })
+    const notice = await screen.findByText('다시 시도하세요', { exact: false })
     await act(async () => {})
     const first = { notice: notice.textContent, sent: sent().length, enabled: !undoButton().disabled }
     fireEvent.click(undoButton())
     await waitFor(() => expect(sent()).toHaveLength(1))
 
     expect(first).toEqual({
-      notice: '되돌릴 수 없는 편집 1개를 건너뛰었습니다. 되짚기 조회 실패 [UR] — 되돌리지 않았습니다. 다시 누르면 다시 불러옵니다.',
+      notice: '되돌릴 수 없는 편집 1개를 건너뛰었습니다. 되짚기 조회 실패 [UR]. 다시 시도하세요.',
       sent: 0,
       enabled: true,
     })
@@ -626,7 +626,7 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
     { name: '403', error: () => new ApiError(403, 'forbidden', '권한이 없습니다 [UR]'), says: '권한이 없습니다 [UR]' },
     { name: '404', error: () => new ApiError(404, 'not-found', '페이지가 없습니다 [UR]'), says: '페이지가 없습니다 [UR]' },
     { name: '500', error: () => new ApiError(500, 'internal', '되짚기 조회 실패 [UR]'), says: '되짚기 조회 실패 [UR]' },
-    { name: '연결 실패', error: () => new TypeError('Failed to fetch'), says: '되돌리기 이력을 불러오지 못했습니다' },
+    { name: '연결 실패', error: () => new TypeError('Failed to fetch'), says: '편집 이력을 불러오지 못했습니다' },
   ]
   for (const failure of FAILURES) {
     it(`되짚기 조회가 실패하면(${failure.name}) 되돌리지 않고 말하며, 다시 누르면 다시 받아 제 노드를 되돌린다`, async () => {
@@ -641,14 +641,14 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
       await waitFor(() => expect(undoButton().disabled).toBe(false))
 
       fireEvent.click(undoButton())
-      const notice = await screen.findByText('되돌리지 않았습니다', { exact: false })
+      const notice = await screen.findByText('다시 시도하세요', { exact: false })
       await act(async () => {})
       const first = { notice: notice.textContent, sent: patch.calls.length, contents: contents(), enabled: !undoButton().disabled }
       fireEvent.click(undoButton())
       await waitFor(() => expect(patch.calls).toHaveLength(1))
 
       expect(first).toEqual({
-        notice: `${failure.says} — 되돌리지 않았습니다. 다시 누르면 다시 불러옵니다.`,
+        notice: `${failure.says}. 다시 시도하세요.`,
         sent: 0,
         contents: ['밥', '가', '나'],
         enabled: true,
@@ -696,20 +696,20 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
       const waiting = {
         asked: asked.length,
         disabled: undoButton().disabled,
-        notice: screen.queryByText('되돌리지 않았습니다', { exact: false }),
+        notice: screen.queryByText('다시 시도하세요', { exact: false }),
       }
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1)
       })
       const timedOut = {
-        notice: screen.queryByText('되돌리지 않았습니다', { exact: false })?.textContent ?? null,
+        notice: screen.queryByText('다시 시도하세요', { exact: false })?.textContent ?? null,
         sent: patch.calls.length,
         enabled: !undoButton().disabled,
       }
       expect({ waiting, timedOut }).toEqual({
         waiting: { asked: 2, disabled: true, notice: null },
         timedOut: {
-          notice: '서버가 응답하지 않습니다 — 잠시 뒤 새로고침하세요 — 되돌리지 않았습니다. 다시 누르면 다시 불러옵니다.',
+          notice: '서버가 응답하지 않습니다. 잠시 뒤 새로고침하세요. 다시 시도하세요.',
           sent: 0,
           enabled: true,
         },
@@ -760,7 +760,7 @@ describe('누른 뒤 되짚기 이력을 기다리는 동안', () => {
 describe('되짚기 이력을 받는 동안 선 잃음 통지', () => {
   const MINE = [summary(HEAD_SEQ - 1, [{ op: 'replace', path: '/root/children/2/props/content', value: '옛 나' }])]
   const OPENED = doc(text('n-bob', '밥'), text('n-ga', '가'), text('n-na', '나'))
-  const DROPPED = '다른 사람의 변경과 겹쳐 아직 저장되지 않은 편집 1개를 버렸습니다.'
+  const DROPPED = '다른 사람이 같은 곳을 변경해 편집 1개를 저장하지 못했습니다.'
   const alertText = (): string =>
     screen
       .queryAllByRole('alert')
@@ -790,7 +790,7 @@ describe('되짚기 이력을 받는 동안 선 잃음 통지', () => {
           index
         ]!,
       )
-      const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
+      const box = within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
       fireEvent.change(box, { target: { value } })
       fireEvent.blur(box)
       await act(async () => {})
@@ -833,7 +833,7 @@ describe('되짚기 이력을 받는 동안 선 잃음 통지', () => {
     })
     await act(async () => {})
 
-    expect(alertText()).toBe(`${DROPPED} 되짚기 조회 실패 [NT] — 되돌리지 않았습니다. 다시 누르면 다시 불러옵니다.`)
+    expect(alertText()).toBe(`${DROPPED} 되짚기 조회 실패 [NT]. 다시 시도하세요.`)
   })
 
   /**
@@ -858,7 +858,7 @@ describe('되짚기 이력을 받는 동안 선 잃음 통지', () => {
         name: structureRowName('Text'),
       })[0]!,
     )
-    const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
+    const box = within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '밥 고침' } })
     fireEvent.blur(box)
     await act(async () => {})
@@ -1013,7 +1013,7 @@ describe('목록을 받는 동안 판이 다시 실리거나 떠나면 그 답�
 
     expect({ beforeRelease, after: screen.queryByRole('alert')?.textContent ?? null }).toEqual({
       beforeRelease: null,
-      after: '페이지를 다시 불러와 되돌리기 이력을 싣지 않았습니다 — 새로고침하면 다시 불러옵니다.',
+      after: '페이지를 다시 불러왔습니다. 이전 편집을 실행 취소하려면 새로고침하세요.',
     })
   })
 
@@ -1037,7 +1037,7 @@ describe('목록을 받는 동안 판이 다시 실리거나 떠나면 그 답�
         name: structureRowName('Text'),
       })[0]!,
     )
-    const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
+    const box = within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value: '가 고침' } })
     fireEvent.blur(box)
     await screen.findByText('거절된 편집 [UL]', { exact: false })

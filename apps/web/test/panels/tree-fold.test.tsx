@@ -116,7 +116,7 @@ describe('구조 트리 — 줄마다 접기', () => {
     expect(structureTypes()).toEqual(ALL)
   })
 
-  it('«모두 접기»는 뿌리 아래 맨 위 갈래만 남기고 «모두 펴기»는 다 편다', async () => {
+  it('«모두 접기»는 뿌리 아래 맨 위 갈래만 남기고 «모두 펼치기»는 다 편다', async () => {
     await openPage(DOC)
     fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 접기', hidden: true }))
     expect(structureTypes()).toEqual(['Page', 'Text', 'Card', 'Divider'])
@@ -124,7 +124,7 @@ describe('구조 트리 — 줄마다 접기', () => {
     fireEvent.click(toggleOf(structureRow('n-box')))
     expect(structureTypes()).toEqual(['Page', 'Text', 'Card', 'Button', 'Flex', 'Divider'])
 
-    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 펴기', hidden: true }))
+    fireEvent.click(within(structureRegion()).getByRole('button', { name: '모두 펼치기', hidden: true }))
     expect(structureTypes()).toEqual(ALL)
   })
 
@@ -261,14 +261,14 @@ describe('메뉴 트리 — 메뉴마다 접기', () => {
     expect(shellStore().getState().openPageId).toBe(PAGE_ID)
   })
 
-  it('«모두 접기» · «모두 펴기»는 메뉴 트리 머리에도 서고 뷰 모드에서도 선다', async () => {
+  it('«모두 접기» · «모두 펼치기»는 메뉴 트리 머리에도 서고 뷰 모드에서도 선다', async () => {
     await openPage(DOC, { apiOverrides: { getTree: async () => NESTED } })
     await waitFor(() => expect(menuTitles()).toHaveLength(5))
     fireEvent.click(modeTool('뷰 모드'))
 
     fireEvent.click(within(menuRegion()).getByRole('button', { name: '모두 접기', hidden: true }))
     expect(menuTitles()).toEqual(['회원관리', '주문관리'])
-    fireEvent.click(within(menuRegion()).getByRole('button', { name: '모두 펴기', hidden: true }))
+    fireEvent.click(within(menuRegion()).getByRole('button', { name: '모두 펼치기', hidden: true }))
     expect(menuTitles()).toEqual(['회원관리', '회원 상세', '상세 관리', '회원 목록', '주문관리'])
   })
 

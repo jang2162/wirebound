@@ -227,7 +227,7 @@ describe('항목이 서는 줄 · 끔', () => {
 })
 
 describe('누름 하나 = 편집 하나 = 되돌리기 한 번', () => {
-  it('«한 행 떼어 내기» — 앞 행(원본 id)은 되풀이 1 · 뒤 새 행은 되풀이 2 · 고른 것은 앞 행 · 되돌리기 한 번이 처음 문서', async () => {
+  it('«행 하나 분리» — 앞 행(원본 id)은 되풀이 1 · 뒤 새 행은 되풀이 2 · 고른 것은 앞 행 · 되돌리기 한 번이 처음 문서', async () => {
     const srv = await board()
     fireEvent.click(rowAction(structureRegion(), SPLIT_ROW_LABEL, row('n-r1')))
     await waitFor(() => expect(srv.calls).toHaveLength(1))
@@ -240,12 +240,12 @@ describe('누름 하나 = 편집 하나 = 되돌리기 한 번', () => {
     ])
     await waitFor(() => expect(row('n-r1').classList.contains('wb-shell-tree-row-picked')).toBe(true))
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '실행 취소' }))
     await waitFor(() => expect(srv.calls).toHaveLength(2))
     expect(srv.held()).toEqual(doc())
   })
 
-  it('«열 틀로 칸 짓기» — 칸 둘(셀 틀 사본) · 셀 틀은 그대로 · 되돌리기 한 번이 처음 문서', async () => {
+  it('«셀 직접 편집» — 칸 둘(셀 틀 사본) · 셀 틀은 그대로 · 되돌리기 한 번이 처음 문서', async () => {
     const srv = await board()
     fireEvent.click(rowAction(structureRegion(), BUILD_CELLS_LABEL, row('n-r2')))
     await waitFor(() => expect(srv.calls).toHaveLength(1))
@@ -257,7 +257,7 @@ describe('누름 하나 = 편집 하나 = 되돌리기 한 번', () => {
     expect(srv.held().root.children![0]!.children).toEqual(doc().root.children![0]!.children)
     await waitFor(() => expect(row('n-r2').classList.contains('wb-shell-tree-row-picked')).toBe(true))
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '실행 취소' }))
     await waitFor(() => expect(srv.calls).toHaveLength(2))
     expect(srv.held()).toEqual(doc())
   })
@@ -279,7 +279,7 @@ describe('잠금', () => {
     ['첫 열', 'n-t1'],
     ['둘째 열', 'n-t2'],
   ] as const)
-    it(`셀 틀을 읽는 열(${what})을 남이 쥐었으면 «열 틀로 칸 짓기» 가 꺼진 채 그 사람의 이름 · 안 나간다 · 놓으면 켜진다 · 떼어 내기는 나간다`, async () => {
+    it(`셀 틀을 읽는 열(${what})을 남이 쥐었으면 «셀 직접 편집» 가 꺼진 채 그 사람의 이름 · 안 나간다 · 놓으면 켜진다 · 떼어 내기는 나간다`, async () => {
       const srv = await board()
       // 칸 짓기는 둘째 행(n-r2)에 — 첫 행은 늘 기본이다(`FIRST_ROW_WHY`).
       fireEvent.click(within(row('n-r2')).getAllByRole('button')[0]!)
@@ -287,7 +287,7 @@ describe('잠금', () => {
       const build = () => rowAction(structureRegion(), BUILD_CELLS_LABEL, row('n-r2'))
       expect([isOff(build()), rowReason(structureRegion(), BUILD_CELLS_LABEL, row('n-r2'))]).toEqual([
         true,
-        '보라님이 편집 중이라 바꿀 수 없습니다',
+        '보라님이 편집 중이라 변경할 수 없습니다',
       ])
       fireEvent.click(build())
       await new Promise((resolve) => setTimeout(resolve, 20))
@@ -310,27 +310,30 @@ describe('속성 패널 — 그리드 편집 칸의 안내 한 줄', () => {
     return line?.querySelector('[data-wb-note]')?.textContent ?? null
   }
 
-  it('«되풀이» · «가로 칸 수» · «세로 칸 수» · «고정 열 수» · «열 폭» 칸 밑에 안내 · 안내가 없는 칸은 없다', async () => {
+  it('«반복» · «병합할 열 수» · «병합할 행 수» · «고정 열 수» · «열 너비» 칸 밑에 안내 · 안내가 없는 칸은 없다', async () => {
     await board()
     const pick = async (id: string) => {
       fireEvent.click(within(row(id)).getAllByRole('button')[0]!)
       await waitFor(() => expect(row(id).classList.contains('wb-shell-tree-row-picked')).toBe(true))
     }
     await pick('n-r1')
-    expect([hintOf('되풀이'), hintOf('행 꼴')]).toEqual(['이 행을 몇 줄로 그릴지 — 둘째 줄부터는 첫 줄과 같은 꼴입니다', null])
+    expect([hintOf('반복'), hintOf('행 모양')]).toEqual(['이 행을 표시할 줄 수입니다. 모든 줄이 같은 모양입니다.', null])
     await pick('n-k1')
-    expect([hintOf('가로 칸 수'), hintOf('세로 칸 수')]).toEqual([
-      '이 칸이 덮는 열 수 — 행의 칸 수 합이 열 수와 같아야 합니다',
-      '아래로 덮는 줄 수 — 아래 행의 칸은 덮인 열을 건너뜁니다',
+    expect([hintOf('병합할 열 수'), hintOf('병합할 행 수')]).toEqual([
+      '이 셀이 차지하는 열 수. 한 행의 합이 전체 열 수와 같아야 합니다.',
+      '이 셀이 차지하는 행 수. 아래 행에서는 병합된 열을 건너뜁니다.',
     ])
     await pick('n-grid')
-    expect(hintOf('고정 열 수')).toBe('가로로 굴려도 왼쪽에 남는 열 수 — 선택 · 번호 열도 셉니다')
+    expect(hintOf('고정 열 수')).toBe('가로로 스크롤해도 고정되는 열 수. 선택 열과 번호 열도 포함합니다.')
     await pick('n-c1')
-    expect([hintOf('열 폭'), hintOf('머리 이름')]).toEqual(['정하지 않으면 칸 글이 한 줄로 길어집니다 — 꺾으려면 폭을 정하세요', null])
+    expect([hintOf('열 너비'), hintOf('헤더 이름')]).toEqual([
+      '지정하지 않으면 글이 한 줄로 표시됩니다. 줄을 바꾸려면 너비를 지정하세요.',
+      null,
+    ])
   })
 
   /** 여럿 고른 판의 속성 패널도 같은 안내를 든다(리뷰 변조 X10 — 하나 고른 판만 재던 빈칸). */
-  it('행 둘을 고른 판에도 «되풀이» 칸 밑에 안내', async () => {
+  it('행 둘을 고른 판에도 «반복» 칸 밑에 안내', async () => {
     await board()
     // 줄의 노드 단추(`.wb-shell-structure-node`)에 Ctrl 클릭 — `./multiselect-gestures.test.tsx` 와 같은 꼴.
     const nodeButton = (id: string) => row(id).querySelector<HTMLElement>('.wb-shell-structure-node')!
@@ -339,6 +342,6 @@ describe('속성 패널 — 그리드 편집 칸의 안내 한 줄', () => {
     await waitFor(() => expect(row('n-r2').classList.contains('wb-shell-tree-row-picked')).toBe(true))
     // 여럿 고른 판의 패널이다(머리가 «GridRow 2개»).
     expect(screen.getByRole('tabpanel', { name: '컴포넌트' }).textContent).toContain('GridRow 2개')
-    expect([hintOf('되풀이'), hintOf('행 꼴')]).toEqual(['이 행을 몇 줄로 그릴지 — 둘째 줄부터는 첫 줄과 같은 꼴입니다', null])
+    expect([hintOf('반복'), hintOf('행 모양')]).toEqual(['이 행을 표시할 줄 수입니다. 모든 줄이 같은 모양입니다.', null])
   })
 })

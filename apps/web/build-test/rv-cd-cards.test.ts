@@ -360,7 +360,7 @@ describe.skipIf(!전제.ok)('RV-CD — 프로젝트 카드 리뷰 실브라우�
           held.push(route)
         })
         await page.goto('/')
-        await page.getByText('불러오는 중…').waitFor()
+        await page.getByText('불러오는 중').waitFor()
         await grid(page).getByRole('button', { name: '프로젝트 추가', exact: true }).click()
         const card = grid(page).locator('li[data-open]')
         await card.getByLabel('이름').pressSequentially('도중')

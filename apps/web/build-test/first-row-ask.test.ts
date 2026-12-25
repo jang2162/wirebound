@@ -71,8 +71,8 @@ const GRID: Node[] = [
 
 const START = ['f_r1', 'f_own', 'f_r2']
 const TREE = '.wb-shell-region[aria-label="구조 트리"]'
-const TITLE = '첫 행 바꾸기'
-const STALE = '묻는 사이 페이지가 바뀌어 편집을 내지 않았습니다 — 다시 해 주세요.'
+const TITLE = '첫 행을 변경할까요?'
+const STALE = '그동안 페이지가 변경되어 적용하지 않았습니다. 다시 시도하세요.'
 
 describe.skipIf(!전제.ok)('커스텀 행이 첫 자리로 오는 편집의 확인 — 실브라우저', () => {
   let stack: EditorStack
@@ -195,7 +195,7 @@ describe.skipIf(!전제.ok)('커스텀 행이 첫 자리로 오는 편집의 확
       await dialog(page)
         .waitFor({ timeout: 5_000 })
         .catch(() => undefined)
-      if (await asking(page)) await dialog(page).getByRole('button', { name: '계속', exact: true }).click()
+      if (await asking(page)) await dialog(page).getByRole('button', { name: '변경', exact: true }).click()
       expect({ asked, cancelled, 계속: await settledRows(P) }).toEqual({
         asked: { 상자: true, 행: START },
         cancelled: { 상자: false, 행: START },
@@ -221,7 +221,7 @@ describe.skipIf(!전제.ok)('커스텀 행이 첫 자리로 오는 편집의 확
         .waitFor({ timeout: 5_000 })
         .catch(() => undefined)
       const asked = { 상자: await asking(page), 행: await rowsOf(P) }
-      if (asked.상자) await dialog(page).getByRole('button', { name: '계속', exact: true }).click()
+      if (asked.상자) await dialog(page).getByRole('button', { name: '변경', exact: true }).click()
       expect({ asked, 계속: await settledRows(P) }).toEqual({ asked: { 상자: true, 행: START }, 계속: ['f_own', 'f_r1', 'f_r2'] })
     } finally {
       await close()
@@ -235,14 +235,14 @@ describe.skipIf(!전제.ok)('커스텀 행이 첫 자리로 오는 편집의 확
     await dialog(page).waitFor({ timeout: 5_000 })
   }
 
-  it('묻는 사이 — 다른 탭이 다른 노드를 고쳤어도 «계속» 은 옮긴다(지금 문서로 옮겨 낸다)', async () => {
+  it('묻는 사이 — 다른 탭이 다른 노드를 고쳤어도 «변경» 은 옮긴다(지금 문서로 옮겨 낸다)', async () => {
     const P = await seed('gx-unrelated')
     const { page, close } = await open(P)
     try {
       await askByKey(page)
       await otherTab(P, [{ op: 'replace', path: '/root/children/1/props/content', value: '다른 탭 글' }])
       await canvasFrame(page).getByText('다른 탭 글').waitFor({ state: 'attached' })
-      await dialog(page).getByRole('button', { name: '계속', exact: true }).click()
+      await dialog(page).getByRole('button', { name: '변경', exact: true }).click()
       const rows = await settledRows(P)
       const tail = (await rootOf(P)).children?.[1]?.props?.content
       expect({ rows, tail, 상자: await asking(page) }).toEqual({ rows: ['f_own', 'f_r1', 'f_r2'], tail: '다른 탭 글', 상자: false })
@@ -251,7 +251,7 @@ describe.skipIf(!전제.ok)('커스텀 행이 첫 자리로 오는 편집의 확
     }
   })
 
-  it('묻는 사이 — 다른 탭이 그 행을 지웠으면 «계속» 은 아무것도 안 내고 하단 바에 한 줄', async () => {
+  it('묻는 사이 — 다른 탭이 그 행을 지웠으면 «변경» 은 아무것도 안 내고 하단 바에 한 줄', async () => {
     const P = await seed('gx-gone')
     const { page, close } = await open(P)
     try {
@@ -259,7 +259,7 @@ describe.skipIf(!전제.ok)('커스텀 행이 첫 자리로 오는 편집의 확
       const head = (await call('GET', P)).body.headSeq as number
       await otherTab(P, [{ op: 'remove', path: '/root/children/0/zones/rows/1' }])
       await canvasFrame(page).locator('tr[data-wb-id="f_own"]').waitFor({ state: 'detached' })
-      await dialog(page).getByRole('button', { name: '계속', exact: true }).click()
+      await dialog(page).getByRole('button', { name: '변경', exact: true }).click()
       await page.waitForTimeout(800)
       expect({
         rows: await rowsOf(P),
@@ -271,14 +271,14 @@ describe.skipIf(!전제.ok)('커스텀 행이 첫 자리로 오는 편집의 확
     }
   })
 
-  it('묻는 사이 — 다른 탭이 첫 행을 커스텀으로 바꿨으면(이제 묻지 않을 판) «계속» 은 그대로 옮긴다', async () => {
+  it('묻는 사이 — 다른 탭이 첫 행을 커스텀으로 바꿨으면(이제 묻지 않을 판) «변경» 은 그대로 옮긴다', async () => {
     const P = await seed('gx-changed')
     const { page, close } = await open(P)
     try {
       await askByKey(page)
       await otherTab(P, [{ op: 'add', path: '/root/children/0/zones/rows/0/children', value: [{ id: 'f_y1', type: 'GridCell' }] }])
       await canvasFrame(page).locator('[data-wb-id="f_y1"]').waitFor({ state: 'attached' })
-      await dialog(page).getByRole('button', { name: '계속', exact: true }).click()
+      await dialog(page).getByRole('button', { name: '변경', exact: true }).click()
       const rows = await settledRows(P)
       expect({ rows, 상자: await asking(page) }).toEqual({ rows: ['f_own', 'f_r1', 'f_r2'], 상자: false })
     } finally {

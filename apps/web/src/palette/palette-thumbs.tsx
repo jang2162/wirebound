@@ -145,7 +145,7 @@ export function PaletteThumbs(props: {
         onFrame={setFrame}
         onResize={remeasure}
         className="wb-shell-palette-thumbs-iframe"
-        title="컴포넌트 축소판"
+        title="컴포넌트 미리보기"
       >
         {(f) => (
           <ThemeProvider value={{ tokens, window: f.window }}>

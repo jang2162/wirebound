@@ -137,8 +137,8 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     const box = dialog()
     expect(api.deleteMenu).not.toHaveBeenCalled()
     expect(api.deleteMenuCascade).not.toHaveBeenCalled()
-    expect(within(box).getByText('"회원관리" 메뉴와 하위 메뉴 1개 · 페이지 3개가 함께 삭제됩니다')).toBeDefined()
-    expect(within(box).getByText('페이지 3개와 그 안의 설계가 모두 삭제됩니다')).toBeDefined()
+    expect(within(box).getByText('‘회원관리’ 메뉴와 하위 메뉴 1개, 페이지 3개를 삭제합니다')).toBeDefined()
+    expect(within(box).getByText('페이지 3개의 설계와 편집 이력도 사라집니다')).toBeDefined()
     // 트리가 그리는 차례 — 메뉴마다 페이지 먼저, 그다음 하위 메뉴.
     expect(
       within(box)
@@ -149,7 +149,7 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     // 지울 페이지가 있으면 밖에서 오는 링크가 끊긴다는 한 줄(L-113 a).
     expect(within(box).getByText(CASCADE_LINK_NOTE)).toBeDefined()
     // 줄 아래의 두 번 누르기 확인은 서지 않는다.
-    expect(within(region()).queryByRole('button', { name: '정말 삭제합니까?', hidden: true })).toBeNull()
+    expect(within(region()).queryByRole('button', { name: '삭제할까요?', hidden: true })).toBeNull()
   })
 
   it('지울 페이지가 없으면(빈 하위 메뉴만) 링크 한 줄이 서지 않는다 — 끊길 페이지 링크가 없다', async () => {
@@ -158,7 +158,7 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     await open({ getTree: vi.fn(async () => empty) })
     askDelete('주문관리')
     const box = dialog()
-    expect(within(box).getByText('"주문관리" 메뉴와 하위 메뉴 1개가 함께 삭제됩니다')).toBeDefined()
+    expect(within(box).getByText('‘주문관리’ 메뉴와 하위 메뉴 1개를 삭제합니다')).toBeDefined()
     expect(within(box).queryByText(CASCADE_LINK_NOTE)).toBeNull()
   })
 
@@ -166,7 +166,7 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     await open()
     askDelete('회원관리')
     expect(description(dialog())).toBe(
-      '"회원관리" 메뉴와 하위 메뉴 1개 · 페이지 3개가 함께 삭제됩니다페이지 3개와 그 안의 설계가 모두 삭제됩니다회원 화면 1회원 화면 2권한 화면 1',
+      '‘회원관리’ 메뉴와 하위 메뉴 1개, 페이지 3개를 삭제합니다페이지 3개의 설계와 편집 이력도 사라집니다회원 화면 1회원 화면 2권한 화면 1',
     )
   })
 
@@ -269,7 +269,7 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     await waitFor(() => expect(getTree).toHaveBeenCalledTimes(2))
     const box = await screen.findByRole('alertdialog', { name: MENU_DELETE_TITLE })
     expect(within(box).getByText(CASCADE_CHANGED)).toBeDefined()
-    expect(within(box).getByText('"회원관리" 메뉴와 하위 메뉴 1개 · 페이지 3개가 함께 삭제됩니다')).toBeDefined()
+    expect(within(box).getByText('‘회원관리’ 메뉴와 하위 메뉴 1개, 페이지 3개를 삭제합니다')).toBeDefined()
     expect(
       within(box)
         .getAllByRole('listitem')
@@ -364,7 +364,7 @@ describe('하위가 없는 메뉴의 삭제 — 지금 그대로', () => {
     const api = await open()
     askDelete('주문관리')
     expect(screen.queryByRole('alertdialog', { name: MENU_DELETE_TITLE })).toBeNull()
-    fireEvent.click(within(region()).getByRole('button', { name: '정말 삭제합니까?', hidden: true }))
+    fireEvent.click(within(region()).getByRole('button', { name: '삭제할까요?', hidden: true }))
     await waitFor(() => expect(api.deleteMenu).toHaveBeenCalledWith('p-1', 'm-order'))
     expect(api.deleteMenuCascade).not.toHaveBeenCalled()
   })

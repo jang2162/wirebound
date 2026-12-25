@@ -107,7 +107,7 @@ async function measure(page: Page, frame: Frame): Promise<Measured> {
 }
 
 async function zoomTo(page: Page, target: number): Promise<void> {
-  const group = page.getByRole('group', { name: '줌' })
+  const group = page.getByRole('group', { name: '확대/축소' })
   for (let step = 0; step < 16; step += 1) {
     const now = Number((await group.locator('.wb-shell-zoom-value').textContent())?.replace('%', '')) / 100
     if (Math.abs(now - target) < 0.01) return
@@ -226,7 +226,7 @@ describe.skipIf(!전제.ok)('RV-PV — 에디터 뷰 모드 팝업 덮개 구간
       try {
         const frame = await enterView(page, P, 'n_open')
         if (preset !== null) {
-          await page.getByLabel('뷰포트 폭').selectOption(preset)
+          await page.getByLabel('화면 너비').selectOption(preset)
           await poll(
             '프리셋',
             () => page.locator('iframe[title="캔버스 문서"]').evaluate((el) => (el as HTMLElement).offsetWidth),

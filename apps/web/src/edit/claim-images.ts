@@ -18,11 +18,11 @@ export interface ClaimedNodes {
 export function clearedImagesNotice(count: number, reason: 'not-readable' | 'quota' | 'failed'): string {
   const why =
     reason === 'not-readable'
-      ? '출처에 들어갈 수 없습니다'
+      ? '원본 프로젝트에 접근할 수 없습니다'
       : reason === 'quota'
-        ? '이 프로젝트의 그림 공간이 찼습니다'
-        : '그림을 가져오지 못했습니다 — 연결을 확인하세요'
-  return `그림 ${count}개를 가져오지 못해 비웠습니다 — ${why}`
+        ? '이 프로젝트의 이미지 저장 공간이 가득 찼습니다'
+        : '이미지를 가져오지 못했습니다. 네트워크 연결을 확인하세요'
+  return `이미지 ${count}개를 가져오지 못해 비웠습니다. ${why}.`
 }
 
 /**
@@ -66,9 +66,11 @@ export async function claimNodeImagesToMe(
   try {
     result = await api.claimMyAssets(ids, fromProjectId)
   } catch {
-    return `그림 ${ids.length}개를 개인 몫으로 가져오지 못해 저장하지 않았습니다 — 연결을 확인하세요`
+    return `이미지 ${ids.length}개를 복사하지 못해 개인 모듈로 저장하지 않았습니다. 네트워크 연결을 확인하세요.`
   }
   if (result.failed.length === 0) return null
-  const why = result.failed.some((one) => one.reason === 'not-readable') ? '이 프로젝트에서 읽을 수 없습니다' : '개인 그림 공간이 찼습니다'
-  return `그림 ${result.failed.length}개를 개인 몫으로 가져오지 못해 저장하지 않았습니다 — ${why}`
+  const why = result.failed.some((one) => one.reason === 'not-readable')
+    ? '이 프로젝트에서 이미지를 찾을 수 없습니다'
+    : '개인 이미지 저장 공간이 가득 찼습니다'
+  return `이미지 ${result.failed.length}개를 복사하지 못해 개인 모듈로 저장하지 않았습니다. ${why}.`
 }

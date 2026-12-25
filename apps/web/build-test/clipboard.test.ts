@@ -110,7 +110,7 @@ describe.skipIf(!전제.ok)('클립보드 — 실브라우저', () => {
         sameId: false,
         interactions: null,
       })
-      expect(notice).toEqual(['상호작용 동작 2개는 대상이 없어 빼고 붙였습니다.'])
+      expect(notice).toEqual(['상호작용 동작 2개는 대상이 없어 제외했습니다.'])
     } finally {
       await context.close()
     }
@@ -140,7 +140,7 @@ describe.skipIf(!전제.ok)('클립보드 — 실브라우저', () => {
       )
 
       expect(pasted[1]!.interactions).toEqual([{ on: 'click', actions: [{ type: 'navigate', target: 'page:메뉴/둘째' }] }])
-      expect(notice).toEqual(['상호작용 동작 1개는 대상이 없어 빼고 붙였습니다.'])
+      expect(notice).toEqual(['상호작용 동작 1개는 대상이 없어 제외했습니다.'])
     } finally {
       await context.close()
     }

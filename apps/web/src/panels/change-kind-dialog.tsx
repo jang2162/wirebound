@@ -20,7 +20,7 @@ function labelOf(type: string): string {
 }
 
 /** 줄 `…` 의 항목 이름 · 상자 제목. */
-export const CHANGE_KIND_LABEL = '종류 바꾸기…'
+export const CHANGE_KIND_LABEL = '종류 변경…'
 
 export function ChangeKindDialog(props: {
   /** 바꿀 노드의 지금 타입 — `null` 이면 닫혀 있다. */
@@ -36,10 +36,9 @@ export function ChangeKindDialog(props: {
     <ShellDialog open title={CHANGE_KIND_LABEL} onClose={props.onClose} describedBy={sentenceId}>
       <div className="wb-page-stack">
         <Text as="p" id={sentenceId}>
-          지금 종류는 «{labelOf(props.from)}» 입니다. 바꾸면 같은 이름의 값(안내 문구 · 비활성 · 선택지 …)은 옮기고 새 종류에 없는 값은
-          버립니다.
+          현재 종류: ‘{labelOf(props.from)}’. 새 종류에 없는 속성값은 사라집니다.
         </Text>
-        <div className="wb-page-actions" role="group" aria-label="바꿀 종류">
+        <div className="wb-page-actions" role="group" aria-label="변경할 종류">
           {props.targets.map((type) => (
             <Button color="neutral" key={type} onClick={() => props.onPick(type)}>
               {labelOf(type)}

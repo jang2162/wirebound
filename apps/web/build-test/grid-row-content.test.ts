@@ -19,7 +19,7 @@ if (!전제.ok) {
 
 const TREE = '.wb-shell-region[aria-label="구조 트리"]'
 const PRESET = 'DataGrid:repeatRows'
-const FIRST_ROW_WHY = '첫 행은 늘 기본입니다 — 기본 행은 첫 행과 같은 꼴로 그려집니다'
+const FIRST_ROW_WHY = '첫 행은 기본 행이어야 합니다'
 const TYPED = '둘째 행 값'
 
 interface Node {
@@ -103,7 +103,7 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
   }
 
   const contentGroup = (page: Page) => page.getByRole('radiogroup', { name: '행 내용' })
-  const confirmGroup = (page: Page) => page.getByRole('group', { name: '칸 걷기 확인' })
+  const confirmGroup = (page: Page) => page.getByRole('group', { name: '기본으로 변경 확인' })
 
   /** 그리드의 행마다 [id, 칸 수]. */
   const rowsOf = (root: Node, gridId: string) => (find(root, gridId)?.zones?.rows ?? []).map((row) => [row.id, (row.children ?? []).length])
@@ -132,9 +132,9 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
       await canvasFrame(page).locator('[data-wb-id="n_head0000001"]').waitFor({ state: 'attached' })
 
       // 팔레트 «반복 행 표» 넣기(뿌리를 고른 판 — 페이지 끝).
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
-      await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('반복')
+      await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('반복')
       await page.locator(`[data-wb-palette-card="${PRESET}"] .wb-shell-palette-add`).click()
       const placed = await poll(
         '반복 행 표가 섰다',
@@ -156,7 +156,7 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
       }
 
       // 행을 셋으로 — 떼어 내기(되풀이 2 → 1 + 1) · 둘째 행 복제.
-      await rowAction(page, r1, '한 행 떼어 내기')
+      await rowAction(page, r1, '행 하나 분리')
       const split = await poll(
         '떼어 내기',
         () => server(P),
@@ -175,13 +175,13 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
 
       // 둘째 행 → 커스텀.
       await pick(page, r2)
-      await contentGroup(page).getByRole('radio', { name: '커스텀' }).click()
+      await contentGroup(page).getByRole('radio', { name: '직접 편집' }).click()
       const custom = await poll(
-        '커스텀',
+        '직접 편집',
         () => server(P),
         (root) => (find(root, r2)?.children ?? []).length > 0,
       )
-      steps['커스텀'] = {
+      steps['직접 편집'] = {
         rows: rowsOf(custom, grid.id).map(([, cells]) => cells),
         pieces: find(custom, r2)!.children!.map((cell) => (cell.children ?? []).map((piece) => piece.type)),
         checked: await contentGroup(page).getByRole('radio', { checked: true }).textContent(),
@@ -242,7 +242,7 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
       await page.waitForTimeout(500)
       steps['취소 뒤'] = { rows: rowsOf(await server(P), grid.id).map(([, cells]) => cells), confirm: await confirmGroup(page).count() }
       await contentGroup(page).getByRole('radio', { name: '기본' }).click()
-      await confirmGroup(page).getByRole('button', { name: '기본으로 돌리기', exact: true }).click()
+      await confirmGroup(page).getByRole('button', { name: '기본으로 변경', exact: true }).click()
       const cleared = await poll(
         '걷기',
         () => server(P),
@@ -252,7 +252,7 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
 
       // 안 고친 커스텀 행의 «기본» — 확인 없이 걷힌다.
       await pick(page, r3)
-      await contentGroup(page).getByRole('radio', { name: '커스텀' }).click()
+      await contentGroup(page).getByRole('radio', { name: '직접 편집' }).click()
       await poll(
         '셋째 행 커스텀',
         () => server(P),
@@ -271,7 +271,7 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
       expect(steps).toEqual({
         '첫 행': { checked: '기본', customOff: true, why: FIRST_ROW_WHY },
         '행 셋': [0, 0, 0],
-        커스텀: { rows: [0, 3, 0], pieces: [['Input'], ['Input'], ['Button']], checked: '커스텀' },
+        커스텀: { rows: [0, 3, 0], pieces: [['Input'], ['Input'], ['Button']], checked: '직접 편집' },
         '값 바꿈 — 서버': { rows: [0, 3, 0], template: [[null], [null], [null]] },
         '값 바꿈 — 캔버스': [
           ['', ''],
@@ -294,7 +294,7 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
           ],
           ownCells: 3,
         },
-        '확인 줄': '이 행의 칸 3개를 걷고 열의 셀 틀로 그립니다. 칸에서 고친 내용은 사라집니다.',
+        '확인 줄': '이 행의 셀 3개에서 수정한 내용이 사라집니다.',
         '취소 뒤': { rows: [0, 3, 0], confirm: 0 },
         '걷은 뒤': { rows: [0, 0, 0], children: false },
         '안 고친 행': { cleared: true, confirm: 0 },
@@ -350,7 +350,8 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
       await contentGroup(page).getByRole('radio', { name: '기본' }).click()
       await confirmGroup(page).waitFor()
       // 기다리지 않고 읽는다 — 확인 줄이 걷힌 판이 시간 초과가 아니라 값(`null`)으로 죽게.
-      const question = () => page.evaluate(() => document.querySelector('[role="group"][aria-label="칸 걷기 확인"] p')?.textContent ?? null)
+      const question = () =>
+        page.evaluate(() => document.querySelector('[role="group"][aria-label="기본으로 변경 확인"] p')?.textContent ?? null)
       const asked = await question()
 
       const head = (await call('GET', P)).body.headSeq as number
@@ -365,18 +366,18 @@ describe.skipIf(!전제.ok)('그리드 행 «행 내용»(실브라우저)', () 
         () => own.locator('td[data-wb-id]').count(),
         (n) => n === 3,
       )
-      await confirmGroup(page).getByRole('button', { name: '기본으로 돌리기' }).click()
+      await confirmGroup(page).getByRole('button', { name: '기본으로 변경' }).click()
       await page.waitForTimeout(800)
       const first = { cells: (find(await server(P), 'c_own')?.children ?? []).length, question: await question() }
-      if (first.question !== null) await confirmGroup(page).getByRole('button', { name: '기본으로 돌리기' }).click()
+      if (first.question !== null) await confirmGroup(page).getByRole('button', { name: '기본으로 변경' }).click()
       const cleared = await poll(
         '걷혔다',
         async () => (find(await server(P), 'c_own')?.children ?? []).length,
         (n) => n === 0,
       ).catch(async () => (find(await server(P), 'c_own')?.children ?? []).length)
       expect({ asked, first, cleared }).toEqual({
-        asked: '이 행의 칸 2개를 걷고 열의 셀 틀로 그립니다. 칸에서 고친 내용은 사라집니다.',
-        first: { cells: 3, question: '이 행의 칸 3개를 걷고 열의 셀 틀로 그립니다. 칸에서 고친 내용은 사라집니다.' },
+        asked: '이 행의 셀 2개에서 수정한 내용이 사라집니다.',
+        first: { cells: 3, question: '이 행의 셀 3개에서 수정한 내용이 사라집니다.' },
         cleared: 0,
       })
     } finally {

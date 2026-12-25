@@ -295,7 +295,7 @@ describe('잠긴 자리에서는 판정이 전부 꺼진다', () => {
     view.lock([foreign('n-1')])
 
     expect(live()).toEqual([])
-    expect(reason('삭제')).toBe('보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다')
+    expect(reason('삭제')).toBe('보라님이 편집 중이라 선택할 수 없습니다')
   })
 
   it('고른 노드 «자신»이 잠겨도 같다 — 조상·자손·자기 셋이 한 판정이다', async () => {
@@ -535,7 +535,7 @@ describe('붙이기 · 복제 · 잘라내기도 막힌 자리에서는 아무�
     clip('paste', ENVELOPE)
     await settle()
     expect(view.calls).toEqual([])
-    expect(alertText()).toBe('보라님이 편집 중이라 고를 수도 바꿀 수도 없습니다')
+    expect(alertText()).toBe('보라님이 편집 중이라 선택할 수 없습니다')
     fireEvent.keyDown(document.body, { key: 'd', code: 'KeyD', ctrlKey: true })
     await settle()
     expect(view.calls).toEqual([])
@@ -553,7 +553,7 @@ describe('붙이기 · 복제 · 잘라내기도 막힌 자리에서는 아무�
 
     clip('paste', ENVELOPE)
     await settle()
-    expect(alertText()).toBe('보라님이 편집 중이라 바꿀 수 없습니다')
+    expect(alertText()).toBe('보라님이 편집 중이라 변경할 수 없습니다')
     fireEvent.keyDown(document.body, { key: 'd', code: 'KeyD', ctrlKey: true })
     await settle()
 

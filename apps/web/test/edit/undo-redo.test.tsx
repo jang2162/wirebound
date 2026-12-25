@@ -76,7 +76,7 @@ function server(options: { failAt?: number } = {}): Server {
 }
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 function select(type: string): void {
@@ -98,7 +98,7 @@ function history(): HTMLElement {
 }
 
 function undoButton(): HTMLButtonElement {
-  return within(history()).getByRole<HTMLButtonElement>('button', { name: '되돌리기' })
+  return within(history()).getByRole<HTMLButtonElement>('button', { name: '실행 취소' })
 }
 
 function redoButton(): HTMLButtonElement {

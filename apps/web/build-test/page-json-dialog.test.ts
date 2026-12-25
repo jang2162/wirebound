@@ -43,7 +43,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
    * 빈 메뉴(«가져올 곳» — 지울 수 있는 메뉴라 상자 밖으로 `Delete`가 새면 삭제 확인이 선다)의 줄 `+`로 상자를 열고, 진짜 파일 칸에
    * `setInputFiles`로 파일을 준다. 판 카나리아: 상자 밖에서 그 메뉴를 고르고 친 `Delete`는 확인을 건다(아래 `대조`).
    */
-  it('메뉴 줄 `+` → «JSON 에서 가져오기…» → 파일 → 미리보기 → 가져오기 → 새 페이지 · 하단 바 통지', async () => {
+  it('메뉴 줄 `+` → «JSON 가져오기…» → 파일 → 미리보기 → 가져오기 → 새 페이지 · 하단 바 통지', async () => {
     const { projectId, P, ids } = await fixture('import')
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
     try {
@@ -53,17 +53,17 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
       // 대조 — 상자 밖(트리)에서 그 메뉴를 고르고 친 Delete 는 삭제 확인을 건다. 이것이 아래 «0»의 분모다.
       await row(page, ids.target).getByRole('button', { name: '가져올 곳', exact: true }).click()
       await page.keyboard.press('Delete')
-      const 대조 = await page.getByRole('button', { name: '정말 삭제합니까?', exact: true }).count()
+      const 대조 = await page.getByRole('button', { name: '삭제할까요?', exact: true }).count()
       await page.keyboard.press('Escape')
 
       await openImport(page, ids.target)
-      const dialog = page.getByRole('dialog', { name: '페이지 가져오기 — 가져올 곳 메뉴로', exact: true })
+      const dialog = page.getByRole('dialog', { name: '‘가져올 곳’ 메뉴로 페이지 가져오기', exact: true })
       await dialog.waitFor()
 
       // 상자 안 단추에 포커스를 두고 Delete — 모달 · 형제 자리라 뒤 트리의 삭제 확인이 안 선다.
-      await dialog.getByRole('button', { name: 'JSON 직접 붙여 넣기' }).focus()
+      await dialog.getByRole('button', { name: 'JSON 붙여넣기' }).focus()
       await page.keyboard.press('Delete')
-      const 상자_안_Delete = await page.getByRole('button', { name: '정말 삭제합니까?', exact: true }).count()
+      const 상자_안_Delete = await page.getByRole('button', { name: '삭제할까요?', exact: true }).count()
 
       await dialog.getByLabel('페이지 파일', { exact: true }).setInputFiles({
         name: 'from-disk.wirebound-page.json',
@@ -101,11 +101,11 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
         상자: await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count(),
         옮겨_간_곳: after === `/projects/${projectId}/pages/${target?.pages[0]?.id}`,
         대상_메뉴의_페이지: target?.pages.map((p) => p.title),
-        통지: notice.includes('가져왔습니다: 디스크에서 온 목록 — 코멘트 1개'),
+        통지: notice.includes('’ 페이지를 가져왔습니다. 코멘트 디스크에서 온 목록 — 코멘트 1개'),
       }).toEqual({
         대조: 1,
         상자_안_Delete: 0,
-        status: '디스크에서 온 목록 — 노드 2개, 코멘트 1개',
+        status: '디스크에서 온 목록 — 노드 2개 · 코멘트 1개',
         상자: 0,
         옮겨_간_곳: true,
         대상_메뉴의_페이지: ['디스크에서 온 목록'],
@@ -160,7 +160,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
       await page.goto(P)
       await rowLabel(page, ids.target).waitFor()
       await openImport(page, ids.target)
-      const dialog = page.getByRole('dialog', { name: '페이지 가져오기 — 가져올 곳 메뉴로', exact: true })
+      const dialog = page.getByRole('dialog', { name: '‘가져올 곳’ 메뉴로 페이지 가져오기', exact: true })
       await dialog.waitFor()
       await dialog.getByLabel('페이지 파일', { exact: true }).setInputFiles({
         name: 'closed.wirebound-page.json',
@@ -179,7 +179,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
         (n) => n === 1,
       )
 
-      const 보내는_중 = await dialog.getByRole('button', { name: '가져오는 중…', exact: true }).count()
+      const 보내는_중 = await dialog.getByRole('button', { name: '가져오는 중', exact: true }).count()
       const 취소_꺼짐 = await dialog.getByRole('button', { name: '취소', exact: true }).isDisabled()
       const 닫기_꺼짐 = await dialog.getByRole('button', { name: '닫기', exact: true }).isDisabled()
       await page.keyboard.press('Escape')
@@ -207,7 +207,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
         요청: requests,
         만든_페이지: made?.title,
         주소: new URL(page.url()).pathname,
-        통지: notice.includes('가져왔습니다: 닫은 상자의 목록 — 코멘트 1개'),
+        통지: notice.includes('’ 페이지를 가져왔습니다. 코멘트 닫은 상자의 목록 — 코멘트 1개'),
       }).toEqual({
         보내는_중: 1,
         취소_꺼짐: true,
@@ -235,10 +235,10 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
       await rowLabel(page, ids.first).hover()
       await row(page, ids.first).getByRole('button', { name: '첫째 더 보기', exact: true }).click()
       await page.getByRole('menuitem', { name: 'JSON 내보내기', exact: true }).click()
-      const dialog = page.getByRole('dialog', { name: 'JSON 내보내기 — 첫째', exact: true })
+      const dialog = page.getByRole('dialog', { name: '‘첫째’ JSON 내보내기', exact: true })
       await dialog.getByRole('textbox', { name: '내보낸 JSON', exact: true }).waitFor()
       const downloading = page.waitForEvent('download')
-      await dialog.getByRole('button', { name: '파일로 받기', exact: true }).click()
+      await dialog.getByRole('button', { name: '파일 다운로드', exact: true }).click()
       const download = await downloading
       const text = await readFile((await download.path())!, 'utf8')
       const parsed = JSON.parse(text) as { page: { title: string }; schema: { root: { children?: { id: string }[] } } }
@@ -267,7 +267,7 @@ describe.skipIf(!전제.ok)('페이지 JSON — 가져오기 상자 · 내보내
       await page.goto(P)
       await rowLabel(page, ids.target).waitFor()
       await openImport(page, ids.target)
-      const dialog = page.getByRole('dialog', { name: '페이지 가져오기 — 가져올 곳 메뉴로', exact: true })
+      const dialog = page.getByRole('dialog', { name: '‘가져올 곳’ 메뉴로 페이지 가져오기', exact: true })
       await dialog.waitFor()
       await dialog.getByLabel('페이지 파일', { exact: true }).setInputFiles({
         name: 'gone.wirebound-page.json',
@@ -350,7 +350,7 @@ function rowLabel(page: Page, id: string) {
 async function openImport(page: Page, menuId: string): Promise<void> {
   await rowLabel(page, menuId).hover()
   await row(page, menuId).getByRole('button', { name: '가져올 곳 추가', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'JSON 에서 가져오기…', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'JSON 가져오기…', exact: true }).click()
 }
 
 /** 디스크의 페이지 파일 한 벌 — 봉투 · 노드 둘 · 코멘트 하나(설계서 「페이지 JSON」). */

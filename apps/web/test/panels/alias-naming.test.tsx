@@ -74,7 +74,7 @@ describe('상호작용 탭', () => {
     expect(document.body.querySelector('[role="tabpanel"] section h3')?.textContent).toBe('① 머리 저장')
     const select = screen.getByLabelText('대상') as HTMLSelectElement
     expect([...select.options].map((option) => option.textContent)).toEqual([
-      '— 대상을 고르세요 —',
+      '대상 선택',
       '페이지',
       '① 머리 저장',
       '② 회원 목록',
@@ -84,16 +84,16 @@ describe('상호작용 탭', () => {
 })
 
 describe('코멘트 탭', () => {
-  it('«달 곳» 이 `타입 (별칭) 요약` 을 말한다 — 내부 id 없이', async () => {
+  it('«대상» 이 `타입 (별칭) 요약` 을 말한다 — 내부 id 없이', async () => {
     await openPage(doc(), { apiOverrides: { listComments: async () => [] } })
     const target = (): string => document.body.querySelector('#wb-comment-target')?.textContent ?? '(없음)'
     // 캔버스에서 고르면 탭이 «컴포넌트» 로 옮긴다(`src/shell/canvas-pick.tsx`) — 고를 때마다 «코멘트» 탭을 다시 연다.
     pick('n_save')
     await openTab('코멘트')
-    await waitFor(() => expect(target()).toBe('달 곳: 1 Button (머리 저장) 저장'))
+    await waitFor(() => expect(target()).toBe('대상: 1 Button (머리 저장) 저장'))
     pick('n_plain')
     await openTab('코멘트')
-    await waitFor(() => expect(target()).toBe('달 곳: – Text 안내'))
+    await waitFor(() => expect(target()).toBe('대상: – Text 안내'))
   })
 
   it('무리 머리가 구조 트리 줄과 같은 `타입 (별칭) 요약` 을 말한다 — id 는 안 말한다', async () => {
@@ -111,6 +111,6 @@ describe('캔버스 옮기기 손잡이', () => {
   it('이름이 `타입 (별칭) 옮기기` 다', async () => {
     await openPage(doc())
     pick('n_save')
-    expect(within(document.body).getByRole('button', { name: 'Button (머리 저장) 옮기기' })).toBeTruthy()
+    expect(within(document.body).getByRole('button', { name: 'Button (머리 저장) 이동' })).toBeTruthy()
   })
 })

@@ -199,7 +199,7 @@ describe.skipIf(!전제.ok)('«페이지 정보» 탭의 입력 꼴 — 실브�
     try {
       const panel = await infoTab(tab.page)
       await panel.getByRole('button', { name: '상태 로그인 더 보기', exact: true }).click()
-      await tab.page.getByRole('menuitem', { name: '설명 쓰기', exact: true }).click()
+      await tab.page.getByRole('menuitem', { name: '설명 작성', exact: true }).click()
       const box = panel.getByRole('textbox', { name: '상태 설명', exact: true })
       await box.waitFor()
       // 열리면 칸에 포커스가 선다 — 포커스의 테두리 색을 빼고 잰다.
@@ -214,23 +214,23 @@ describe.skipIf(!전제.ok)('«페이지 정보» 탭의 입력 꼴 — 실브�
     }
   })
 
-  it('남이 상태를 지운 뒤 남는 «쓰던 설명» 상자 · «버리기» 가 셸 꼴이다', async () => {
+  it('남이 상태를 지운 뒤 남는 «작성 중인 설명» 상자 · «삭제» 가 셸 꼴이다', async () => {
     controlCanary()
     const { P } = await fixture('look-gone')
     const tab = await open(P)
     try {
       const panel = await infoTab(tab.page)
       await panel.getByRole('button', { name: '상태 로그인 더 보기', exact: true }).click()
-      await tab.page.getByRole('menuitem', { name: '설명 쓰기', exact: true }).click()
+      await tab.page.getByRole('menuitem', { name: '설명 작성', exact: true }).click()
       await panel.getByRole('textbox', { name: '상태 설명', exact: true }).fill('쓰던 글')
       const head = (await call('GET', P)).body.headSeq as number
       const removed = await call('PATCH', `${P}/ops`, { baseSeq: head, ops: [{ op: 'remove', path: '/viewStates/0' }] })
       if (removed.status >= 300) throw new Error(`remove ${removed.status} ${JSON.stringify(removed.body)}`)
-      const gone = panel.getByRole('group', { name: '지워진 상태의 설명', exact: true })
+      const gone = panel.getByRole('group', { name: '삭제된 상태의 설명', exact: true })
       await gone.waitFor()
       expect({
-        상자: await lookOf(gone.getByRole('textbox', { name: '쓰던 설명', exact: true })),
-        버리기: await lookOf(gone.getByRole('button', { name: '버리기', exact: true })),
+        상자: await lookOf(gone.getByRole('textbox', { name: '작성 중인 설명', exact: true })),
+        버리기: await lookOf(gone.getByRole('button', { name: '삭제', exact: true })),
       }).toEqual({ 상자: control, 버리기: plain })
     } finally {
       await tab.close()

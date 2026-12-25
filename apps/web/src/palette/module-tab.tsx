@@ -81,20 +81,20 @@ import { useProjectCodes } from '../codes/project-codes'
 import { brokenCodesNotice, countBrokenCodes } from '../codes/broken-codes'
 
 /** 개인 모듈이 없을 때의 안내 한 줄. */
-export const NO_PERSONAL_MODULES = "구조 트리에서 노드를 골라 '모듈로 저장'에서 '개인 모듈'을 고르면 여기에 섭니다"
+export const NO_PERSONAL_MODULES = '개인 모듈이 없습니다. 구조 트리에서 노드를 ‘모듈로 저장’하세요.'
 /** 프로젝트 모듈이 없을 때의 안내 한 줄. */
-export const NO_PROJECT_MODULES = "구조 트리에서 노드를 골라 '모듈로 저장'하면 여기에 섭니다"
+export const NO_PROJECT_MODULES = '프로젝트 모듈이 없습니다. 구조 트리에서 노드를 ‘모듈로 저장’하세요.'
 /** 넣거나 복사하려던 모듈이 그 사이 지워졌다(404). */
-export const MODULE_GONE_NOTICE = '이 모듈은 지워졌습니다'
+export const MODULE_GONE_NOTICE = '삭제된 모듈입니다'
 
 /** 복사했다 — 정보 통지 자리의 한 줄. */
 export function copiedNotice(name: string, to: 'project' | 'personal'): string {
-  return `'${name}' 을 ${to === 'project' ? '프로젝트 모듈' : '개인 모듈'}로 복사했습니다`
+  return `‘${name}’ 모듈을 ${to === 'project' ? '프로젝트 모듈' : '개인 모듈'}로 복사했습니다`
 }
 /** 넣을 노드를 읽는 사이 페이지를 옮겼다(떠나 머묾 · 떠났다 돌아옴). */
-export const MODULE_LEFT_NOTICE = '넣는 사이 페이지를 옮겨 넣지 않았습니다. 다시 넣으세요.'
+export const MODULE_LEFT_NOTICE = '다른 페이지로 이동해 모듈을 추가하지 않았습니다. 다시 추가하세요.'
 /** 목록 · 모듈 · 페이지 목록을 못 읽었다(서버 문장이 없을 때). */
-const READ_FAILURE = '모듈을 읽지 못했습니다. 다시 시도하세요.'
+const READ_FAILURE = '모듈을 불러오지 못했습니다. 다시 시도하세요.'
 
 /** 카드 하나 — 끌기 표본 · 넣기 원천. `key` 는 `Placing.key` 와 같다. */
 interface ModuleCard {
@@ -150,7 +150,7 @@ function useModuleList<T>(read: () => Promise<T[]>, onNotice: (text: string) => 
 
 /** 묶음의 빈 줄 — 읽는 중 · 하나도 없음 · 검색에 안 맞음. */
 function emptyLine(listed: Listed<unknown>, none: string): string {
-  return listed.status === 'loading' ? '읽는 중…' : listed.modules.length === 0 ? none : '맞는 모듈이 없습니다'
+  return listed.status === 'loading' ? '불러오는 중' : listed.modules.length === 0 ? none : '검색 결과가 없습니다'
 }
 
 /** 검색에 쓰는 꼴 — 컴포넌트 탭의 검색과 같다(NFC · 소문자). */
@@ -471,8 +471,8 @@ function ModuleCards(props: {
                       {props.insertable && (
                         <IconButton
                           size="sm"
-                          label={`${card.name} 넣기`}
-                          tooltip={isolate(`${card.name} 넣기`)}
+                          label={`${card.name} 추가`}
+                          tooltip={isolate(`${card.name} 추가`)}
                           icon={uiIcon('add')}
                           onClick={(event) => add(card, event as MouseEvent<HTMLElement>)}
                         />
@@ -533,8 +533,8 @@ function SavedModuleActions(props: {
   const settle = (caught: unknown): void => {
     if (caught instanceof ApiError && caught.code === 'not-found') props.onNotice(MODULE_GONE_NOTICE)
     else {
-      const failure = toFailure(caught, '모듈을 바꾸지 못했습니다. 다시 시도하세요.')
-      props.onNotice(failure.kind === 'message' ? failure.message : '모듈을 바꾸지 못했습니다. 다시 시도하세요.')
+      const failure = toFailure(caught, '모듈을 변경하지 못했습니다. 다시 시도하세요.')
+      props.onNotice(failure.kind === 'message' ? failure.message : '모듈을 변경하지 못했습니다. 다시 시도하세요.')
     }
     props.onChanged(kind)
   }

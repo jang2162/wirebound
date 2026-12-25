@@ -16,7 +16,7 @@ import { useLockedBy } from '../store/use-locked-by'
 import { blockedNotice } from './property-panel'
 
 const LAYOUTS: readonly { value: PageLayout; label: string }[] = [
-  { value: 'blank', label: '빈' },
+  { value: 'blank', label: '빈 페이지' },
   { value: 'subpage', label: '서브페이지' },
   { value: 'popup', label: '팝업' },
 ]

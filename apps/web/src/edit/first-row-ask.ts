@@ -14,13 +14,13 @@
 import { BODY_ZONE, zoneList, type PageDocument, type WbNode } from '@wirebound/schema'
 import { isNodeLike, walkSafely } from './safe-walk'
 
-export const FIRST_ROW_ASK_TITLE = '첫 행 바꾸기'
-export const FIRST_ROW_ASK_QUESTION = '이 행이 첫 행이 되면 기본 행들이 첫 행과 다른 꼴로 그려집니다. 계속할까요?'
+export const FIRST_ROW_ASK_TITLE = '첫 행을 변경할까요?'
+export const FIRST_ROW_ASK_QUESTION = '이 행이 첫 행이 되면 기본 행의 모양이 달라집니다.'
 /** 상자의 보조 줄 — 왜 다른 꼴이 되는가. */
-export const FIRST_ROW_ASK_WHY = '기본 행은 열의 셀 틀을 그립니다.'
-export const FIRST_ROW_ASK_CONFIRM = '계속'
+export const FIRST_ROW_ASK_WHY = '기본 행은 열에 정한 셀 모양을 따릅니다.'
+export const FIRST_ROW_ASK_CONFIRM = '변경'
 /** 확인을 누른 때 그 편집이 더는 얹히지 않는다(남의 편집이 대상 · 목적지를 지움). */
-export const FIRST_ROW_ASK_STALE = '묻는 사이 페이지가 바뀌어 편집을 내지 않았습니다 — 다시 해 주세요.'
+export const FIRST_ROW_ASK_STALE = '그동안 페이지가 변경되어 적용하지 않았습니다. 다시 시도하세요.'
 
 /**
  * 물은 편집의 결말 — 상자가 닫힐 때 그 물음을 건 쪽에 알린다(`CommitOptions.onAskSettled`). «계속» 해서 냈다(`continued`) · «취소» · Escape ·

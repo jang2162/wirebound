@@ -109,7 +109,7 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
       await row.locator('> button, > a').first().hover()
       await row.getByRole('button', { name: '가 더 보기', exact: true }).click()
       await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
-      await page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true }).waitFor()
+      await page.getByRole('alertdialog', { name: '메뉴를 삭제할까요?', exact: true }).waitFor()
       const tree = (await call('GET', `${P}/tree`)).body
       const sub = tree.menu.find((m: { id: string }) => m.id === m1)
       const del = await call('DELETE', `${P}/menu/${m1}`, {
@@ -118,7 +118,7 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
       })
       expect(del.status).toBe(200)
       // 한 줄이 서고 3s 동안 그대로다 — 캔버스의 «사라짐» 확인이 판을 비우는 자리(`clearPage`)가 한 줄을 치우지 않는다.
-      const want = ['대상을 찾을 수 없습니다', '"가" 메뉴가 트리에서 사라져 삭제 상자를 닫았습니다']
+      const want = ['대상을 찾을 수 없습니다', '‘가’ 메뉴는 이미 삭제되었습니다']
       await poll(
         '두 줄이 선다',
         () => page.getByRole('alert').allTextContents(),
@@ -256,7 +256,7 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
         ids: server.schema.root.children.map((c: { id: string }) => c.id),
       }).toEqual({
         alerts: [
-          '밥님이 편집 중인 영역입니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다. 되돌리려던 편집이 저장되지 않아 되돌리지 않았습니다.',
+          '밥님이 편집 중인 영역입니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소되었습니다. 저장되지 않은 편집이라 실행을 취소하지 않았습니다.',
         ],
         head: 1,
         ids: ['n_text0000001', 'n_text0000002', 'n_text0000003'],
@@ -446,12 +446,12 @@ describe.skipIf(!전제.ok)('N19 화면 상태 · 통지 — 실브라우저', (
         await row.locator('> button, > a').first().hover()
         await row.getByRole('button', { name: '가 더 보기', exact: true }).click()
         await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
-        const dialog = page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
+        const dialog = page.getByRole('alertdialog', { name: '메뉴를 삭제할까요?', exact: true })
         await dialog.waitFor()
         const listed = () => dialog.locator('li').allTextContents()
         if (variant === 'afterListChange') {
           await mk(`${P}/pages`, { menuNodeId: m1, title: '가3' })
-          await dialog.getByText('목록이 바뀌었습니다').waitFor({ timeout: 4000 })
+          await dialog.getByText('다른 곳에서 목록을 변경했습니다').waitFor({ timeout: 4000 })
         }
         const before = await listed()
         const renamed = await call('PATCH', `${P}/pages/${p1}`, { title: '가1 바뀜' })

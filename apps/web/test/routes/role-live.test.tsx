@@ -134,14 +134,14 @@ describe('역할이 실행 중에 바뀐다 — 새로고침 없이', () => {
     const readsBefore = server.reads
     server.role = 'viewer'
     rt.deliver(MEMBERSHIP)
-    await waitFor(() => expect(said('편집 권한이 없어져')).toBe(true))
+    await waitFor(() => expect(said('편집 권한이 없어졌습니다')).toBe(true))
     // 선택은 그대로(카드의 속성이 그대로 보인다) · 잡은 자리는 놓는다.
     expect(titleBox().value).toBe('회원 정보')
     expect(rt.frames()).toEqual(['lock n-card', 'unlock'])
 
     server.role = 'editor'
     rt.deliver(MEMBERSHIP)
-    await waitFor(() => expect(said('편집 권한이 생겨')).toBe(true))
+    await waitFor(() => expect(said('이제 편집할 수 있습니다')).toBe(true))
     // 선택 · 속성은 그대로다. 잡는 것은 사용자의 다음 행동이다 — 그 축은 아래 «잡는 시각을 사용자가 정한다» 묶음이 소유한다.
     expect(titleBox().value).toBe('회원 정보')
     // 신호마다 한 번 읽는다.
@@ -173,7 +173,7 @@ describe('역할이 실행 중에 바뀐다 — 새로고침 없이', () => {
 
     // 역할을 모르면 판정 함수의 «모르는 값» — owner 의 편집기까지 읽기 전용이다.
     await waitFor(() => expect(editOn()).toBe(false))
-    expect(said('권한이 바뀌었는데 확인하지 못해')).toBe(true)
+    expect(said('변경된 권한을 확인하지 못해')).toBe(true)
     // 셸은 남는다 — 읽기는 그대로다.
     expect(screen.getByRole('heading', { name: PROJECT_NAME })).toBeTruthy()
 
@@ -252,7 +252,7 @@ describe('신호가 닿지 않는 창', () => {
     rt.open()
 
     await waitFor(() => expect(editOn()).toBe(false))
-    expect(said('편집 권한이 없어져')).toBe(true)
+    expect(said('편집 권한이 없어졌습니다')).toBe(true)
     expect(server.reads).toBe(2)
   })
 
@@ -294,7 +294,7 @@ describe('신호가 닿지 않는 창', () => {
     release()
 
     await waitFor(() => expect(editOn()).toBe(false))
-    expect(said('권한이 바뀌었는데 확인하지 못해')).toBe(true)
+    expect(said('변경된 권한을 확인하지 못해')).toBe(true)
 
     // 다음 성공이 풀어 준다(그때의 역할로).
     server.fail = null
@@ -333,7 +333,7 @@ describe('잡는 시각을 사용자가 정한다', () => {
 
     server.role = 'editor'
     rt.deliver(MEMBERSHIP)
-    await waitFor(() => expect(said('편집 권한이 생겨')).toBe(true))
+    await waitFor(() => expect(said('이제 편집할 수 있습니다')).toBe(true))
     expect(treeRow('Card').getAttribute('aria-current')).toBe('true')
     expect(titleBox().disabled).toBe(false)
     expect(rt.frames()).toEqual([])
@@ -437,10 +437,10 @@ describe('선택이 잠금을 걸지 않는 사람은 남이 잡은 자리도 �
 
     server.role = 'editor'
     rt.deliver(MEMBERSHIP)
-    await waitFor(() => expect(said('편집 권한이 생겨')).toBe(true))
+    await waitFor(() => expect(said('이제 편집할 수 있습니다')).toBe(true))
     expect(treeRow('Card').getAttribute('aria-current')).toBeNull()
     expect(treeRow('Card').disabled).toBe(true)
-    expect(within(screen.getByRole('tabpanel')).getByText('노드를 고르면 속성이 보입니다')).toBeTruthy()
+    expect(within(screen.getByRole('tabpanel')).getByText('노드를 선택하세요')).toBeTruthy()
     expect(rt.frames()).toEqual([])
   })
 })

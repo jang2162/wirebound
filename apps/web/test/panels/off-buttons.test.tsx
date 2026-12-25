@@ -39,7 +39,7 @@ describe('제목 충돌 단추 — 덮기가 나가 있는 동안', () => {
     render(
       <MetaConflict what="제목" theirs="남의 제목" onOverwrite={onOverwrite} onDiscard={onDiscard} disabled disabledReason={BUSY_REASON} />,
     )
-    for (const name of ['내 글로 덮기', '내 글 버리기']) {
+    for (const name of ['내 내용으로 저장', '변경 사항 버리기']) {
       const button = screen.getByRole('button', { name })
       expect(offState(button), name).toEqual({
         off: 'true',
@@ -66,7 +66,7 @@ describe('제목 충돌 단추 — 덮기가 나가 있는 동안', () => {
   it('대조 — 켜진 판은 이유가 없고 누르면 부른다', () => {
     const onOverwrite = vi.fn()
     render(<MetaConflict what="제목" theirs="남의 제목" onOverwrite={onOverwrite} onDiscard={vi.fn()} />)
-    const button = screen.getByRole('button', { name: '내 글로 덮기' })
+    const button = screen.getByRole('button', { name: '내 내용으로 저장' })
     expect(button.getAttribute('aria-disabled')).toBeNull()
     expect(button.getAttribute('aria-description')).toBeNull()
     fireEvent.click(button)
@@ -91,10 +91,10 @@ describe('메뉴 삭제의 두 번 누르기 확인 — 조작이 나가 있는 
     }
   }
 
-  it('«정말 삭제합니까?»가 꺼진 채 포커스를 받고(열릴 때 포커스가 선다) 이유를 들고 · 눌러도 안 지운다', () => {
+  it('«삭제할까요?»가 꺼진 채 포커스를 받고(열릴 때 포커스가 선다) 이유를 들고 · 눌러도 안 지운다', () => {
     const { commands: busy, confirmRemove } = commands(true)
     render(<RemoveConfirm commands={busy} />)
-    const button = screen.getByRole('button', { name: '정말 삭제합니까?' })
+    const button = screen.getByRole('button', { name: '삭제할까요?' })
     expect(document.activeElement).toBe(button)
     expect(offState(button)).toEqual({ off: 'true', nativeDisabled: false, focused: true, title: BUSY_REASON, description: BUSY_REASON })
     fireEvent.click(button)
@@ -104,7 +104,7 @@ describe('메뉴 삭제의 두 번 누르기 확인 — 조작이 나가 있는 
   it('대조 — 켜진 판은 누르면 지운다', () => {
     const { commands: idle, confirmRemove } = commands(false)
     render(<RemoveConfirm commands={idle} />)
-    const button = screen.getByRole('button', { name: '정말 삭제합니까?' })
+    const button = screen.getByRole('button', { name: '삭제할까요?' })
     expect(button.getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(button)
     expect(confirmRemove).toHaveBeenCalledTimes(1)

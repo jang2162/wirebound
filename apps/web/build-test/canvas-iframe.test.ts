@@ -167,7 +167,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 실브라우저', () => {
         canvasFrame(page)
           .locator('body')
           .evaluate((body) => getComputedStyle(body).getPropertyValue('--probe').trim())
-      const viewport = page.getByLabel('뷰포트 폭')
+      const viewport = page.getByLabel('화면 너비')
 
       await viewport.selectOption('375')
       const narrow = { probe: await settle(probe, (value) => value === 'narrow'), 창: await page.evaluate(() => window.innerWidth) }

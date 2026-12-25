@@ -247,7 +247,7 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
     const bob = await stack.openTab(stack.users.bob, { viewport: { width: 390, height: 844 } })
     try {
       await bob.page.goto('/')
-      await bob.page.getByText('참여 중인 프로젝트가 없습니다').waitFor()
+      await bob.page.getByText('프로젝트가 없습니다').waitFor()
       expect(await grid(bob.page).getByRole('listitem').count()).toBe(1)
       await createFromCard(bob.page, '밥의 첫 판', `bob-${Date.now().toString(36)}`)
     } finally {

@@ -20,7 +20,7 @@ function project(role: ProjectRole): ProjectView {
 }
 
 function footer(): HTMLElement {
-  return screen.getByRole('contentinfo', { name: '하단 바' })
+  return screen.getByRole('contentinfo', { name: '상태 표시줄' })
 }
 
 function toggle(): HTMLElement | null {

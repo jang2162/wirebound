@@ -66,14 +66,14 @@ const optionTexts = (select: HTMLSelectElement): string[] => [...select.options]
 describe('상호작용 탭 — 화면 상태 바꾸기', () => {
   it('대상은 기본 + 상태 트리 차례(하위 상태는 들임)이고 지금 대상이 골라져 있다', async () => {
     const select = await openRule(doc('s_admin', STATES))
-    expect(optionTexts(select)).toEqual(['— 대상을 고르세요 —', '기본', '로그인', '  관리자', '손님'])
+    expect(optionTexts(select)).toEqual(['대상 선택', '기본', '로그인', '  관리자', '손님'])
     expect(select.value).toBe('s_admin')
     expect(screen.queryByText(NO_VIEW_STATES)).toBeNull()
   })
 
   it('상태가 없는 페이지는 기본 하나와 «상태를 먼저 만드세요»', async () => {
     const select = await openRule(doc('default'))
-    expect(optionTexts(select)).toEqual(['— 대상을 고르세요 —', '기본'])
+    expect(optionTexts(select)).toEqual(['대상 선택', '기본'])
     expect(screen.getByText(NO_VIEW_STATES)).toBeTruthy()
   })
 

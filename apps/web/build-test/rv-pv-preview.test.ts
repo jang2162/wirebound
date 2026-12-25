@@ -38,7 +38,7 @@ async function shownExample(page: Page): Promise<string | null> {
 }
 
 async function openExamples(page: Page): Promise<void> {
-  await page.getByRole('radiogroup', { name: '미리보기 보기' }).getByText('예제 페이지', { exact: true }).click()
+  await page.getByRole('radiogroup', { name: '미리보기 종류' }).getByText('예제 페이지', { exact: true }).click()
   await poll(
     '예제 첫 장',
     () => shownExample(page),
@@ -302,12 +302,12 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
           })
         })
         await page.goto(settings())
-        const tabs = page.getByRole('tablist', { name: '토큰 무리' })
+        const tabs = page.getByRole('tablist', { name: '토큰 분류' })
         await tabs.getByRole('tab', { name: '모양', exact: true }).click()
         await page.locator('[role="tabpanel"]:not([hidden])').getByLabel('모서리(작게) — 입력칸 · 단추', { exact: true }).fill('5')
         const save = page.getByRole('button', { name: '토큰 저장', exact: true })
         await save.click()
-        const alert = page.getByText('고칠 칸이 있습니다')
+        const alert = page.getByText('값을 확인하세요:')
         await alert.waitFor()
         const names = await tabs.getByRole('tab').evaluateAll((all) => all.map((t) => t.getAttribute('aria-label') ?? t.textContent))
         const where = await alert.evaluate((el) => ({ text: el.textContent, top: el.getBoundingClientRect().top, innerHeight }))
@@ -329,12 +329,12 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
           reached,
           focused,
         }).toEqual({
-          names: ['색 — 고칠 칸 있음', '모양', '글자', '밀도'],
-          text: '고칠 칸이 있습니다 — 주색',
+          names: ['색 — 입력 오류', '모양', '글자', '밀도'],
+          text: '값을 확인하세요: 주색',
           inView: true,
           disabled: true,
           reached: 'tab',
-          focused: '색 — 고칠 칸 있음',
+          focused: '색 — 입력 오류',
         })
       } finally {
         await context.close()
@@ -360,14 +360,14 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
         })
       })
       await page.goto(settings())
-      await page.getByRole('tablist', { name: '토큰 무리' }).getByRole('tab', { name: '모양', exact: true }).click()
+      await page.getByRole('tablist', { name: '토큰 분류' }).getByRole('tab', { name: '모양', exact: true }).click()
       await page.locator('[role="tabpanel"]:not([hidden])').getByLabel('모서리(작게) — 입력칸 · 단추', { exact: true }).fill('5')
       const save = page.getByRole('button', { name: '토큰 저장', exact: true })
       // 판 카나리아 — 누르는 단추는 창 안이다.
       const button = (await save.boundingBox())!
       expect(button.y + button.height).toBeLessThan(844)
       await save.click()
-      const alert = page.getByText('고칠 칸이 있습니다')
+      const alert = page.getByText('값을 확인하세요:')
       await alert.waitFor()
       expect(await alert.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(844)
     } finally {
@@ -379,7 +379,7 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 390, height: 844 } })
     try {
       await page.goto(settings())
-      await page.getByRole('tablist', { name: '토큰 무리' }).getByRole('tab', { name: '모양', exact: true }).click()
+      await page.getByRole('tablist', { name: '토큰 분류' }).getByRole('tab', { name: '모양', exact: true }).click()
       await page.locator('[role="tabpanel"]:not([hidden])').getByLabel('모서리(작게) — 입력칸 · 단추', { exact: true }).fill('6')
       const save = page.getByRole('button', { name: '토큰 저장', exact: true })
       // 판 카나리아 — 누르는 단추는 창 안이다.
@@ -400,7 +400,7 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 390, height: 844 } })
     try {
       await page.goto(settings())
-      const tabs = page.getByRole('tablist', { name: '토큰 무리' })
+      const tabs = page.getByRole('tablist', { name: '토큰 분류' })
       await tabs.getByRole('tab', { name: '모양', exact: true }).click()
       await page.locator('[role="tabpanel"]:not([hidden])').getByLabel('모서리(작게) — 입력칸 · 단추', { exact: true }).fill('7')
       // 다른 사람이 먼저 저장(같은 판).
@@ -410,7 +410,7 @@ describe.skipIf(!전제.ok)('RV-PV — 설정 미리보기의 이동 · 팝업 �
       const button = (await save.boundingBox())!
       expect(button.y + button.height).toBeLessThan(844)
       await save.click()
-      const conflict = page.getByRole('group', { name: '서버 값과 내 값' })
+      const conflict = page.getByRole('group', { name: '저장된 값과 내 값' })
       await conflict.waitFor()
       const top = await conflict.evaluate((el) => el.getBoundingClientRect().top)
       await putTheme(call, projectId, { themeId: 'system-admin', version: seededVersion('system-admin'), tokens: {} })

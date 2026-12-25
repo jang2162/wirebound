@@ -283,12 +283,12 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
     const { P } = await fixture(stack, alice, 'h2-widgets', CARD_PAGE())
     const { page, close } = await open(P)
     try {
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
-      await page.locator('.wb-shell-palette [aria-label="갈래"]').waitFor()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.locator('.wb-shell-palette [aria-label="분류"]').waitFor()
       const widgets: [string, () => Promise<void>][] = [
         // 판 맨 위의 «목록 종류» 탭도 같은 클래스다 — «갈래» 탭 줄 안에서 찾는다.
-        ['갈래 탭', () => page.locator('[aria-label="갈래"] :is([aria-selected="true"], [aria-checked="true"])').focus()],
-        ['우측 패널 탭', () => page.locator(RIGHT_TABS).first().focus()],
+        ['갈래 탭', () => page.locator('[aria-label="분류"] :is([aria-selected="true"], [aria-checked="true"])').focus()],
+        ['오른쪽 패널 탭', () => page.locator(RIGHT_TABS).first().focus()],
         ['손잡이 0', () => page.locator('[role="separator"][tabindex="0"]').nth(0).focus()],
         ['손잡이 1', () => page.locator('[role="separator"][tabindex="0"]').nth(1).focus()],
         ['손잡이 2', () => page.locator('[role="separator"][tabindex="0"]').nth(2).focus()],
@@ -308,7 +308,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       const controls: Record<string, string | null> = {}
       for (const [name, focus] of [
         ['트리 줄', () => row(page, 'n_text0000002').focus()],
-        ['줌 단추', () => page.getByRole('group', { name: '줌' }).getByRole('button').first().focus()],
+        ['줌 단추', () => page.getByRole('group', { name: '확대/축소' }).getByRole('button').first().focus()],
       ] as const) {
         await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
         await focus()
@@ -333,7 +333,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
         orientations: ['horizontal', 'vertical', 'horizontal', 'vertical'],
         moved: {
           '갈래 탭': rowAxis,
-          '우측 패널 탭': rowAxis,
+          '오른쪽 패널 탭': rowAxis,
           '손잡이 0': columnAxis,
           '손잡이 1': rowAxis,
           '손잡이 2': columnAxis,
@@ -493,8 +493,8 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
       }
     }
     expect(results).toEqual([
-      { variant: 'stay', held: 1, first: 1, second: 0, alerts: [expect.stringContaining('붙이는 사이 페이지를 옮겨')] },
-      { variant: 'return', held: 1, first: 1, second: 0, alerts: [expect.stringContaining('붙이는 사이 페이지를 옮겨')] },
+      { variant: 'stay', held: 1, first: 1, second: 0, alerts: [expect.stringContaining('다른 페이지로 이동해 붙여넣지')] },
+      { variant: 'return', held: 1, first: 1, second: 0, alerts: [expect.stringContaining('다른 페이지로 이동해 붙여넣지')] },
     ])
   })
 
@@ -554,7 +554,7 @@ describe.skipIf(!전제.ok)('E1 리뷰 대응 — 실브라우저', () => {
    * Cmd+A 는 «기준 노드의 형제 모두»다(설계서 「설계서 화면 구조」의 «선택 — 고르는 법») — 브라우저의 «전부 고르기»를 막고(캔버스 글자가
    * 안 골라진다) 카드 안 글 셋을 고른다. 기준 노드는 그대로다.
    */
-  it('L6 Cmd+A 는 형제 모두 고르기다 — 브라우저의 «전부 고르기»를 막고 캔버스 글자가 안 골라진다', async () => {
+  it('L6 Cmd+A 는 형제 모두 고르기다 — 브라우저의 «전부 선택»를 막고 캔버스 글자가 안 골라진다', async () => {
     const { P } = await fixture(stack, alice, 'l6', CARD_PAGE())
     const { page, close } = await open(P)
     try {

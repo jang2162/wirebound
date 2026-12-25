@@ -143,7 +143,7 @@ describe('메뉴 트리 단축키', () => {
       fireEvent.keyDown(keyTarget(), { key })
 
       expect(api.deleteMenu, key).not.toHaveBeenCalled()
-      expect(within(toolbar()).getByRole('button', { name: '정말 삭제합니까?' })).toBeDefined()
+      expect(within(toolbar()).getByRole('button', { name: '삭제할까요?' })).toBeDefined()
       screen.getByRole('heading', { name: '설계서' }).ownerDocument.body.replaceChildren()
     }
   })
@@ -192,7 +192,7 @@ describe('메뉴 트리 단축키', () => {
     const api = await open()
 
     fireEvent.click(menuButton('권한'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     const box = within(toolbar()).getByRole('textbox', { name: '이름' })
 
     fireEvent.keyDown(box, { key: 'Backspace' })
@@ -203,7 +203,7 @@ describe('메뉴 트리 단축키', () => {
     expect(api.deleteMenu).not.toHaveBeenCalled()
     expect(api.updateMenu).not.toHaveBeenCalled()
     // 확인도 걸리지 않았다.
-    expect(within(toolbar()).queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
+    expect(within(toolbar()).queryByRole('button', { name: '삭제할까요?' })).toBeNull()
   })
 
   it('busy인 동안 단축키가 걸리지 않는다', async () => {
@@ -255,17 +255,17 @@ describe('메뉴 트리 단축키', () => {
 
     // **잠금 중 Delete** — 확인이 걸리면 안 된다.
     fireEvent.keyDown(keyTarget(), { key: 'Delete' })
-    expect(within(toolbar()).queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
+    expect(within(toolbar()).queryByRole('button', { name: '삭제할까요?' })).toBeNull()
 
     // 잠금이 풀린 뒤에도 살아남은 확인이 없어야 한다 — 클릭 한 번에 지워지지 않는다.
     gate.release?.()
     await waitFor(() => expect(api.getTree).toHaveBeenCalledTimes(2))
-    expect(within(toolbar()).queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
+    expect(within(toolbar()).queryByRole('button', { name: '삭제할까요?' })).toBeNull()
     expect(api.deleteMenu).not.toHaveBeenCalled()
 
     // 잠금이 풀렸으니 이제는 걸린다 — 영구 차단이 아니다.
     fireEvent.keyDown(keyTarget(), { key: 'Delete' })
-    expect(within(toolbar()).getByRole('button', { name: '정말 삭제합니까?' })).toBeDefined()
+    expect(within(toolbar()).getByRole('button', { name: '삭제할까요?' })).toBeDefined()
   })
 
   it('단축키와 버튼이 같은 요청을 만든다', async () => {
@@ -313,7 +313,7 @@ describe('통합', () => {
 
     // 이름 변경
     fireEvent.click(menuButton('등급'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     const rename = within(toolbar()).getByRole('textbox', { name: '이름' })
     fireEvent.change(rename, { target: { value: '등급 정책' } })
     fireEvent.keyDown(rename, { key: 'Enter' })
@@ -333,7 +333,7 @@ describe('통합', () => {
     // 삭제
     fireEvent.click(menuButton('권한'))
     fireEvent.click(tool('삭제'))
-    fireEvent.click(within(toolbar()).getByRole('button', { name: '정말 삭제합니까?' }))
+    fireEvent.click(within(toolbar()).getByRole('button', { name: '삭제할까요?' }))
     await waitFor(() => expect(api.deleteMenu).toHaveBeenCalledTimes(1))
 
     // 네 조작이 각각 재조회를 냈다 — 초기 1 + 4.
@@ -423,7 +423,7 @@ describe('뷰 모드에서는 단축키가 듣지 않는다', () => {
   }
   /** 삭제 확인이 걸려 있는가. **고른 줄 아래에서만 보이므로** 편집 모드에서만 물을 수 있다. */
   function confirmArmed(): boolean {
-    return within(toolbar()).queryByRole('button', { name: '정말 삭제합니까?' }) !== null
+    return within(toolbar()).queryByRole('button', { name: '삭제할까요?' }) !== null
   }
 
   it.each(SHORTCUT_KEYS)('편집 모드에서 $name 가 조작을 낸다 — 양성 대조', async ({ init, arms }) => {

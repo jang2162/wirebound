@@ -21,7 +21,7 @@ if (!전제.ok) {
 }
 
 const RLO = String.fromCharCode(0x202e)
-const PICKER = '[role="listbox"][aria-label="넣을 토큰"]'
+const PICKER = '[role="listbox"][aria-label="추가할 토큰"]'
 
 describe.skipIf(!전제.ok)('코멘트 토큰 리뷰 대응 — 실브라우저', () => {
   let stack: EditorStack

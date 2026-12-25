@@ -59,9 +59,9 @@ describe('문장', () => {
     expect(COLUMNS_ONLY).toBe('그리드에는 열 · 열 묶음만 놓을 수 있습니다')
     expect(fitRefusal('GridColumnGroup', 'body', 'Text')).toBe('열 묶음에는 열 · 열 묶음만 놓을 수 있습니다')
     expect(ROWS_ONLY).toBe('그리드 행에는 행만 놓을 수 있습니다')
-    expect(CELLS_ONLY).toBe('행에는 칸만 놓을 수 있습니다')
+    expect(CELLS_ONLY).toBe('행에는 셀만 놓을 수 있습니다')
     expect(COLUMN_PLACE).toBe('열은 그리드 · 열 묶음 안에만 놓을 수 있습니다')
-    expect(fitRefusal('Card', 'body', 'GridCell')).toBe('칸은 행 안에만 놓을 수 있습니다')
+    expect(fitRefusal('Card', 'body', 'GridCell')).toBe('셀은 행 안에만 놓을 수 있습니다')
     expect(fitRefusal('Card', 'body', 'GridRow')).toBe('행은 그리드 행 안에만 놓을 수 있습니다')
     // 설 수 있는 판 — 열은 그리드 · 열 묶음 몸통에 · 셀 틀(열 몸통)은 무엇이든 받는다 · 바닥은 무엇이든 받는다.
     expect(fitRefusal('DataGrid', 'body', 'GridColumn')).toBeNull()

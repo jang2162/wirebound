@@ -111,13 +111,13 @@ describe('코멘트 탭 — 자리', () => {
     expect(screen.getByRole('tab', { name: '컴포넌트' }).getAttribute('aria-selected')).toBe('true')
     // **탭을 바꾸기 전에는 안내가 있다.** 이 줄이 없으면 아래 부재 단언이 아무것도 재지
     // 않는다 — 루트가 고른 상태로 시작하니 안내는 애초에 없고, 단언은 늘 참이 된다.
-    expect(screen.queryByText('노드를 고르면 속성이 보입니다')).not.toBeNull()
+    expect(screen.queryByText('노드를 선택하세요')).not.toBeNull()
 
     await openCommentTab()
 
-    expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy()
+    expect(screen.getByText('코멘트가 없습니다')).toBeTruthy()
     // **보이지 않는 탭은 DOM에서 뺀다** — 속성 패널의 안내가 함께 사라진다.
-    expect(screen.queryByText('노드를 고르면 속성이 보입니다')).toBeNull()
+    expect(screen.queryByText('노드를 선택하세요')).toBeNull()
   })
 
   /**
@@ -181,7 +181,7 @@ describe('코멘트 탭 — 번호는 문서에서 온다', () => {
     expect(screen.getByText('지워진 노드의 말')).toBeTruthy()
   })
 
-  it('무리의 이름은 «달 곳» 과 같은 이름이다 — 머리 글도 접근 이름도 내부 id 를 말하지 않는다', async () => {
+  it('무리의 이름은 «대상» 과 같은 이름이다 — 머리 글도 접근 이름도 내부 id 를 말하지 않는다', async () => {
     await openPage(pageDoc(three({ a: 1 })), {
       apiOverrides: {
         listComments: async () => [
@@ -198,7 +198,7 @@ describe('코멘트 탭 — 번호는 문서에서 온다', () => {
     expect(named?.getAttribute('aria-label')).toBe('1 Text 가')
     // 같은 노드를 «달 곳» 이 부르는 이름과 같다.
     await pickInCommentTab('n_a')
-    await waitFor(() => expect(screen.getByText(/^달 곳:/).textContent).toBe('달 곳: 1 Text 가'))
+    await waitFor(() => expect(screen.getByText(/^대상:/).textContent).toBe('대상: 1 Text 가'))
     const all = groupTitles().join(' | ') + ' | ' + (named?.getAttribute('aria-label') ?? '')
     expect(all).not.toMatch(/n_/)
   })
@@ -249,7 +249,7 @@ describe('코멘트 달기 — 문서가 함께 움직인다', () => {
 
     await pickInCommentTab('n_a')
     fireEvent.change(await findNewBox(), { target: { value: '새 말' } })
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
 
     await waitFor(() => expect(canvasMarkers()).toEqual({ n_a: '1' }))
     expect(created).toHaveBeenCalledTimes(1)
@@ -266,8 +266,8 @@ describe('코멘트 달기 — 문서가 함께 움직인다', () => {
     await openCommentTab()
 
     expect((screen.getByLabelText('새 코멘트') as HTMLTextAreaElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: '코멘트 달기' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('코멘트를 달 노드를 캔버스나 구조 트리에서 고르세요')).toBeTruthy()
+    expect((screen.getByRole('button', { name: '등록' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('캔버스나 구조 트리에서 노드를 선택하세요')).toBeTruthy()
   })
 
   it('저장에 실패하면 쓴 말이 남는다', async () => {
@@ -285,7 +285,7 @@ describe('코멘트 달기 — 문서가 함께 움직인다', () => {
 
     await pickInCommentTab('n_a')
     fireEvent.change(await findNewBox(), { target: { value: '잃으면 안 되는 말' } })
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
     expect((screen.getByLabelText('새 코멘트') as HTMLTextAreaElement).value).toBe('잃으면 안 되는 말')
@@ -314,7 +314,7 @@ describe('지우기와 재번호', () => {
     fireEvent.click(within(panel()).getByRole('button', { name: '삭제' }))
 
     await waitFor(() => expect(canvasMarkers()).toEqual({}))
-    expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy()
+    expect(screen.getByText('코멘트가 없습니다')).toBeTruthy()
   })
 
   it('재번호는 문서만 바꾸고 목록을 다시 받지 않는다(D4)', async () => {
@@ -334,7 +334,7 @@ describe('지우기와 재번호', () => {
     await waitFor(() => expect(canvasMarkers()).toEqual({ n_c: '5' }))
     const before = listComments.mock.calls.length
 
-    fireEvent.click(screen.getByRole('button', { name: '문서 순서대로 재번호' }))
+    fireEvent.click(screen.getByRole('button', { name: '문서 순서로 번호 정리' }))
 
     await waitFor(() => expect(canvasMarkers()).toEqual({ n_c: '1' }))
     expect(listComments.mock.calls.length).toBe(before)
@@ -406,14 +406,14 @@ describe('문서를 못 읽었을 때 — "모른다"를 "없다"로 접지 않�
     ])
 
     await waitFor(() => expect(groupTitles()).toHaveLength(2))
-    expect(groupTitles()).toEqual(['– 이름을 모르는 노드', '– 이름을 모르는 노드'])
+    expect(groupTitles()).toEqual(['– 알 수 없는 노드', '– 알 수 없는 노드'])
     expect(screen.queryByText(/사라진 노드/)).toBeNull()
   })
 
   it('번호를 못 보이는 이유를 화면이 말한다', async () => {
     await openWithoutDocument([comment({ id: 'c1', nodeId: 'n_a', body: '말' })])
 
-    await waitFor(() => expect(screen.getByText('문서를 읽지 못해 번호를 보일 수 없습니다')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('문서를 불러오지 못해 번호를 표시할 수 없습니다')).toBeTruthy())
     // 코멘트 자체는 그대로 보인다 — 번호만 못 붙일 뿐이다.
     expect(screen.getByText('말')).toBeTruthy()
   })
@@ -423,8 +423,8 @@ describe('문서를 못 읽었을 때 — "모른다"를 "없다"로 접지 않�
     // 사용자가 무엇이 문제인지 알 수 없다.
     await openWithoutDocument([])
 
-    await waitFor(() => expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy())
-    expect(screen.queryByText('문서를 읽지 못해 번호를 보일 수 없습니다')).toBeNull()
+    await waitFor(() => expect(screen.getByText('코멘트가 없습니다')).toBeTruthy())
+    expect(screen.queryByText('문서를 불러오지 못해 번호를 표시할 수 없습니다')).toBeNull()
   })
 })
 
@@ -448,9 +448,9 @@ describe('문서에 얹지 못했을 때 — 버리지 않고 말한다', () => 
 
     await pickInCommentTab('n_a')
     fireEvent.change(await findNewBox(), { target: { value: '새 말' } })
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
 
-    await waitFor(() => expect(screen.getByText('번호를 화면에 반영하지 못했습니다 — 새로고침하면 맞춰집니다')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('코멘트 번호를 표시하지 못했습니다. 새로고침하세요.')).toBeTruthy())
     // **실패가 아니다** — 코멘트는 저장됐다. 그래서 `alert`가 아니라 `status`다.
     expect(screen.queryByRole('alert')).toBeNull()
     expect(canvasMarkers()).toEqual({})
@@ -472,10 +472,10 @@ describe('문서에 얹지 못했을 때 — 버리지 않고 말한다', () => 
 
     await pickInCommentTab('n_a')
     fireEvent.change(await findNewBox(), { target: { value: '새 말' } })
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
 
     await waitFor(() => expect(canvasMarkers()).toEqual({ n_a: '1' }))
-    expect(screen.queryByText(/번호를 화면에 반영하지 못했습니다/)).toBeNull()
+    expect(screen.queryByText(/코멘트 번호를 표시하지 못했습니다/)).toBeNull()
   })
 })
 
@@ -686,7 +686,7 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
 
     // **초안을 마운트에 묶으면 여기가 `""`다**(jsdom · Chrome 둘 다).
     expect((await findNewBox()).value).toBe('쓰던 코멘트')
-    expect((screen.getByRole('button', { name: '코멘트 달기' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: '등록' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('고치던 코멘트가 탭을 오가도 남는다 — 편집 칸도 글도', async () => {
@@ -713,7 +713,7 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
     await openCommentTab()
     await pickInCommentTab('n_a')
     typeInto(await findNewBox(), '한 번만 달 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(api.created).toHaveLength(1))
 
     toOtherTab()
@@ -724,7 +724,7 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
     // 같은 초안으로 한 번 더 달 수 있다(«페이지 설명»의 *"저장이 나가 있는 동안 탭을 오가도 저장 중
     // 잠금이 남는다 …"*와 같은 부류).
     expect(newBox().disabled).toBe(true)
-    expect((screen.getByRole('button', { name: '코멘트 달기' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '등록' }) as HTMLButtonElement).disabled).toBe(true)
 
     await api.release()
 
@@ -739,7 +739,7 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
     await openCommentTab()
     await pickInCommentTab('n_a')
     typeInto(await findNewBox(), '방금 단 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(api.created).toHaveLength(1))
 
     toOtherTab()
@@ -764,12 +764,12 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
     await openCommentTab()
     await pickInCommentTab('n_a')
     typeInto(await findNewBox(), '앞 페이지에 단 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(api.created).toHaveLength(1))
 
     toPage(OTHER_PAGE_TITLE)
     // **상자의 값은 기다리지 않는다** — 그것은 아래 *"페이지가 바뀌면 …"*의 축이다.
-    await waitFor(() => expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('코멘트가 없습니다')).toBeTruthy())
     typeInto(await findNewBox(), '옆 페이지에서 쓰던 말')
 
     await api.release()
@@ -778,7 +778,7 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
     // 받아 이 페이지에 그린다** — 옆 페이지의 코멘트 탭에 남의 페이지의 말이 선다.
     expect(newBox().value).toBe('옆 페이지에서 쓰던 말')
     expect(listedBodies()).toEqual([])
-    expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy()
+    expect(screen.getByText('코멘트가 없습니다')).toBeTruthy()
     expect(api.created).toEqual([{ pageId: PAGE_ID, nodeId: 'n_a', body: '앞 페이지에 단 말' }])
   })
 
@@ -791,18 +791,18 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
     await openCommentTab()
     await pickInCommentTab('n_a')
     typeInto(await findNewBox(), '앞에 단 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(api.created).toHaveLength(1))
 
     toPage(OTHER_PAGE_TITLE)
-    await waitFor(() => expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('코멘트가 없습니다')).toBeTruthy())
     toPage('회원 목록')
-    await waitFor(() => expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('코멘트가 없습니다')).toBeTruthy())
 
     // **쓰기 잠금이 페이지 리셋에 함께 버려지면 여기서 상자와 단추가 열린다.** 돌아와 쓰던 말은
     // 앞 게시의 응답(«보낸 초안을 비운다»)에 `""`가 되고, 한 번 더 달면 게시가 둘 동시에 나간다.
     expect(newBox().disabled).toBe(true)
-    expect((screen.getByRole('button', { name: '코멘트 달기' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '등록' }) as HTMLButtonElement).disabled).toBe(true)
 
     await api.release()
 
@@ -829,7 +829,7 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
     await waitFor(() => expect(api.updated).toHaveLength(1))
 
     toPage(OTHER_PAGE_TITLE)
-    await waitFor(() => expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('코멘트가 없습니다')).toBeTruthy())
     toPage('회원 목록')
     await waitFor(() => expect(listedBodies()).toEqual(['기존 말 1', '기존 말 2']))
 
@@ -860,7 +860,7 @@ describe('탭·페이지를 오가도 쓰던 말이 제자리에 있다', () => 
     typeInto(screen.getByLabelText<HTMLTextAreaElement>('코멘트 수정'), '고치던 말')
 
     toPage(OTHER_PAGE_TITLE)
-    await waitFor(() => expect(screen.getByText('아직 코멘트가 없습니다')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('코멘트가 없습니다')).toBeTruthy())
     expect(newBox().value).toBe('')
 
     // **돌아와도 되살아나지 않는다** — 고치던 것은 앞 페이지의 코멘트 id를 들고 있어, 넘겨
@@ -933,7 +933,7 @@ describe('새 코멘트는 쓴 노드에만 달린다', () => {
     // **돌아오면 쓰던 글이 원래 노드를 대상으로 그대로 있다** — 달면 그 노드에 달린다.
     await pick('a')
     expect((await findNewBox()).value).toBe('가에 대해 쓴 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(created).toEqual([{ pageId: PAGE_ID, nodeId: 'n_a', body: '가에 대해 쓴 말' }]))
     await waitFor(() => expect(newBox().value).toBe(''))
 
@@ -967,12 +967,12 @@ describe('달 곳 — 폼이 어느 노드에 다는지 말한다', () => {
     const pick = (key: 'a' | 'b'): Promise<void> => pickInCommentTab(`n_${key}`)
     await pick('a')
     typeInto(await findNewBox(), '가에 대해')
-    expect(target()).toBe('달 곳: – Text 가')
+    expect(target()).toBe('대상: – Text 가')
 
     await pick('b')
     // **한 값에서** — 상자의 초안과 달 곳이 같이 바뀐다(위 «대상의 축» 절의 «노드마다»).
     expect((await findNewBox()).value).toBe('')
-    expect(target()).toBe('달 곳: 2 Text 나')
+    expect(target()).toBe('대상: 2 Text 나')
     expect(newBox().getAttribute('aria-describedby')).toBe('wb-comment-target')
   })
 
@@ -983,6 +983,6 @@ describe('달 곳 — 폼이 어느 노드에 다는지 말한다', () => {
     await findNewBox()
 
     // 페이지를 열면 루트가 골라져 있다 — 뷰 모드에서는 캔버스가 선택을 안 바꾼다(`canvas.tsx`의 «뷰 모드에서는 선택을 바꾸지 않는다»).
-    expect(target()).toBe('달 곳: – Page')
+    expect(target()).toBe('대상: – Page')
   })
 })

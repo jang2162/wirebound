@@ -32,7 +32,7 @@ export function EditAlert(): ReactElement | null {
       color="danger"
       live="assertive"
       data-wb-notice="edit"
-      {...(store.isLeaveNotice(failure) ? { onClose: store.closeLeaveNotice, closeLabel: '통지 닫기' } : {})}
+      {...(store.isLeaveNotice(failure) ? { onClose: store.closeLeaveNotice, closeLabel: '알림 닫기' } : {})}
     >
       {failure.message}
     </Alert>

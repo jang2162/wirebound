@@ -90,7 +90,7 @@ function rowOrder(): string[] {
   const parts = {
     태그: row.tag,
     '만든 사람': row.createdByName,
-    시각: row.createdAt,
+    시각: '2026. 8. 12. 오후 6:00',
     크기: `${row.payloadBytes.toLocaleString()}B`,
     설명: row.description!,
   }
@@ -166,7 +166,7 @@ function saveWith(tag: string, description?: string): void {
   if (description !== undefined) {
     fireEvent.change(screen.getByLabelText('설명'), { target: { value: description } })
   }
-  fireEvent.click(screen.getByRole('button', { name: '지금 상태를 태그로 저장' }))
+  fireEvent.click(screen.getByRole('button', { name: '저장' }))
 }
 
 describe('목록', () => {
@@ -186,7 +186,7 @@ describe('목록', () => {
     // 같은 값이다 — 화면 전체에서 찾으면 둘이 잡혀 `getByText`가 던진다. 여기서 재려는
     // 것은 **목록의 한 줄이 만든 사람을 그리는가**이므로 범위가 상자인 편이 맞다.
     expect(within(panel()).getByText('홍길동')).toBeTruthy()
-    expect(screen.getByText('2026-08-12T09:00:00.000Z')).toBeTruthy()
+    expect(screen.getByText('2026. 8. 12. 오후 6:00')).toBeTruthy()
     // **자릿수 구분만 하고 단위를 바꾸지 않는다** — KB로 접으면 작은 스냅샷이 전부 `0KB`가
     // 되어 설계서 「열린 질문 (구현 중 결정)」의 스냅샷 보관 정책을 닫을 관측이 사라진다.
     expect(screen.getByText('8,123B')).toBeTruthy()
@@ -201,7 +201,7 @@ describe('목록', () => {
 
     await openPanel(client)
 
-    expect(await screen.findByText('아직 스냅샷이 없습니다.')).toBeTruthy()
+    expect(await screen.findByText('스냅샷이 없습니다')).toBeTruthy()
   })
 
   /**
@@ -266,7 +266,7 @@ describe('목록', () => {
 
     await openPanel(client)
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     expect(rowOrder()).toEqual(['태그', '만든 사람', '시각', '크기', '설명'])
   })
@@ -281,7 +281,7 @@ describe('목록', () => {
     await openPanel(client)
     await screen.findByText('v1')
 
-    expect(screen.getAllByRole('button', { name: '이 상태로 되돌리기' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: '복원' })).toHaveLength(2)
   })
 })
 
@@ -297,7 +297,7 @@ describe('복원', () => {
   async function openConfirm(client: Partial<ApiClient>): Promise<void> {
     await openPanel(client)
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
   }
 
   it('버튼 한 번으로는 되돌리지 않는다 — 확인을 받는다', async () => {
@@ -315,9 +315,9 @@ describe('복원', () => {
     expect(restore).not.toHaveBeenCalled()
     // 무엇을 되돌리는지 문장이 말한다 — 줄이 여럿인 목록에서 어느 줄에 답하는지 알 수 있어야 한다.
     expect(asked()).toContain('v1')
-    expect(asked()).toContain('프로젝트 전체가 바뀝니다')
+    expect(asked()).toContain('프로젝트 전체가 이 시점으로 돌아갑니다')
     // 공통코드 표도 함께 돌아갈 수 있다는 것을 말한다 — 표를 담은 판만 덮으므로 조건으로 말한다.
-    expect(asked()).toContain('공통코드 표를 담은 스냅샷이면 공통코드 표도 그 시점으로 돌아갑니다')
+    expect(asked()).toContain('공통코드가 저장된 스냅샷이면 공통코드도 함께 돌아갑니다')
   })
 
   it('취소하면 부르지 않고 확인만 닫는다', async () => {
@@ -333,7 +333,7 @@ describe('복원', () => {
     fireEvent.click(screen.getByRole('button', { name: '취소' }))
 
     expect(restore).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: '이 상태로 되돌리기' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '복원' })).toBeTruthy()
   })
 
   it('확인하면 그 스냅샷 id로 부른다', async () => {
@@ -346,7 +346,7 @@ describe('복원', () => {
     })
 
     await openConfirm(client)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     // 셋째 인자는 이 탭이 지은 복원 id 다(`RestoreOptions` — 신호를 알아보는 값).
     await waitFor(() => expect(restore).toHaveBeenCalledWith(PROJECT_ID, 's7', { clientRestoreId: expect.any(String) }))
@@ -365,12 +365,11 @@ describe('복원', () => {
     })
 
     await openConfirm(client)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     const status = await screen.findByRole('status')
     expect(status.textContent).toContain('v1')
-    expect(status.textContent).toContain('2개가 바뀌')
-    expect(status.textContent).toContain('3개는 그대로')
+    expect(status.textContent).toContain('페이지 2개를 변경했습니다')
     expect(status.textContent).toContain('복원 전 2026-08-12T09:24:30.443Z')
   })
 
@@ -385,7 +384,7 @@ describe('복원', () => {
 
     await openConfirm(client)
     expect(list).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
   })
@@ -406,7 +405,7 @@ describe('복원', () => {
     })
 
     await openConfirm(client)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     const alert = await screen.findByText(/스냅샷의 코멘트를 남긴 사용자가 더 이상 없습니다/)
     expect(alert).toBeTruthy()
@@ -437,15 +436,15 @@ describe('복원', () => {
 
     await openPanel(client)
     await screen.findByText('v1')
-    fireEvent.click(screen.getAllByRole('button', { name: '이 상태로 되돌리기' })[0]!)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getAllByRole('button', { name: '복원' })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.queryByText('v1')).toBeNull())
     expect(screen.getByText('v2')).toBeTruthy()
-    expect(screen.getByRole('alert').textContent).toContain('이미 지워졌습니다')
+    expect(screen.getByRole('alert').textContent).toContain('이미 삭제된 스냅샷입니다')
     // 서버가 커밋 전에 거절했다 — «복원됐는지 알 수 없습니다» 가 아니다.
-    expect(screen.getByRole('alert').textContent).not.toContain('알 수 없습니다')
+    expect(screen.getByRole('alert').textContent).not.toContain('확인하지 못했습니다')
   })
 
   it.each([
@@ -465,13 +464,13 @@ describe('복원', () => {
     })
 
     await openConfirm(client)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     await screen.findByText(new RegExp(message))
     expect(list).toHaveBeenCalledTimes(1)
     expect(screen.getByText('v1')).toBeTruthy()
     // 줄이 지워졌다는 말이 아니다 — 지워진 안전망의 문장이 나가지 않는다(404 `not-found` 도 그렇다).
-    expect(screen.getByRole('alert').textContent).not.toContain('이미 지워졌습니다')
+    expect(screen.getByRole('alert').textContent).not.toContain('이미 삭제된 스냅샷입니다')
   })
 
   /**
@@ -494,10 +493,10 @@ describe('복원', () => {
     })
 
     await openConfirm(client)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
-    await waitFor(() => expect(screen.getByText(/목록을 다시 받지 못했습니다: 데이터베이스와의 연결이 끊겨/)).toBeTruthy())
-    expect(screen.queryByText(/됐지만/)).toBeNull()
+    await waitFor(() => expect(screen.getByText(/목록을 새로고침하지 못했습니다: 데이터베이스와의 연결이 끊겨/)).toBeTruthy())
+    expect(screen.queryByText(/(저장|복원)했지만/)).toBeNull()
   })
 
   /**
@@ -519,14 +518,14 @@ describe('복원', () => {
     })
 
     await openConfirm(client)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     // 성공 알림과 재조회 실패가 **나란히** 선다 — 하나가 다른 하나를 지우지 않는다.
     const status = await screen.findByRole('status')
-    expect(status.textContent).toContain('되돌렸습니다')
+    expect(status.textContent).toContain('복원했습니다')
     // **앞머리는 복원의 말이다**(N39) — 복원은 저장이 아니다. 저장 갈래의 문장은 아래 «저장은 됐는데 목록만 못 받았을 때» 가 잠근다.
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe('복원은 됐지만 목록을 갱신하지 못했습니다: 서버 오류가 발생했습니다')
+    expect(alert.textContent).toBe('복원했지만 목록을 새로고침하지 못했습니다: 서버 오류가 발생했습니다')
     // 화면이 갈아엎히지 않았다 — 목록이 그대로 있다.
     expect(screen.getByText('v1')).toBeTruthy()
   })
@@ -543,13 +542,13 @@ describe('복원', () => {
     await openPanel(client)
     await screen.findByText('v1')
     saveWith('v2')
-    await screen.findByText('v2 저장됨')
+    await screen.findByText('v2 저장했습니다')
 
-    fireEvent.click(screen.getAllByRole('button', { name: '이 상태로 되돌리기' })[0]!)
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getAllByRole('button', { name: '복원' })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
-    await screen.findByText(/되돌렸습니다/)
-    expect(screen.queryByText('v2 저장됨')).toBeNull()
+    await screen.findByText(/복원했습니다/)
+    expect(screen.queryByText('v2 저장했습니다')).toBeNull()
   })
 })
 
@@ -563,7 +562,7 @@ describe('권한 (설계서 「권한 모델」 — 생성은 editor)', () => {
 
     await openPanel(client)
 
-    expect(await screen.findByRole('button', { name: '지금 상태를 태그로 저장' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: '저장' })).toBeTruthy()
   })
 
   it('viewer는 목록만 본다 — 폼 자리에 이유가 있다', async () => {
@@ -576,8 +575,8 @@ describe('권한 (설계서 「권한 모델」 — 생성은 editor)', () => {
     await openPanel(client)
 
     expect(await screen.findByText('v1')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '지금 상태를 태그로 저장' })).toBeNull()
-    expect(screen.getByText(/스냅샷을 만들 권한이 없습니다/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '저장' })).toBeNull()
+    expect(screen.getByText(/열람자는 스냅샷을 저장할 수 없습니다/)).toBeTruthy()
   })
 })
 
@@ -596,12 +595,12 @@ describe('저장', () => {
     })
 
     await openPanel(client)
-    await screen.findByText('아직 스냅샷이 없습니다.')
+    await screen.findByText('스냅샷이 없습니다')
     saveWith('v2')
 
     await waitFor(() => expect(createSnapshot).toHaveBeenCalledWith(PROJECT_ID, { tag: 'v2' }))
     expect(await screen.findByText('v2')).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toContain('v2 저장됨')
+    expect(screen.getByRole('status').textContent).toContain('v2 저장했습니다')
   })
 
   /**
@@ -621,7 +620,7 @@ describe('저장', () => {
     })
 
     await openPanel(client)
-    await screen.findByText('아직 스냅샷이 없습니다.')
+    await screen.findByText('스냅샷이 없습니다')
     saveWith('v1')
 
     await waitFor(() => expect(createSnapshot).toHaveBeenCalledTimes(1))
@@ -638,7 +637,7 @@ describe('저장', () => {
     })
 
     await openPanel(client)
-    await screen.findByText('아직 스냅샷이 없습니다.')
+    await screen.findByText('스냅샷이 없습니다')
     saveWith('v1', '릴리스 직전')
 
     await waitFor(() => expect(createSnapshot).toHaveBeenCalledWith(PROJECT_ID, { tag: 'v1', description: '릴리스 직전' }))
@@ -731,7 +730,7 @@ describe('저장이 실패했을 때 화면에 남는 것', () => {
     })
 
     await openPanel(client)
-    await screen.findByText('아직 스냅샷이 없습니다.')
+    await screen.findByText('스냅샷이 없습니다')
     saveWith('v9')
 
     await screen.findByRole('alert')
@@ -754,7 +753,7 @@ describe('저장이 실패했을 때 화면에 남는 것', () => {
     await screen.findByText('v1')
 
     saveWith('v1')
-    expect((await screen.findByRole('status')).textContent).toContain('저장됨')
+    expect((await screen.findByRole('status')).textContent).toContain('저장했습니다')
 
     saveWith('v1')
     await screen.findByRole('alert')
@@ -795,7 +794,7 @@ describe('저장이 실패했을 때 화면에 남는 것', () => {
     await screen.findByText('v1')
 
     saveWith('v1')
-    expect((await screen.findByRole('status')).textContent).toContain('저장됨')
+    expect((await screen.findByRole('status')).textContent).toContain('저장했습니다')
 
     // 두 번째 저장은 응답이 오지 않는다 — 그 사이의 화면을 본다.
     saveWith('v2')
@@ -804,7 +803,7 @@ describe('저장이 실패했을 때 화면에 남는 것', () => {
 
     // 붙들어 둔 응답을 풀어 준다 — 안 풀면 이 테스트가 끝난 뒤 상태 갱신이 새어 나간다.
     release?.()
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('v2 저장됨'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('v2 저장했습니다'))
   })
 })
 
@@ -839,21 +838,21 @@ describe('저장은 됐는데 목록만 못 받았을 때', () => {
 
   it('"저장됨"이 그대로 남는다', async () => {
     await openPanel(savedThenFailingReload())
-    await screen.findByText('아직 스냅샷이 없습니다.')
+    await screen.findByText('스냅샷이 없습니다')
     saveWith('v2')
 
     // 목록 갱신 실패가 화면에 뜬 **뒤에도** 성공 알림이 살아 있어야 한다.
     await screen.findByRole('alert')
-    expect(screen.getByRole('status').textContent).toContain('v2 저장됨')
+    expect(screen.getByRole('status').textContent).toContain('v2 저장했습니다')
   })
 
   it('목록을 못 갱신했다는 것도 함께 보인다 — 서버 문장을 그대로 싣는다', async () => {
     await openPanel(savedThenFailingReload())
-    await screen.findByText('아직 스냅샷이 없습니다.')
+    await screen.findByText('스냅샷이 없습니다')
     saveWith('v2')
 
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('저장은 됐지만 목록을 갱신하지 못했습니다')
+    expect(alert.textContent).toContain('저장했지만 목록을 새로고침하지 못했습니다')
     expect(alert.textContent).toContain('서버 오류가 발생했습니다')
   })
 
@@ -877,7 +876,7 @@ describe('저장은 됐는데 목록만 못 받았을 때', () => {
     expect(screen.getByText('v1')).toBeTruthy()
     expect(screen.queryByText('스냅샷을 열지 못했습니다')).toBeNull()
     // 폼도 살아 있어야 다시 시도할 수 있다.
-    expect(screen.getByRole('button', { name: '지금 상태를 태그로 저장' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '저장' })).toBeTruthy()
   })
 
   /**
@@ -896,7 +895,7 @@ describe('저장은 됐는데 목록만 못 받았을 때', () => {
     })
 
     await openPanel(client)
-    await screen.findByText('아직 스냅샷이 없습니다.')
+    await screen.findByText('스냅샷이 없습니다')
     saveWith('v2')
 
     await waitFor(() => expect(currentPath()).toBe('/login'))
@@ -931,7 +930,7 @@ describe('저장은 됐는데 목록만 못 받았을 때', () => {
     })
 
     await openPanel(client)
-    await screen.findByText('아직 스냅샷이 없습니다.')
+    await screen.findByText('스냅샷이 없습니다')
     saveWith('v2')
     await screen.findByRole('alert')
 
@@ -939,7 +938,7 @@ describe('저장은 됐는데 목록만 못 받았을 때', () => {
 
     expect(await screen.findByText('v3')).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-    expect(screen.getByRole('status').textContent).toContain('v3 저장됨')
+    expect(screen.getByRole('status').textContent).toContain('v3 저장했습니다')
   })
 })
 
@@ -1058,16 +1057,16 @@ describe('대화 상자', () => {
     })
     await openPanel(client)
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
-    expect(screen.getByRole('button', { name: '되돌린다' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '닫기', hidden: true }))
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
 
-    // 확인이 풀렸다. 남아 있으면 사용자가 **잊은 확인 위에서** `되돌린다`를 누르게 된다.
-    expect(screen.queryByRole('button', { name: '되돌린다' })).toBeNull()
-    expect(screen.getByRole('button', { name: '이 상태로 되돌리기' })).toBeTruthy()
+    // 확인이 풀렸다. 남아 있으면 사용자가 **잊은 확인 위에서** `복원`을 누르게 된다.
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.getByRole('button', { name: '복원' })).toBeTruthy()
     expect(restore).not.toHaveBeenCalled()
   })
 })
@@ -1112,7 +1111,7 @@ describe('복원 뒤 재동기화', () => {
     })
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
   }
 
   it('성공하면 캔버스가 새 문서를 읽는다', async () => {
@@ -1120,7 +1119,7 @@ describe('복원 뒤 재동기화', () => {
     await openConfirm({ getPage })
     expect(canvasRootId()).toBe('n-old')
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     await waitForNode('n-new')
     // 옛 문서가 남아 있지 않다 — 남으면 "되돌렸는데 화면은 그대로"의 그 고장이다.
@@ -1153,7 +1152,7 @@ describe('복원 뒤 재동기화', () => {
     })
     expect(screen.getByText('회원 목록')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     expect(await screen.findByText('되살아난 페이지')).toBeTruthy()
   })
@@ -1176,7 +1175,7 @@ describe('복원 뒤 재동기화', () => {
     await openConfirm({ getPage })
     expect(structureTypes()).toEqual(['Page'])
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     expect(await screen.findByText('페이지를 찾을 수 없습니다')).toBeTruthy()
     // 셋이 같은 사실을 말한다.
@@ -1196,7 +1195,7 @@ describe('복원 뒤 재동기화', () => {
     })
     expect(calls()).toBe(1)
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
     await within(panel()).findByText(/스냅샷의 코멘트를 남긴 사용자가 더 이상 없습니다/)
 
     expect(calls()).toBe(1)
@@ -1227,9 +1226,9 @@ describe('복원 뒤 재동기화', () => {
 
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
-    await screen.findByText(/되돌렸습니다/)
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
+    await screen.findByText(/복원했습니다/)
 
     // 열린 페이지가 없으니 다시 읽을 것도 없다 — 여기까지는 신호를 안 소비하는 구현도 같다.
     expect(getPage).not.toHaveBeenCalled()
@@ -1281,9 +1280,9 @@ describe('복원 뒤 재동기화', () => {
     await waitFor(() => expect(lists).toBe(2))
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     expect(await screen.findByText('되살아난 코멘트')).toBeTruthy()
     expect(lists).toBe(3)
@@ -1309,9 +1308,9 @@ describe('복원 뒤 재동기화', () => {
     expect(box.value).toBe('')
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
     await waitFor(() =>
       expect((screen.getByRole('textbox', { name: '페이지 설명', hidden: true }) as HTMLTextAreaElement).value).toBe('스냅샷의 설명'),
@@ -1333,8 +1332,8 @@ describe('복원 뒤 재동기화', () => {
     expect(calls()).toBe(1)
 
     fireEvent.change(screen.getByLabelText('태그'), { target: { value: 'v2' } })
-    fireEvent.click(screen.getByRole('button', { name: '지금 상태를 태그로 저장' }))
-    await screen.findByText('v2 저장됨')
+    fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    await screen.findByText('v2 저장했습니다')
 
     // 저장은 이 목록만 바꾼다. 한 신호로 접으면 스냅샷 하나마다 셸이 문서와 트리를 다시 읽는다.
     expect(calls()).toBe(1)

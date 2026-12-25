@@ -39,20 +39,22 @@ import { useEditorStoreInstance, useOpenDocument } from '../store/use-editor-sto
 import { useLockedBy } from '../store/use-locked-by'
 
 export const REMOVE_STATE_TITLE = '상태 삭제'
-export const STATES_CHANGED = '목록이 바뀌었습니다 — 다시 확인하세요.'
+export const STATES_CHANGED = '다른 곳에서 목록을 변경했습니다. 다시 확인하세요.'
 /** 목록이 바뀐 뒤 확인 단추의 글 — 누르면 «삭제»로 돌아가고 아무것도 안 보낸다(메뉴 연쇄 삭제의 «새 목록 확인»과 같은 꼴). */
 export const STATES_RECHECK = '새 목록 확인'
 /** 지운 뒤 되돌리는 길 — 상태 삭제는 편집 하나라 개인 되돌리기로 돌아온다. */
-export const REMOVE_UNDO_NOTE = '되돌리기(Cmd+Z)로 상태 · 보임 · 노드를 함께 되살립니다.'
+export const REMOVE_UNDO_NOTE = '실행 취소(Cmd+Z)로 복원할 수 있습니다.'
 /** 지워지는 노드 이름을 보이는 수 — 나머지는 «외 N개». */
 export const REMOVED_PREVIEW_LIMIT = 8
 /** 상태가 이미 없다 — 남이 먼저 지웠다. */
-export const STATE_GONE_REASON = '이 상태가 목록에 없습니다 — 다른 사람이 먼저 지웠을 수 있습니다.'
+export const STATE_GONE_REASON = '이미 삭제된 상태입니다.'
 
 /** 첫 문장 — 지워지는 상태. */
 export function removeStateSentence(names: readonly string[]): string {
   const [first, ...rest] = names
-  return rest.length === 0 ? `"${first}" 상태를 지웁니다.` : `"${first}" 상태와 하위 상태 ${rest.length}개(${rest.join(' · ')})를 지웁니다.`
+  return rest.length === 0
+    ? `‘${first}’ 상태를 삭제합니다.`
+    : `‘${first}’ 상태와 하위 상태 ${rest.length}개(${rest.join(', ')})를 삭제합니다.`
 }
 
 /** 둘째 문장 — 보임이 걸린 노드의 수. 셋 다 0 이면 빈 글. */
@@ -60,14 +62,14 @@ export function removeStateCounts(counts: { removed: number; cleared: number; tr
   const parts = [
     counts.removed > 0 ? `노드 ${counts.removed}개가 함께 삭제됩니다` : '',
     counts.cleared > 0 ? `노드 ${counts.cleared}개는 모든 상태에서 보이게 됩니다` : '',
-    counts.trimmed > 0 ? `노드 ${counts.trimmed}개는 남은 상태에서만 보임이 유지됩니다` : '',
+    counts.trimmed > 0 ? `노드 ${counts.trimmed}개는 남은 상태에서만 보입니다` : '',
   ].filter((part) => part !== '')
-  return parts.length === 0 ? '이 상태에 보임이 걸린 노드는 없습니다.' : `${parts.join(' · ')}.`
+  return parts.length === 0 ? '이 상태에만 보이는 노드는 없습니다.' : `${parts.join(' · ')}.`
 }
 
 /** 셋째 문장 — 지우는 상태로 바꾸는 «화면 상태 바꾸기» 가 든 노드 수(삭제는 그 동작을 안 고친다 — 끊긴 채 남는다). */
 export function brokenInteractionsSentence(count: number): string {
-  return `상호작용 ${count}곳이 끊깁니다 — 지우는 상태로 바꾸는 동작이 남습니다.`
+  return `이 상태로 변경하는 상호작용 ${count}개가 끊깁니다.`
 }
 
 /** 삭제가 바꾸는 것 — 상자가 보이는 것과 보내는 것이 이 하나에서 나온다. 검증 전 문서에서 걷기가 던지면 `null`. */
@@ -195,7 +197,7 @@ function OpenRemoveStateDialog(props: {
           </Text>
           {blocker !== null && (
             <Alert color="warn" live="polite">
-              {`${blocker.userName}님이 편집 중인 노드가 있어 함께 지울 수 없습니다`}
+              {`${blocker.userName}님이 편집 중인 노드가 있어 함께 삭제할 수 없습니다`}
             </Alert>
           )}
         </div>
@@ -215,7 +217,7 @@ function OpenRemoveStateDialog(props: {
         </Text>
       )}
       {shown.length > 0 && (
-        <ul className="wb-dialog-list" aria-label="함께 지워지는 노드">
+        <ul className="wb-dialog-list" aria-label="함께 삭제되는 노드">
           {shown.map((entry) => (
             <li key={entry.id} data-node-id={entry.id}>
               {entry.label}

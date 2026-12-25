@@ -53,7 +53,7 @@ export function moduleSelection(document: PageDocument, selectedIds: readonly st
 /** 담는 노드 수(자손까지)와 뺀 액션 수를 말하는 문장. */
 export function saveModuleSentence(count: number, droppedActions: number): string {
   const head = `노드 ${count}개를 모듈로 저장합니다.`
-  return droppedActions === 0 ? head : `${head} 모듈 밖을 가리키는 상호작용 동작 ${droppedActions}개는 빼고 저장합니다.`
+  return droppedActions === 0 ? head : `${head} 대상이 모듈 밖에 있는 상호작용 동작 ${droppedActions}개는 제외됩니다.`
 }
 
 /** 이름 칸의 까닭 — 맞으면 `undefined`. */
@@ -71,7 +71,7 @@ const TARGET_LABEL: Record<ModuleTarget, string> = { personal: '개인 모듈', 
 
 /** 저장했다 — 정보 통지 자리의 한 줄. */
 export function savedModuleNotice(name: string, to: ModuleTarget): string {
-  return `${TARGET_LABEL[to]} '${name}'을(를) 저장했습니다. 하단 판의 «모듈» 탭에 섭니다.`
+  return `‘${name}’ ${TARGET_LABEL[to]}을 저장했습니다. 아래 ‘모듈’ 탭에서 추가하세요.`
 }
 
 export function SaveModuleDialog(props: {
@@ -150,7 +150,7 @@ function OpenSaveModule(props: {
         <Text as="p" id={sentenceId}>
           {saveModuleSentence(count, prepared.droppedActions)}
         </Text>
-        <Field label="저장할 곳">
+        <Field label="저장 위치">
           <RadioGroup value={to} isDisabled={pending} onChange={(value) => setTarget(value as typeof to)}>
             {targets.map((entry) => (
               <Radio key={entry} value={entry}>

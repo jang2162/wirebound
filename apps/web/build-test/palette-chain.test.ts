@@ -57,7 +57,7 @@ describe.skipIf(!전제.ok)('연달아 넣기 — 실브라우저', () => {
   const call = (m: string, p: string, b?: unknown) => stack.request(alice, m, p, b)
 
   async function seed(slug: string, nodes: unknown[]): Promise<string> {
-    const project = (await call('POST', '/projects', { name: '연달아 넣기', slug: `${slug}-${Date.now().toString(36)}` })).body
+    const project = (await call('POST', '/projects', { name: '연달아 추가', slug: `${slug}-${Date.now().toString(36)}` })).body
     const menu = (await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '가' })).body
     const pageId = (await call('POST', `/projects/${project.id}/pages`, { menuNodeId: menu.id, title: '쪽' })).body.id
     const P = `/projects/${project.id}/pages/${pageId}`
@@ -93,13 +93,13 @@ describe.skipIf(!전제.ok)('연달아 넣기 — 실브라우저', () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1920, height: 900 } })
     await page.goto(P)
     await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
     return { page, close: () => context.close() }
   }
 
   async function only(page: Page, type: string): Promise<void> {
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     await page.locator(`[data-wb-palette-card="${type}"]`).waitFor()
   }
 
@@ -126,7 +126,7 @@ describe.skipIf(!전제.ok)('연달아 넣기 — 실브라우저', () => {
   async function addOnce(page: Page, P: string, label: string, type: string): Promise<{ notice: string; selectedIsNew: boolean }> {
     const before = newIds(await root(P), type).length
     await page.waitForTimeout(DOUBLE_CLICK_MS + 100)
-    await page.getByRole('button', { name: `${label} 넣기`, exact: true }).click()
+    await page.getByRole('button', { name: `${label} 추가`, exact: true }).click()
     const ids = await poll(
       `${label} 넣기가 서버에 닿음`,
       async () => ({ ids: newIds(await root(P), type), notice: await notice(page) }),
@@ -189,7 +189,7 @@ describe.skipIf(!전제.ok)('연달아 넣기 — 실브라우저', () => {
     }
   })
 
-  it('카드 안에 끌어 놓은 배치를 고른 채 «배치 넣기» 는 그 형제', async () => {
+  it('카드 안에 끌어 놓은 배치를 고른 채 «배치 추가» 는 그 형제', async () => {
     const P = await seed('chain-drop', [
       { id: 'n_card', type: 'Card', props: { title: '빈 카드' } },
       { id: 'n_last', type: 'Text', props: { content: '끝' } },

@@ -74,9 +74,9 @@ describe('고른 것이 바뀌면 정보 통지를 걷는다', () => {
 describe('트리가 닫은 입력 · 상자의 한 줄(L-084)', () => {
   it('열린 페이지가 함께 사라져 판을 비워도 한 줄은 한 번 남고 그다음 비움이 치운다', () => {
     const store = new EditorStore()
-    store.tellDropped('그 항목이 트리에서 사라져 친 이름을 쓰지 않았습니다')
+    store.tellDropped('항목이 삭제되어 이름을 변경하지 않았습니다')
     store.clearPage()
-    expect(store.getState().editFailure).toEqual({ kind: 'message', message: '그 항목이 트리에서 사라져 친 이름을 쓰지 않았습니다' })
+    expect(store.getState().editFailure).toEqual({ kind: 'message', message: '항목이 삭제되어 이름을 변경하지 않았습니다' })
     store.clearPage()
     expect(store.getState().editFailure).toBeNull()
   })

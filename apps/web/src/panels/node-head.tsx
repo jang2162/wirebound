@@ -19,7 +19,7 @@ import { walkSafely } from '../edit/safe-walk'
 
 /** 위치 사슬의 접근 이름 — 단추의 글(조상의 줄 이름)과 갈라, 같은 이름의 구조 트리 줄과 한 이름이 되지 않게 한다. */
 export function pathButtonName(label: string): string {
-  return `«${label}» 고르기`
+  return `‘${label}’ 선택`
 }
 
 /** 뿌리부터 그 노드의 부모까지 — 노드가 문서에 없으면 빈 목록. */
@@ -68,7 +68,7 @@ export function NodeHead(props: {
         )}
       </div>
       {props.ancestors.length > 0 && (
-        <nav className="wb-shell-node-head-path" aria-label="고른 노드의 위치">
+        <nav className="wb-shell-node-head-path" aria-label="선택한 노드의 위치">
           {props.ancestors.map((ancestor, at) => {
             const label = nodeRowLabel(ancestor, props.codes)
             return (

@@ -44,7 +44,7 @@ const BROKEN_DOC = pageDoc({
 })
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 function selectAt(type: string, index = 0): void {
@@ -77,7 +77,7 @@ function addButton(label: string): HTMLElement {
 }
 
 function removeButtons(label: string): HTMLElement[] {
-  return within(list(label)).getAllByRole('button', { name: /지우기/ })
+  return within(list(label)).getAllByRole('button', { name: /삭제/ })
 }
 
 function editable(): { calls: { ops: unknown }[]; api: Partial<ApiClient> } {

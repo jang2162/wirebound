@@ -444,7 +444,7 @@ describe.skipIf(!전제.ok)('자리표시자의 그림 — 실브라우저', () 
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
       }
       const url = page.url()
-      const label = await centre(page.getByRole('complementary', { name: '우측 패널' }).getByRole('textbox', { name: /라벨/ }))
+      const label = await centre(page.getByRole('complementary', { name: '오른쪽 패널' }).getByRole('textbox', { name: /라벨/ }))
       await drop(label.x, label.y)
       const elsewhere = { tabs: context.pages().length, sameUrl: page.url() === url, uploads }
       const zone = await centre(field)

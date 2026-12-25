@@ -37,7 +37,7 @@ describe.skipIf(!전제.ok)('# 자동완성 — 한글 조합 · 실브라우저
   const call = (m: string, p: string, b?: unknown) => stack.request(alice, m, p, b)
 
   it('조합 중 Enter 는 안 고르고, 조합이 끝난 뒤 그 글로 걸러 Enter 로 고른다', async () => {
-    const project = (await call('POST', '/projects', { name: '토큰 고르기', slug: `tp-${Date.now().toString(36)}` })).body
+    const project = (await call('POST', '/projects', { name: '토큰 선택', slug: `tp-${Date.now().toString(36)}` })).body
     const menu = (await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '회원' })).body
     const list = (await call('POST', `/projects/${project.id}/pages`, { menuNodeId: menu.id, title: '목록' })).body.id as string
     const detail = (await call('POST', `/projects/${project.id}/pages`, { menuNodeId: menu.id, title: '상세' })).body.id as string
@@ -58,7 +58,7 @@ describe.skipIf(!전제.ok)('# 자동완성 — 한글 조합 · 실브라우저
       await poll('상자가 열린다', () => box.isEnabled(), Boolean)
       await box.click()
       await page.keyboard.type('#')
-      const listbox = page.locator('[role="listbox"][aria-label="넣을 토큰"]')
+      const listbox = page.locator('[role="listbox"][aria-label="추가할 토큰"]')
       // 판 카나리아 — `#` 로 목록이 섰다(조합 판이 열린 목록 위에서 선다).
       await listbox.waitFor()
       const before = await listbox.locator('[role="option"]').count()

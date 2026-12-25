@@ -476,7 +476,7 @@ describe('편집 실패는 재조회로 수렴한다', () => {
   })
 
   it('알림은 재조회 창의 편집까지 세어 말한다', async () => {
-    // `failEdits()`가 센 값만 쓰면 `편집 1개가 취소됐습니다`가 된다 — 창에서 들어온
+    // `failEdits()`가 센 값만 쓰면 `편집 1개가 취소되었습니다`가 된다 — 창에서 들어온
     // 편집이 수에서 빠진다.
     let release = (): void => {}
     const blocked = new Promise<void>((resolve) => {

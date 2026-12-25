@@ -78,7 +78,7 @@ function recordingPatchOps(): { sent: PatchOp[][]; patchOps: ApiClient['patchOps
 async function openWithPalette(doc: PageDocument = DOC): Promise<PatchOp[][]> {
   const { sent, patchOps } = recordingPatchOps()
   await openPage(doc, { apiOverrides: { patchOps } })
-  fireEvent.click(within(screen.getByRole('contentinfo', { name: '하단 바' })).getByRole('button', { name: '컴포넌트' }))
+  fireEvent.click(within(screen.getByRole('contentinfo', { name: '상태 표시줄' })).getByRole('button', { name: '컴포넌트' }))
   return sent
 }
 
@@ -101,7 +101,7 @@ function card(type: string): HTMLElement {
 }
 
 function search(text: string): void {
-  fireEvent.change(within(palette()).getByRole('searchbox', { name: '컴포넌트 찾기' }), { target: { value: text } })
+  fireEvent.change(within(palette()).getByRole('searchbox', { name: '컴포넌트 검색' }), { target: { value: text } })
 }
 
 function notice(): string {
@@ -114,7 +114,7 @@ async function select(nodeId: string | null): Promise<void> {
 
 /** 카드의 «넣기» 단추 — 접근 이름 `<한국어 이름> 넣기`(머리말 «카드 — 끌면 놓고, 단추로 넣는다»). */
 function addButton(type: string): HTMLElement {
-  return within(card(type)).getByRole('button', { name: `${getComponent(type)!.label} 넣기` })
+  return within(card(type)).getByRole('button', { name: `${getComponent(type)!.label} 추가` })
 }
 
 /** 그 카드의 «넣기» 단추를 누른다. */
@@ -133,7 +133,7 @@ afterEach(() => localStorage.clear())
 
 /** 갈래 줄의 칸들. */
 function groups(): HTMLElement[] {
-  return choicesOf(palette(), '갈래') ?? []
+  return choicesOf(palette(), '분류') ?? []
 }
 
 function groupTab(name: string): HTMLElement {
@@ -186,7 +186,7 @@ describe('이름 검색', () => {
     await openWithPalette()
     search('없는이름zz')
     expect(cardTypes()).toEqual([])
-    expect(within(palette()).getByText('맞는 컴포넌트가 없습니다')).toBeTruthy()
+    expect(within(palette()).getByText('검색 결과가 없습니다')).toBeTruthy()
   })
 })
 
@@ -244,14 +244,14 @@ describe('카드 몸통 — 홑누름은 넣지 않는다(더블클릭 넣기는
     })
   })
 
-  it('«넣기» 단추는 카드마다 하나 — 이름이 «<한국어 이름> 넣기» 다', async () => {
+  it('«넣기» 단추는 카드마다 하나 — 이름이 «<한국어 이름> 추가» 다', async () => {
     await openWithPalette()
     const names = cards().map((element) =>
       within(element)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
     )
-    expect(names).toEqual(cardTypes().map((type) => [`${getComponent(type)!.label} 넣기`]))
+    expect(names).toEqual(cardTypes().map((type) => [`${getComponent(type)!.label} 추가`]))
   })
 })
 

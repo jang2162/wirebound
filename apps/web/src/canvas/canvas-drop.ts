@@ -107,7 +107,7 @@ export interface HitNode {
 const VERTICAL: Layout = { axis: 'y', reversed: false }
 
 /** 사본 위에서 끄는 포인터 곁에 서는 문장(`{ copy: true }` — `drag/use-placement.ts` 가 못 놓는 까닭으로 싣는다). 셀 틀에 놓을 자리는 첫 줄의 칸이다. */
-export const COPY_DROP_REFUSAL = '되풀이된 줄에는 놓을 수 없습니다 — 첫 행의 칸에 놓으세요'
+export const COPY_DROP_REFUSAL = '반복 행에는 놓을 수 없습니다. 첫 행의 셀에 놓으세요.'
 
 /** 렌더러가 사본 뿌리에 다는 표지 · SDK 기본 뷰가 틀 칸에 다는 열 표지(`packages/theme-sdk/src/default-views/data.tsx` 의 `columnOf`). */
 const COPY_OF_ATTR = 'data-wb-copy-of'

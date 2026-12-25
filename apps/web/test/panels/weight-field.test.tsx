@@ -135,7 +135,7 @@ async function board(): Promise<Board> {
 }
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 function select(nodeId: string): void {
@@ -147,7 +147,7 @@ function select(nodeId: string): void {
 }
 
 function weightField(): HTMLInputElement | null {
-  return within(panel()).queryByRole<HTMLInputElement>('textbox', { name: '몫' })
+  return within(panel()).queryByRole<HTMLInputElement>('textbox', { name: '너비 비율' })
 }
 
 function why(): string | null {
@@ -157,7 +157,7 @@ function why(): string | null {
 const A = '/root/children/0/children/0/weight'
 const B = '/root/children/0/children/1/weight'
 
-describe('속성 패널 «몫» 칸 — 서는 자리', () => {
+describe('속성 패널 «너비 비율» 칸 — 서는 자리', () => {
   it.each([
     ['Flex 의 자식', 'n-a'],
     ['Grid 의 자식', 'n-g'],
@@ -169,7 +169,7 @@ describe('속성 패널 «몫» 칸 — 서는 자리', () => {
     expect(weightField()).not.toBeNull()
     const rows = [...panel().querySelectorAll('.wb-shell-prop')].map((row) => row.querySelector('.wb-shell-prop-label')?.textContent)
     // 차례: 별칭(머리 카드) → 컴포넌트 속성 칸들 → 몫 → 상태 보임. 속성 칸이 하나는 앞에 선다.
-    expect([rows[0], ...rows.slice(-2)]).toEqual(['별칭', '몫', '상태 보임'])
+    expect([rows[0], ...rows.slice(-2)]).toEqual(['별칭', '너비 비율', '상태별 표시'])
     expect(rows.length).toBeGreaterThan(3)
   })
 
@@ -212,7 +212,7 @@ describe('속성 패널 «몫» 칸 — 서는 자리', () => {
   })
 })
 
-describe('속성 패널 «몫» 칸 — 보내는 편집', () => {
+describe('속성 패널 «너비 비율» 칸 — 보내는 편집', () => {
   it('지금 몫을 보이고, 바꿔 떠나면 `replace` 하나', async () => {
     const b = await board()
     select('n-a')

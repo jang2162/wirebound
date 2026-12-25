@@ -131,9 +131,9 @@ describe.skipIf(!전제.ok)('L-141 — 이 기계에서 잰 칸', () => {
       await page.mouse.up()
       const afterHandle = await marquees(page)
 
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
-      await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('Button')
+      await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('Button')
       const card = page.locator('[data-wb-palette-card="Button"]')
       await card.waitFor()
       const c = (await card.boundingBox())!
@@ -354,7 +354,7 @@ describe.skipIf(!전제.ok)('L-141 — 이 기계에서 잰 칸', () => {
       expect(deniedWhenClosed).toBeGreaterThanOrEqual(1)
       expect(menusAfter).toBe(0)
       expect(picked).toEqual(['n_t01', 'n_t03'])
-      expect(alerts).toEqual([`${stack.users.bob.name}님이 편집 중이라 고를 수 없습니다`])
+      expect(alerts).toEqual([`${stack.users.bob.name}님이 편집 중이라 선택할 수 없습니다`])
     } finally {
       await a.close()
       await b.close()
@@ -409,7 +409,7 @@ describe.skipIf(!전제.ok)('L-141 — 이 기계에서 잰 칸', () => {
       console.log(`[보내지 않은 편집 · 받는 쪽] ${JSON.stringify({ heldBefore, deleted: deleted.status, early, alerts })}`)
       expect({ held: heldBefore >= 1, deleted: deleted.status, early }).toEqual({ held: true, deleted: 204, early: [] })
       expect(alerts.join(' | ')).toContain('보낸 편집 1개는 답을 받기 전이라 서버에 반영됐는지 알 수 없습니다')
-      expect(alerts.join(' | ')).toContain('아직 저장되지 않은 편집 1개가 취소됐습니다')
+      expect(alerts.join(' | ')).toContain('저장하지 않은 편집 1개가 취소됐습니다')
     } finally {
       await context.close()
     }

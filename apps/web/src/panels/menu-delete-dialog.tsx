@@ -40,31 +40,30 @@ import { cascadeShown, type RemoveTarget, type TreeCommands } from '../tree/use-
  */
 export const PAGE_PREVIEW_LIMIT = 5
 
-export const MENU_DELETE_TITLE = '메뉴 삭제'
+export const MENU_DELETE_TITLE = '메뉴를 삭제할까요?'
 export const MENU_DELETE_CONFIRM = '모두 삭제'
 
 /** 상자의 문장 — 0 인 쪽은 빼고 말한다. */
 export function cascadeSentence(title: string, menus: number, pages: number): string {
   const parts = [menus > 0 ? `하위 메뉴 ${menus}개` : null, pages > 0 ? `페이지 ${pages}개` : null].filter((part) => part !== null)
-  return `"${title}" 메뉴와 ${parts.join(' · ')}가 함께 삭제됩니다`
+  return `‘${title}’ 메뉴와 ${parts.join(', ')}를 삭제합니다`
 }
 
 export function cascadeWarning(pages: number): string {
-  return `페이지 ${pages}개와 그 안의 설계가 모두 삭제됩니다`
+  return `페이지 ${pages}개의 설계와 편집 이력도 사라집니다`
 }
 
-export const CASCADE_SAFETY_NOTE = '지우기 직전 상태를 스냅샷으로 남깁니다 — 프로젝트 owner 가 그 스냅샷으로 되돌릴 수 있습니다.'
+export const CASCADE_SAFETY_NOTE = '삭제 전 상태가 스냅샷으로 저장되며, 소유자가 복원할 수 있습니다.'
 /**
  * 지울 페이지가 있을 때만 더하는 한 줄 — 밖에서 이 페이지들로 가는 링크(`navigate` · `openModal`)가 끊긴다. 상자는 다른 페이지의 설계를 읽지 않아 어느 링크인지는
  * 못 말한다(그 목록은 `wireb lint` · MCP lint 의 `page-target-missing` 이 낸다) — 있을 수 있다는 것과 찾는 길만 말한다.
  */
-export const CASCADE_LINK_NOTE =
-  '다른 페이지에서 이 페이지들로 가는 링크(이동 · 팝업 열기)가 있으면 끊깁니다 — wireb lint 로 찾을 수 있습니다.'
-export const CASCADE_CHANGED = '목록이 바뀌었습니다 — 다시 확인하세요.'
+export const CASCADE_LINK_NOTE = '이 페이지로 연결된 이동과 팝업 열기도 끊깁니다. 끊긴 연결은 wireb lint로 확인하세요.'
+export const CASCADE_CHANGED = '다른 곳에서 목록을 변경했습니다. 다시 확인하세요.'
 /** 목록이 바뀐 뒤 확인 단추의 글 — 누르면 «모두 삭제»로 돌아간다. */
 export const CASCADE_RECHECK = '새 목록 확인'
-export const CASCADE_BUSY = '조작을 보내는 중입니다'
-export const CASCADE_GONE = '이 메뉴가 트리에 없습니다 — 다른 사람이 먼저 지웠을 수 있습니다.'
+export const CASCADE_BUSY = '저장 중입니다'
+export const CASCADE_GONE = '이미 삭제된 메뉴입니다.'
 
 export function MenuDeleteDialog(props: { commands: TreeCommands; focusFallback?: () => HTMLElement | null }): ReactElement | null {
   const target = props.commands.removing
@@ -106,7 +105,7 @@ function OpenMenuDeleteDialog(props: {
           </Text>
           {pages.length > 0 && (
             <Alert color="danger" title={cascadeWarning(pages.length)}>
-              <ul className="wb-dialog-list" aria-label="함께 사라지는 페이지">
+              <ul className="wb-dialog-list" aria-label="함께 삭제되는 페이지">
                 {shown.map((page) => (
                   <li key={page.id}>{page.title}</li>
                 ))}

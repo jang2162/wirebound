@@ -92,7 +92,7 @@ describe.skipIf(!전제.ok)('트랙 겹침 — 실브라우저', () => {
   }
 
   /** 우측 패널의 탭 줄 — 하단 판의 갈래 탭도 `role="tab"` 이라 이름으로 좁힌다. */
-  const rightTabs = (page: Page) => page.getByRole('tablist', { name: '우측 패널 탭', exact: true })
+  const rightTabs = (page: Page) => page.getByRole('tablist', { name: '오른쪽 패널 탭', exact: true })
   const selectedTab = async (page: Page): Promise<string> =>
     // 탭 이름 글만 — «코멘트» 탭은 곁에 수 배지를 단다(`routes/editor.tsx` 의 `CommentTabLabel`).
     (
@@ -159,7 +159,7 @@ describe.skipIf(!전제.ok)('트랙 겹침 — 실브라우저', () => {
       const content = props.getByRole('radiogroup', { name: '행 내용' })
       // «행 내용» 은 기다리지 않는다 — 안 서는 판이 시간 초과가 아니라 값(빈 목록)으로 죽게. 그 칸과 같은 렌더에 서는 것(행 속성의 «되풀이» 칸 ·
       // «코멘트» 묶음)을 기다린다.
-      await props.getByLabel('되풀이', { exact: true }).waitFor()
+      await props.getByLabel('반복', { exact: true }).waitFor()
       const commentsPart = panel.getByRole('region', { name: '코멘트', exact: true })
       await commentsPart.waitFor()
       // 묶음은 기본으로 접혀 있다 — 펴서 새 코멘트 상자를 센다(`src/panels/component-panel.tsx`).
@@ -169,7 +169,7 @@ describe.skipIf(!전제.ok)('트랙 겹침 — 실브라우저', () => {
         고른: await selected(page),
         행내용: await content.getByRole('radio').allTextContents(),
         코멘트묶음: await commentsPart.getByRole('textbox').count(),
-      }).toEqual({ 탭: '컴포넌트', 고른: 'm_r', 행내용: ['기본', '커스텀'], 코멘트묶음: 1 })
+      }).toEqual({ 탭: '컴포넌트', 고른: 'm_r', 행내용: ['기본', '직접 편집'], 코멘트묶음: 1 })
     } finally {
       await opened.close()
     }
@@ -181,9 +181,9 @@ describe.skipIf(!전제.ok)('트랙 겹침 — 실브라우저', () => {
     const { page } = opened
     try {
       await tab(page, '코멘트')
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
-      await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('Divider')
+      await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('Divider')
       const label = page.locator('[data-wb-palette-card="Divider"] .wb-shell-palette-label')
       await label.waitFor()
       const box = (await label.boundingBox())!
@@ -220,10 +220,7 @@ describe.skipIf(!전제.ok)('트랙 겹침 — 실브라우저', () => {
     const { page } = opened
     try {
       // 묶음이 목록을 읽었다 — 고른 뿌리에는 말이 없다는 문장이 선다(묶음은 접혀 감춰져 있어 붙었는지만 본다 — `src/panels/component-panel.tsx`).
-      await page
-        .getByRole('region', { name: '코멘트', exact: true })
-        .getByText('이 노드에 단 코멘트가 없습니다')
-        .waitFor({ state: 'attached' })
+      await page.getByRole('region', { name: '코멘트', exact: true }).getByText('코멘트가 없습니다').waitFor({ state: 'attached' })
       let held = 0
       await page.route(/\/comments(\?|$)/, async (route) => {
         if (route.request().method() !== 'GET') return route.fallback()
@@ -266,7 +263,7 @@ describe.skipIf(!전제.ok)('트랙 겹침 — 실브라우저', () => {
   /** 우측 탭 줄을 잰다 — 탭마다 글 줄 수 · 탭 줄이 패널 안에 서는가. */
   function measureTabs(page: Page) {
     return page.evaluate(() => {
-      const list = document.querySelector('[role="tablist"][aria-label="우측 패널 탭"]') as HTMLElement
+      const list = document.querySelector('[role="tablist"][aria-label="오른쪽 패널 탭"]') as HTMLElement
       const panel = list.closest('.wb-shell-panel') as HTMLElement
       const tabs = [...list.querySelectorAll('[role="tab"]')].map((tab) => {
         const range = document.createRange()

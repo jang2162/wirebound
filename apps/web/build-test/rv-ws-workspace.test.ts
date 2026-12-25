@@ -294,7 +294,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
           cards: main.querySelectorAll('ul[aria-label="프로젝트"] > li:not([data-open])').length,
           count: main.querySelector('[data-wb-count]')?.textContent ?? null,
           noMatch: main.textContent?.includes('검색 결과가 없습니다') ?? false,
-          empty: main.textContent?.includes('참여 중인 프로젝트가 없습니다') ?? false,
+          empty: main.textContent?.includes('프로젝트가 없습니다') ?? false,
         }
       })
     // 3000 자(27KB 주소)는 vite dev 가 431 로 거절했다 — 앱이 아니라 서버의 머리 한도다. 1000 자(9KB)로 잰다.
@@ -513,7 +513,7 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
       await page.goto(`/projects/${projectId}/settings?section=bogus`)
       await page.getByRole('region', { name: '일반' }).waitFor()
       // 절 탭 목록으로 좁힌다 — «테마» 절은 판 안에 토큰 무리 탭(`role="tab"`)을 둔다.
-      const sectionTabs = page.getByRole('tablist', { name: '설정 절' })
+      const sectionTabs = page.getByRole('tablist', { name: '설정 메뉴' })
       const selected = () => sectionTabs.getByRole('tab', { selected: true }).textContent()
       const section = () => new URL(page.url()).searchParams.get('section')
       steps.push(`처음 ${await selected()}`)
@@ -541,8 +541,8 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
     try {
       await viewer.page.goto(`/projects/${projectId}/settings?section=danger`)
       // 판이 선 것은 탭 목록으로 기다린다 — 고른 절을 기다리면 그 값을 깨는 변조가 값이 아니라 시간 초과로 죽는다.
-      await viewer.page.getByRole('tablist', { name: '설정 절' }).waitFor()
-      const viewerTabs = viewer.page.getByRole('tablist', { name: '설정 절' })
+      await viewer.page.getByRole('tablist', { name: '설정 메뉴' }).waitFor()
+      const viewerTabs = viewer.page.getByRole('tablist', { name: '설정 메뉴' })
       await viewerTabs.getByRole('tab', { selected: true }).waitFor()
       const tabs = await viewerTabs.getByRole('tab').allTextContents()
       const chosen = await viewerTabs.getByRole('tab', { selected: true }).textContent()
@@ -589,8 +589,8 @@ describe.skipIf(!전제.ok)('RV-WS — 뼈대 · 목록 · 설정 탭 실브라�
         await narrow.page.getByRole('region', { name: '일반' }).waitFor()
         const before = await verticalScroll(narrow.page, true)
         const point = await narrow.page.evaluate(() => {
-          const row = document.querySelector('[role="tablist"][aria-label="설정 절"]')!.getBoundingClientRect()
-          const tab = [...document.querySelectorAll('[aria-label="설정 절"] > [role="tab"]')].at(-1)!.getBoundingClientRect()
+          const row = document.querySelector('[role="tablist"][aria-label="설정 메뉴"]')!.getBoundingClientRect()
+          const tab = [...document.querySelectorAll('[aria-label="설정 메뉴"] > [role="tab"]')].at(-1)!.getBoundingClientRect()
           return {
             x: Math.round((tab.left + Math.min(tab.right, row.right)) / 2),
             y: Math.round(tab.top + tab.height / 2),
@@ -856,7 +856,7 @@ async function logoutFromListAfterEdit(
  */
 function verticalScroll(page: Page, arm = false): Promise<{ top: number; room: number; most: number }> {
   return page.evaluate((arming) => {
-    let el: Element | null = document.querySelector('[role="tablist"][aria-label="설정 절"]')
+    let el: Element | null = document.querySelector('[role="tablist"][aria-label="설정 메뉴"]')
     while (el !== null && !(el.scrollHeight > el.clientHeight && /(auto|scroll)/.test(getComputedStyle(el).overflowY)))
       el = el.parentElement
     const box = el ?? document.scrollingElement!
@@ -884,13 +884,13 @@ async function tabRowAfterEnd(page: Page): Promise<{
   workspace: number
   outside: string[]
 }> {
-  await page.getByRole('tablist', { name: '설정 절' }).getByRole('tab', { selected: true }).focus()
+  await page.getByRole('tablist', { name: '설정 메뉴' }).getByRole('tab', { selected: true }).focus()
   await page.keyboard.press('End')
   await page.getByRole('region', { name: '위험 구역' }).waitFor()
   await page.waitForTimeout(300)
   return page.evaluate(() => {
-    const row = document.querySelector('[role="tablist"][aria-label="설정 절"]')!
-    const tab = document.querySelector('[aria-label="설정 절"] > [role="tab"][aria-selected="true"]')!.getBoundingClientRect()
+    const row = document.querySelector('[role="tablist"][aria-label="설정 메뉴"]')!
+    const tab = document.querySelector('[aria-label="설정 메뉴"] > [role="tab"][aria-selected="true"]')!.getBoundingClientRect()
     const box = row.getBoundingClientRect()
     const width = document.documentElement.clientWidth
     const workspace = document.querySelector('[data-wb-scroller]')!

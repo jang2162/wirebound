@@ -47,7 +47,7 @@ export function tooManyOpsNotice(count: number): string {
 }
 
 /** 자리를 못 찾았다 — 고른 노드의 부모가 깨진 문서. */
-export const NO_PASTE_SPOT = '붙일 자리를 찾지 못했습니다. 다른 노드를 고르세요.'
+export const NO_PASTE_SPOT = '붙여넣을 위치를 찾지 못했습니다. 다른 노드를 선택하세요.'
 
 /** 결과 문서가 저장될 수 없다 — 이유를 잇는다(비면 구분자도 없다 — 콜론 뒤가 빈 문장이 서지 않게). 동사는 부르는 몸짓의 것이다. */
 function invalidNotice(messages: readonly string[], verb: InsertVerb): string {
@@ -55,7 +55,7 @@ function invalidNotice(messages: readonly string[], verb: InsertVerb): string {
 }
 
 /** 거절 문장의 동사 — 붙이기는 «붙이지», 하단 판의 모듈 넣기는 «넣지». */
-export type InsertVerb = '붙이지' | '넣지'
+export type InsertVerb = '붙여넣지' | '추가하지'
 
 /**
  * 노드들을 `parentId` 의 `index` 부터 차례로 넣는 묶음. 넣은 뒤 문서가 검증(`error`)을 못 지나면 `reason`. 붙이기와 모듈 넣기(`palette/module-insert.ts` —
@@ -69,7 +69,7 @@ export function insertMany(
   parentId: string,
   index: number,
   nodes: readonly WbNode[],
-  verb: InsertVerb = '붙이지',
+  verb: InsertVerb = '붙여넣지',
   zone: string = BODY_ZONE,
 ): NodeEdit {
   const parent = findNodeSafely(document.root, parentId)
@@ -120,12 +120,12 @@ export function pasteOps(document: PageDocument, anchor: string | ZoneRef | null
   if (anchor !== null && typeof anchor === 'object') {
     const parent = findNodeSafely(document.root, anchor.parentId)
     if (parent === undefined) return { reason: NO_PASTE_SPOT }
-    return insertMany(document, anchor.parentId, zoneList(parent, anchor.zone).length, placed, '붙이지', anchor.zone)
+    return insertMany(document, anchor.parentId, zoneList(parent, anchor.zone).length, placed, '붙여넣지', anchor.zone)
   }
   const anchorId = anchor
   const rootId: unknown = document.root?.id
   const spot = anchorId === null || anchorId === rootId ? null : nodeSpot(document, anchorId)
-  if (spot !== null) return insertMany(document, spot.parentId, spot.index + 1, placed, '붙이지', spot.zone)
+  if (spot !== null) return insertMany(document, spot.parentId, spot.index + 1, placed, '붙여넣지', spot.zone)
   if (typeof rootId !== 'string') return { reason: NO_PASTE_SPOT }
   const children = document.root.children
   return insertMany(document, rootId, Array.isArray(children) ? children.length : 0, placed)
@@ -194,7 +194,7 @@ export function removeManyOps(document: PageDocument, nodeIds: readonly string[]
 
 /** 붙이며 뺀 동작의 수(`prepareNodesForPaste` 의 `droppedActions`). */
 export function droppedActionsNotice(count: number): string {
-  return `상호작용 동작 ${count}개는 대상이 없어 빼고 붙였습니다.`
+  return `상호작용 동작 ${count}개는 대상이 없어 제외했습니다.`
 }
 
 /**
@@ -204,26 +204,29 @@ export function droppedActionsNotice(count: number): string {
  */
 export function droppedStatesNotice(dropped: readonly DroppedStates[], sourceStates: readonly ViewState[] | undefined): string {
   return dropped
-    .map(({ state, count }) => `상태 "${sourceStates?.find((entry) => entry.id === state)?.name ?? state}" 보임 ${count}곳을 뺐습니다.`)
+    .map(
+      ({ state, count }) =>
+        `‘${sourceStates?.find((entry) => entry.id === state)?.name ?? state}’ 상태의 표시 설정 ${count}개를 제외했습니다.`,
+    )
     .join(' ')
 }
 
 /** 보임에서 상태가 다 빠져 보임을 걷은 `only` 노드의 수(`prepareNodesForPaste` 의 `clearedOnly`) — 그 노드는 이제 모든 상태에서 보인다. */
 export function clearedOnlyNotice(count: number): string {
-  return `노드 ${count}개는 남은 상태가 없어 보임을 걷었습니다 — 모든 상태에서 보입니다.`
+  return `노드 ${count}개는 이제 모든 상태에서 보입니다.`
 }
 
 /** 페이지 대상을 가늠하려고 읽은 페이지 목록이 실패했다 — 붙이지 않는다(대상을 모른 채 빼면 남길 동작까지 잃는다). */
-export const PASTE_PAGES_FAILURE = '페이지 목록을 읽지 못해 붙이지 못했습니다. 다시 붙여 넣으세요.'
+export const PASTE_PAGES_FAILURE = '페이지 목록을 불러오지 못해 붙여넣지 못했습니다. 다시 시도하세요.'
 
 /** 페이지 목록을 읽는 사이 페이지를 떠났다(떠나 머묾 · 떠났다 돌아옴) — 누른 판의 기준 노드가 아니라 붙이지 않는다. 같은 페이지를 다시 실은 판은 붙는다. */
-export const PASTE_LEFT_NOTICE = '붙이는 사이 페이지를 옮겨 붙이지 않았습니다. 다시 붙여 넣으세요.'
+export const PASTE_LEFT_NOTICE = '다른 페이지로 이동해 붙여넣지 않았습니다. 다시 붙여넣으세요.'
 
 /**
  * 페이지 목록을 읽는 사이 **열린 페이지 자체가 사라졌다**(복원이 그 페이지를 지웠다 — `clearPage({ restoreReread: true })`) — «옮겼다» 가 아니라
  * «없어졌다» 가 맞다. 읽어 온 목록에 그 페이지가 없을 때만 이 문장이다(`menuHasPage`).
  */
-export const PASTE_GONE_NOTICE = '붙이는 사이 이 페이지가 없어져 붙이지 않았습니다.'
+export const PASTE_GONE_NOTICE = '페이지가 삭제되어 붙여넣지 못했습니다.'
 
 /** 프로젝트 트리(`getTree`)에 그 페이지가 있는가. */
 export function menuHasPage(menu: readonly TreeMenuNode[], pageId: string): boolean {

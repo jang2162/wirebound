@@ -88,22 +88,22 @@ import { blockedNotice } from './property-panel'
 import '../catalog-setup'
 
 /** 페이지를 열지 않았을 때. */
-const NO_PAGE = '페이지를 열면 상호작용이 보입니다'
+const NO_PAGE = '열린 페이지가 없습니다'
 /** 노드를 고르지 않아 규칙을 더할 수 없을 때. */
-const NO_TARGET = '상호작용을 걸 노드를 캔버스나 구조 트리에서 고르세요'
+const NO_TARGET = '캔버스나 구조 트리에서 노드를 선택하세요'
 
 /** 여럿을 고른 판(설계서 «여럿을 고른 판의 동작» — 상호작용 탭은 하나일 때만). 아래 «이 페이지의 상호작용» 목록은 그대로다. */
-export const MANY_TARGETS = '상호작용은 노드 하나를 골랐을 때 겁니다'
+export const MANY_TARGETS = '상호작용을 추가할 노드를 하나만 선택하세요'
 /** 이 페이지에 규칙이 하나도 없을 때. */
-const NO_INTERACTIONS = '아직 상호작용이 없습니다'
+const NO_INTERACTIONS = '상호작용이 없습니다'
 /** 아직 타겟을 고르지 않은 액션의 선택지 문안. */
-const UNSET_TARGET_OPTION = '— 대상을 고르세요 —'
+const UNSET_TARGET_OPTION = '대상 선택'
 /** «화면 상태 바꾸기» 의 대상이 목록에 없다(지운 상태) — 고른 값을 그대로 보여 고칠 길을 남긴다. 문장의 «사라진 상태» 와 같은 말이다. */
 export function missingStateOption(id: string): string {
   return `사라진 상태 (${id})`
 }
 /** 상태가 없는 페이지의 «화면 상태 바꾸기» — 기본 하나만 고를 수 있다. */
-export const NO_VIEW_STATES = '이 페이지에는 화면 상태가 없습니다 — 상태를 먼저 만드세요'
+export const NO_VIEW_STATES = '화면 상태가 없습니다. 페이지 정보 탭에서 먼저 추가하세요.'
 
 /** 트리거 4종. **「상호작용」 「모델」이 고정한 것이고 화면은 그대로 보인다.** */
 const TRIGGERS: readonly { value: InteractionTrigger; label: string }[] = [
@@ -115,10 +115,10 @@ const TRIGGERS: readonly { value: InteractionTrigger; label: string }[] = [
 
 /** 액션 7종. 순서는 「상호작용」 「모델」의 예와 같다. */
 const ACTION_TYPES: readonly { value: InteractionAction['type']; label: string }[] = [
-  { value: 'setProp', label: '속성 바꾸기' },
-  { value: 'setVisible', label: '보이기·숨기기' },
+  { value: 'setProp', label: '속성 변경' },
+  { value: 'setVisible', label: '표시/숨기기' },
   { value: 'switchTab', label: '탭 전환' },
-  { value: 'setViewState', label: '화면 상태 바꾸기' },
+  { value: 'setViewState', label: '화면 상태 변경' },
   { value: 'navigate', label: '페이지 이동' },
   { value: 'openModal', label: '팝업 열기' },
   { value: 'closeModal', label: '팝업 닫기' },
@@ -256,7 +256,7 @@ export function InteractionPanel(props: {
                   onClick={() => go(item.nodeId)}
                 >
                   {owner !== undefined && <bdi data-wb-who="">{nodeRowLabel(owner, codes)}</bdi>}
-                  {owner !== undefined && where.length > 0 && ' — '}
+                  {owner !== undefined && where.length > 0 && ' · '}
                   {where.length > 0 && (
                     <bdi className="wb-shell-interaction-where">{where.map((node) => nodeRowLabel(node, codes)).join(' › ')}</bdi>
                   )}
@@ -467,14 +467,14 @@ function ActionRow(props: {
       )}
 
       {action.type === 'setVisible' && (
-        <Field className="wb-shrink" label="어떻게">
+        <Field className="wb-shrink" label="동작">
           <NativeSelect
             className="wb-shrink"
             disabled={disabled}
             value={action.value ? 'show' : 'hide'}
             onChange={(event) => onChange({ ...action, value: event.target.value === 'show' })}
           >
-            <option value="show">보이기</option>
+            <option value="show">표시</option>
             <option value="hide">숨기기</option>
           </NativeSelect>
         </Field>
@@ -578,7 +578,7 @@ function PropPicker(props: {
             value={props.prop}
             onChange={(event) => props.onChange({ prop: event.target.value, value: defaultFor(fields, event.target.value) })}
           >
-            <option value="">— 속성을 고르세요 —</option>
+            <option value="">속성 선택</option>
             {fields.map((item) => (
               <option key={item.prop} value={item.prop}>
                 {item.label}
@@ -707,7 +707,7 @@ function PageTargetField(props: { projectId: string; value: string; disabled: bo
             if (event.target.value !== '' && event.target.value !== props.value) props.onCommit(event.target.value)
           }}
         >
-          <option value="">{props.value === '' || known ? '— 페이지를 고르세요 —' : '— 목록 밖 경로 —'}</option>
+          <option value="">{props.value === '' || known ? '페이지 선택' : '직접 입력한 경로'}</option>
           {choices.some((choice) => choice.kind === 'popup') && <optgroup label="팝업 페이지">{group('popup')}</optgroup>}
           {choices.some((choice) => choice.kind === 'page') && <optgroup label="화면 페이지">{group('page')}</optgroup>}
         </NativeSelect>

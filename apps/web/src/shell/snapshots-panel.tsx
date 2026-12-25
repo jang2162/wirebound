@@ -114,11 +114,12 @@
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { Alert, Button, EmptyState, Field, List, ListItem, Text, TextInput } from '@develma/ui'
+import { formatWhen } from '../account/tokens-section'
 import { AskDialog } from './ask-dialog'
 import { Loading } from './page-parts'
 import { useApi } from '../api/context'
 import { ApiError } from '../api/client'
-import { SignedOut, refusedBeforeCommit, toFailure, type Failure } from '../api/failure'
+import { SignedOut, refusedBeforeCommit, toFailure, type Failure, sentence } from '../api/failure'
 import type { ProjectDetail, RestoreResult, SnapshotSummary } from '../api/types'
 import { projectAbilities } from '../projects/project-actions'
 
@@ -134,18 +135,18 @@ const RESTORE_FAILURE = '복원하지 못했습니다'
  * **복원이 404 면 그 스냅샷은 서버에 없다** — 연쇄 삭제의 안전망이 상한(`CASCADE_SAFETY_KEEP`)을 넘어 지워졌다(상자를 연 채 남이 연쇄를 더했다). 서버 문장
  * «스냅샷을 찾을 수 없습니다» 만으로는 줄이 왜 남아 있는지 말하지 않아, 목록을 다시 받는다는 것과 까닭을 함께 적는다.
  */
-const SNAPSHOT_GONE = '이 스냅샷은 이미 지워졌습니다. 목록을 다시 받았습니다.'
+const SNAPSHOT_GONE = '이미 삭제된 스냅샷입니다.'
 /**
  * 복원의 답을 잃었을 때 서버 문장 뒤에 붙인다(`runRestore`) — 복원됐을 수 있다. **상자를 닫으라고 말한다** — 대화 상자는 모달이라 열린 동안
  * 하단 바(셸이 세운 «다시 불러오기» 배너)가 `inert`다(`shell/shell-dialog.tsx`).
  */
-const RESTORE_UNANSWERED = '복원됐는지 알 수 없습니다. 이 상자를 닫고 하단 바의 «다시 불러오기»로 지금 상태를 확인하세요.'
+const RESTORE_UNANSWERED = '복원했는지 확인하지 못했습니다. 이 창을 닫고 ‘다시 불러오기’를 누르세요.'
 /**
  * **저장은 됐는데 목록만 못 받았을 때의 앞머리.** 이 문장이 없으면 화면이 *"실패"*만
  * 말하고, 사용자는 같은 태그로 다시 시도해 **409**를 받는다 — 그리고 스냅샷은 지울 수
  * 없으므로(설계서 「스냅샷」) 그 태그는 영영 그 이름이다(위 머리말 «저장은 성공했는데 …»).
  */
-const RELOAD_FAILURE_PREFIX = '저장은 됐지만 목록을 갱신하지 못했습니다'
+const RELOAD_FAILURE_PREFIX = '저장했지만 목록을 새로고침하지 못했습니다'
 /** 목록을 다시 받게 한 까닭 — 목록 재조회가 실패했을 때 앞머리가 이것으로 갈린다(`RELOAD_FAILURE_PREFIXES`). */
 type ReloadCause = 'saved' | 'restored' | 'snapshot-gone'
 /**
@@ -154,8 +155,8 @@ type ReloadCause = 'saved' | 'restored' | 'snapshot-gone'
  */
 const RELOAD_FAILURE_PREFIXES: Record<ReloadCause, string> = {
   saved: RELOAD_FAILURE_PREFIX,
-  restored: '복원은 됐지만 목록을 갱신하지 못했습니다',
-  'snapshot-gone': '목록을 다시 받지 못했습니다',
+  restored: '복원했지만 목록을 새로고침하지 못했습니다',
+  'snapshot-gone': '목록을 새로고침하지 못했습니다',
 }
 
 /**
@@ -313,10 +314,10 @@ function RestoreNotice(props: { tag: string; result: RestoreResult }): ReactElem
   return (
     <Alert color="success" live="polite">
       <p>
-        {props.tag}(으)로 되돌렸습니다. 페이지 {pages.schemaChanged}개가 바뀌고 {pages.schemaUnchanged}개는 그대로입니다.
+        ‘{props.tag}’ 스냅샷을 복원했습니다. 페이지 {pages.schemaChanged}개를 변경했습니다.
       </p>
       {/* **되돌리려면 이것** — 서버가 복원 직전 상태를 자동으로 얼려 준다. */}
-      <p>되돌리기 전 상태는 “{props.result.safetySnapshot.tag}”에 저장했습니다.</p>
+      <p>복원 전 상태는 ‘{props.result.safetySnapshot.tag}’ 스냅샷에 저장했습니다.</p>
     </Alert>
   )
 }
@@ -387,7 +388,7 @@ function SnapshotsScreen(props: {
       // **커밋 전에 거절됐는지 모르면 복원됐을 수 있다**(`refusedBeforeCommit`) — 답만 잃었으면 서버는 복원했거나 아직 하는 중이다.
       // 셸이 «복원됐는지 모릅니다 — 다시 불러오기»를 세우고(그 신호가 뒤에 오면 다시 세운다), 여기서도 그렇다고 말한다.
       const unanswered = failure.kind !== 'signed-out' && !refusedBeforeCommit(caught)
-      setNotice({ kind: 'error', message: unanswered ? `${message} — ${RESTORE_UNANSWERED}` : message })
+      setNotice({ kind: 'error', message: unanswered ? `${sentence(message)} ${RESTORE_UNANSWERED}` : message })
       if (unanswered) props.onRestoreUnanswered(clientRestoreId)
       else props.onRestoreRefused(clientRestoreId)
       if (gone) props.onSaved('snapshot-gone')
@@ -441,19 +442,19 @@ function SnapshotsScreen(props: {
               <TextInput name="description" value={description} maxLength={2000} onChange={(event) => setDescription(event.target.value)} />
             </Field>
             <Button type="submit" disabled={saving}>
-              지금 상태를 태그로 저장
+              저장
             </Button>
           </form>
         ) : (
           // **폼 자리에 이유를 적는다.** 빈자리로 두면 화면이 왜 다른지 말해 주지 않는다.
           <Text as="p" color="muted">
-            스냅샷을 만들 권한이 없습니다. 목록은 볼 수 있습니다.
+            열람자는 스냅샷을 저장할 수 없습니다.
           </Text>
         )}
 
         {notice === null ? null : notice.kind === 'saved' ? (
           <Alert color="success" live="polite">
-            {notice.tag} 저장됨
+            {notice.tag} 저장했습니다
           </Alert>
         ) : notice.kind === 'restored' ? (
           <RestoreNotice tag={notice.tag} result={notice.result} />
@@ -474,7 +475,7 @@ function SnapshotsScreen(props: {
 
       <section aria-label="스냅샷 목록">
         {props.snapshots.length === 0 ? (
-          <EmptyState title="아직 스냅샷이 없습니다." size="sm" />
+          <EmptyState title="스냅샷이 없습니다" size="sm" />
         ) : (
           <List wrap divider>
             {props.snapshots.map((snapshot) => (
@@ -485,12 +486,16 @@ function SnapshotsScreen(props: {
                 action={
                   abilities.restoreSnapshot ? (
                     <Button size="sm" color="danger" disabled={restoring !== null} onClick={() => setConfirming(snapshot)}>
-                      이 상태로 되돌리기
+                      복원
                     </Button>
                   ) : undefined
                 }
               >
-                <span data-wb-author="">{snapshot.createdByName}</span> · <span data-wb-time="">{snapshot.createdAt}</span> ·{' '}
+                <span data-wb-author="">{snapshot.createdByName}</span> ·{' '}
+                <time data-wb-time="" dateTime={snapshot.createdAt}>
+                  {formatWhen(snapshot.createdAt)}
+                </time>{' '}
+                ·{' '}
                 {/* **`payloadBytes`를 그대로 그린다**(설계서 「열린 질문」의 스냅샷 보관 정책을 닫을 관측이다).
                     `toLocaleString`은 자릿수 구분만 하고 단위를 바꾸지 않는다 — KB로 접으면
                     작은 스냅샷들이 전부 `0KB`가 되어 관측이 사라진다. */}
@@ -512,9 +517,9 @@ function SnapshotsScreen(props: {
           if (!open) setConfirming(null)
         }}
         tone="danger"
-        title={`${confirming?.tag ?? ''}(으)로 되돌립니다`}
-        description="프로젝트 전체가 바뀝니다. 공통코드 표를 담은 스냅샷이면 공통코드 표도 그 시점으로 돌아갑니다."
-        confirmLabel="되돌린다"
+        title={`‘${confirming?.tag ?? ''}’ 스냅샷을 복원할까요?`}
+        description="프로젝트 전체가 이 시점으로 돌아갑니다. 공통코드가 저장된 스냅샷이면 공통코드도 함께 돌아갑니다. 현재 상태는 새 스냅샷으로 저장됩니다."
+        confirmLabel="복원"
         isConfirmDisabled={restoring !== null}
         onConfirm={() => {
           if (confirming !== null) void runRestore(confirming)

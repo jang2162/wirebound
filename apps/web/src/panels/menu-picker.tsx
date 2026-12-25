@@ -60,7 +60,7 @@ export function MenuPicker(props: {
         >
           {/* 첫 항목은 자리표시다. 이것이 없으면 목록을 여는 순간 첫 메뉴가 고른 것으로
               읽히고, 같은 값을 다시 고를 때 `change`가 나지 않는다. */}
-          <option value={NONE}>고르세요</option>
+          <option value={NONE}>메뉴 선택</option>
           {props.options.map((option) => (
             <option key={option.id} value={option.id}>
               {option.path}

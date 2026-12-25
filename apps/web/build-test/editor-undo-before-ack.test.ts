@@ -160,19 +160,17 @@ describe.skipIf(!전제.ok)('ack 전의 Cmd+Z', () => {
       await t.page.waitForTimeout(DELAY_MS * 3)
       const final = await server(t.P)
       expect(final).toEqual({ ids: ['n_text0000001', 'n_text0000003', 'n_field000001'], headSeq: 3 })
-      expect(await t.page.locator('[data-wb-notice="edit"]').allTextContents()).toEqual([
-        '되돌리기 전에 새 편집이 있어 되돌리지 않았습니다.',
-      ])
+      expect(await t.page.locator('[data-wb-notice="edit"]').allTextContents()).toEqual(['새 편집이 있어 실행을 취소하지 않았습니다.'])
     } finally {
       await t.close()
     }
   })
 
-  it('키보드 Cmd+Z 와 머리 «되돌리기» 단추를 함께 눌러도 한 단계만 나간다 — 페이지가 비지 않는다', async () => {
+  it('키보드 Cmd+Z 와 머리 «실행 취소» 단추를 함께 눌러도 한 단계만 나간다 — 페이지가 비지 않는다', async () => {
     const t = await movedWithAckPending('undo-key-and-button')
     try {
       await t.page.keyboard.press('ControlOrMeta+z')
-      await t.page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기', exact: true }).click()
+      await t.page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소', exact: true }).click()
       expect(noAckYet(t.log, t.T0)).toEqual([])
       await poll(
         '되돌림이 서버에 닿는다',
@@ -187,7 +185,7 @@ describe.skipIf(!전제.ok)('ack 전의 Cmd+Z', () => {
     }
   })
 
-  const REDO_NOTICE = '되돌리는 중입니다 — 서버에 닿은 뒤에 다시 실행할 수 있습니다.'
+  const REDO_NOTICE = '실행을 취소하는 중입니다. 잠시 뒤 다시 시도하세요.'
 
   it('미룬 되돌리기 위에 누른 Cmd+Shift+Z 는 이유를 말하고 아무것도 더 보내지 않는다(L-089)', async () => {
     const t = await movedWithAckPending('redo-while-deferred')
@@ -311,7 +309,10 @@ describe.skipIf(!전제.ok)('ack 전의 Cmd+Z', () => {
         patches,
         held,
         server: await server(P),
-        alerts: { canceled: alerts.includes('편집 2개가 취소됐습니다'), unsaved: alerts.includes('되돌리려던 편집이 저장되지 않아') },
+        alerts: {
+          canceled: alerts.includes('편집 2개가 취소되었습니다'),
+          unsaved: alerts.includes('저장되지 않은 편집이라 실행을 취소하지'),
+        },
       }).toEqual({
         patches: 1,
         held: 1,

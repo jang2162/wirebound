@@ -31,8 +31,8 @@ export function TreeToggle(props: { foldable: boolean; folded: boolean; onToggle
       aria-hidden="true"
       tabIndex={-1}
       // 접근성 트리에는 안 서지만 아이콘만 남은 단추의 꼴(이름 = `title` = 얹기 전의 글 — `shell/icons.ts` 머리말)은 지킨다.
-      aria-label={props.folded ? '펴기' : '접기'}
-      title={props.folded ? '펴기' : '접기'}
+      aria-label={props.folded ? '펼치기' : '접기'}
+      title={props.folded ? '펼치기' : '접기'}
       onClick={props.onToggle}
     >
       {shellIcon(props.folded ? 'expand' : 'collapse', 14)}
@@ -45,7 +45,7 @@ export function TreeFoldButtons(props: { onCollapse: () => void; onExpand: () =>
   return (
     <>
       <IconButton size="sm" label="모두 접기" icon={uiIcon('collapseAll')} onClick={props.onCollapse} />
-      <IconButton size="sm" label="모두 펴기" icon={uiIcon('expandAll')} onClick={props.onExpand} />
+      <IconButton size="sm" label="모두 펼치기" icon={uiIcon('expandAll')} onClick={props.onExpand} />
     </>
   )
 }

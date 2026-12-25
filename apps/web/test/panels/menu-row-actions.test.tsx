@@ -112,8 +112,8 @@ describe('줄 행동의 항목 — spec 「트리」 표', () => {
     await open()
     const row = rowNamed(treeRegion(), '회원관리')
 
-    expect(itemsOf(row, '+')).toEqual(['하위 메뉴', '페이지 추가', '팝업 페이지 추가', 'JSON 에서 가져오기…'])
-    expect(itemsOf(row, '…')).toEqual(['이름 변경', '위로', '아래로', '들여쓰기', '내어쓰기', '삭제'])
+    expect(itemsOf(row, '+')).toEqual(['하위 메뉴', '페이지 추가', '팝업 페이지 추가', 'JSON 가져오기…'])
+    expect(itemsOf(row, '…')).toEqual(['이름 바꾸기', '위로', '아래로', '들여쓰기', '내어쓰기', '삭제'])
   })
 
   it('페이지 줄: `+` 없음, `…` 이름 변경 · 옮기기 · 위로 · 아래로 · JSON 내보내기 · 삭제 — 상태를 다루는 입구는 «페이지 정보» 탭이다', async () => {
@@ -121,7 +121,7 @@ describe('줄 행동의 항목 — spec 「트리」 표', () => {
     const row = rowNamed(treeRegion(), '회원 상세')
 
     expect(rowToggle(row, '+')).toBeNull()
-    expect(itemsOf(row, '…')).toEqual(['이름 변경', '옮기기', '위로', '아래로', 'JSON 내보내기', '삭제'])
+    expect(itemsOf(row, '…')).toEqual(['이름 바꾸기', '이동', '위로', '아래로', 'JSON 내보내기', '삭제'])
   })
 
   it('접근 이름이 줄마다 갈린다 — «회원관리 추가» · «회원관리 더 보기»', async () => {
@@ -151,7 +151,7 @@ describe('줄 행동을 열면 그 줄이 먼저 골라진다', () => {
     const api = await open('/projects/p-1/pages/pg-list')
     const detail = rowNamed(treeRegion(), '회원 상세')
 
-    fireEvent.click(rowAction(treeRegion(), '이름 변경', detail))
+    fireEvent.click(rowAction(treeRegion(), '이름 바꾸기', detail))
     const input = within(treeRegion()).getByRole('textbox', { name: '이름' }) as HTMLInputElement
     // 초기값이 그 페이지의 제목이다(열린 페이지의 것이 아니다).
     expect(input.value).toBe('회원 상세')
@@ -169,7 +169,7 @@ describe('줄 행동을 열면 그 줄이 먼저 골라진다', () => {
     const detail = rowNamed(treeRegion(), '회원 상세')
 
     fireEvent.click(rowAction(treeRegion(), '삭제', detail))
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '정말 삭제합니까?', hidden: true }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '삭제할까요?', hidden: true }))
 
     await waitFor(() => expect(api.deletePage).toHaveBeenCalledTimes(1))
     expect(api.deletePage).toHaveBeenCalledWith('p-1', 'pg-detail')
@@ -181,13 +181,13 @@ describe('줄 행동을 열면 그 줄이 먼저 골라진다', () => {
     await open()
     const auth = rowNamed(treeRegion(), '권한')
     fireEvent.click(rowAction(treeRegion(), '삭제', auth))
-    const confirm = within(treeRegion()).getByRole('button', { name: '정말 삭제합니까?', hidden: true })
+    const confirm = within(treeRegion()).getByRole('button', { name: '삭제할까요?', hidden: true })
     // 확인 단추가 포커스를 받는다 — Enter 가 두 번째 누름이고 Escape 가 그 자리의 취소다.
     expect(document.activeElement).toBe(confirm)
 
     fireEvent.click(rowToggle(auth, '…') as HTMLElement)
 
-    expect(within(treeRegion()).queryByRole('button', { name: '정말 삭제합니까?', hidden: true })).not.toBeNull()
+    expect(within(treeRegion()).queryByRole('button', { name: '삭제할까요?', hidden: true })).not.toBeNull()
   })
 })
 

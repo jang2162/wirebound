@@ -449,7 +449,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
                 ]
               }),
             ),
-            toggles: live.filter((node) => ['접기', '펴기'].includes(node.name?.value)).length,
+            toggles: live.filter((node) => ['접기', '펼치기'].includes(node.name?.value)).length,
           }
         }
         const before = await ax(['가', '다', '나', '가2'])
@@ -556,13 +556,13 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
     const target = page.locator(`${TREE} [data-tree-row][data-tree-id="${fx.ids['가2']}"]`)
     await menuRow(page, fx.ids['가2']!).hover()
     await target.getByRole('button', { name: '가2 더 보기', exact: true }).click()
-    await item(page, '옮기기').click()
+    await item(page, '이동').click()
     await page.locator('.wb-shell-menu-picker').waitFor()
   }
 
   describe('4 · 고르개 안의 Delete', () => {
     /** 고치기 전에도 초록인 잠금 케이스다 — 메뉴 트리의 키 처리가 «옮기기»가 열린 동안 편집 단축키를 안 받는다(`src/panels/menu-tree.tsx` 의 `handleKeyDown`). */
-    it('메뉴 트리 «옮기기» 목록 안의 Delete · Backspace 는 고른 페이지의 삭제 확인을 안 걸고 목록은 열린 채다', async () => {
+    it('메뉴 트리 «이동» 목록 안의 Delete · Backspace 는 고른 페이지의 삭제 확인을 안 걸고 목록은 열린 채다', async () => {
       const results: Record<string, unknown> = {}
       for (const key of ['Delete', 'Backspace']) {
         const fx = await fixture(`move-del-${key.toLowerCase()}`)
@@ -589,7 +589,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
   })
 
   describe('5 · 고르개를 닫은 뒤의 포커스', () => {
-    it('메뉴 트리 «옮기기»를 «취소»로 닫으면 포커스가 연 자리로 돌아온다', async () => {
+    it('메뉴 트리 «이동»를 «취소»로 닫으면 포커스가 연 자리로 돌아온다', async () => {
       const cases: [string, (page: Page, fx: Fixture) => Promise<void>, (page: Page) => Promise<void>][] = [
         [
           '메뉴 트리 «옮기기» · «취소» Enter',
@@ -660,10 +660,10 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         const { page, close } = await open(fx.url)
         try {
           await nodeRow(page, 'n_text0000002').click()
-          await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
-          await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('Divider')
+          await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+          await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('Divider')
           await page.locator('[data-wb-palette-card="Divider"]').waitFor()
-          await page.getByRole('button', { name: '구분선 넣기', exact: true }).focus()
+          await page.getByRole('button', { name: '구분선 추가', exact: true }).focus()
           await page.keyboard.press('ArrowDown')
           results['카드 «넣기» · ↓'] = { selected: await selectedNode(page), focus: await focusOf(page), server: await serverPage(fx.url) }
         } finally {
@@ -708,7 +708,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
           menus: 1,
           server: WHOLE,
         },
-        '카드 «넣기» · ↓': { selected: 'n_text0000003', focus: '구분선 넣기', server: WHOLE },
+        '카드 «넣기» · ↓': { selected: 'n_text0000003', focus: '구분선 추가', server: WHOLE },
         '닫은 … 에서 ↓': { closed: { menus: 0, focus: 'Text 글 2 더 보기' }, menus: 1, focus: 'menuitem', selected: 'n_text0000002' },
         '메뉴 트리 닫힌 … 에서 Alt+↓': { menus: 1, server: TREE_WHOLE },
       })
@@ -820,7 +820,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         // eslint-disable-next-line no-console
         console.log(`[N4 꺼진 항목] ${JSON.stringify(result)}`)
         expect(result).toEqual({
-          off: ['위로앞에 형제가 있는 노드를 고르세요', '들여쓰기앞 형제가 자식을 담을 수 있어야 합니다'],
+          off: ['위로첫 번째 노드입니다', '들여쓰기위 노드에 하위 노드를 넣을 수 없습니다'],
           menus: 1,
           focus: 'menuitem',
           server: WHOLE,
@@ -867,7 +867,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         const target = page.locator(`${TREE} [data-tree-row][data-tree-id="${fx.ids['나']}"]`)
         await menuRow(page, fx.ids['나']!).hover()
         await target.getByRole('button', { name: '나 추가', exact: true }).click()
-        await page.getByRole('menuitem', { name: 'JSON 에서 가져오기…', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'JSON 가져오기…', exact: true }).click()
         await page.getByRole('dialog').waitFor()
         await ok(
           stack.request(bob, 'DELETE', `${fx.P}/menu/${fx.ids['나']}`, {
@@ -1181,7 +1181,7 @@ describe.skipIf(!전제.ok)('키보드 구멍 묶음 — 실브라우저', () =>
         const target = page.locator(`${TREE} [data-tree-row][data-tree-id="${fx.ids['나']}"]`)
         await menuRow(page, fx.ids['나']!).hover()
         await target.getByRole('button', { name: '나 추가', exact: true }).click()
-        await page.getByRole('menuitem', { name: 'JSON 에서 가져오기…', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'JSON 가져오기…', exact: true }).click()
         const dialog = page.getByRole('dialog')
         await dialog.waitFor()
         const cdp = await context.newCDPSession(page)

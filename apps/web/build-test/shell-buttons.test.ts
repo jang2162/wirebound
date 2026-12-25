@@ -90,7 +90,7 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
       {
         name: '테마 관리',
         path: '/admin/themes',
-        ready: (page) => page.getByRole('list', { name: '판 목록' }).getByRole('listitem').first().waitFor(),
+        ready: (page) => page.getByRole('list', { name: '버전 목록' }).getByRole('listitem').first().waitFor(),
       },
       { name: '사용자', path: '/admin/users', ready: (page) => page.locator('tbody tr').nth(1).waitFor() },
       { name: '초대 링크', path: '/admin/invites', ready: (page) => page.locator('tbody tr').first().waitFor() },
@@ -131,9 +131,9 @@ describe.skipIf(!전제.ok)('셸 단추의 두 높이 — 실브라우저', () =
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width, height: 900 } })
       try {
         await page.goto('/admin/themes')
-        await page.getByRole('list', { name: '판 목록' }).getByRole('listitem').first().waitFor()
+        await page.getByRole('list', { name: '버전 목록' }).getByRole('listitem').first().waitFor()
         const rows = await page.evaluate(() =>
-          [...document.querySelectorAll('ul[aria-label="판 목록"] > li')].map((row) => {
+          [...document.querySelectorAll('ul[aria-label="버전 목록"] > li')].map((row) => {
             const box = (el: Element | null) => {
               const rect = el?.getBoundingClientRect()
               return rect === undefined ? null : { top: rect.top, height: rect.height, mid: rect.top + rect.height / 2 }

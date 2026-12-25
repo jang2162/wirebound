@@ -60,7 +60,7 @@ function header(): HTMLElement {
 
 /** 셸의 하단 바 — 통지 줄이 여기 선다(`src/shell/shell-footer.tsx`). */
 function footer(): HTMLElement {
-  return screen.getByRole('contentinfo', { name: '하단 바' })
+  return screen.getByRole('contentinfo', { name: '상태 표시줄' })
 }
 
 /**

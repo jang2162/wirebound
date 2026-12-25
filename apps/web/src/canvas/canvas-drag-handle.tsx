@@ -90,8 +90,8 @@ export function CanvasDragHandle(props: {
         ref={buttonRef}
         type="button"
         className="wb-shell-canvas-handle"
-        aria-label={`${props.label} 옮기기`}
-        title={`${props.label} 옮기기`}
+        aria-label={`${props.label} 이동`}
+        title={`${props.label} 이동`}
         style={{
           left: props.box.left - OUTSIDE * scale,
           top: props.box.top - OUTSIDE * scale,

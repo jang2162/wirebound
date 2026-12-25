@@ -291,21 +291,21 @@ export function ListControl(props: ListControlProps): ReactElement {
                 <input
                   className="wb-shell-list-pick"
                   type="radio"
-                  aria-label={`${nth(index)} 고르기`}
+                  aria-label={`${nth(index)} 선택`}
                   checked={item.selected}
                   disabled={disabled}
                   onChange={() => pick(index)}
                 />
               ) : (
                 <Checkbox isSelected={item.selected} isDisabled={disabled} onChange={() => pick(index)}>
-                  <span className="wb-sr">{`${nth(index)} 고르기`}</span>
+                  <span className="wb-sr">{`${nth(index)} 선택`}</span>
                 </Checkbox>
               ))}
             {pairs && cell(index, 'key', `${nth(index)} ${kind === 'file' ? '이름' : '키'}`)}
             {cell(index, 'value', `${nth(index)} ${kind === 'file' ? '크기' : pairs ? '값' : '항목'}`)}
             {iconButton(`${index + 1}번째 위로`, 'moveUp', index === 0, () => moveItem(index, -1))}
             {iconButton(`${index + 1}번째 아래로`, 'moveDown', index === items.length - 1, () => moveItem(index, 1))}
-            {iconButton(`${index + 1}번째 지우기`, 'remove', !canRemove, () => removeItem(index))}
+            {iconButton(`${index + 1}번째 삭제`, 'remove', !canRemove, () => removeItem(index))}
           </li>
         ))}
       </ul>
@@ -315,7 +315,7 @@ export function ListControl(props: ListControlProps): ReactElement {
         </Button>
         {options && (
           <Button size="sm" color="neutral" disabled={disabled || !items.some((item) => item.selected)} onClick={clearPicks}>
-            고른 것 풀기
+            선택 해제
           </Button>
         )}
       </div>

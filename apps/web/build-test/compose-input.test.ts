@@ -98,13 +98,13 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
 
   async function openPalette(page: Page): Promise<void> {
     if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) > 0) return
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
   }
 
   async function showField(page: Page): Promise<void> {
     await openPalette(page)
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('입력 필드')
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('입력 필드')
     await page.locator('[data-wb-palette-card="Field"]').waitFor()
   }
 
@@ -114,7 +114,7 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
     await treeRow(page, id)
       .getByRole('button', { name: /더 보기$/ })
       .click()
-    return page.getByRole('menuitem', { name: '종류 바꾸기…' })
+    return page.getByRole('menuitem', { name: '종류 변경…' })
   }
 
   it('넣기 입구 넷(팔레트 · 구역 줄 · 끌어 놓기 · 붙여넣기)이 모두 «라벨 + 입력 하나» 를 같은 꼴로 세운다', async () => {
@@ -211,14 +211,14 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
     children: [{ id: 'n_input00001', type: 'Input', props: { placeholder: '옛 안내', kind: 'number' } }],
   }
 
-  it('«종류 바꾸기…» → 날짜 — 서버에서 같은 id 의 DateInput · Cmd+Z 가 옛 Input 으로 돌린다', async () => {
+  it('«종류 변경…» → 날짜 — 서버에서 같은 id 의 DateInput · Cmd+Z 가 옛 Input 으로 돌린다', async () => {
     const { P } = await seed('ci-kind-undo', [FIELD])
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
     try {
       await page.goto(P)
       await canvasFrame(page).locator('[data-wb-id="n_input00001"]').waitFor()
       await (await changeKindItem(page, 'n_input00001')).click()
-      await page.getByRole('dialog', { name: '종류 바꾸기…' }).getByRole('button', { name: '날짜', exact: true }).click()
+      await page.getByRole('dialog', { name: '종류 변경…' }).getByRole('button', { name: '날짜', exact: true }).click()
       const piece = async () => (await server(P)).root.children![0]!.children![0]!
       expect(await poll('서버가 날짜로', piece, (node) => node.type === 'DateInput')).toEqual({
         id: 'n_input00001',
@@ -227,7 +227,7 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
       })
       await canvasFrame(page).locator('[data-wb-id="n_input00001"][data-wb-component="DateInput"]').waitFor({ state: 'attached' })
 
-      await page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' }).click()
+      await page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' }).click()
       expect(await poll('되돌리기가 서버를 옛 입력으로', piece, (node) => node.type === 'Input')).toEqual(FIELD.children![0])
     } finally {
       await context.close()
@@ -260,7 +260,7 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
       expect(theirs.status, JSON.stringify(theirs.body)).toBe(200)
       const before = received.filter((f) => f.includes('"type":"page-changed"')).length
       await (await changeKindItem(page, 'n_input00001')).click()
-      const dialog = page.getByRole('dialog', { name: '종류 바꾸기…' })
+      const dialog = page.getByRole('dialog', { name: '종류 변경…' })
       await dialog.getByRole('button', { name: '셀렉트', exact: true }).click()
       // 판 카나리아 — 누른 때 남의 고침은 아직 내 화면에 안 닿았다(바꾸기는 낡은 판 위에서 지어졌다).
       expect(before).toBe(0)
@@ -302,7 +302,7 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
     }
   }, 90_000)
 
-  it('남이 고른 조각은 줄 `…` 가 안 서 «종류 바꾸기…» 에 닿을 길이 없다 — 눌러도 안 골라진다', async () => {
+  it('남이 고른 조각은 줄 `…` 가 안 서 «종류 변경…» 에 닿을 길이 없다 — 눌러도 안 골라진다', async () => {
     const { P } = await seed('ci-kind-lock', [FIELD, { id: 'n_text000001', type: 'Text', props: { content: '다른 곳' } }], true)
     const bobTab = await stack.openTab(stack.users.bob, { viewport: { width: 1440, height: 900 } })
     const aliceTab = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
@@ -327,7 +327,7 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
       await pickInput()
       // 남이 잡은 노드는 고를 수 없어 줄 행동(`…`)이 안 선다 — «종류 바꾸기…» 에 닿을 길이 없다.
       expect(await aliceMore().count()).toBe(0)
-      expect(await aliceTab.page.getByRole('menuitem', { name: '종류 바꾸기…' }).count()).toBe(0)
+      expect(await aliceTab.page.getByRole('menuitem', { name: '종류 변경…' }).count()).toBe(0)
 
       // 대조 — 남이 다른 노드로 옮기면(잠금을 놓으면) 같은 누름으로 줄 `…` 가 서고 «종류 바꾸기…» 가 켜져 있다.
       await treeRow(bobTab.page, 'n_text000001').locator('button').first().click()
@@ -341,7 +341,7 @@ describe.skipIf(!전제.ok)('조합 입력 — 실브라우저', () => {
         15_000,
       )
       await aliceMore().click()
-      expect(await aliceTab.page.getByRole('menuitem', { name: '종류 바꾸기…' }).getAttribute('aria-disabled')).toBe(null)
+      expect(await aliceTab.page.getByRole('menuitem', { name: '종류 변경…' }).getAttribute('aria-disabled')).toBe(null)
       expect((await server(P)).root.children![0]!.children![0]!.type).toBe('Input')
     } finally {
       await aliceTab.context.close()

@@ -246,7 +246,7 @@ describe('상태 줄은 고르기만 한다', () => {
     link.focus()
     fireEvent.keyDown(link, { key: 'Delete' })
     await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(screen.queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '삭제할까요?' })).toBeNull()
     expect(srv.calls).toEqual([])
   })
 })

@@ -284,9 +284,9 @@ import type { WriteConclusion } from './write-ledger'
 const slot = slotsOf(import.meta.url)
 
 /** 페이지를 열지 않았을 때. */
-export const NO_PAGE = '페이지를 열면 페이지 정보가 보입니다'
+export const NO_PAGE = '열린 페이지가 없습니다'
 /** 설명이 비어 있을 때. **빈 자리로 두지 않는다** — 고장과 구분되지 않는다. */
-const NO_DESCRIPTION = '이 페이지에는 아직 설명이 없습니다'
+const NO_DESCRIPTION = '설명이 없습니다'
 /** 조회가 이유 없이 실패했을 때. */
 const LOAD_FAILED = '페이지 설명을 불러오지 못했습니다'
 /** 저장이 이유 없이 실패했을 때. **조회 실패와 갈라 적는다** — 사용자가 할 일이 다르다. */
@@ -297,11 +297,11 @@ const SAVED = '설명을 저장했습니다'
  * 시간 안에 응답이 없어 서버에서 다시 읽는 중(`panels/write-ledger.tsx`의 `'checking'`). **«실패»가
  * 아니다** — 저장됐을 수도 있다.
  */
-const CHECKING = '응답이 없어 저장됐는지 서버에서 확인하는 중입니다'
+const CHECKING = '저장됐는지 확인하는 중입니다'
 /** 다시 읽기도 실패했다 — 결과를 모른다. 잠금은 그대로다. */
-const UNKNOWN = '응답이 없고, 저장됐는지 확인하지도 못했습니다'
+const UNKNOWN = '저장됐는지 확인하지 못했습니다'
 /** 다시 읽었더니 서버의 설명이 보낸 글과 다르다. **초안은 남긴다** — 다시 저장할 수 있다. */
-const NOT_SAVED = '응답이 없어 서버를 다시 읽었더니 이 설명은 저장되지 않았습니다'
+const NOT_SAVED = '설명을 저장하지 못했습니다. 다시 시도하세요.'
 /**
  * 다시 읽었더니 서버의 설명이 보낸 글과 **같다.** «저장했습니다»라고 하지 않는다 — 다시 읽기가 아는 것은
  * **값이 같다**는 것뿐이고 **누가 썼는지**는 모른다. 남이 같은 값을 먼저 저장했고 이 쓰기는 서버에 한 번도
@@ -310,13 +310,13 @@ const NOT_SAVED = '응답이 없어 서버를 다시 읽었더니 이 설명은 
  * 두고 **문장만 사실로** 한다. «변경 없는 저장은 보내지 않는다»로는 못 막는다: 보낼 때는 서버 값과
  * 달랐다(`dirty`), 같아진 것은 그 뒤다.
  */
-const MATCHED = '응답이 없어 서버를 다시 읽었더니 서버의 설명이 이 글과 같습니다'
+const MATCHED = '저장된 설명이 작성한 내용과 같습니다'
 /**
  * 409 에 실린 지금 값이 보낸 글과 **같다**(`judgeMeta`의 `'mine'`). 바탕은 달랐다 — 누가(내 앞 저장이 늦게
  * 커밋됐거나 남이) 같은 글을 먼저 저장했다. 원하던 상태라 초안을 비운다. `MATCHED`와 같은 까닭으로 «저장했습니다»라고
  * 하지 않는다.
  */
-const SAME = '서버의 설명이 이미 이 글과 같습니다'
+const SAME = '저장된 설명이 작성한 내용과 같습니다'
 
 /**
  * **칸마다 다른 말** — 이름과 설명은 같은 저장 장치(`useMetaWrite`)를 지나고 말만 갈린다. 설명의 말이 위 상수이고(각 문장의 까닭은 그
@@ -328,9 +328,9 @@ const WORDS: Record<MetaField, { what: MetaWhat; saveFailed: string; saved: stri
     what: '제목',
     saveFailed: '이름을 저장하지 못했습니다',
     saved: '이름을 저장했습니다',
-    notSaved: '응답이 없어 서버를 다시 읽었더니 이 이름은 저장되지 않았습니다',
-    matched: '응답이 없어 서버를 다시 읽었더니 서버의 이름이 이 글과 같습니다',
-    same: '서버의 이름이 이미 이 글과 같습니다',
+    notSaved: '이름을 저장하지 못했습니다. 다시 시도하세요.',
+    matched: '저장된 이름이 작성한 내용과 같습니다',
+    same: '저장된 이름이 작성한 내용과 같습니다',
   },
   description: { what: '설명', saveFailed: SAVE_FAILED, saved: SAVED, notSaved: NOT_SAVED, matched: MATCHED, same: SAME },
 }
@@ -833,7 +833,7 @@ export function PageMeta(props: {
   const description = useMetaWrite('description', projectId, pageId, meta)
 
   if (state.status === 'loading') {
-    return <PanelNotice live>불러오는 중…</PanelNotice>
+    return <PanelNotice live>불러오는 중</PanelNotice>
   }
   if (state.status === 'failed') {
     // 세션이 끊겼으면 오류 문장이 아니라 로그인이다 — 조회 실패 자리들과 같은 규칙이다.
@@ -909,7 +909,7 @@ export function PageMeta(props: {
         </Button>
         {titleValue !== state.title && (
           <Badge color="warn" className="wb-start">
-            바뀜
+            변경됨
           </Badge>
         )}
       </form>
@@ -951,7 +951,7 @@ export function PageMeta(props: {
         </Button>
         {descriptionValue !== descriptionServer && (
           <Badge color="warn" className="wb-start">
-            바뀜
+            변경됨
           </Badge>
         )}
       </form>

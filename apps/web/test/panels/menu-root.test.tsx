@@ -81,7 +81,7 @@ async function open(menu: () => TreeMenuNode[] = () => [], overrides: Partial<Ap
   return harness
 }
 
-const EMPTY_TEXT = '메뉴가 없습니다.'
+const EMPTY_TEXT = '메뉴가 없습니다'
 const ROOT_BUTTON = '최상위 메뉴'
 
 function treeRegion(): HTMLElement {

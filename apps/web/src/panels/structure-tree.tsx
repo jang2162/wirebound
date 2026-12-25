@@ -643,7 +643,7 @@ function StructureNode(props: {
           {/* 펼침 단추는 줄 단추 **뒤**에 두고 CSS 가 앞에 세운다(`./tree-fold.tsx` 머리말 «DOM 에서는 줄 단추 뒤다»). */}
           <TreeToggle foldable={foldable} folded={folded} onToggle={() => props.fold.toggle(node.id)} />
           {emptyHidden > 0 && (
-            <span className="wb-shell-structure-empty-zones" title="이 줄을 고르면 빈 구역 줄이 보입니다">
+            <span className="wb-shell-structure-empty-zones" title="선택하면 빈 구역이 보입니다">
               {emptyZonesChip(emptyHidden)}
             </span>
           )}

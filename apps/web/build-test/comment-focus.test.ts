@@ -145,7 +145,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
     return { ring, node }
   }
 
-  it('Tab 으로 묶음에 들면 그 노드 상자에 링이 선다 — 선택 · «달 곳» · 초안은 그대로', async () => {
+  it('Tab 으로 묶음에 들면 그 노드 상자에 링이 선다 — 선택 · «대상» · 초안은 그대로', async () => {
     const P = await fixture()
     const { page, close } = await openTab(P)
     try {
@@ -969,7 +969,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
           () => inPane(page, '[data-wb-comment-pointed="n_t35"]'),
           (place) => place !== null && !place.inside,
         )
-        await page.getByRole('group', { name: '줌' }).getByRole('button', { name: '축소', exact: true }).click()
+        await page.getByRole('group', { name: '확대/축소' }).getByRole('button', { name: '축소', exact: true }).click()
         await frames(page)
         await page.waitForTimeout(200)
         expect(await rings(page)).toEqual(['n_t35'])

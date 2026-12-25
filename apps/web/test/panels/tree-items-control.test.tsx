@@ -31,7 +31,7 @@ const ITEMS = [
 const doc = (items: unknown) => pageDoc({ id: 'n-root', type: 'Page', children: [{ id: 'n-tree', type: 'Tree', props: { items } }] })
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널', hidden: true })
+  return screen.getByRole('complementary', { name: '오른쪽 패널', hidden: true })
 }
 
 function selectTree(): void {
@@ -177,9 +177,9 @@ describe('트리 항목 칸 — 계층 · 차례', () => {
       return read
     })
     expect(reasons).toEqual([
-      ['true', '앞에 형제가 있어야 합니다'],
-      ['true', '앞에 형제 항목이 있어야 합니다'],
-      ['true', '부모 항목이 있어야 합니다'],
+      ['true', '첫 번째 항목입니다'],
+      ['true', '위에 같은 단계의 항목이 없습니다'],
+      ['true', '상위 항목이 없습니다'],
     ])
   })
 })
@@ -219,9 +219,9 @@ describe('트리 항목 칸 — 지우기 · 펼침', () => {
     const { calls, api } = editable()
     await openPage(doc([{ label: '가', open: true, children: [{ label: '나', children: [{ label: '다' }] }] }]), { apiOverrides: api })
     selectTree()
-    pick('1-1-1', '지우기')
+    pick('1-1-1', '삭제')
     expect(await committed(calls)).toEqual([{ label: '가', open: true, children: [{ label: '나' }] }])
-    pick('1-1', '지우기')
+    pick('1-1', '삭제')
     expect(await committed(calls, 2)).toEqual([{ label: '가' }])
   })
 

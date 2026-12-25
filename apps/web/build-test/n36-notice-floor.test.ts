@@ -91,7 +91,7 @@ describe.skipIf(!전제.ok)('판 바닥 · 통지 여덟 — 실브라우저', (
   }
 
   async function openPaletteAtMax(page: Page): Promise<void> {
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
     await page.getByRole('separator', { name: '컴포넌트 목록 높이' }).focus()
     await page.keyboard.press('End')

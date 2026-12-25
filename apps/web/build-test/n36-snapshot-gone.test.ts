@@ -74,9 +74,9 @@ describe.skipIf(!전제.ok)('상한이 지운 안전망의 되돌리기', () => 
       expect(serverIds).not.toContain(oldest)
       expect(await oldestRow.count()).toBe(1)
 
-      await oldestRow.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+      await oldestRow.getByRole('button', { name: '복원' }).click()
       await oldestRow.page().waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
-      await oldestRow.page().getByRole('button', { name: '되돌린다' }).click()
+      await oldestRow.page().getByRole('button', { name: '복원' }).click()
       // 끝 조건은 답이 닿았다는 것 — 서버가 404 를 냈다는 카나리아(문장이든 줄이 빠졌든 어느 쪽으로도 끝난다).
       await poll(
         '복원의 답이 화면에 선다',
@@ -100,9 +100,9 @@ describe.skipIf(!전제.ok)('상한이 지운 안전망의 되돌리기', () => 
       // 성질 — 사라진 줄이 빠지고, 까닭을 말한다. 서버가 가진 줄만 상자에 남는다.
       expect(shown.가장오래된줄).toBe(0)
       expect(shown.행).toBe(serverIds.length)
-      expect(shown.알림.join(' ')).toContain('이미 지워졌습니다')
+      expect(shown.알림.join(' ')).toContain('이미 삭제된 스냅샷입니다')
       // 지워진 안전망은 «복원됐는지 모른다» 가 아니다 — 서버가 커밋 전에 거절했다.
-      expect(shown.알림.join(' ')).not.toContain('복원됐는지 알 수 없습니다')
+      expect(shown.알림.join(' ')).not.toContain('복원했는지 확인하지 못했습니다')
     } finally {
       await context.close()
     }

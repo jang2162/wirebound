@@ -178,9 +178,9 @@ function chosen(panel: HTMLElement, name: 'PPTX' | 'HTML 번들'): boolean {
 /** 열고 **PPTX로 바꾼** 상자. 그 형식의 무언가가 그려질 때까지 기다린다. */
 async function openPptx(overrides: Partial<ApiClient>): Promise<HTMLElement> {
   const panel = await open(overrides)
-  await within(panel).findByText(/페이지 \d+장을 내보냅니다/)
+  await within(panel).findByText(/페이지 \d+개를 내보냅니다/)
   fireEvent.click(formatOf(panel, 'PPTX'))
-  await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
+  await within(panel).findByRole('region', { name: '슬라이드로 내보낼 페이지', hidden: true })
   return panel
 }
 
@@ -191,7 +191,7 @@ async function openPptx(overrides: Partial<ApiClient>): Promise<HTMLElement> {
  * 고쳐진 채 남는다. 갈래마다 다른 것은 경고의 **이름들**뿐이므로 그것만 받는다.
  */
 function 경고가링크보다앞(panel: HTMLElement, 이름들: readonly string[]): void {
-  const link = within(panel).getByRole('button', { name: /내려받기$/ })
+  const link = within(panel).getByRole('button', { name: /다운로드$/ })
 
   for (const 이름 of 이름들) {
     const 구역 = within(panel).getByRole('region', { name: 이름 })
@@ -258,7 +258,7 @@ describe('내보내기 화면', () => {
 
   it('누르면 실릴 페이지 수를 말한다', async () => {
     const panel = await open(api(깨끗한))
-    expect(await within(panel).findByText('페이지 2장을 내보냅니다')).toBeTruthy()
+    expect(await within(panel).findByText('페이지 2개를 내보냅니다')).toBeTruthy()
   })
 
   it('페이지마다 상호작용에 적을 경로를 보인다', async () => {
@@ -272,7 +272,7 @@ describe('내보내기 화면', () => {
     const 저장 = 저장을본다()
     try {
       const panel = await open(api(깨끗한))
-      fireEvent.click(await within(panel).findByRole('button', { name: 'wirebound-export-admin-console.zip 내려받기' }))
+      fireEvent.click(await within(panel).findByRole('button', { name: 'wirebound-export-admin-console.zip 다운로드' }))
       await waitFor(() => expect(저장.저장한()).toHaveLength(1))
       expect(저장.저장한()[0]).toEqual({ fileName: 'wirebound-export-admin-console.zip', text: 'html' })
     } finally {
@@ -282,11 +282,11 @@ describe('내보내기 화면', () => {
 
   it('깨끗하면 경고를 하나도 안 그린다', async () => {
     const panel = await open(api(깨끗한))
-    await within(panel).findByText('페이지 2장을 내보냅니다')
+    await within(panel).findByText('페이지 2개를 내보냅니다')
 
-    expect(within(panel).queryByRole('region', { name: '그리지 못한 노드', hidden: true })).toBeNull()
-    expect(within(panel).queryByRole('region', { name: '겹친 페이지 경로', hidden: true })).toBeNull()
-    expect(within(panel).queryByRole('region', { name: '이어지지 않는 링크', hidden: true })).toBeNull()
+    expect(within(panel).queryByRole('region', { name: '표시하지 못한 노드', hidden: true })).toBeNull()
+    expect(within(panel).queryByRole('region', { name: '중복된 페이지 경로', hidden: true })).toBeNull()
+    expect(within(panel).queryByRole('region', { name: '끊긴 링크', hidden: true })).toBeNull()
     expect(within(panel).queryByRole('region', { name: '테마 경고', hidden: true })).toBeNull()
   })
 
@@ -302,7 +302,7 @@ describe('내보내기 화면', () => {
   describe('어긋난 것을 미리 말한다', () => {
     it('그리지 못한 노드를 **페이지 이름으로** 말한다', async () => {
       const panel = await open(api(어긋난))
-      const 구역 = await within(panel).findByRole('region', { name: '그리지 못한 노드', hidden: true })
+      const 구역 = await within(panel).findByRole('region', { name: '표시하지 못한 노드', hidden: true })
 
       expect(within(구역).getByText(/관리자 회원 목록/)).toBeTruthy()
       expect(within(구역).getByText(/알 수 없는 타입: Blorb/)).toBeTruthy()
@@ -313,21 +313,21 @@ describe('내보내기 화면', () => {
 
     it('겹친 경로를 말한다', async () => {
       const panel = await open(api(어긋난))
-      const 구역 = await within(panel).findByRole('region', { name: '겹친 페이지 경로', hidden: true })
+      const 구역 = await within(panel).findByRole('region', { name: '중복된 페이지 경로', hidden: true })
       expect(within(구역).getByText('page:관리자/회원/상세')).toBeTruthy()
     })
 
     it('이어지지 않는 링크를 갈래마다 다르게 말한다', async () => {
       const panel = await open(api(어긋난))
-      const 구역 = await within(panel).findByRole('region', { name: '이어지지 않는 링크', hidden: true })
+      const 구역 = await within(panel).findByRole('region', { name: '끊긴 링크', hidden: true })
 
-      expect(within(구역).getByText(/그 경로의 페이지가 없습니다/)).toBeTruthy()
-      expect(within(구역).getByText(/그 경로의 페이지가 둘 이상입니다/)).toBeTruthy()
+      expect(within(구역).getByText(/경로가 같은 페이지가 여러 개입니다/)).toBeTruthy()
+      expect(within(구역).getByText(/: 페이지가 없습니다 \(링크가 있는 페이지:/)).toBeTruthy()
     })
 
     it('어긋난 것이 있어도 내려받을 수는 있다', async () => {
       const panel = await open(api(어긋난))
-      expect(await within(panel).findByRole('button', { name: /내려받기$/ })).toBeTruthy()
+      expect(await within(panel).findByRole('button', { name: /다운로드$/ })).toBeTruthy()
     })
 
     /**
@@ -336,9 +336,9 @@ describe('내보내기 화면', () => {
      */
     it('경고 셋이 내려받기 링크보다 앞에 있다', async () => {
       const panel = await open(api(어긋난))
-      await within(panel).findByRole('region', { name: '그리지 못한 노드', hidden: true })
+      await within(panel).findByRole('region', { name: '표시하지 못한 노드', hidden: true })
 
-      경고가링크보다앞(panel, ['그리지 못한 노드', '겹친 페이지 경로', '이어지지 않는 링크'])
+      경고가링크보다앞(panel, ['표시하지 못한 노드', '중복된 페이지 경로', '끊긴 링크'])
     })
   })
 
@@ -457,7 +457,7 @@ describe('내보내기 화면', () => {
       const 글꼴 = within(panel).getByRole('region', { name: '글꼴 경고', hidden: true })
       expect(within(글꼴).getByText('이 서버에 한글 글꼴이 없어 화면 이미지를 그리지 않았습니다')).toBeTruthy()
       expect(within(panel).getByRole('region', { name: '화면 이미지가 없는 페이지', hidden: true })).toBeTruthy()
-      expect(within(panel).getByRole('region', { name: '화면 이미지를 그리다 실패한 페이지', hidden: true })).toBeTruthy()
+      expect(within(panel).getByRole('region', { name: '화면 이미지를 만들지 못한 페이지', hidden: true })).toBeTruthy()
     })
 
     /**
@@ -471,9 +471,9 @@ describe('내보내기 화면', () => {
       expect(within(없음).getByText('관리자 회원 목록')).toBeTruthy()
       expect(없음.textContent).not.toContain('관리자 회원 상세')
 
-      const 실패 = within(panel).getByRole('region', { name: '화면 이미지를 그리다 실패한 페이지', hidden: true })
+      const 실패 = within(panel).getByRole('region', { name: '화면 이미지를 만들지 못한 페이지', hidden: true })
       // 이유가 붙는 쪽이다 — 뭉뚱그리면 왜 실패했는지 아는 길이 다시 사라진다.
-      expect(within(실패).getByText(/관리자 회원 상세 — 페이지를 여는 데 실패했습니다: timeout/)).toBeTruthy()
+      expect(within(실패).getByText(/관리자 회원 상세: 페이지를 여는 데 실패했습니다: timeout/)).toBeTruthy()
       expect(실패.textContent).not.toContain('관리자 회원 목록')
     })
 
@@ -482,14 +482,14 @@ describe('내보내기 화면', () => {
 
       expect(within(panel).queryByRole('region', { name: '글꼴 경고', hidden: true })).toBeNull()
       expect(within(panel).queryByRole('region', { name: '화면 이미지가 없는 페이지', hidden: true })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '화면 이미지를 그리다 실패한 페이지', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '화면 이미지를 만들지 못한 페이지', hidden: true })).toBeNull()
     })
 
     /** 경고가 내려받기 링크보다 **먼저** 온다 — 아래 두면 사람이 누르고 나서 본다. */
     it('경고 셋이 내려받기 링크보다 앞에 있다', async () => {
       const panel = await openPptx(api(형식별(깨끗한, pptx어긋난)))
 
-      경고가링크보다앞(panel, ['글꼴 경고', '화면 이미지가 없는 페이지', '화면 이미지를 그리다 실패한 페이지'])
+      경고가링크보다앞(panel, ['글꼴 경고', '화면 이미지가 없는 페이지', '화면 이미지를 만들지 못한 페이지'])
     })
 
     /**
@@ -501,7 +501,7 @@ describe('내보내기 화면', () => {
       const panel = await openPptx(api(형식별(깨끗한, pptx깨끗한)))
 
       expect(within(panel).queryByRole('region', { name: '페이지 경로', hidden: true })).toBeNull()
-      const 목록 = within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
+      const 목록 = within(panel).getByRole('region', { name: '슬라이드로 내보낼 페이지', hidden: true })
       expect(within(목록).getByText('관리자 회원 목록')).toBeTruthy()
       expect(panel.textContent).not.toContain('page:관리자/회원/목록')
     })
@@ -510,7 +510,7 @@ describe('내보내기 화면', () => {
       const 저장 = 저장을본다()
       try {
         const panel = await openPptx(api(형식별(깨끗한, pptx깨끗한)))
-        fireEvent.click(within(panel).getByRole('button', { name: 'wirebound-export-admin-console.pptx 내려받기' }))
+        fireEvent.click(within(panel).getByRole('button', { name: 'wirebound-export-admin-console.pptx 다운로드' }))
         await waitFor(() => expect(저장.저장한()).toHaveLength(1))
         expect(저장.저장한()[0]).toEqual({ fileName: 'wirebound-export-admin-console.pptx', text: 'pptx' })
       } finally {
@@ -529,10 +529,10 @@ describe('내보내기 화면', () => {
       const panel = await openPptx(api(형식별(어긋난, pptx어긋난)))
 
       expect(within(panel).queryByRole('region', { name: '페이지 경로', hidden: true })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '그리지 못한 노드', hidden: true })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '겹친 페이지 경로', hidden: true })).toBeNull()
-      expect(within(panel).queryByRole('region', { name: '이어지지 않는 링크', hidden: true })).toBeNull()
-      expect(within(panel).getByRole('button', { name: /\.pptx 내려받기$/ })).toBeTruthy()
+      expect(within(panel).queryByRole('region', { name: '표시하지 못한 노드', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '중복된 페이지 경로', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '끊긴 링크', hidden: true })).toBeNull()
+      expect(within(panel).getByRole('button', { name: /\.pptx 다운로드$/ })).toBeTruthy()
     })
 
     it('부르는 동안엔 앞 형식의 결과가 이미 없다', async () => {
@@ -544,11 +544,11 @@ describe('내보내기 화면', () => {
 
       // 아직 아무 답도 안 왔는데 앞 형식의 것이 남아 있으면 안 된다.
       expect(within(panel).queryByRole('region', { name: '페이지 경로', hidden: true })).toBeNull()
-      expect(within(panel).queryByRole('button', { name: /내려받기$/ })).toBeNull()
+      expect(within(panel).queryByRole('button', { name: /다운로드$/ })).toBeNull()
       expect(within(panel).getByRole('status')).toBeTruthy()
 
       늦은.놓아주기()
-      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
+      await within(panel).findByRole('region', { name: '슬라이드로 내보낼 페이지', hidden: true })
     })
 
     /**
@@ -568,7 +568,7 @@ describe('내보내기 화면', () => {
       늦은.놓아주기()
       await waitFor(() => expect(늦은.도착함()).toBe(1))
 
-      expect(within(panel).queryByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })).toBeNull()
+      expect(within(panel).queryByRole('region', { name: '슬라이드로 내보낼 페이지', hidden: true })).toBeNull()
       expect(within(panel).getByRole('region', { name: '페이지 경로', hidden: true })).toBeTruthy()
       expect(chosen(panel, 'HTML 번들')).toBe(true)
     })
@@ -589,15 +589,15 @@ describe('내보내기 화면', () => {
       await within(panel).findByRole('status')
 
       fireEvent.click(formatOf(panel, 'PPTX'))
-      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
+      await within(panel).findByRole('region', { name: '슬라이드로 내보낼 페이지', hidden: true })
 
       // 이제야 html이 답한다.
       늦은.놓아주기()
       await waitFor(() => expect(늦은.도착함()).toBe(1))
 
       expect(within(panel).queryByRole('region', { name: '페이지 경로', hidden: true })).toBeNull()
-      expect(within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })).toBeTruthy()
-      expect(within(panel).getByRole('button', { name: /\.pptx 내려받기$/ })).toBeTruthy()
+      expect(within(panel).getByRole('region', { name: '슬라이드로 내보낼 페이지', hidden: true })).toBeTruthy()
+      expect(within(panel).getByRole('button', { name: /\.pptx 다운로드$/ })).toBeTruthy()
       expect(chosen(panel, 'PPTX')).toBe(true)
     })
 
@@ -631,7 +631,7 @@ describe('내보내기 화면', () => {
       expect(within(panel).queryByRole('alert')).toBeNull()
       expect(panel.textContent).not.toContain(늦은실패)
       expect(within(panel).getByRole('region', { name: '페이지 경로', hidden: true })).toBeTruthy()
-      expect(within(panel).getByRole('button', { name: /\.zip 내려받기$/ })).toBeTruthy()
+      expect(within(panel).getByRole('button', { name: /\.zip 다운로드$/ })).toBeTruthy()
     })
 
     /**
@@ -654,7 +654,7 @@ describe('내보내기 화면', () => {
       await within(panel).findByRole('status')
 
       fireEvent.click(formatOf(panel, 'PPTX'))
-      await within(panel).findByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })
+      await within(panel).findByRole('region', { name: '슬라이드로 내보낼 페이지', hidden: true })
 
       // 이제야 html이 죽었다고 답한다.
       늦은.놓아주기()
@@ -662,8 +662,8 @@ describe('내보내기 화면', () => {
 
       expect(within(panel).queryByRole('alert')).toBeNull()
       expect(panel.textContent).not.toContain(늦은실패)
-      expect(within(panel).getByRole('region', { name: '슬라이드에 실릴 페이지', hidden: true })).toBeTruthy()
-      expect(within(panel).getByRole('button', { name: /\.pptx 내려받기$/ })).toBeTruthy()
+      expect(within(panel).getByRole('region', { name: '슬라이드로 내보낼 페이지', hidden: true })).toBeTruthy()
+      expect(within(panel).getByRole('button', { name: /\.pptx 다운로드$/ })).toBeTruthy()
     })
   })
 
@@ -751,12 +751,12 @@ describe('내보내기 화면', () => {
         try {
           const 가짜 = 거절하는(error)
           const panel = await open(가짜.overrides)
-          fireEvent.click(await within(panel).findByRole('button', { name: /내려받기$/ }))
+          fireEvent.click(await within(panel).findByRole('button', { name: /다운로드$/ }))
           expect(await within(panel).findByRole('alert')).toHaveProperty('textContent', error.message)
           expect(가짜.받은).toEqual([{ projectId: PROJECT_ID, format: 'html' }])
           expect(저장.저장한()).toEqual([])
           // 미리보기는 그대로다 — 실패한 것은 내려받기이지 미리보기가 아니다.
-          expect(within(panel).getByText('페이지 2장을 내보냅니다')).toBeTruthy()
+          expect(within(panel).getByText('페이지 2개를 내보냅니다')).toBeTruthy()
         } finally {
           저장.되돌리기()
           cleanup()
@@ -768,7 +768,7 @@ describe('내보내기 화면', () => {
       const 가짜 = 거절하는(new ApiError(401, 'unauthenticated', '로그인이 필요합니다'))
       // 하네스의 사람과 같은 값이다(`editor-harness.tsx`의 `USER`) — 첫 `me`만 살고 뒤는 401 이다.
       const panel = await open({ ...가짜.overrides, me: expiringSession({ id: 'u-1', email: 'me@example.com', name: '테스터' }) })
-      fireEvent.click(await within(panel).findByRole('button', { name: /내려받기$/ }))
+      fireEvent.click(await within(panel).findByRole('button', { name: /다운로드$/ }))
       await waitFor(() => expect(currentPath()).toBe('/login'))
       expect(screen.queryByText('로그인이 필요합니다')).toBeNull()
     })
@@ -785,10 +785,10 @@ describe('내보내기 화면', () => {
       const 저장 = 저장을본다()
       try {
         const panel = await open({ ...api(깨끗한), downloadExport })
-        const button = await within(panel).findByRole('button', { name: /내려받기$/ })
+        const button = await within(panel).findByRole('button', { name: /다운로드$/ })
         fireEvent.click(button)
-        expect((await within(panel).findByRole('status')).textContent).toContain('파일을 만드는 중…')
-        expect(within(panel).getByRole('button', { name: '받기 취소' })).toBeTruthy()
+        expect((await within(panel).findByRole('status')).textContent).toContain('파일을 만드는 중')
+        expect(within(panel).getByRole('button', { name: '다운로드 취소' })).toBeTruthy()
         expect(button).toHaveProperty('disabled', true)
         fireEvent.click(button)
         expect(불린).toBe(1)
@@ -814,20 +814,20 @@ describe('내보내기 화면', () => {
       const downloadExport: ApiClient['downloadExport'] = (_projectId, _format, options) =>
         new Promise<Blob>((_resolve, reject) => {
           if (options?.cancel !== undefined) 신호.push(options.cancel)
-          options?.cancel?.addEventListener('abort', () => reject(new ApiError(0, 'internal', '떠난 화면의 조회를 끊었습니다')))
+          options?.cancel?.addEventListener('abort', () => reject(new ApiError(0, 'internal', '다른 화면으로 이동해 조회를 취소했습니다')))
         })
       return { overrides: { ...api(깨끗한), downloadExport }, 신호 }
     }
 
-    it('«받기 취소»가 요청을 끊고, 실패로 말하지 않고, 저장하지 않는다', async () => {
+    it('«다운로드 취소»가 요청을 끊고, 실패로 말하지 않고, 저장하지 않는다', async () => {
       const 저장 = 저장을본다()
       try {
         const 가짜 = 붙잡는()
         const panel = await open(가짜.overrides)
-        const button = await within(panel).findByRole('button', { name: /내려받기$/ })
+        const button = await within(panel).findByRole('button', { name: /다운로드$/ })
         fireEvent.click(button)
 
-        fireEvent.click(await within(panel).findByRole('button', { name: '받기 취소' }))
+        fireEvent.click(await within(panel).findByRole('button', { name: '다운로드 취소' }))
 
         await waitFor(() => expect(button).toHaveProperty('disabled', false))
         expect(가짜.신호.map((signal) => signal.aborted)).toEqual([true])
@@ -843,8 +843,8 @@ describe('내보내기 화면', () => {
     it('상자를 닫아도 끊지 않는다', async () => {
       const 가짜 = 붙잡는()
       const panel = await open(가짜.overrides)
-      fireEvent.click(await within(panel).findByRole('button', { name: /내려받기$/ }))
-      await within(panel).findByRole('button', { name: '받기 취소' })
+      fireEvent.click(await within(panel).findByRole('button', { name: /다운로드$/ }))
+      await within(panel).findByRole('button', { name: '다운로드 취소' })
 
       fireEvent.click(screen.getByRole('button', { name: '닫기' }))
 
@@ -861,7 +861,7 @@ describe('내보내기 화면', () => {
     /** **바깥 누름으로는 닫지 않는다**(`src/shell/shell-dialog.tsx` 머리말) — 스냅샷 폼과 같은 상자라 규칙이 하나다. */
     it('바깥을 눌러도 닫히지 않는다', async () => {
       const panel = await open(api(깨끗한))
-      await within(panel).findByText('페이지 2장을 내보냅니다')
+      await within(panel).findByText('페이지 2개를 내보냅니다')
 
       // 셸 머리 밖의 아무 자리 — 캔버스를 쓴다.
       fireEvent.mouseDown(screen.getByRole('main', { name: '캔버스', hidden: true }))
@@ -871,7 +871,7 @@ describe('내보내기 화면', () => {
 
     it('Escape로 닫힌다', async () => {
       const panel = await open(api(깨끗한))
-      await within(panel).findByText('페이지 2장을 내보냅니다')
+      await within(panel).findByText('페이지 2개를 내보냅니다')
 
       fireEvent.keyDown(screen.getByRole('dialog', { name: '프로젝트 내보내기' }), { key: 'Escape' })
 

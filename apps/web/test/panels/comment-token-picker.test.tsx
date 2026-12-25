@@ -203,7 +203,7 @@ describe('# 자동완성', () => {
     const { box, createComment } = await stage()
     const stale = formatCommentToken('옛 이름 #9', { kind: 'comment', pageId: DETAIL, nodeId: 'n_form' })
     type(box, `보세요 ${stale}`)
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(createComment).toHaveBeenCalledTimes(1))
     expect(createComment.mock.calls[0]![2].body).toBe(
       `보세요 ${formatCommentToken('회원 상세 #2', { kind: 'comment', pageId: DETAIL, nodeId: 'n_form' })}`,

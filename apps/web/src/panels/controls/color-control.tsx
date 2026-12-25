@@ -50,7 +50,7 @@ export function normalizeColor(text: string): string | null {
   return PLACEHOLDER_COLOR.test(lower) ? lower : null
 }
 
-export const COLOR_FORMAT_ERROR = '색은 #rrggbb 꼴로 적습니다(예: #2563eb)'
+export const COLOR_FORMAT_ERROR = '#rrggbb 형식으로 입력하세요. 예: #2563eb'
 
 export function ColorControl(props: ColorControlProps): ReactElement {
   const { field, id, disabled, onCommit } = props
@@ -132,7 +132,7 @@ export function ColorControl(props: ColorControlProps): ReactElement {
           ref={picker}
           type="color"
           className="wb-token-color"
-          aria-label={`${field.label} 고르기`}
+          aria-label={`${field.label} 선택`}
           disabled={disabled}
           // 고르개는 빈 값을 못 든다 — 테마 기본이면 검정에서 연다.
           value={shown === null || shown === '' ? '#000000' : shown}

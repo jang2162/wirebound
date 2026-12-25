@@ -31,13 +31,13 @@ export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/svg
 export type PlaceOutcome = 'ok' | 'locked' | 'gone' | 'left'
 
 export const IMAGE_MESSAGES = {
-  forbidden: '이 프로젝트에 그림을 올릴 권한이 없습니다',
-  unreachable: '올리지 못했습니다 — 연결을 확인하세요',
-  locked: '그림은 올렸지만 이 칸이 잠겨 넣지 못했습니다 — "올린 그림에서" 고를 수 있습니다',
-  gone: '그림은 올렸지만 이 칸이 지워져 넣지 못했습니다 — "올린 그림에서" 고를 수 있습니다',
-  notImage: 'PNG · JPEG · WebP · GIF · SVG 만 올릴 수 있습니다',
-  listFailed: '올린 그림 목록을 읽지 못했습니다',
-  noAssets: '이 프로젝트에 올린 그림이 없습니다',
+  forbidden: '이 프로젝트에 이미지를 업로드할 권한이 없습니다',
+  unreachable: '업로드하지 못했습니다. 네트워크 연결을 확인하세요.',
+  locked: '이미지를 업로드했지만 다른 사람이 편집 중이라 적용하지 못했습니다. ‘업로드한 이미지’에서 선택하세요.',
+  gone: '이미지를 업로드했지만 노드가 삭제되어 적용하지 못했습니다. ‘업로드한 이미지’에서 선택하세요.',
+  notImage: 'PNG, JPEG, WebP, GIF, SVG 파일만 업로드할 수 있습니다',
+  listFailed: '업로드한 이미지 목록을 불러오지 못했습니다',
+  noAssets: '업로드한 이미지가 없습니다',
 } as const
 
 export interface ImageControlProps {
@@ -206,10 +206,10 @@ export function ImageControl(props: ImageControlProps): ReactElement {
       <div className="wb-shell-image-current">
         {src === null ? (
           <Text size="sm" color="muted">
-            그림 없음
+            이미지 없음
           </Text>
         ) : (
-          <img className="wb-shell-image-thumb" src={src} alt={info?.name ?? '고른 그림'} />
+          <img className="wb-shell-image-thumb" src={src} alt={info?.name ?? '선택한 이미지'} />
         )}
         {info !== null && (
           <Text size="sm" color="muted" className="wb-shell-image-info">
@@ -219,13 +219,13 @@ export function ImageControl(props: ImageControlProps): ReactElement {
       </div>
       <div className="wb-shell-group">
         <Button size="sm" color="neutral" disabled={disabled || uploading !== null} onClick={() => picker.current?.click()}>
-          그림 고르기…
+          이미지 선택…
         </Button>
         <Button size="sm" color="neutral" disabled={disabled} aria-expanded={browsing} onClick={browse}>
-          올린 그림에서
+          업로드한 이미지
         </Button>
         <Button size="sm" color="neutral" disabled={disabled || value === ''} onClick={() => props.onCommit('')}>
-          지우기
+          삭제
         </Button>
         <input
           ref={picker}
@@ -241,10 +241,10 @@ export function ImageControl(props: ImageControlProps): ReactElement {
           }}
         />
       </div>
-      <PropNote>{disabled ? '이 칸은 지금 고칠 수 없습니다' : '여기에 파일을 끌어 놓거나 붙여 넣으세요'}</PropNote>
+      <PropNote>{disabled ? '지금은 편집할 수 없습니다' : '파일을 끌어 놓거나 붙여넣을 수 있습니다'}</PropNote>
       {uploading !== null && (
         <Text as="p" size="sm" role="status">
-          올리는 중 {uploading.percent}%
+          업로드 중 {uploading.percent}%
           <Button size="sm" color="neutral" onClick={() => uploading.abort.abort()}>
             취소
           </Button>
@@ -261,9 +261,9 @@ export function ImageControl(props: ImageControlProps): ReactElement {
         </PropWhy>
       )}
       {browsing && (
-        <div className="wb-shell-image-browser" role="listbox" aria-label="올린 그림">
+        <div className="wb-shell-image-browser" role="listbox" aria-label="업로드한 이미지">
           {list === null ? (
-            <PropNote>읽는 중…</PropNote>
+            <PropNote>불러오는 중</PropNote>
           ) : list === 'failed' ? (
             <PropWhy>{IMAGE_MESSAGES.listFailed}</PropWhy>
           ) : list.assets.length === 0 ? (
@@ -289,7 +289,7 @@ export function ImageControl(props: ImageControlProps): ReactElement {
           )}
           {list !== null && list !== 'failed' && (
             <PropNote>
-              그림 공간 {sizeLabel(list.usedBytes)} / {sizeLabel(list.limitBytes)}
+              이미지 저장 공간 {sizeLabel(list.usedBytes)} / {sizeLabel(list.limitBytes)}
             </PropNote>
           )}
         </div>

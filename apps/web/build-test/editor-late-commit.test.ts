@@ -30,7 +30,7 @@ if (!전제.ok) {
 /** 커밋을 늦추는 폭 — 확인 한도(`LOST_COMMIT_PROBE_MS` 1s)를 넘기고 지켜보기(30s) 안이다. */
 const LATE_COMMIT_MS = 2_500
 
-const LATE_ALERT = '늦게 반영된 변경'
+const LATE_ALERT = '표시하지 않은 새 변경'
 
 /** 밥의 WS 를 늦추는 폭 — 커밋(2.5s) 뒤 신호가 닿기 전에 밥이 둘째 페이지를 갔다 오는 시간(수 초)보다 넉넉하다. */
 const DELAY_MS = 8_000

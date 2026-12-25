@@ -113,11 +113,11 @@ describe('스토어가 조각을 드는 수명', () => {
       key: '못 읽음',
       rank: LOSS_RANK.cancelled,
       counts: [],
-      render: () => '화면에 남아 있는 편집은 저장되지 않았습니다.',
+      render: () => '화면에 남아 있는 편집은 저장하지 못했습니다.',
       untilLoad: true,
     })
     // 판 카나리아 — 둘이 이어 섰다.
-    expect(message(store)).toBe('버림 1개. 화면에 남아 있는 편집은 저장되지 않았습니다.')
+    expect(message(store)).toBe('버림 1개. 화면에 남아 있는 편집은 저장하지 못했습니다.')
 
     store.loadPage('page_1', doc(), 5)
 

@@ -129,7 +129,7 @@ describe('에디터 셸', () => {
 
     screen.getByRole('navigation', { name: '메뉴와 구조' })
     screen.getByRole('main', { name: '캔버스' })
-    screen.getByRole('complementary', { name: '우측 패널' })
+    screen.getByRole('complementary', { name: '오른쪽 패널' })
   })
 
   it('편집 모드에서는 구조 트리 자리가 보인다', async () => {
@@ -210,7 +210,7 @@ describe('에디터 셸', () => {
     // 조회에서도 통과한다.
     expect(screen.queryByRole('navigation', { name: '메뉴와 구조' })).toBeNull()
     expect(screen.queryByRole('main', { name: '캔버스' })).toBeNull()
-    expect(screen.queryByRole('complementary', { name: '우측 패널' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: '오른쪽 패널' })).toBeNull()
     expect(screen.queryByText(PROJECT_NAME)).toBeNull()
   })
 
@@ -248,7 +248,7 @@ describe('에디터 셸', () => {
   it('뷰포트 프리셋 여섯 개를 고를 수 있다', async () => {
     await openShell()
 
-    const select = screen.getByRole<HTMLSelectElement>('combobox', { name: '뷰포트 폭' })
+    const select = screen.getByRole<HTMLSelectElement>('combobox', { name: '화면 너비' })
     // 설계서 「설계서 화면 구조」의 여섯 값을 여기 다시 적는다. 구현이 쓰는 `VIEWPORT_PRESETS`를 테스트도
     // import하면 프리셋이 잘못 바뀌어도 테스트가 따라가 버린다.
     //
@@ -357,7 +357,7 @@ describe('화면 맞춤', () => {
 
     expect(shellStore().getState().zoom).toBe(1)
 
-    fireEvent.click(screen.getByRole('button', { name: '화면 맞춤' }))
+    fireEvent.click(screen.getByRole('button', { name: '화면에 맞추기' }))
 
     // (900 − 24 − 24) / 1280. **`padding`을 안 뺐다면 0.703125다** — 그 구현은 여기서 죽는다.
     expect(shellStore().getState().zoom).toBe(0.665625)
@@ -373,8 +373,8 @@ describe('화면 맞춤', () => {
     await openShell()
     measurable(900)
 
-    fireEvent.change(screen.getByLabelText('뷰포트 폭'), { target: { value: '375' } })
-    fireEvent.click(screen.getByRole('button', { name: '화면 맞춤' }))
+    fireEvent.change(screen.getByLabelText('화면 너비'), { target: { value: '375' } })
+    fireEvent.click(screen.getByRole('button', { name: '화면에 맞추기' }))
 
     // 852/375 = 2.272. 화면이 자르지 않았다면 스토어가 2로 자른 이 값이 나온다.
     expect(shellStore().getState().zoom).toBe(2)
@@ -389,7 +389,7 @@ describe('화면 맞춤', () => {
     await openShell()
     const resize = measurable(900)
 
-    fireEvent.click(screen.getByRole('button', { name: '화면 맞춤' }))
+    fireEvent.click(screen.getByRole('button', { name: '화면에 맞추기' }))
     expect(shellStore().getState().zoom).toBe(0.665625)
 
     resize(1600)
@@ -399,7 +399,7 @@ describe('화면 맞춤', () => {
     expect(shellStore().getState().zoom).toBe(0.665625)
 
     // 그래도 **다시 누르면** 새 폭으로 맞춘다 — 값을 캐시해 둔 구현과 갈린다.
-    fireEvent.click(screen.getByRole('button', { name: '화면 맞춤' }))
+    fireEvent.click(screen.getByRole('button', { name: '화면에 맞추기' }))
     expect(shellStore().getState().zoom).toBe(1.2125)
   })
 
@@ -414,8 +414,8 @@ describe('화면 맞춤', () => {
     measurable(900)
     canvasFrame().style.marginLeft = '200px'
 
-    fireEvent.change(screen.getByLabelText('뷰포트 폭'), { target: { value: '768' } })
-    fireEvent.click(screen.getByRole('button', { name: '화면 맞춤' }))
+    fireEvent.change(screen.getByLabelText('화면 너비'), { target: { value: '768' } })
+    fireEvent.click(screen.getByRole('button', { name: '화면에 맞추기' }))
 
     // (900 − 48) / 768. 심은 여백을 뺐다면 (852 − 200) / 768 이다.
     expect(shellStore().getState().zoom).toBe(852 / 768)
@@ -439,7 +439,7 @@ describe('화면 맞춤', () => {
     await openShell()
     measurable(0)
 
-    fireEvent.click(screen.getByRole('button', { name: '화면 맞춤' }))
+    fireEvent.click(screen.getByRole('button', { name: '화면에 맞추기' }))
 
     expect(shellStore().getState().zoom).toBe(1)
     screen.getByText('100%')

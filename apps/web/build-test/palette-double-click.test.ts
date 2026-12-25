@@ -67,7 +67,7 @@ describe.skipIf(!전제.ok)('카드 더블클릭 넣기 — 실브라우저', ()
   const call = (m: string, p: string, b?: unknown) => stack.request(alice, m, p, b)
 
   async function seed(slug: string): Promise<{ P: string; projectId: string }> {
-    const project = (await call('POST', '/projects', { name: '더블클릭 넣기', slug: `${slug}-${Date.now().toString(36)}` })).body
+    const project = (await call('POST', '/projects', { name: '더블클릭 추가', slug: `${slug}-${Date.now().toString(36)}` })).body
     const menu = (await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '가' })).body
     const pageId = (await call('POST', `/projects/${project.id}/pages`, { menuNodeId: menu.id, title: '쪽' })).body.id
     const P = `/projects/${project.id}/pages/${pageId}`
@@ -89,7 +89,7 @@ describe.skipIf(!전제.ok)('카드 더블클릭 넣기 — 실브라우저', ()
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
     await page.goto(P)
     await canvasFrame(page).locator('[data-wb-id]').first().waitFor({ state: 'attached' })
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
     // 끄는 이름표가 선 횟수 · 몸통에 온 `dblclick` 수 — 끌기가 섰는지 · OS 의 더블클릭이 났는지의 카나리아.
     await page.evaluate(() => {
@@ -113,7 +113,7 @@ describe.skipIf(!전제.ok)('카드 더블클릭 넣기 — 실브라우저', ()
     })
 
   async function only(page: Page, type: string): Promise<void> {
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     await page.locator(`[data-wb-palette-card="${type}"]`).waitFor()
   }
 
@@ -199,7 +199,7 @@ describe.skipIf(!전제.ok)('카드 더블클릭 넣기 — 실브라우저', ()
     const tab = await open(P)
     try {
       await only(tab.page, 'Divider')
-      await tab.page.getByRole('button', { name: '구분선 넣기', exact: true }).dblclick()
+      await tab.page.getByRole('button', { name: '구분선 추가', exact: true }).dblclick()
       await settled(P, ['Text'])
       await tab.page.waitForTimeout(DOUBLE_CLICK_MS + 300)
       expect({ 서버: await topTypes(P), 더블클릭: (await counters(tab.page)).dbl }).toEqual({ 서버: ['Text', 'Divider'], 더블클릭: 1 })

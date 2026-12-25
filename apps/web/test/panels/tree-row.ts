@@ -12,7 +12,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { descriptionOf, labelOf, MENU_TOGGLE } from '../shell-ui'
 
 /** `+` 에 드는 항목 — 나머지는 `…`에 있다. */
-const ADD_ITEMS = new Set(['하위 메뉴', '페이지 추가', '팝업 페이지 추가', 'JSON 에서 가져오기…'])
+const ADD_ITEMS = new Set(['하위 메뉴', '페이지 추가', '팝업 페이지 추가', 'JSON 가져오기…'])
 
 /** 그 영역의 고른 줄. 없으면 던진다 — 고른 것이 없으면 줄 행동도 없다. */
 export function pickedRow(region: HTMLElement): HTMLElement {
@@ -102,7 +102,7 @@ export function rowNamed(region: HTMLElement, title: string): HTMLElement {
 }
 
 /** 줄 아래에 서는 단추 — 삭제 확인(«정말 삭제합니까?»). 줄 행동이 아니라 트리 영역의 단추다. */
-const PANEL_BUTTONS = new Set(['정말 삭제합니까?'])
+const PANEL_BUTTONS = new Set(['삭제할까요?'])
 
 /** 제목 줄의 뿌리 `+`에만 있는 항목 — 메뉴 트리의 최상위에 더하는 것(구조 트리에는 뿌리 `+` 가 없다 — 넣기는 하단 판이 한다). */
 const ROOT_ITEMS = new Set(['최상위 메뉴 추가'])

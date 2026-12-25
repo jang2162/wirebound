@@ -74,13 +74,13 @@ function rgb(hex: string): string {
 
 /** 판을 연다 — 하단 바의 토글을 눌러 판이 설 때까지. */
 async function openPalette(page: Page): Promise<void> {
-  await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+  await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
   await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
 }
 
 /** 검색으로 그 타입의 카드만 세운다 — 탭은 한 갈래의 카드만 세운다(`Button` 은 액션 갈래). */
 async function showOnly(page: Page, type: string): Promise<void> {
-  await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+  await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
   await page.locator(`[data-wb-palette-card="${type}"]`).waitFor()
 }
 
@@ -188,7 +188,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
       await canvasFrame(page).locator('[data-wb-id="n_t0"]').waitFor()
       const closed = await heights(page)
 
-      const toggle = page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true })
+      const toggle = page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true })
       await toggle.click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
       const opened = await heights(page)
@@ -238,7 +238,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
     try {
       await page.goto(P)
       await canvasFrame(page).locator('[data-wb-id="n_t0"]').waitFor()
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
       const handle = page.getByRole('separator', { name: '컴포넌트 목록 높이' })
       const tallestNow = async () => {
@@ -275,7 +275,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
       const shown: Record<string, boolean> = {}
       const scales: Record<string, number | null> = {}
       let cards = 0
-      const tabs = page.locator('[aria-label="갈래"]').locator('[role="tab"], [role="radio"]')
+      const tabs = page.locator('[aria-label="분류"]').locator('[role="tab"], [role="radio"]')
       for (let i = 0; i < (await tabs.count()); i += 1) {
         await tabs.nth(i).click()
         const here = await poll(
@@ -350,7 +350,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
     })
     try {
       await page.goto(P)
-      await page.getByText(/테마를 불러오지 못해 기본 모양으로 그립니다/).waitFor()
+      await page.getByText(/테마를 불러오지 못해 기본 모양으로 표시합니다/).waitFor()
       await openPalette(page)
       const shown = await poll(
         '표본이 선다',
@@ -519,7 +519,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
 
     /** 검색으로 그 타입의 카드 하나만 세운다. */
     async function only(page: Page, type: string): Promise<void> {
-      await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+      await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
       await page.locator(`[data-wb-palette-card="${type}"]`).waitFor()
     }
 
@@ -619,7 +619,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
           (v) => JSON.stringify(v) !== JSON.stringify(atEnd),
         )
 
-        const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' })
+        const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' })
         for (let i = 0; i < 4; i += 1) await undo.click()
         const undone = await poll(
           '서버 문서',
@@ -854,7 +854,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
         const afterEnters = await count()
 
         // 정당한 연타 — 서로 다른 카드를 잇달아.
-        await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('i')
+        await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('i')
         await page.locator('[data-wb-palette-card="Link"]').waitFor()
         await add('Link').click()
         await add('Divider').click()
@@ -894,7 +894,7 @@ describe.skipIf(!전제.ok)('하단 컴포넌트 판 — 실브라우저', () =>
         await page.mouse.click(card.x + card.width / 2, card.y + card.height - 6)
         await page.waitForTimeout(500)
         const sentAfterBody = patches.length
-        await page.getByRole('button', { name: '구분선 넣기', exact: true }).focus()
+        await page.getByRole('button', { name: '구분선 추가', exact: true }).focus()
         await page.keyboard.press('Enter')
         const entered = await poll(
           '서버 문서',

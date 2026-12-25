@@ -227,7 +227,7 @@ async function twoRefusals(second: { status: number; code: string; message: stri
   })
   await act(async () => {})
   // 판 카나리아 — 첫 거절의 조각이 섰고 둘째 편집이 나갔다.
-  expect(alertText()).toBe('페이지가 이미 변경되었습니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.')
+  expect(alertText()).toBe('페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.')
   const sent = view.patches()
   expect(sent).toHaveLength(2)
   const next = sent[1]!
@@ -244,9 +244,9 @@ const alertText = (): string =>
     .filter((node) => node.matches(noticeSelector('edit')))
     .map((node) => node.textContent)
     .join(' | ')
-const closeButtons = (): number => screen.queryAllByRole('button', { name: '통지 닫기' }).length
+const closeButtons = (): number => screen.queryAllByRole('button', { name: '알림 닫기' }).length
 
-const DROPPED_ONE = '다른 사람의 변경과 겹쳐 아직 저장되지 않은 편집 1개를 버렸습니다.'
+const DROPPED_ONE = '다른 사람이 같은 곳을 변경해 편집 1개를 저장하지 못했습니다.'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -277,7 +277,7 @@ describe('잃음을 말한 통지는 뒤에 온 통지에 덮이지 않는다', 
     vi.useRealTimers()
     await waitFor(() => expect(view.getPage).toHaveBeenCalledTimes(3))
     await act(async () => {})
-    const restoreLoss = '복원된 상태로 페이지를 다시 불러왔습니다. 아직 저장되지 않은 편집 1개가 취소됐습니다.'
+    const restoreLoss = '복원된 상태로 페이지를 다시 불러왔습니다. 저장하지 않은 편집 1개가 취소되었습니다.'
     // 판 카나리아 — 복원 다시 읽기가 판을 정하고 제 잃음을 말했다.
     expect(alertText()).toBe(restoreLoss)
 
@@ -288,7 +288,7 @@ describe('잃음을 말한 통지는 뒤에 온 통지에 덮이지 않는다', 
 
     // 수습의 옛 답은 싣지 않았다(세대) — 화면은 복원 다시 읽기의 판이다.
     expect(structureTypes()).toEqual(['Page', 'Divider', 'Text'])
-    expect(alertText()).toBe(`${restoreLoss} 페이지가 이미 변경되었습니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.`)
+    expect(alertText()).toBe(`${restoreLoss} 페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.`)
   })
 
   it('떠남 통지 뒤에 재연결 재조회가 «이력 초기화»를 말해도 떠남을 남긴다 (P3)', async () => {
@@ -324,7 +324,7 @@ describe('잃음을 말한 통지는 뒤에 온 통지에 덮이지 않는다', 
     await act(async () => {})
     await act(async () => {})
     const leaveLoss =
-      '떠난 페이지에서 보낸 편집 1개는 답을 받지 못해 서버에 반영됐는지 알 수 없고, 보내지 않은 편집 1개는 저장되지 않았습니다 — 그 페이지를 다시 열어 확인하세요.'
+      '이전 페이지에서 편집 1개는 저장됐는지 알 수 없고, 다른 편집 1개는 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.'
     // 판 카나리아 — 떠남 통지가 섰다.
     expect(alertText()).toBe(leaveLoss)
 
@@ -335,7 +335,7 @@ describe('잃음을 말한 통지는 뒤에 온 통지에 덮이지 않는다', 
 
     // 판 카나리아 — 재연결 재조회가 2쪽 판을 다시 실었다.
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider', 'Button'])
-    expect(alertText()).toBe(`${leaveLoss} 연결이 다시 붙어 페이지를 서버 상태로 다시 불러왔습니다. 되돌리기 이력이 초기화됐습니다.`)
+    expect(alertText()).toBe(`${leaveLoss} 다시 연결되어 페이지를 새로 불러왔습니다. 이전 편집은 실행 취소할 수 없습니다.`)
     // 떠남의 조각이 남았으니 닫는 단추도 남는다.
     expect(closeButtons()).toBe(1)
   })
@@ -358,7 +358,7 @@ describe('잃음을 말한 통지는 뒤에 온 통지에 덮이지 않는다', 
     await act(async () => {})
 
     expect(alertText()).toBe(
-      `${DROPPED_ONE} 페이지가 이미 변경되었습니다 — 떠난 페이지에서 보낸 편집 1개가 저장되지 않았습니다. 그 페이지를 다시 열어 확인하세요.`,
+      `${DROPPED_ONE} 페이지가 이미 변경되었습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.`,
     )
     expect(closeButtons()).toBe(1)
   })
@@ -378,7 +378,7 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
     await act(async () => {})
     await act(async () => {})
     expect(alertText()).toContain(DROPPED_ONE)
-    expect(alertText()).toContain('떠난 페이지에서 보낸 편집 1개가 저장되지 않았습니다.')
+    expect(alertText()).toContain('이전 페이지에서 편집 1개를 저장하지 못했습니다.')
     return view
   }
 
@@ -399,7 +399,7 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
 
     // 판 카나리아 — 둘째 버림도 났다(Divider 가 사라지고 Button 만 남았다).
     expect(structureTypes()).toEqual(['Page', 'Button'])
-    expect(alertText()).toBe('다른 사람의 변경과 겹쳐 아직 저장되지 않은 편집 2개를 버렸습니다.')
+    expect(alertText()).toBe('다른 사람이 같은 곳을 변경해 편집 2개를 저장하지 못했습니다.')
   })
 
   /**
@@ -411,8 +411,8 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
     const text = await twoRefusals({ status: 409, code: 'locked', message: '밥님이 편집 중인 노드입니다' })
 
     expect(text).toBe(
-      '페이지가 이미 변경되었습니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다. ' +
-        '밥님이 편집 중인 노드입니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.',
+      '페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다. ' +
+        '밥님이 편집 중인 노드입니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     )
   })
 
@@ -423,9 +423,7 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
   it('같은 까닭의 두 거절은 문장이 달라도 한 문장으로 수를 더한다 — 늘어놓지 않는다', async () => {
     const text = await twoRefusals({ status: 409, code: 'conflict', message: '페이지가 이미 변경되었습니다 (요청 baseSeq 9, 현재 10)' })
 
-    expect(text).toBe(
-      '페이지가 이미 변경되었습니다 (요청 baseSeq 9, 현재 10) — 페이지를 서버 상태로 다시 불러왔고, 편집 2개가 취소됐습니다.',
-    )
+    expect(text).toBe('페이지가 이미 변경되었습니다 (요청 baseSeq 9, 현재 10). 페이지를 다시 불러왔고 편집 2개가 취소되었습니다.')
   })
 
   /**
@@ -441,8 +439,8 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
     })
 
     expect(text).toBe(
-      '페이지가 이미 변경되었습니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다. ' +
-        '편집을 적용할 수 없습니다: 바꿀 값을 찾을 수 없습니다: /root/children/9 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.',
+      '페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다. ' +
+        '편집을 적용할 수 없습니다: 바꿀 값을 찾을 수 없습니다: /root/children/9. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     )
   })
 
@@ -459,7 +457,7 @@ describe('합친 통지 — 같은 틀은 수를 더하고, 참이 아니게 되
   it('닫기는 합친 통지 전부를 닫는다', async () => {
     await mergedAfterLeave()
 
-    fireEvent.click(screen.getByRole('button', { name: '통지 닫기' }))
+    fireEvent.click(screen.getByRole('button', { name: '알림 닫기' }))
 
     expect(alertText()).toBe('')
   })

@@ -94,7 +94,7 @@ describe('상호작용 탭 — 자리', () => {
     deselect()
     await openInteractionTab()
 
-    expect(screen.getByText('상호작용을 걸 노드를 캔버스나 구조 트리에서 고르세요')).toBeTruthy()
+    expect(screen.getByText('캔버스나 구조 트리에서 노드를 선택하세요')).toBeTruthy()
   })
 
   /**
@@ -116,7 +116,7 @@ describe('상호작용 탭 — 자리', () => {
     await openPage(DOC)
     await openInteractionTab()
 
-    expect(screen.getByText('아직 상호작용이 없습니다')).toBeTruthy()
+    expect(screen.getByText('상호작용이 없습니다')).toBeTruthy()
   })
 })
 
@@ -144,10 +144,10 @@ describe('상호작용 탭 — 고정 7종 · 4종을 화면이 보인다', () =
     const group = screen.getByRole('group', { name: '액션 1' })
     const select = within(group).getByLabelText('종류') as HTMLSelectElement
     expect([...select.options].map((option) => option.textContent)).toEqual([
-      '속성 바꾸기',
-      '보이기·숨기기',
+      '속성 변경',
+      '표시/숨기기',
       '탭 전환',
-      '화면 상태 바꾸기',
+      '화면 상태 변경',
       '페이지 이동',
       '팝업 열기',
       '팝업 닫기',
@@ -162,7 +162,7 @@ describe('상호작용 탭 — 고정 7종 · 4종을 화면이 보인다', () =
     await openWithRule()
 
     const select = screen.getByLabelText('대상') as HTMLSelectElement
-    expect([...select.options].map((option) => option.textContent)).toEqual(['— 대상을 고르세요 —', '페이지', '① 검색 버튼', '② 그리드'])
+    expect([...select.options].map((option) => option.textContent)).toEqual(['대상 선택', '페이지', '① 검색 버튼', '② 그리드'])
   })
 
   /**
@@ -243,7 +243,7 @@ describe('상호작용 탭 — 문장', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '규칙 1에 액션 추가' })).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: '규칙 1에 액션 추가' }))
 
-    await waitFor(() => expect(sentences()).toContain('① 검색 버튼 클릭 시 아직 고르지 않은 대상이 숨겨집니다'))
+    await waitFor(() => expect(sentences()).toContain('① 검색 버튼 클릭 시 선택하지 않은 대상이 숨겨집니다'))
   })
 })
 
@@ -414,11 +414,11 @@ describe('상호작용 탭 — 저장에 실패하면', () => {
     // **저작 자리는 그대로다** — 재조회가 선택을 건드리지 않으므로(위 머리말) `NodeRules`가
     // 마운트된 채 남는다. 고르던 자리에서 바로 다시 시도할 수 있다는 뜻이다.
     expect(screen.getByRole('button', { name: '상호작용 추가' })).toBeTruthy()
-    expect(screen.queryByText('상호작용을 걸 노드를 캔버스나 구조 트리에서 고르세요')).toBeNull()
+    expect(screen.queryByText('캔버스나 구조 트리에서 노드를 선택하세요')).toBeNull()
     // **그리고 조작이 문서에 남아 있지 않다** — 목록이 서버 상태를 보인다. **이 단언이
     // 하중을 진다**: 패널이 규칙 목록을 자기 `useState`로 들었다면 문서만 되돌아가고
     // 화면에는 내 규칙이 남아, 사용자는 취소됐다는 알림을 보면서 그것을 본다.
-    expect(screen.getByText('아직 상호작용이 없습니다')).toBeTruthy()
+    expect(screen.getByText('상호작용이 없습니다')).toBeTruthy()
   })
 
   /**

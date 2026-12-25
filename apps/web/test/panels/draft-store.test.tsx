@@ -225,7 +225,7 @@ function server(): {
   remove: (id: string) => void
   staleNext: () => void
 } {
-  let description: string | null = '서버 값'
+  let description: string | null = '저장된 값'
   let rows: Comment[] = []
   let next = 100
   let expired = false
@@ -392,7 +392,7 @@ describe('새로고침 — 초안과 키를 살린다', () => {
     let current = tab()
     const options = await open(backend, current)
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '저장 안 한 설명')
 
     current = await reload(current, options)
@@ -400,7 +400,7 @@ describe('새로고침 — 초안과 키를 살린다', () => {
 
     await waitFor(() => expect(box().value).toBe('저장 안 한 설명'))
     expect((screen.getByRole('button', { name: '설명 저장' }) as HTMLButtonElement).disabled).toBe(false)
-    expect(backend.description()).toBe('서버 값')
+    expect(backend.description()).toBe('저장된 값')
   })
 
   it('코멘트 — 게시가 «모름»인 채 새로고침: 글과 키가 되살아나 다시 달면 재생 · 한 행', async () => {
@@ -409,7 +409,7 @@ describe('새로고침 — 초안과 키를 살린다', () => {
     const options = await open(backend, current)
     await toCommentTab()
     type(commentBox(), '매달린 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(backend.keys).toHaveLength(1))
 
     current = await reload(current, options)
@@ -419,7 +419,7 @@ describe('새로고침 — 초안과 키를 살린다', () => {
 
     await toCommentTab()
     expect(commentBox().value).toBe('매달린 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(commentBox().value).toBe(''))
 
     expect(backend.keys).toHaveLength(2)
@@ -433,7 +433,7 @@ describe('새로고침 — 초안과 키를 살린다', () => {
     const options = await open(backend, current)
     await toCommentTab()
     type(commentBox(), '곧 달릴 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(backend.keys).toHaveLength(1))
     await backend.respond(0)
     await waitFor(() => expect(commentBox().value).toBe(''))
@@ -450,7 +450,7 @@ describe('새로고침 — 초안과 키를 살린다', () => {
     const options = await open(backend, current)
     await toCommentTab()
     type(commentBox(), '고칠 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(backend.keys).toHaveLength(1))
     await backend.respond(0)
     fireEvent.click(await screen.findByRole('button', { name: '수정' }))
@@ -483,7 +483,7 @@ describe('되살린 키 — 그 사이 고쳐졌으면 달림으로 끝낸다', 
     const options = await open(backend, current)
     await toCommentTab()
     type(commentBox(), '되살릴 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(backend.keys).toHaveLength(1))
 
     current = await reload(current, options)
@@ -492,9 +492,9 @@ describe('되살린 키 — 그 사이 고쳐졌으면 달림으로 끝낸다', 
     backend.edit(backend.rows()[0]!.id, '다른 탭에서 고친 말')
     await toCommentTab()
     expect(commentBox().value).toBe('되살릴 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
 
-    await screen.findByText('이 글은 이미 달렸고, 그 뒤 다른 곳에서 고쳐졌습니다 — 목록의 글이 지금 글입니다')
+    await screen.findByText('이미 등록한 코멘트입니다. 그 뒤 다른 곳에서 내용을 수정했습니다.')
     expect(commentBox().value).toBe('')
     expect(screen.queryByRole('alert')).toBeNull()
     await screen.findByText('다른 탭에서 고친 말')
@@ -516,7 +516,7 @@ describe('되살린 키 — 그 사이 고쳐졌으면 달림으로 끝낸다', 
     const options = await open(backend, current)
     await toCommentTab()
     type(commentBox(), '지워질 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(backend.keys).toHaveLength(1))
 
     current = await reload(current, options)
@@ -525,9 +525,9 @@ describe('되살린 키 — 그 사이 고쳐졌으면 달림으로 끝낸다', 
     backend.remove(backend.rows()[0]!.id)
     await toCommentTab()
     expect(commentBox().value).toBe('지워질 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
 
-    await screen.findByText('이 글은 이미 달렸고, 그 뒤 지워졌습니다')
+    await screen.findByText('이미 등록한 코멘트이며 그 뒤 삭제되었습니다')
     expect(commentBox().value).toBe('')
     expect(screen.queryByRole('alert')).toBeNull()
     expect(current.session.draftKeys()).toEqual([])
@@ -546,7 +546,7 @@ describe('되살린 키 — 그 사이 고쳐졌으면 달림으로 끝낸다', 
     await toCommentTab()
     type(commentBox(), '낡음에 막힐 말')
     backend.staleNext()
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
 
     expect((await screen.findByRole('alert')).textContent).toContain('페이지가 이미 변경되었습니다')
     expect(commentBox().value).toBe('낡음에 막힐 말')
@@ -572,7 +572,7 @@ describe('세션 만료 — 같은 사람이 다시 들어오면 이어 쓴다',
     const current = tab()
     await open(backend, current)
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '만료 전에 친 설명')
 
     await expireToLogin(backend)
@@ -589,7 +589,7 @@ describe('세션 만료 — 같은 사람이 다시 들어오면 이어 쓴다',
     await open(backend, current)
     await toCommentTab()
     type(commentBox(), '만료 전의 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(backend.keys).toHaveLength(1))
 
     await expireToLogin(backend)
@@ -600,7 +600,7 @@ describe('세션 만료 — 같은 사람이 다시 들어오면 이어 쓴다',
     await toCommentTab()
 
     expect(commentBox().value).toBe('만료 전의 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(commentBox().value).toBe(''))
     expect(backend.keys[1]).toBe(backend.keys[0])
     expect(backend.rows().map((row) => row.body)).toEqual(['만료 전의 말'])
@@ -630,7 +630,7 @@ describe('명시적 로그아웃 — 이 브라우저에 그 사람의 초안·�
     await open(backend, current)
     await toCommentTab()
     type(commentBox(), '공용 기기에 남으면 안 되는 말')
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(backend.keys).toHaveLength(1))
     expect(current.session.draftKeys()).toEqual([`${DRAFT_KEY_PREFIX}${ALICE.id}`])
 
@@ -651,7 +651,7 @@ describe('명시적 로그아웃 — 이 브라우저에 그 사람의 초안·�
     const current = tab()
     await open(backend, current, { tabChannel: hub.channel })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '다른 탭이 로그아웃할 설명')
     expect(current.session.draftKeys()).toHaveLength(1)
 
@@ -803,7 +803,7 @@ describe('로그아웃 표지 — 세대 번호', () => {
     await login(ALICE)
     await fromList()
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '다시 들어와 친 설명')
 
     // B 가 이제야 로그아웃 소식(번호 1)을 듣는다.
@@ -843,7 +843,7 @@ describe('로그아웃 표지 — 세대 번호', () => {
     await login(ALICE)
     await fromList()
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '시계가 뒤로 간 뒤 친 설명')
 
     current = await reload(current, options)
@@ -872,7 +872,7 @@ describe('다른 사람 — 앞 사람의 초안을 읽지 않고, 들어오는 
     const current = tab()
     await open(backend, current)
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '앨리스의 설명')
     await expireToLogin(backend)
     current.session.reads.length = 0
@@ -884,7 +884,7 @@ describe('다른 사람 — 앞 사람의 초안을 읽지 않고, 들어오는 
     await fromList()
     toInfo()
 
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     expect(current.session.reads).not.toContain(`${DRAFT_KEY_PREFIX}${ALICE.id}`)
     type(box(), '밥의 설명')
     expect(current.session.draftKeys()).toEqual([`${DRAFT_KEY_PREFIX}${BOB.id}`])
@@ -896,7 +896,7 @@ describe('다른 사람 — 앞 사람의 초안을 읽지 않고, 들어오는 
     const current = tab()
     await open(backend, current, { tabChannel: hub.channel })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '앨리스의 설명')
     current.session.reads.length = 0
 
@@ -907,7 +907,7 @@ describe('다른 사람 — 앞 사람의 초안을 읽지 않고, 들어오는 
     await fromList()
     toInfo()
 
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     expect(current.session.reads).not.toContain(`${DRAFT_KEY_PREFIX}${ALICE.id}`)
   })
 
@@ -924,7 +924,7 @@ describe('다른 사람 — 앞 사람의 초안을 읽지 않고, 들어오는 
     await open(backend, current, { apiOverrides: { ...backend.overrides, me: async () => BOB } })
     toInfo()
 
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     expect(current.session.draftKeys()).toEqual([])
   })
 
@@ -1002,7 +1002,7 @@ describe('다른 페이지로 가면 버린다: 저장소는 이 탭이 마지�
     const current = tab()
     await open(backend, current)
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '목록을 다녀올 설명')
 
     await toList()
@@ -1017,7 +1017,7 @@ describe('다른 페이지로 가면 버린다: 저장소는 이 탭이 마지�
     const current = tab()
     await open(backend, current)
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '버려질 설명')
 
     await toList()
@@ -1025,7 +1025,7 @@ describe('다른 페이지로 가면 버린다: 저장소는 이 탭이 마지�
     await toPage(PAGE_TITLE, ROOT_ID)
     toInfo()
 
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
   })
 })
 
@@ -1049,7 +1049,7 @@ describe('저장소를 못 쓴다 — 앱은 이 파일 앞처럼 돈다', () =>
     const options: EditorOptions = { apiOverrides: backend.overrides, docs: { [OTHER_PAGE_ID]: OTHER_DOC } }
     await openPage(DOC, { ...options, draftStore: store })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '못 비추는 설명')
     fireEvent.click(screen.getByRole('button', { name: '설명 저장' }))
     await screen.findByText('설명을 저장했습니다')
@@ -1071,7 +1071,7 @@ describe('저장소를 못 쓴다 — 앱은 이 파일 앞처럼 돈다', () =>
     current.session.setItem(`${DRAFT_KEY_PREFIX}${ALICE.id}`, '{깨진')
     await open(backend, current)
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     cleanup()
     const future = JSON.stringify({
@@ -1085,7 +1085,7 @@ describe('저장소를 못 쓴다 — 앱은 이 파일 앞처럼 돈다', () =>
     await openPage(DOC, { apiOverrides: backend.overrides, draftStore: renewed(current).store })
     toInfo()
 
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
   })
 
   it('쓰기가 던진다(용량 초과) — 앞에 비춘 낡은 글을 되살리지 않는다', async () => {
@@ -1093,7 +1093,7 @@ describe('저장소를 못 쓴다 — 앱은 이 파일 앞처럼 돈다', () =>
     let current = tab()
     const options = await open(backend, current)
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '비춰 둔 첫 글')
     current.session.failWrites = true
     type(box(), '못 비춘 둘째 글')
@@ -1102,6 +1102,6 @@ describe('저장소를 못 쓴다 — 앱은 이 파일 앞처럼 돈다', () =>
     toInfo()
 
     // 첫 글이 돌아오면 사용자가 지운 글이 되살아난 것이다 — 서버 값이 맞다.
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
   })
 })

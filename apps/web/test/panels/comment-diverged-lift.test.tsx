@@ -1,6 +1,6 @@
 /**
  * **번호 어긋남 통지가 풀리는 때**(`panels/comment-panel.tsx`의 `MARKERS_DIVERGED`). 서버가 바꾼 번호를 내 문서에 못 얹으면(M4c —
- * `applyMarkerChange`가 `'diverged'`) «번호를 화면에 반영하지 못했습니다»가 선다. 그 뒤 판을 다시 실어 그 번호의 revision 까지 품은 판이
+ * `applyMarkerChange`가 `'diverged'`) «코멘트 번호를 표시하지 못했습니다»가 선다. 그 뒤 판을 다시 실어 그 번호의 revision 까지 품은 판이
  * 서면 화면은 서버 것이다 — 통지는 거짓이다([Chrome] 코멘트 삭제(번호 지움)가 커밋된 사이 되돌리기가 줄 서면 2/2 수습이 판을 다시 싣고도
  * 통지가 2.5s 뒤까지 남았다). **그 revision 앞을 읽은 판이면 남긴다** — 번호가 여전히 빠졌다.
  */
@@ -12,7 +12,7 @@ import type { PageDetail } from '../../src/api/types'
 import { HEAD_SEQ, PAGE_ID, openPage, pageDetail, pageDoc, canvasQuery } from '../editor-harness'
 import { treeTool, structureRowName } from './tree-row'
 
-const DIVERGED = /번호를 화면에 반영하지 못했습니다/
+const DIVERGED = /코멘트 번호를 표시하지 못했습니다/
 
 function three(markerOnA?: number): WbNode {
   const child = (key: 'a' | 'b' | 'c', content: string): WbNode => ({
@@ -52,7 +52,7 @@ async function divergeThenReload(reloaded: PageDetail): Promise<void> {
   fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
   fireEvent.click(canvasQuery('[data-wb-id="n_a"]') as HTMLElement)
   fireEvent.change(await screen.findByLabelText('새 코멘트'), { target: { value: '새 말' } })
-  fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+  fireEvent.click(screen.getByRole('button', { name: '등록' }))
   await waitFor(() => expect(screen.getByText(DIVERGED)).toBeTruthy())
 
   const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })

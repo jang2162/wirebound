@@ -176,7 +176,7 @@ describe('프레임이 스토어에 닿는다', () => {
     })
 
     expect(board.store.getState().headSeq).toBe(4)
-    expect(screen.getByRole('status').textContent).toContain('스냅샷이 복원됐습니다')
+    expect(screen.getByRole('status').textContent).toContain('스냅샷이 복원되었습니다')
   })
 
   /**
@@ -220,7 +220,7 @@ describe('프레임이 스토어에 닿는다', () => {
 
     expect(board.store.getState().editFailure).toEqual({
       kind: 'message',
-      message: '다른 사람의 변경과 겹쳐 아직 저장되지 않은 편집 1개를 버렸습니다.',
+      message: '다른 사람이 같은 곳을 변경해 편집 1개를 저장하지 못했습니다.',
     })
   })
 
@@ -270,7 +270,7 @@ describe('프레임이 스토어에 닿는다', () => {
     board.push({ ...PAGE_CHANGED, seq: 7 })
 
     expect(board.store.getState().headSeq).toBe(4)
-    expect(screen.getByRole('status').textContent).toBe('받지 못한 변경이 있어 화면이 최신이 아닙니다. 새로고침하면 맞춰집니다.')
+    expect(screen.getByRole('status').textContent).toBe('최신 변경을 불러오지 못했습니다. 새로고침하세요.')
   })
 
   /**
@@ -290,7 +290,7 @@ describe('프레임이 스토어에 닿는다', () => {
     board.push({ ...PAGE_CHANGED, seq: 9 })
 
     const notice = screen.getByRole('status').textContent
-    expect(notice).toContain('스냅샷이 복원됐습니다')
+    expect(notice).toContain('스냅샷이 복원되었습니다')
     expect(notice).not.toContain('끊긴')
   })
 
@@ -332,6 +332,6 @@ describe('RemoteAlert', () => {
       })
     })
 
-    expect(screen.getByRole('status').textContent).toContain('새로고침하면 맞춰집니다')
+    expect(screen.getByRole('status').textContent).toContain('새로고침하세요')
   })
 })

@@ -238,7 +238,7 @@ describe('다시 붙으면 다시 읽는다', () => {
    *
    * **무해한 낭비가 아니다.** 두 번째 응답이 여는 경로의 `restoreUndo`보다 늦게 오면
    * `loadPage`가 방금 복원한 undo 스택을 비우고, 그냥 페이지를 연 사용자에게
-   * *"되돌리기 이력이 초기화됐습니다"*가 뜬다.
+   * *"이전 편집은 실행 취소할 수 없습니다"*가 뜬다.
    *
    * **`board()`를 못 쓴다** — 그쪽은 `openPage()`로 페이지가 열린 주소에서 시작한다.
    */
@@ -370,7 +370,7 @@ describe('다시 붙으면 다시 읽는다', () => {
       },
     })
     // 스택이 채워지면 버튼이 살아난다. jest-dom을 안 쓰므로 속성을 직접 본다.
-    await waitFor(() => expect(screen.getByRole('button', { name: '되돌리기' }).hasAttribute('disabled')).toBe(false))
+    await waitFor(() => expect(screen.getByRole('button', { name: '실행 취소' }).hasAttribute('disabled')).toBe(false))
 
     act(() => {
       sockets[0]?.onopen?.()
@@ -392,21 +392,21 @@ describe('다시 붙으면 다시 읽는다', () => {
     await reconnectWithUndo(HEAD_SEQ + 1)
 
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('되돌리기 이력이 초기화됐습니다')
-    expect(alert.textContent).toContain('연결이 다시 붙어')
+    expect(alert.textContent).toContain('이전 편집은 실행 취소할 수 없습니다')
+    expect(alert.textContent).toContain('다시 연결되어')
   })
 
   /**
    * **서버 판이 그대로면 되돌리기 이력을 지킨다.** 같은 `headSeq`에 보내지 않은 편집이 없으면 내 문서가 곧 서버 문서라
    * 스택의 `inverse`가 남의 편집을 덮을 길이 없다. 다시 붙기만 한 판이 흔하다 — 같은 사람이 다른 탭에서 다시 로그인하면
-   * 여기 온다(Chrome: 싣던 판은 «되돌리기 이력이 초기화됐습니다» · 되돌리기 꺼짐).
+   * 여기 온다(Chrome: 싣던 판은 «이전 편집은 실행 취소할 수 없습니다» · 되돌리기 꺼짐).
    */
   it('서버 판이 그대로면 되돌리기 이력을 지키고 아무 말도 안 한다', async () => {
     await reconnectWithUndo(HEAD_SEQ)
 
     // 재조회가 끝난 뒤의 판이다(`reconnectWithUndo`가 둘째 조회를 기다렸다) — 응답을 싣는 마이크로태스크까지 흘린다.
     await act(async () => {})
-    expect(screen.getByRole('button', { name: '되돌리기' }).hasAttribute('disabled')).toBe(false)
+    expect(screen.getByRole('button', { name: '실행 취소' }).hasAttribute('disabled')).toBe(false)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -421,7 +421,7 @@ describe('다시 붙으면 다시 읽는다', () => {
 
     await waitForNode('n-revived')
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('되돌리기 이력이 초기화됐습니다')
+    expect(alert.textContent).toContain('이전 편집은 실행 취소할 수 없습니다')
   })
 })
 
@@ -571,8 +571,8 @@ describe('스스로 버린 소켓으로 답을 기다리던 편집', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe(
-      '다른 탭에서 다시 로그인해 실시간 연결을 새로 붙이느라 보낸 편집의 답을 받지 못했습니다 — 서버에 반영됐는지 알 수 ' +
-        '없습니다. 페이지를 서버 상태로 다시 불러왔고, 반영됐다면 곧 화면에 나타납니다.',
+      '다른 탭에서 다시 로그인하는 동안 보낸 편집의 저장 결과를 확인하지 ' +
+        '못했습니다. 페이지를 다시 불러왔습니다. 저장된 편집은 곧 표시됩니다.',
     )
   })
 
@@ -585,8 +585,8 @@ describe('스스로 버린 소켓으로 답을 기다리던 편집', () => {
     await hub.fromOtherTab(sameUser)
 
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('서버에 반영됐는지 알 수 없습니다')
-    expect(alert.textContent).toContain('아직 보내지 않은 편집 1개는 취소됐습니다.')
+    expect(alert.textContent).toContain('저장 결과를 확인하지 못했습니다')
+    expect(alert.textContent).toContain('아직 저장하지 않은 편집 1개는 취소되었습니다.')
   })
 
   it('다시 불러오지도 못하면 모른다고 말하고 새로고침을 권한다 — «저장되지 않았습니다» 가 아니다', async () => {
@@ -598,8 +598,8 @@ describe('스스로 버린 소켓으로 답을 기다리던 편집', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe(
-      '다른 탭에서 다시 로그인해 실시간 연결을 새로 붙이느라 보낸 편집의 답을 받지 못했습니다 — 서버에 반영됐는지 알 수 ' +
-        '없습니다. 페이지를 다시 불러오지도 못했습니다 — 새로고침해 서버 상태를 확인하세요.',
+      '다른 탭에서 다시 로그인하는 동안 보낸 편집의 저장 결과를 확인하지 ' +
+        '못했습니다. 페이지를 다시 불러오지도 못했습니다. 새로고침해 확인하세요.',
     )
   })
 })

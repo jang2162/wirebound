@@ -64,12 +64,12 @@ function select(type: string): void {
 }
 
 function list(label: string): HTMLElement {
-  return within(screen.getByRole('complementary', { name: '우측 패널' })).getByRole('group', { name: label })
+  return within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByRole('group', { name: label })
 }
 
 const button = (label: string, name: string) => within(list(label)).getByRole('button', { name })
 /** 고르기 칸 — 이름(«… N번째 고르기»)으로 찾는다. 역할은 라디오 · 체크 둘이라 한 역할로 못 묻는다. */
-const picks = (label: string) => within(list(label)).getAllByLabelText(/번째 고르기$/) as HTMLInputElement[]
+const picks = (label: string) => within(list(label)).getAllByLabelText(/번째 선택$/) as HTMLInputElement[]
 
 describe('선택지 위젯', () => {
   it('하나만 고르는 선택지 — 라디오 · 고르면 다른 항목의 고름을 같은 편집에서 걷는다', async () => {
@@ -90,19 +90,19 @@ describe('선택지 위젯', () => {
     ])
   })
 
-  it('«고른 것 풀기» — 전부 걷는다 · 고른 것이 없으면 꺼진다', async () => {
+  it('«선택 해제» — 전부 걷는다 · 고른 것이 없으면 꺼진다', async () => {
     const { calls, api } = editable()
     await openPage(DOC, { apiOverrides: api })
     select('Select')
 
-    fireEvent.click(button('선택지', '고른 것 풀기'))
+    fireEvent.click(button('선택지', '선택 해제'))
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]).toEqual([
       { op: 'replace', path: '/root/children/0/props/options', value: [{ label: '가' }, { label: '나' }, { label: '다' }] },
     ])
 
     select('RadioGroup')
-    expect((button('선택지', '고른 것 풀기') as HTMLButtonElement).disabled).toBe(true)
+    expect((button('선택지', '선택 해제') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('여럿 고르는 선택지 — 체크 · 그 항목만 뒤집는다', async () => {
@@ -142,7 +142,7 @@ describe('선택지 위젯', () => {
   it('하나뿐인 선택지는 못 지운다', async () => {
     await openPage(DOC, { apiOverrides: editable().api })
     select('RadioGroup')
-    expect((button('선택지', '1번째 지우기') as HTMLButtonElement).disabled).toBe(true)
+    expect((button('선택지', '1번째 삭제') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it(`상한(${OPTIONS_MAX})에 찬 선택지는 «항목 추가» 가 꺼진다`, async () => {

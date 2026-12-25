@@ -252,7 +252,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
     }
   }, 60_000)
 
-  it('패널 «상태 보임» — 손님 상태에서 «표시»를 고르면 서버에 그 보임이 서고, 기본으로 가면 캔버스에서 빠진다', async () => {
+  it('패널 «상태별 표시» — 손님 상태에서 «표시»를 고르면 서버에 그 보임이 서고, 기본으로 가면 캔버스에서 빠진다', async () => {
     const { P } = await fixture('st-panel')
     const tab = await openTab(P)
     try {
@@ -370,7 +370,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
 
       // 설명 쓰기 — `…` «설명 쓰기».
       await panel.getByRole('button', { name: '상태 손님 외 더 보기', exact: true }).click()
-      await tab.page.getByRole('menuitem', { name: '설명 쓰기', exact: true }).click()
+      await tab.page.getByRole('menuitem', { name: '설명 작성', exact: true }).click()
       await panel.getByRole('textbox', { name: '상태 설명', exact: true }).fill('처음 온 사람\n둘째 줄')
       await panel.getByRole('button', { name: '상태 설명 저장', exact: true }).click()
       const after = await poll(
@@ -454,7 +454,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       '저장의 결말',
       async () => ({
         alert: await row.getByRole('alert').count(),
-        notSaved: await row.getByText('이 설명은 저장되지 않았습니다', { exact: false }).count(),
+        notSaved: await row.getByText('설명을 저장하지 못했습니다', { exact: false }).count(),
         server: await serverDescription(P, stateId),
       }),
       (outcome) => outcome.alert > 0 || outcome.notSaved > 0 || outcome.server === mine,
@@ -472,7 +472,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
     const { P } = await fixture('st-desc-draft')
     const tab = await openTab(P)
     try {
-      await stateItem(tab.page, '손님', '설명 쓰기')
+      await stateItem(tab.page, '손님', '설명 작성')
       await describeBox(tab.page, 's_guest').fill('손님 초안')
 
       // 탭 왕복 — «컴포넌트» → «페이지 정보».
@@ -490,7 +490,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       expect(await boxText(tab.page, 's_guest')).toBe('손님 초안')
 
       // 다른 상태의 상자를 연다 — 앞 초안의 상자는 그대로 남는다.
-      await stateItem(tab.page, '로그인', '설명 쓰기')
+      await stateItem(tab.page, '로그인', '설명 작성')
       await describeBox(tab.page, 's_login').fill('로그인 초안')
       expect(await boxText(tab.page, 's_guest')).toBe('손님 초안')
 
@@ -521,7 +521,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
     const { P } = await fixture('st-desc-gone')
     const tab = await openTab(P)
     try {
-      await stateItem(tab.page, '손님', '설명 쓰기')
+      await stateItem(tab.page, '손님', '설명 작성')
       await describeBox(tab.page, 's_guest').fill('지울 초안\n둘째 줄')
       const head = (await serverDoc(P)).headSeq
       // 손님을 숨기던 노드의 보임을 걷고 상태를 뺀다(`removeViewStateOps` 가 짓는 것과 같은 묶음).
@@ -540,11 +540,11 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
         (rows) => rows.length === 2,
       )
       // 줄이 빠진 그 그림에 함께 선다 — 기다리지 않고 센다.
-      const gone = tab.page.getByRole('tabpanel').getByRole('group', { name: '지워진 상태의 설명', exact: true })
+      const gone = tab.page.getByRole('tabpanel').getByRole('group', { name: '삭제된 상태의 설명', exact: true })
       expect(await gone.count()).toBe(1)
-      expect(await gone.getByText('«손님» 상태가 지워졌습니다', { exact: false }).count()).toBe(1)
+      expect(await gone.getByText('‘손님’ 상태가 삭제되어', { exact: false }).count()).toBe(1)
       expect(await gone.getByRole('textbox').inputValue()).toBe('지울 초안\n둘째 줄')
-      await gone.getByRole('button', { name: '버리기', exact: true }).click()
+      await gone.getByRole('button', { name: '삭제', exact: true }).click()
       expect(await gone.count()).toBe(0)
       expect(tab.patches).toEqual([])
     } finally {
@@ -577,7 +577,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       const clash = row.getByRole('alert')
 
       // 칸이 없던 상태 — 연 뒤 남이 칸을 만든다.
-      await stateItem(tab.page, '손님', '설명 쓰기')
+      await stateItem(tab.page, '손님', '설명 작성')
       await describeBox(tab.page, 's_guest').fill('앨리스 설명')
       await write('밥의 설명', 'add')
       await poll(
@@ -588,12 +588,12 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       await frames(tab.page)
       await row.getByRole('button', { name: '상태 설명 저장', exact: true }).click()
       expect(await saveOutcome(P, tab.page, 's_guest', '앨리스 설명')).toEqual({ alert: 1, notSaved: 0, server: '밥의 설명' })
-      expect(await clash.innerText()).toContain('다른 사람이 이 상태 설명을 바꿨습니다')
+      expect(await clash.innerText()).toContain('다른 곳에서 상태 설명을 변경했습니다')
       expect(await clash.innerText()).toContain('밥의 설명')
       // 화면에 남의 글이 와 있으니 보내지 않는다.
       expect(tab.patches).toEqual([])
       // 버리기 — 남의 글을 받는다.
-      await clash.getByRole('button', { name: '내 글 버리기', exact: true }).click()
+      await clash.getByRole('button', { name: '변경 사항 버리기', exact: true }).click()
       await poll(
         '탭 — 남의 설명',
         () => tabStates(tab.page),
@@ -604,7 +604,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       // 칸이 있던 상태 — 연 뒤 남이 바꾼다. 덮기는 그 값을 바탕으로 내 글을 보낸다. 같은 자리의 항목을 다시 누르므로 앞 누름에서
       // `DOUBLE_CLICK_MS`(500ms)를 넘긴다 — 안 넘기면 행동 메뉴가 둘째 누름으로 삼킨다(`shell/action-menu.tsx`).
       await new Promise((resolve) => setTimeout(resolve, 600))
-      await stateItem(tab.page, '손님', '설명 쓰기')
+      await stateItem(tab.page, '손님', '설명 작성')
       await describeBox(tab.page, 's_guest').fill('앨리스 둘째')
       await write('밥의 둘째', 'replace')
       await poll(
@@ -616,7 +616,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       await row.getByRole('button', { name: '상태 설명 저장', exact: true }).click()
       expect(await saveOutcome(P, tab.page, 's_guest', '앨리스 둘째')).toEqual({ alert: 1, notSaved: 0, server: '밥의 둘째' })
       expect(await clash.innerText()).toContain('밥의 둘째')
-      await clash.getByRole('button', { name: '내 글로 덮기', exact: true }).click()
+      await clash.getByRole('button', { name: '내 내용으로 저장', exact: true }).click()
       await poll(
         '서버 — 덮은 내 글',
         () => serverDescription(P, 's_guest'),
@@ -650,7 +650,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
         (got) => got,
       )
       const race = async (stateId: string, name: string, index: number, op: 'add' | 'replace', mine: string, theirs: string) => {
-        await stateItem(tab.page, name, '설명 쓰기')
+        await stateItem(tab.page, name, '설명 작성')
         await describeBox(tab.page, stateId).fill(mine)
         const sentBefore = tab.patches.length
         const res = await stack.request(bob, 'PATCH', `${P}/ops`, {
@@ -675,7 +675,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
         expect(await saveOutcome(P, tab.page, stateId, mine)).toEqual({ alert: 1, notSaved: 0, server: theirs })
         const clash = row.getByRole('alert')
         expect(await clash.innerText()).toContain(theirs)
-        await clash.getByRole('button', { name: '내 글 버리기', exact: true }).click()
+        await clash.getByRole('button', { name: '변경 사항 버리기', exact: true }).click()
       }
       // 칸이 있던 상태(바탕 «처음 설명» — `replace`) · 칸이 없던 상태(`add`).
       await race('s_guest', '손님', 2, 'replace', '앨리스 설명', '밥의 설명')
@@ -714,7 +714,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
       })
       expect({ off: await danger.getAttribute('aria-disabled'), why: await described() }).toEqual({
         off: 'true',
-        why: expect.stringContaining('편집 중인 노드가 있어 함께 지울 수 없습니다'),
+        why: expect.stringContaining('편집 중인 노드가 있어 함께 삭제할 수 없습니다'),
       })
 
       // bob 이 다른 노드로 옮기면 잠금이 풀리고 «삭제»가 켜진다.
@@ -805,7 +805,7 @@ describe.skipIf(!전제.ok)('상태 트리 · 노드별 보임 — 실브라우�
         changed: await dialog.getByRole('status').allTextContents(),
         removed: await removed(),
         button: await danger.textContent(),
-      }).toEqual({ changed: ['목록이 바뀌었습니다 — 다시 확인하세요.'], removed: ['n_noguest'], button: '새 목록 확인' })
+      }).toEqual({ changed: ['다른 곳에서 목록을 변경했습니다. 다시 확인하세요.'], removed: ['n_noguest'], button: '새 목록 확인' })
 
       await danger.click()
       await tab.page.waitForTimeout(600)

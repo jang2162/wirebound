@@ -1098,7 +1098,7 @@ export async function delayServerFrames(page: Page, kinds: readonly string[], ms
  * 쓴다 — 접힌 머리는 `…` 의 항목이다.
  */
 export async function zoomToFull(page: Page): Promise<void> {
-  const group = page.getByRole('group', { name: '줌' })
+  const group = page.getByRole('group', { name: '확대/축소' })
   for (let step = 0; step < 12; step += 1) {
     const text = (await group.locator('.wb-shell-zoom-value').textContent()) ?? ''
     if (text === '100%') return
@@ -1114,7 +1114,7 @@ export function modeTool(page: Page, name: '편집 모드' | '뷰 모드'): Loca
 }
 
 /** 우측 패널의 탭들. */
-export const RIGHT_TABS = '[role="tablist"][aria-label="우측 패널 탭"] [role="tab"]'
+export const RIGHT_TABS = '[role="tablist"][aria-label="오른쪽 패널 탭"] [role="tab"]'
 
 /** 행동 메뉴를 여는 단추 — 셸 머리의 `…`. */
 export const SHELL_MORE = '.wb-shell-header button[aria-label="더 보기"]'

@@ -144,7 +144,7 @@ function structureRegion(): HTMLElement {
 }
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 /** 노드 id 의 줄 단추. */
@@ -171,7 +171,7 @@ function treeInput(): HTMLInputElement | null {
   return within(structureRegion()).queryByRole<HTMLInputElement>('textbox', { name: '별칭' })
 }
 
-function historyButton(name: '되돌리기' | '다시 실행'): HTMLButtonElement {
+function historyButton(name: '실행 취소' | '다시 실행'): HTMLButtonElement {
   return within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name })
 }
 
@@ -300,9 +300,9 @@ describe('구조 트리 줄에서 고치기', () => {
     fireEvent.change(treeInput()!, { target: { value: '바뀐 카드' } })
     fireEvent.keyDown(treeInput()!, { key: 'Enter' })
     await waitFor(() => expect(b.calls).toHaveLength(1))
-    await waitFor(() => expect(historyButton('되돌리기').disabled).toBe(false))
+    await waitFor(() => expect(historyButton('실행 취소').disabled).toBe(false))
 
-    fireEvent.click(historyButton('되돌리기'))
+    fireEvent.click(historyButton('실행 취소'))
     await waitFor(() => expect(b.calls).toHaveLength(2))
     expect(b.calls[1]).toEqual([{ op: 'replace', path: CARD, value: '회원 카드' }])
     await waitFor(() => expect(aliasField().value).toBe('회원 카드'))
@@ -350,7 +350,7 @@ describe('구조 트리 줄에서 고치기', () => {
   it('좌측을 접은 채 F2 — 펴고 입력을 연다', async () => {
     await board()
     fireEvent.click(rowButton('n-card'))
-    fireEvent.click(screen.getByRole('button', { name: '좌측 패널 접기' }))
+    fireEvent.click(screen.getByRole('button', { name: '왼쪽 패널 접기' }))
     expect(document.querySelector('.wb-shell-side')!.classList.contains('wb-shell-folded')).toBe(true)
 
     fireEvent.keyDown(canvasDocument().body, { key: 'F2', code: 'F2' })
@@ -368,7 +368,7 @@ describe('구조 트리 줄에서 고치기', () => {
     // 한도는 칸 밑 안내(`aria-describedby`)다 — 빈 칸의 자리표로 두면 값처럼 읽혔다.
     expect(aliasField().placeholder).toBe('')
     expect(document.getElementById(aliasField().getAttribute('aria-describedby') ?? '')?.textContent).toBe(
-      '트리 · 코멘트에 보이는 이름, 60자까지',
+      '트리와 코멘트에 보이는 이름, 60자까지',
     )
   })
 
@@ -526,7 +526,7 @@ describe('입력을 연 노드가 문서에서 빠지면', () => {
  */
 describe('머리 카드', () => {
   function crumbs(): HTMLButtonElement[] {
-    return within(within(panel()).getByRole('navigation', { name: '고른 노드의 위치' })).getAllByRole('button')
+    return within(within(panel()).getByRole('navigation', { name: '선택한 노드의 위치' })).getAllByRole('button')
   }
 
   function current(): string | null {
@@ -546,17 +546,17 @@ describe('머리 카드', () => {
       제목: head.querySelector('h2')?.textContent,
       요약: head.querySelector('.wb-shell-node-head-summary')?.textContent,
       위치: crumbs().map((button) => button.getAttribute('aria-label')),
-    }).toEqual({ 제목: 'Button', 요약: '저장', 위치: ['«Page» 고르기', '«Card (회원 카드) 회원» 고르기'] })
+    }).toEqual({ 제목: 'Button', 요약: '저장', 위치: ['‘Page’ 선택', '‘Card (회원 카드) 회원’ 선택'] })
 
     fireEvent.click(crumbs()[1]!)
     await waitFor(() => expect(current()).toBe('n-card'))
     expect(panel().querySelector('.wb-shell-node-head h2')?.textContent).toBe('Card (회원 카드)')
-    expect(crumbs().map((button) => button.getAttribute('aria-label'))).toEqual(['«Page» 고르기'])
+    expect(crumbs().map((button) => button.getAttribute('aria-label'))).toEqual(['‘Page’ 선택'])
 
     fireEvent.click(crumbs()[0]!)
     await waitFor(() => expect(current()).toBe('n-root'))
     // 뿌리는 위치가 없다 — 사슬이 안 선다.
-    expect(within(panel()).queryByRole('navigation', { name: '고른 노드의 위치' })).toBeNull()
+    expect(within(panel()).queryByRole('navigation', { name: '선택한 노드의 위치' })).toBeNull()
   })
 
   // 고를 수 없는 조상은 스토어의 고르기 판정과 같다(`useLockedBy`) — 남의 잠금을 품은 조상(뿌리)도 고를 수 없다.

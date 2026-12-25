@@ -59,12 +59,12 @@ export function moduleInsertOps(
     { node: (id) => findNodeSafely(document.root, id) !== undefined, page: keepPage, state: () => false },
     generate,
   )
-  const edit = insertMany(document, target.parentId, target.index, prepared.nodes, '넣지', dropZoneOf(target))
+  const edit = insertMany(document, target.parentId, target.index, prepared.nodes, '추가하지', dropZoneOf(target))
   if ('reason' in edit) return edit
   return { ...edit, selectIds: edit.insertedIds, droppedActions: prepared.droppedActions }
 }
 
 /** 넣으며 뺀 것을 말하는 한 줄 — 없으면 빈 글. 넣기는 성공했으므로 정보 통지 자리에 선다(실패 자리가 아니다). */
 export function moduleDroppedNotice(edit: Pick<ModuleInsert, 'droppedActions'>): string {
-  return edit.droppedActions > 0 ? `상호작용 동작 ${edit.droppedActions}개는 대상이 없어 빼고 넣었습니다.` : ''
+  return edit.droppedActions > 0 ? `상호작용 동작 ${edit.droppedActions}개는 대상이 없어 제외했습니다.` : ''
 }

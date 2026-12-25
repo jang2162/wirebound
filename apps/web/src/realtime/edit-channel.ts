@@ -95,7 +95,7 @@ export interface EditChannel {
  */
 export class EditNotSentError extends Error {
   constructor() {
-    super('실시간 연결이 끊겨 편집을 보내지 못했습니다')
+    super('연결이 끊겨 편집을 저장하지 못했습니다')
     this.name = 'EditNotSentError'
   }
 }
@@ -119,7 +119,7 @@ export class UnansweredEditError extends Error {
   readonly why: UnansweredCause
   constructor(why: UnansweredCause) {
     super(
-      why === 'renewed' ? '연결을 다시 붙이느라 보낸 편집의 답을 받지 못했습니다' : '실시간 연결이 끊겨 보낸 편집의 답을 받지 못했습니다',
+      why === 'renewed' ? '다시 연결하는 동안 편집이 저장됐는지 확인하지 못했습니다' : '연결이 끊겨 편집이 저장됐는지 확인하지 못했습니다',
     )
     this.name = 'UnansweredEditError'
     this.why = why

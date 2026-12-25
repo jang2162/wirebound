@@ -156,8 +156,8 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
   }
 
   async function grabCard(page: Page, type: string): Promise<void> {
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     const box = (await page.locator(`[data-wb-palette-card="${type}"]`).boundingBox())!
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
     await page.mouse.move(at.x, at.y)

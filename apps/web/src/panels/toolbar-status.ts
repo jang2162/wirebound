@@ -54,22 +54,22 @@ import type { TreeAbilities, TreeSelection } from '../tree/tree-actions'
 import { MENU_WHY_DISABLED, STRUCTURE_WHY_DISABLED } from './tree-row-actions'
 
 /** 구조 트리에서 고른 노드가 없을 때 — 고르면 된다(페이지에 남의 잠금이 없는 판). */
-export const PICK_NODE_REASON = '트리에서 노드를 고르면 편집할 수 있습니다'
+export const PICK_NODE_REASON = '편집할 노드를 선택하세요'
 
 /** 고른 노드가 문서에 없을 때의 문장(`structureItemReason` · `palette/palette-add.ts`). */
-export const NOT_IN_DOCUMENT_STATUS = '고른 노드가 문서에 없습니다'
+export const NOT_IN_DOCUMENT_STATUS = '삭제된 노드입니다'
 
 /**
  * 메뉴 트리의 조작이 나가 있는 동안(`busy`) — 항목이 판정과 무관하게 전부 꺼진다(`tree/use-tree-commands.tsx`의 조작 잠금). 곧 풀릴 상태라
  * 판정 문안(«메뉴를 고르세요»)을 붙이면 거짓말이다.
  */
-export const BUSY_REASON = '조작을 보내는 중입니다'
+export const BUSY_REASON = '저장 중입니다'
 
 /**
  * 메뉴 트리에서 고른 것이 트리에 없을 때 — 남이 지웠거나 다른 세션이 트리를 바꾼 뒤 다시 받기 전의 창이다(`treeAbilities` 머리말). 찾은 것은
  * 메뉴든 페이지든 `rename`이 참이라 `!rename`이 곧 이 상태다.
  */
-export const MISSING_IN_TREE_REASON = '고른 것이 트리에 없습니다'
+export const MISSING_IN_TREE_REASON = '삭제된 항목입니다'
 
 /** 페이지 줄 `…`의 «JSON 내보내기»가 꺼졌을 때 — 내보내기는 한 번에 하나다(`panels/page-json-export.ts`). */
 export const EXPORT_BUSY_REASON = '페이지를 내보내는 중입니다'
@@ -107,12 +107,12 @@ export interface StructureReasonInput {
 export function structureItemReason(input: StructureReasonInput, key: keyof StructureAbilities): string | undefined {
   if (input.abilities[key]) return undefined
   if (input.selectedNodeId === null) {
-    return input.pageLock === null ? PICK_NODE_REASON : `${input.pageLock.userName}님이 편집 중이라 지금은 쓸 수 있는 도구가 없습니다`
+    return input.pageLock === null ? PICK_NODE_REASON : `${input.pageLock.userName}님이 편집 중이라 도구를 쓸 수 없습니다`
   }
   if (input.lock !== null) return lockedSelectionStatus(input.lock.userName)
   if ((input.count ?? 1) > 1) {
     if (key === 'remove' && input.anyLock !== null && input.anyLock !== undefined) {
-      return `${input.anyLock.userName}님이 편집 중인 노드가 있어 함께 지울 수 없습니다`
+      return `${input.anyLock.userName}님이 편집 중인 노드가 있어 함께 삭제할 수 없습니다`
     }
     if (MULTI_DISABLED.has(key)) return MULTI_WHY_DISABLED
   }
@@ -132,7 +132,7 @@ export function structureItemReason(input: StructureReasonInput, key: keyof Stru
  * 먼저다(위 «차례»와 같은 까닭).
  */
 /** «종류 바꾸기…» 가 고른 노드의 종류 때문에 꺼졌을 때 — 입력 조각(`edit/change-kind.ts` 의 `KIND_TYPES`)이 아니다. */
-export const KIND_REASON = '입력 조각만 종류를 바꿀 수 있습니다'
+export const KIND_REASON = '입력 컴포넌트만 종류를 변경할 수 있습니다'
 
 export function aliasReason(input: StructureReasonInput): string {
   if (input.selectedNodeId === null) return PICK_NODE_REASON
@@ -189,7 +189,7 @@ export function structureWhy(
  * 하단 바가 같은 판에서 같은 문장을 낸다(`palette/palette-add.ts` · `shell/editor-keys.tsx`).
  */
 export function lockedSelectionStatus(userName: string): string {
-  return `${userName}님이 편집 중이라 고를 수도 바꿀 수도 없습니다`
+  return `${userName}님이 편집 중이라 선택할 수 없습니다`
 }
 
 /**
@@ -197,7 +197,9 @@ export function lockedSelectionStatus(userName: string): string {
  * 빠졌다). 이름은 `locks` 목록에서 읽고, 아직 모르면 이름 없이 말한다.
  */
 export function deniedSelectionNotice(userNames: readonly string[]): string {
-  return userNames.length === 0 ? '다른 사람이 편집 중이라 고를 수 없습니다' : `${userNames.join(' · ')}님이 편집 중이라 고를 수 없습니다`
+  return userNames.length === 0
+    ? '다른 사람이 편집 중이라 선택할 수 없습니다'
+    : `${userNames.join(' · ')}님이 편집 중이라 선택할 수 없습니다`
 }
 
 /**
@@ -205,5 +207,5 @@ export function deniedSelectionNotice(userNames: readonly string[]): string {
  * 지우는 묶음이 서버 상한을 넘지 않게 하는 수다(`store/selection-set.ts` 머리말).
  */
 export function selectionCapNotice(): string {
-  return `한 번에 고를 수 있는 노드는 ${MAX_OPS_PER_EDIT}개까지입니다`
+  return `한 번에 선택할 수 있는 노드는 ${MAX_OPS_PER_EDIT}개까지입니다`
 }

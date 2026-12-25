@@ -88,7 +88,7 @@ export function readTextFile(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(reader.error ?? new Error('파일을 읽지 못했습니다'))
+    reader.onerror = () => reject(reader.error ?? new Error('파일을 불러오지 못했습니다'))
     reader.readAsText(file)
   })
 }

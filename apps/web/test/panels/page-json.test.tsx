@@ -140,13 +140,13 @@ function dialog(): HTMLElement {
 
 /** 메뉴 줄 `+`의 «JSON 에서 가져오기…»로 상자를 연다 — 그 줄이 대상이다. */
 function openImport(menu = '회원관리'): void {
-  chooseRowAction(treeRegion(), 'JSON 에서 가져오기…', rowNamed(treeRegion(), menu))
+  chooseRowAction(treeRegion(), 'JSON 가져오기…', rowNamed(treeRegion(), menu))
 }
 
 /** «JSON 직접 붙여 넣기»를 펴고 글자를 넣는다. 상자가 없으면 «회원관리»로 연다. */
 function paste(text: string): void {
   if (screen.queryByRole('dialog') === null) openImport()
-  const toggle = within(dialog()).getByRole('button', { name: /JSON 직접 붙여 넣기/ })
+  const toggle = within(dialog()).getByRole('button', { name: /JSON 붙여넣기/ })
   if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle)
   fireEvent.change(within(dialog()).getByRole('textbox', { name: '페이지 JSON' }), { target: { value: text } })
 }
@@ -161,7 +161,7 @@ function importButton(): HTMLButtonElement {
 
 /** 하단 바. 통지가 서는 자리다. */
 function footer(): HTMLElement {
-  return screen.getByRole('contentinfo', { name: '하단 바', hidden: true })
+  return screen.getByRole('contentinfo', { name: '상태 표시줄', hidden: true })
 }
 
 /**
@@ -245,11 +245,11 @@ describe('상자의 키가 트리 단축키로 새지 않는다', () => {
     const api = await open()
     openImport('주문관리')
 
-    const toggle = within(dialog()).getByRole('button', { name: /JSON 직접 붙여 넣기/ })
+    const toggle = within(dialog()).getByRole('button', { name: /JSON 붙여넣기/ })
     fireEvent.keyDown(toggle, { key: 'Delete', bubbles: true })
     fireEvent.keyDown(toggle, { key: 'Backspace', bubbles: true })
 
-    expect(screen.queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '삭제할까요?' })).toBeNull()
     expect(api.deleteMenu).not.toHaveBeenCalled()
   })
 
@@ -259,7 +259,7 @@ describe('상자의 키가 트리 단축키로 새지 않는다', () => {
 
     const event = fireEvent.keyDown(titleInput(), { key: 'Backspace', bubbles: true })
 
-    expect(screen.queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '삭제할까요?' })).toBeNull()
     // **`preventDefault`가 걸리지 않았다** — 걸리면 글자가 안 지워진다.
     expect(event).toBe(true)
     expect(api.deleteMenu).not.toHaveBeenCalled()
@@ -272,16 +272,16 @@ describe('상자의 키가 트리 단축키로 새지 않는다', () => {
 
     fireEvent.keyDown(keyBox(), { key: 'Backspace' })
 
-    expect(screen.getByRole('button', { name: '정말 삭제합니까?' })).toBeDefined()
+    expect(screen.getByRole('button', { name: '삭제할까요?' })).toBeDefined()
   })
 })
 
 describe('여는 길 — 메뉴 줄 `+` · 대상 메뉴', () => {
-  it('«JSON 에서 가져오기…»가 그 줄의 메뉴를 대상으로 상자를 연다 — 제목이 대상을 말한다', async () => {
+  it('«JSON 가져오기…»가 그 줄의 메뉴를 대상으로 상자를 연다 — 제목이 대상을 말한다', async () => {
     await open()
     openImport('주문관리')
 
-    expect(screen.getByRole('dialog', { name: '페이지 가져오기 — 주문관리 메뉴로' })).toBeDefined()
+    expect(screen.getByRole('dialog', { name: '‘주문관리’ 메뉴로 페이지 가져오기' })).toBeDefined()
     // 줄 행동을 연 줄이 고른 줄이 된다(`pick`) — 상자를 연 메뉴가 고른 메뉴다.
     expect(within(treeRegion()).getByRole('button', { name: '주문관리', hidden: true }).getAttribute('aria-pressed')).toBe('true')
   })
@@ -293,12 +293,12 @@ describe('여는 길 — 메뉴 줄 `+` · 대상 메뉴', () => {
     expect(within(dialog()).getByLabelText('페이지 파일')).toBeDefined()
     expect(
       within(dialog())
-        .getByRole('button', { name: /JSON 직접 붙여 넣기/ })
+        .getByRole('button', { name: /JSON 붙여넣기/ })
         .getAttribute('aria-expanded'),
     ).toBe('false')
     // **붙여 넣기 칸은 펴기 전에는 DOM 에 없다** — 파일이 주된 길이다.
     expect(within(dialog()).queryByRole('textbox', { name: '페이지 JSON' })).toBeNull()
-    expect(titleInput().placeholder).toBe('비우면 파일의 제목을 씁니다')
+    expect(titleInput().placeholder).toBe('비워 두면 파일의 제목을 사용합니다')
     expect(within(dialog()).getByRole('button', { name: '취소' })).toBeDefined()
     expect(importButton().disabled).toBe(true)
   })
@@ -328,7 +328,7 @@ describe('여는 길 — 메뉴 줄 `+` · 대상 메뉴', () => {
     fireEvent.change(input, { target: { value: '새' } })
     fireEvent.keyDown(input, { key: 'Enter' })
 
-    const item = rowAction(treeRegion(), 'JSON 에서 가져오기…', rowNamed(treeRegion(), '회원관리'))
+    const item = rowAction(treeRegion(), 'JSON 가져오기…', rowNamed(treeRegion(), '회원관리'))
     expect(item.getAttribute('aria-disabled')).toBe('true')
     answer?.()
   })
@@ -351,7 +351,7 @@ describe('미리보기', () => {
     await open()
     paste(JSON.stringify(file({ comments: [{ nodeId: 'file_gone', body: '가' }] })))
 
-    expect(dialog().textContent).toContain('코멘트 1개는 이 파일의 트리에 없는 노드를 가리킵니다')
+    expect(dialog().textContent).toContain('코멘트 1개는 대상 노드가 파일에 없어 ‘사라진 노드’로 표시됩니다')
   })
 
   it('끊긴 것이 없으면 그 문장을 그리지 않는다 — 음성 대조', async () => {
@@ -359,7 +359,7 @@ describe('미리보기', () => {
     await open()
     paste(JSON.stringify(file()))
 
-    expect(dialog().textContent).not.toContain('이 파일의 트리에 없는 노드를 가리킵니다')
+    expect(dialog().textContent).not.toContain('대상 노드가 파일에 없어')
   })
 
   it('layoutRef를 쓰지 않는다고 미리 말한다', async () => {
@@ -367,7 +367,7 @@ describe('미리보기', () => {
     paste(JSON.stringify(file({ page: { title: '가져온 목록', layoutRef: 'admin-lnb' } })))
 
     expect(dialog().textContent).toContain('admin-lnb')
-    expect(dialog().textContent).toContain('쓰지 않습니다')
+    expect(dialog().textContent).toContain('적용되지 않습니다')
   })
 })
 
@@ -444,12 +444,12 @@ describe('미리보기가 서버와 같은 게이트를 지난다', () => {
     await open()
     paste(text)
 
-    expect(within(dialog()).getByRole('alert').textContent).toBe('이 문서는 페이지로 서지 않습니다 — 파일의 아래 자리를 고치세요.')
+    expect(within(dialog()).getByRole('alert').textContent).toBe('페이지로 가져올 수 없는 문서입니다. 아래 위치를 수정하세요.')
     expect(
       within(dialog())
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['/root/children/1 n_oldnested01 Page는 루트에만 둘 수 있습니다 — 페이지 안에 Page를 넣을 수 없습니다'])
+    ).toEqual(['/root/children/1 n_oldnested01 Page는 페이지의 최상위 노드로만 쓸 수 있습니다'])
     expect(importButton().disabled).toBe(true)
   })
 
@@ -485,7 +485,7 @@ describe('미리보기가 서버와 같은 게이트를 지난다', () => {
 
     expect(within(dialog()).queryByRole('alert')).toBeNull()
     expect(importButton().disabled).toBe(false)
-    const toggle = within(dialog()).getByRole('button', { name: '경고 1개(저장은 됩니다)' })
+    const toggle = within(dialog()).getByRole('button', { name: '경고 1개(가져올 수는 있습니다)' })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(within(dialog()).queryByRole('list')).toBeNull()
 
@@ -505,8 +505,8 @@ describe('미리보기가 서버와 같은 게이트를 지난다', () => {
     paste(JSON.stringify(file()))
 
     const shown = dialog().textContent ?? ''
-    expect(shown).toContain('보내 봐야 아는 것')
-    for (const known of ['대상 메뉴가 아직 있는지', 'NUL 문자', '본문 크기', '권한']) {
+    expect(shown).toContain('가져올 때 확인합니다')
+    for (const known of ['권한', '파일 크기']) {
       expect(shown, known).toContain(known)
     }
   })
@@ -515,7 +515,7 @@ describe('미리보기가 서버와 같은 게이트를 지난다', () => {
     await open()
     paste('{ 이건 JSON이 아니다')
 
-    expect(dialog().textContent ?? '').not.toContain('보내 봐야 아는 것')
+    expect(dialog().textContent ?? '').not.toContain('가져올 때 확인합니다')
   })
 })
 
@@ -564,7 +564,7 @@ describe('파일 칸', () => {
     fireEvent.change(within(dialog()).getByLabelText('페이지 파일'), { target: { files: [jsonFile(JSON.stringify(file()))] } })
 
     await waitFor(() => expect(within(dialog()).getByRole('status').textContent).toContain('가져온 목록'))
-    expect(dialog().textContent).toContain('고른 파일: page.wirebound-page.json')
+    expect(dialog().textContent).toContain('선택한 파일: page.wirebound-page.json')
   })
 
   /**
@@ -613,7 +613,7 @@ describe('파일 칸', () => {
       await new Promise((resolve) => setTimeout(resolve, 20))
 
       expect(within(dialog()).getByRole('status').textContent).toContain('나중 파일')
-      expect(dialog().textContent).toContain('고른 파일: fast.json')
+      expect(dialog().textContent).toContain('선택한 파일: fast.json')
     } finally {
       spy.mockRestore()
     }
@@ -659,11 +659,11 @@ describe('파일 읽기가 실패하면 대기 글자가 남지 않는다', () =
 
     pickBrokenFile()
     await waitFor(() => expect(within(dialog()).getAllByRole('alert').length).toBeGreaterThan(0))
-    expect(dialog().textContent).toContain('파일을 읽지 못했습니다')
-    expect(dialog().textContent).not.toContain('wirebound가 내보낸 페이지 파일이 아닙니다')
+    expect(dialog().textContent).toContain('파일을 불러오지 못했습니다')
+    expect(dialog().textContent).not.toContain('wirebound 페이지 파일이 아닙니다')
 
     paste(JSON.stringify({ hello: 1 }))
-    expect(within(dialog()).getByRole('alert').textContent).toContain('wirebound가 내보낸 페이지 파일이 아닙니다')
+    expect(within(dialog()).getByRole('alert').textContent).toContain('wirebound 페이지 파일이 아닙니다')
   })
 })
 
@@ -701,7 +701,7 @@ describe('가져오기', () => {
     await waitFor(() => expect(api.importPage).toHaveBeenCalledTimes(1))
   })
 
-  it('보내는 동안 가져오기가 꺼지고 «가져오는 중…»을 말한다', async () => {
+  it('보내는 동안 가져오기가 꺼지고 «가져오는 중»을 말한다', async () => {
     let answer: (() => void) | undefined
     await open({
       importPage: vi.fn(
@@ -714,7 +714,7 @@ describe('가져오기', () => {
     paste(JSON.stringify(file()))
     fireEvent.click(importButton())
 
-    const sending = within(dialog()).getByRole('button', { name: '가져오는 중…' }) as HTMLButtonElement
+    const sending = within(dialog()).getByRole('button', { name: '가져오는 중' }) as HTMLButtonElement
     expect(sending.disabled).toBe(true)
     answer?.()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -756,7 +756,7 @@ describe('가져오기', () => {
 
     answer?.()
 
-    await waitFor(() => expect(footer().textContent).toContain('가져왔습니다: 가져온 목록'))
+    await waitFor(() => expect(footer().textContent).toContain('‘가져온 목록’ 페이지를 가져왔습니다'))
     await waitFor(() => expect(api.getTree).toHaveBeenCalledTimes(2))
     expect(screen.getByTestId('location-probe').textContent).toBe('/projects/p-1')
   })
@@ -831,8 +831,8 @@ describe('가져온 결과는 하단 바에 남는다', () => {
     fireEvent.click(importButton())
 
     await waitFor(() => expect(api.importPage).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(footer().textContent).toContain('가져왔습니다: 가져온 목록 — 코멘트 3개'))
-    expect(footer().textContent).toContain('2개는 가리키던 노드가 파일에 없어')
+    await waitFor(() => expect(footer().textContent).toContain('‘가져온 목록’ 페이지를 가져왔습니다. 코멘트 3개'))
+    expect(footer().textContent).toContain('2개는 대상 노드가 파일에 없어 ‘사라진 노드’로 표시됩니다.')
     expect(footer().textContent).toContain('admin-lnb')
   })
 
@@ -870,24 +870,24 @@ describe('가져온 결과는 하단 바에 남는다', () => {
     })
     paste(JSON.stringify(file()))
     fireEvent.click(importButton())
-    await waitFor(() => expect(footer().textContent).toContain('가져왔습니다: 가져온 목록'))
+    await waitFor(() => expect(footer().textContent).toContain('‘가져온 목록’ 페이지를 가져왔습니다'))
 
     paste(JSON.stringify(file()))
     fireEvent.click(importButton())
 
     expect(footer().textContent).not.toContain('가져왔습니다')
     second?.()
-    await waitFor(() => expect(footer().textContent).toContain('가져왔습니다: 둘째'))
+    await waitFor(() => expect(footer().textContent).toContain('‘둘째’ 페이지를 가져왔습니다'))
   })
 })
 
 /** 열린 내보내기 상자 — 이름이 «JSON 내보내기 — <페이지 이름>» 이다(`src/panels/page-json-export-dialog.tsx`). */
 function exportDialog(): HTMLElement {
-  return screen.getByRole('dialog', { name: /^JSON 내보내기 — / })
+  return screen.getByRole('dialog', { name: /^‘/ })
 }
 
 describe('내보내기 — 페이지 줄 `…` 이 여는 상자', () => {
-  it('**그 줄의** 페이지를 상자에 싣고 «파일로 받기» 가 상자의 글과 같은 파일을 받는다 — 열린 페이지가 아니다', async () => {
+  it('**그 줄의** 페이지를 상자에 싣고 «파일 다운로드» 가 상자의 글과 같은 파일을 받는다 — 열린 페이지가 아니다', async () => {
     // 열린 페이지는 «회원 목록», 누르는 줄은 «회원 상세» — 둘을 가른다.
     const api = await open({}, '/projects/p-1/pages/pg-list')
     fireEvent.click(rowAction(treeRegion(), 'JSON 내보내기', rowNamed(treeRegion(), '회원 상세')))
@@ -895,10 +895,10 @@ describe('내보내기 — 페이지 줄 `…` 이 여는 상자', () => {
     const box = (await within(exportDialog()).findByRole('textbox', { name: '내보낸 JSON' })) as HTMLTextAreaElement
     expect(api.getPage).toHaveBeenCalledWith('p-1', 'pg-detail')
     expect(api.listComments).toHaveBeenCalledWith('p-1', 'pg-detail')
-    expect(screen.getByRole('dialog', { name: 'JSON 내보내기 — 회원 상세' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: '‘회원 상세’ JSON 내보내기' })).toBeTruthy()
     expect(box.readOnly).toBe(true)
 
-    const download = await withDownloadCapture(() => fireEvent.click(within(exportDialog()).getByRole('button', { name: '파일로 받기' })))
+    const download = await withDownloadCapture(() => fireEvent.click(within(exportDialog()).getByRole('button', { name: '파일 다운로드' })))
     expect(download.fileName).toBe('회원-상세.wirebound-page.json')
     expect(download.text).toBe(box.value)
     expect((JSON.parse(download.text) as PageJson).page.title).toBe('회원 상세')
@@ -918,13 +918,13 @@ describe('내보내기 — 페이지 줄 `…` 이 여는 상자', () => {
     expect(parsed.comments).toEqual([{ nodeId: 'n_00000000000b', body: '목록은 10개씩' }])
   })
 
-  it('읽는 동안은 «불러오는 중…» 이고 복사 · 받기가 없다', async () => {
+  it('읽는 동안은 «불러오는 중» 이고 복사 · 받기가 없다', async () => {
     await open({ getPage: vi.fn(() => new Promise<PageDetail>(() => {})) })
     fireEvent.click(rowAction(treeRegion(), 'JSON 내보내기', rowNamed(treeRegion(), '회원 목록')))
 
-    expect(within(exportDialog()).getByRole('status').textContent).toBe('불러오는 중…')
+    expect(within(exportDialog()).getByRole('status').textContent).toBe('불러오는 중')
     expect(within(exportDialog()).queryByRole('button', { name: '클립보드에 복사' })).toBeNull()
-    expect(within(exportDialog()).queryByRole('button', { name: '파일로 받기' })).toBeNull()
+    expect(within(exportDialog()).queryByRole('button', { name: '파일 다운로드' })).toBeNull()
   })
 
   it('실패는 상자 안에 서고 하단 바에는 없다 — 상자 «닫기» 가 걷는다', async () => {
@@ -934,12 +934,12 @@ describe('내보내기 — 페이지 줄 `…` 이 여는 상자', () => {
     await waitFor(() => expect(within(exportDialog()).getByRole('alert').textContent).toContain('서버 오류'))
     expect(within(footer()).queryByRole('alert')).toBeNull()
     fireEvent.click(within(exportDialog()).getByRole('button', { name: '닫기' }))
-    expect(screen.queryByRole('dialog', { name: /^JSON 내보내기 — / })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: /^‘/ })).toBeNull()
   })
 })
 
 describe('공통코드 — 표에 없는 키를 든 페이지 JSON', () => {
-  it('거절 없이 가져오고 하단 바에 «끊긴 공통코드 1개» 를 말한다(Review Focus 1)', async () => {
+  it('거절 없이 가져오고 하단 바에 «연결이 끊긴 공통코드가 1개» 를 말한다(Review Focus 1)', async () => {
     const detail = pageDetail('pg-new', '가져온 목록')
     const withCode: PageDetail = {
       ...detail,
@@ -959,6 +959,6 @@ describe('공통코드 — 표에 없는 키를 든 페이지 JSON', () => {
     paste(JSON.stringify(file()))
     fireEvent.click(importButton())
     await waitFor(() => expect(api.importPage).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(footer().textContent).toContain('끊긴 공통코드 1개'))
+    await waitFor(() => expect(footer().textContent).toContain('연결이 끊긴 공통코드가 1개'))
   })
 })

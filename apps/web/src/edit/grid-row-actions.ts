@@ -74,17 +74,17 @@ import { sameDocumentCopies, tooManyOpsNotice, type NodeEdit } from './paste-ops
 import { findNodePathSafely, findNodeSafely, walkSafely } from './safe-walk'
 import { nodeSpot } from './structure-actions'
 
-export const SPLIT_ROW_LABEL = '한 행 떼어 내기'
-export const BUILD_CELLS_LABEL = '열 틀로 칸 짓기'
+export const SPLIT_ROW_LABEL = '행 하나 분리'
+export const BUILD_CELLS_LABEL = '셀 직접 편집'
 
 /** 꺼진 까닭 — 항목은 행 줄에만 서므로(`panels/tree-row-actions.tsx`) 그 행의 모양이 못 하게 하는 것만 말한다. */
-export const SPLIT_ROW_WHY = '되풀이가 2 이상인 행만 뗄 수 있습니다'
-export const BUILD_CELLS_WHY = '칸이 없는 행만 열 틀로 칸을 지을 수 있습니다'
-export const GAP_ROW_WHY = '생략 띠는 칸 · 되풀이를 쓰지 않습니다'
-export const COVERED_ROW_WHY = '위 행의 세로 칸이 이 행의 첫 줄을 덮고 있어 칸을 지을 수 없습니다'
-export const TARGETED_ROW_WHY = '이 행을 가리키는 상호작용이 있어 뗄 수 없습니다 — 떼면 첫 줄에만 닿습니다'
+export const SPLIT_ROW_WHY = '반복이 2 이상인 행만 분리할 수 있습니다'
+export const BUILD_CELLS_WHY = '이미 셀을 직접 편집하는 행입니다'
+export const GAP_ROW_WHY = '생략 행에는 셀과 반복을 쓸 수 없습니다'
+export const COVERED_ROW_WHY = '위 행의 셀이 이 행까지 병합되어 셀을 편집할 수 없습니다'
+export const TARGETED_ROW_WHY = '이 행이 대상인 상호작용이 있어 분리할 수 없습니다'
 /** 첫 행은 늘 셀 틀을 그린다(머리말 «첫 행은 늘 기본이다»). */
-export const FIRST_ROW_WHY = '첫 행은 늘 기본입니다 — 기본 행은 첫 행과 같은 꼴로 그려집니다'
+export const FIRST_ROW_WHY = '첫 행은 기본 행이어야 합니다'
 /** 행이 그리드의 «행» 구역에 있지 않다 — 검증을 못 지난 문서. */
 const NOT_IN_GRID = '그리드 안의 행이 아닙니다'
 

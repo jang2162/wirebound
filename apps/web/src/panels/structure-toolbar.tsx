@@ -42,7 +42,7 @@ import { structureWhy, type StructureReasonInput, type StructureWhy } from './to
  * 굳이 둘을 만들 이유가 없다.
  */
 /** 종류 바꾸기가 공통코드 묶음을 풀었을 때의 한 줄(정보 통지) — 묶인 채 못 가는 종류로 바꾸면 같은 편집이 푼다. */
-export const CODE_UNBOUND_NOTICE = '공통코드 묶음을 풀었습니다'
+export const CODE_UNBOUND_NOTICE = '공통코드 연결을 해제했습니다'
 
 export interface StructureCommands {
   abilities: StructureAbilities

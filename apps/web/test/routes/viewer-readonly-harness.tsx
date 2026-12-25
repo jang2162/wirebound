@@ -728,7 +728,7 @@ export async function sweepEditor(
     ;(wire as unknown as { demote: () => void }).demote()
     // 표지는 셸의 통지다 — 자리 하나(메뉴 트리의 뿌리 `+`)를 표지로 삼으면 그 자리의 변조가 «내려가지 않았다»로 읽힌다(`viewer-entries`와 같다).
     await waitFor(() =>
-      expect(screen.queryAllByRole('status').some((el) => (el.textContent ?? '').startsWith('편집 권한이 없어져'))).toBe(true),
+      expect(screen.queryAllByRole('status').some((el) => (el.textContent ?? '').startsWith('편집 권한이 없어졌습니다'))).toBe(true),
     )
     await settle()
   }
@@ -783,7 +783,7 @@ export const REACH: { name: string; hit: (wire: Wire) => boolean }[] = [
   { name: '페이지 설명 저장', hit: (w) => w.writes.some((r) => isPagePatch(r) && r.keys.includes('description')) },
   { name: '페이지 가져오기', hit: (w) => w.writes.some((r) => r.method === 'POST' && same(route(r), ['pages', 'import'])) },
   // **코멘트는 입구가 넷이다** — 하나만 남아도 «코멘트»라는 한 칸은 산다. 두 페이지 어느 쪽이든.
-  { name: '코멘트 달기', hit: (w) => w.writes.some((r) => r.method === 'POST' && commentRoute(r)?.length === 0) },
+  { name: '등록', hit: (w) => w.writes.some((r) => r.method === 'POST' && commentRoute(r)?.length === 0) },
   { name: '코멘트 수정', hit: (w) => w.writes.some((r) => r.method === 'PATCH' && commentRoute(r)?.length === 1) },
   { name: '코멘트 삭제', hit: (w) => w.writes.some((r) => r.method === 'DELETE' && commentRoute(r)?.length === 1) },
   {
@@ -885,7 +885,7 @@ export async function fillDraftsAsEditor(store: DraftStore): Promise<void> {
   const panel = screen.getByRole('tabpanel')
   const draft = (await within(panel).findByRole('textbox', { name: '새 코멘트' })) as HTMLTextAreaElement
   fireEvent.change(draft, { target: { value: '강등 전 새 코멘트 초안' } })
-  fireEvent.click(within(panel).getByRole('button', { name: '코멘트 달기' }))
+  fireEvent.click(within(panel).getByRole('button', { name: '등록' }))
   await settle()
   await waitFor(() => expect((within(panel).getByRole('button', { name: '수정' }) as HTMLButtonElement).disabled).toBe(false))
   fireEvent.click(within(panel).getByRole('button', { name: '수정' }))

@@ -71,7 +71,7 @@ import { useEditorStoreInstance } from '../store/use-editor-store'
  * 하나를 쓴다 — 사용자가 낸 편집의 운명이라는 점이 같다.
  */
 function droppedNotice(dropped: number): string {
-  return `다른 사람의 변경과 겹쳐 아직 저장되지 않은 편집 ${dropped}개를 버렸습니다.`
+  return `다른 사람이 같은 곳을 변경해 편집 ${dropped}개를 저장하지 못했습니다.`
 }
 
 /**

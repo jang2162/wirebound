@@ -443,7 +443,7 @@ describe('통합 — 한 화면에서 이어서', () => {
 
   it('signed-out이면 목록 대신 로그인으로 간다', async () => {
     renderCrud({ lists: [[]] })
-    await screen.findByText('참여 중인 프로젝트가 없습니다')
+    await screen.findByText('프로젝트가 없습니다')
     // 조회가 아니라 **조작**이 세션 만료를 받는 경로는 이 화면에 아직 없다 —
     // `SignedOut`은 `state.failure`만 본다. 그 사실을 여기 적어 둔다.
     expect(currentPath()).toBe('/')

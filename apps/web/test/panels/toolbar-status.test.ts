@@ -166,7 +166,7 @@ describe('구조 — 항목 하나의 이유는 그 항목의 것이다', () => 
   it('루트는 꺼진 여섯이 각자의 조건을 말하고 `addInside`는 켜져 있다', () => {
     const got = reasons(one('n-root'))
     expect(got.addInside).toBeUndefined()
-    expect(got.remove).toBe('루트가 아닌 노드를 고르세요')
+    expect(got.remove).toBe('최상위 노드에는 쓸 수 없습니다')
     expect(got).toEqual({ ...Object.fromEntries(KEYS.map((key) => [key, STRUCTURE_WHY_DISABLED[key]])), addInside: undefined })
   })
 
@@ -254,7 +254,7 @@ describe('구조 — 여럿을 고른 판', () => {
   })
 
   it('고른 것 가운데 하나를 남이 잡았으면 «삭제»가 누가 잡았는지 말한다', () => {
-    expect(structureItemReason(many(['n-a', 'n-c'], BORA), 'remove')).toBe('보라님이 편집 중인 노드가 있어 함께 지울 수 없습니다')
+    expect(structureItemReason(many(['n-a', 'n-c'], BORA), 'remove')).toBe('보라님이 편집 중인 노드가 있어 함께 삭제할 수 없습니다')
   })
 
   it('남의 잠금 없이 «삭제»가 꺼졌으면(루트를 품었다) 그 항목의 조건을 말한다', () => {

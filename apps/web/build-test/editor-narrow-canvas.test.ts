@@ -133,7 +133,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
           await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
           const reloaded = await settled(page)
           // 접힌 쪽만 편다 — 접힘을 잃은 판(새로 고친 뒤 펼침)에서도 판이 서서 위 `reloaded` 의 값으로 죽는다.
-          const foldedToggles = page.locator('button[aria-expanded="false"][aria-label$=" 패널 펴기"]')
+          const foldedToggles = page.locator('button[aria-expanded="false"][aria-label$=" 패널 펼치기"]')
           for (let left = await foldedToggles.count(); left > 0; left -= 1) await foldedToggles.first().click()
           const back = await settled(page)
           await page.getByRole('button', { name: '우측 패널 접기', exact: true }).click()
@@ -167,13 +167,13 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
       const open1 = width - 16 - side - panel
       return {
         open: [side, panel, open1],
-        sideFolded: [0, panel, width - 8 - panel, ['우측 패널 폭']],
+        sideFolded: [0, panel, width - 8 - panel, ['오른쪽 패널 너비']],
         // 우측만 접으면 좌측의 예산이 창 − 8 − 480 이라 좌측 264 가 그 아래 창(752 미만)에서 조인다.
         panelFolded: [
           Math.max(200, Math.min(264, width - 8 - 480)),
           0,
           width - 8 - Math.max(200, Math.min(264, width - 8 - 480)),
-          ['사이드바 폭'],
+          ['왼쪽 패널 너비'],
         ],
         bothFolded: [width, []],
         reloaded: [0, 0, width, { side: true, panel: true }],
@@ -198,7 +198,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
       const { page, close } = await open(P, { width, height: 700 })
       try {
         for (const preset of [1920, 1440, 1280, 375]) {
-          await page.getByLabel('뷰포트 폭').selectOption(String(preset))
+          await page.getByLabel('화면 너비').selectOption(String(preset))
           await pressFit(page)
           const m = await poll(
             '맞춘 줌이 무대에 실린다',
@@ -226,7 +226,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
     const P = await fixture('floor', texts(3))
     const { page, close } = await open(P, { width: 900, height: 700 })
     try {
-      await page.getByLabel('뷰포트 폭').selectOption('1920')
+      await page.getByLabel('화면 너비').selectOption('1920')
       // 폭 맞춤으로 열린다 — 100% 에서 시작한다(`zoomToFull`).
       await zoomToFull(page)
       // 배율은 프레임의 그려진 폭 ÷ 레이아웃 폭(`canvasState`) — 표시 글(반올림)이 아니라 값으로 견준다.
@@ -245,7 +245,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
         return zoom()
       }
       const steps = [await press('축소'), await press('축소'), await press('축소'), await press('축소')]
-      const fitted = await press('화면 맞춤')
+      const fitted = await press('화면에 맞추기')
       const outAtFit = await press('축소')
       const inAtFit = [await press('확대'), await press('확대')]
       // 맞춘 배율 = (칸 384 − 안쪽 여백 48) ÷ 1920 = 0.175.
@@ -290,8 +290,8 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
       }
       for (let i = 0; i < 5; i += 1) await page.getByRole('button', { name: '확대', exact: true }).click()
       await measure('1.5')
-      await page.getByLabel('뷰포트 폭').selectOption('1920')
-      await page.getByRole('button', { name: '화면 맞춤', exact: true }).click()
+      await page.getByLabel('화면 너비').selectOption('1920')
+      await page.getByRole('button', { name: '화면에 맞추기', exact: true }).click()
       await measure('맞춤')
       // 판 카나리아 — 줌 1 에서는 문서가 칸보다 길다(세로 넘침이 있다).
       expect(rows['1']!.overY).toBeGreaterThan(0)
@@ -317,14 +317,14 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
     for (const width of [700, 900]) {
       const { page, close } = await open(P, { width, height: 700 })
       try {
-        await page.getByLabel('뷰포트 폭').selectOption('1920')
+        await page.getByLabel('화면 너비').selectOption('1920')
         await pressFit(page)
         await poll(
           '맞춘 줌',
           () => canvasState(page),
           (value) => value.settled && value.zoom < 0.25,
         )
-        await page.getByRole('button', { name: '배치 선', exact: true }).click()
+        await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
         await page.locator('.wb-shell-region[aria-label="구조 트리"] [data-tree-row][data-tree-id="n_r2"] button').first().click()
         await page.locator('.wb-shell-selection[data-wb-selected-id="n_r2"]').waitFor()
         await page.locator('.wb-shell-marker[data-wb-marker-for="n_note"]').waitFor()
@@ -374,7 +374,7 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
   describe('가로 끝 스크롤 — 창 1440 · 프리셋 1920 · 줌 1', () => {
     async function openWide(P: string) {
       const tab = await open(P, { width: 1440, height: 900 })
-      await tab.page.getByLabel('뷰포트 폭').selectOption('1920')
+      await tab.page.getByLabel('화면 너비').selectOption('1920')
       // 폭 맞춤으로 열린다 — 이 판은 칸보다 넓은 문서(줌 1)를 민다.
       await zoomToFull(tab.page)
       await poll(
@@ -503,8 +503,8 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
       const P = await fixture('edge-card', WIDE)
       const { page, close } = await openWide(P)
       try {
-        await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
-        await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('Divider')
+        await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+        await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('Divider')
         const card = page.locator('[data-wb-palette-card="Divider"]')
         await card.waitFor()
         const cb = (await card.boundingBox())!
@@ -561,14 +561,14 @@ describe.skipIf(!전제.ok)('좁은 창 캔버스 · 화면 맞춤 · 가로 끝
 
 /** «화면 맞춤»을 누른다 — 머리에 줌 묶음이 없으면(접힌 머리) `…` 의 항목으로. 같은 자리의 메뉴를 다시 열 때는 더블클릭 간격을 넘긴다. */
 async function pressFit(page: Page): Promise<void> {
-  const button = page.getByRole('button', { name: '화면 맞춤', exact: true })
+  const button = page.getByRole('button', { name: '화면에 맞추기', exact: true })
   if ((await button.count()) > 0) {
     await button.click()
     return
   }
   await page.waitForTimeout(600)
   await page.getByRole('button', { name: '더 보기', exact: true }).click()
-  await page.getByRole('menuitem', { name: '화면 맞춤', exact: true }).click()
+  await page.getByRole('menuitem', { name: '화면에 맞추기', exact: true }).click()
 }
 
 /** 칸 · 무대 · 프레임의 지금 값 — 줌은 프레임의 그려진 폭 ÷ 레이아웃 폭(구현의 줌 값을 안 읽는다). */
@@ -609,7 +609,7 @@ async function widths(page: Page) {
       handles: [...document.querySelectorAll('[role="separator"][aria-orientation="vertical"][aria-label]')].map((element) =>
         element.getAttribute('aria-label'),
       ),
-      folded: { side: folded('좌측'), panel: folded('우측') },
+      folded: { side: folded('왼쪽'), panel: folded('오른쪽') },
       shellOverflow: shell.scrollWidth - shell.clientWidth,
     }
   })

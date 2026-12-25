@@ -67,7 +67,7 @@ describe.skipIf(!전제.ok)('떠나며 버린 편집의 수', () => {
       console.log(`[떠남 · 저장됨] ${log.lines.join(' · ')} · 통지 ${JSON.stringify(settled.notices)}`)
       expect({ 서버: await server(stack, alice, fx.P1), 통지: settled.notices }).toEqual({
         서버: { head: 2, content: ['E1 보낸 글', '1쪽 둘째'] },
-        통지: ['떠난 페이지에서 아직 보내지 않은 편집 1개는 저장되지 않았습니다 — 그 페이지를 다시 열어 확인하세요.'],
+        통지: ['이전 페이지에서 아직 보내지 않은 편집 1개는 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.'],
       })
       // 판이 섰는가 — 둘째 편집은 한 번도 안 나갔다.
       expect(log.lines.filter((line) => line.startsWith('WS→'))).toEqual(['WS→ patch 1쪽 baseSeq=1'])
@@ -105,7 +105,7 @@ describe.skipIf(!전제.ok)('떠나며 버린 편집의 수', () => {
       expect({ 서버: await server(stack, alice, fx.P1), 통지: settled.notices }).toEqual({
         서버: { head: 2, content: ['1쪽 원문'] },
         통지: [
-          '페이지가 이미 변경되었습니다 (요청 baseSeq 1, 현재 2) — 떠난 페이지에서 보낸 편집 1개와 보내지 않은 편집 1개가 저장되지 않았습니다. ' +
+          '페이지가 이미 변경되었습니다 (요청 baseSeq 1, 현재 2) 떠난 페이지에서 보낸 편집 1개와 보내지 않은 편집 1개가 저장하지 못했습니다. ' +
             '그 페이지를 다시 열어 확인하세요.',
         ],
       })
@@ -154,7 +154,7 @@ describe.skipIf(!전제.ok)('떠나며 버린 편집의 수', () => {
           { head: 1, content: ['2쪽 원문'] },
         ],
         통지: [
-          '페이지가 이미 변경되었습니다 (요청 baseSeq 1, 현재 2) — 떠난 페이지 2곳에서 보낸 편집 1개와 보내지 않은 편집 1개가 저장되지 않았습니다. ' +
+          '페이지가 이미 변경되었습니다 (요청 baseSeq 1, 현재 2) 떠난 페이지 2곳에서 보낸 편집 1개와 보내지 않은 편집 1개가 저장하지 못했습니다. ' +
             '그 페이지들을 다시 열어 확인하세요.',
         ],
       })
@@ -210,7 +210,7 @@ describe.skipIf(!전제.ok)('떠나며 버린 편집의 수', () => {
         // eslint-disable-next-line no-console
         console.log(`[프로젝트 전환] 통지 ${JSON.stringify(settled.notices)}`)
         expect(settled.notices).toEqual([
-          '떠난 페이지에서 보낸 편집 1개는 답을 받지 못해 서버에 반영됐는지 알 수 없고, 보내지 않은 편집 1개는 저장되지 않았습니다 — ' +
+          '떠난 페이지에서 편집 1개는 저장됐는지 알 수 없고, 보내지 않은 편집 1개는 저장되지 않았습니다. ' +
             '그 페이지를 다시 열어 확인하세요.',
         ])
       } finally {
@@ -230,13 +230,13 @@ describe.skipIf(!전제.ok)('떠나며 버린 편집의 수', () => {
       await page.goto(fx.P1)
       await leaveSaved(page, stack, alice, fx)
       await modeTool(page, '뷰 모드').click()
-      expect({ 통지: (await stable(page)).notices, 단추: await page.getByRole('button', { name: '통지 닫기' }).count() }).toEqual({
+      expect({ 통지: (await stable(page)).notices, 단추: await page.getByRole('button', { name: '알림 닫기' }).count() }).toEqual({
         통지: [LEFT_UNSENT],
         단추: 1,
       })
 
-      await page.getByRole('button', { name: '통지 닫기' }).click()
-      expect({ 통지: (await stable(page)).notices, 단추: await page.getByRole('button', { name: '통지 닫기' }).count() }).toEqual({
+      await page.getByRole('button', { name: '알림 닫기' }).click()
+      expect({ 통지: (await stable(page)).notices, 단추: await page.getByRole('button', { name: '알림 닫기' }).count() }).toEqual({
         통지: [],
         단추: 0,
       })
@@ -246,7 +246,7 @@ describe.skipIf(!전제.ok)('떠나며 버린 편집의 수', () => {
   })
 })
 
-const LEFT_UNSENT = '떠난 페이지에서 아직 보내지 않은 편집 1개는 저장되지 않았습니다 — 그 페이지를 다시 열어 확인하세요.'
+const LEFT_UNSENT = '이전 페이지에서 아직 보내지 않은 편집 1개는 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.'
 
 /** 1쪽에서 보낸 편집을 줄 세우고 안 보낸 편집을 쌓은 채 2쪽으로 떠난다 — 보낸 편집은 저장된다. */
 async function leaveSaved(page: Page, stack: EditorStack, alice: Session, fx: Fixture): Promise<void> {

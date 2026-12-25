@@ -172,7 +172,7 @@ import { Badge, Button, Field, Heading, IconButton, Text, Textarea } from '@deve
 import { PanelNotice, PropWhy } from './prop-note'
 import { COMMENT_BODY_MAX_LENGTH, nodeRowLabel, refreshCommentTokenLabels, type CodeIndex, type PageDocument } from '@wirebound/schema'
 import { useApi } from '../api/context'
-import { refusedBeforeCommit, SignedOut, toFailure, type Failure } from '../api/failure'
+import { refusedBeforeCommit, SignedOut, toFailure, type Failure, sentence } from '../api/failure'
 import { ApiError, type ApiClient } from '../api/client'
 import { isSessionUserChanged } from '../api/known-user'
 import type { WriteConclusion, WriteNote } from './write-ledger'
@@ -190,9 +190,9 @@ import { MissedNotice, PendingNotice } from './pending-notice'
 const slot = slotsOf(import.meta.url)
 
 /** 페이지를 열지 않았을 때. */
-const NO_PAGE = '페이지를 열면 코멘트가 보입니다'
+const NO_PAGE = '열린 페이지가 없습니다'
 /** 코멘트가 하나도 없을 때. */
-const NO_COMMENTS = '아직 코멘트가 없습니다'
+const NO_COMMENTS = '코멘트가 없습니다'
 /**
  * 묶음 자신을 누른 것인가 — 이미 포커스가 선 묶음을 다시 누른 판의 고름(머리말 «묶음이 캔버스를 가리킨다»). 묶음 안의 단추 · 링크 · 글 상자 ·
  * 토큰 고르개를 누른 것은 포커스가 들 때 이미 골랐고, 그 `click` 은 그것들의 일이다 — 토큰 링크가 데려간 대상을 뒤따른 고름이 덮지 않게. 묶음
@@ -215,18 +215,18 @@ function tokenLink(target: EventTarget): boolean {
 }
 
 /** 고른 노드에 코멘트가 없을 때(`scope`가 `'node'`). */
-const NO_NODE_COMMENTS = '이 노드에 단 코멘트가 없습니다'
+const NO_NODE_COMMENTS = '코멘트가 없습니다'
 /** 노드를 고르지 않아 새 코멘트를 달 수 없을 때. */
-const NO_TARGET = '코멘트를 달 노드를 캔버스나 구조 트리에서 고르세요'
+const NO_TARGET = '캔버스나 구조 트리에서 노드를 선택하세요'
 
 /** 여럿을 고른 판(설계서 «여럿을 고른 판의 동작» — 코멘트 탭은 하나일 때만). 목록은 그대로고 새 코멘트만 못 단다. */
-export const MANY_TARGETS = '코멘트는 노드 하나를 골랐을 때 답니다'
+export const MANY_TARGETS = '코멘트를 등록할 노드를 하나만 선택하세요'
 /** 새 코멘트가 달릴 노드의 머리(`targetOf`). */
-const TARGET = '달 곳'
+const TARGET = '대상'
 /** 조회가 이유 없이 실패했을 때. */
 const LOAD_FAILED = '코멘트를 불러오지 못했습니다'
 /** 쓰기 뒤의 목록 다시 받기가 도는 중(`refresh`). 쓰기는 끝났고 잠금은 풀렸다 — 표시만 아직이다. */
-const REFRESHING = '목록을 다시 불러오는 중…'
+const REFRESHING = '목록을 다시 불러오는 중'
 /** 쓰기 뒤의 목록 다시 받기가 실패했다 — **쓰기는 끝났다.** 목록은 그 앞의 것 그대로다. */
 const REFRESH_FAILED = '목록을 다시 불러오지 못했습니다'
 /**
@@ -239,32 +239,32 @@ const WRITE_FAILED = '코멘트를 저장하지 못했습니다'
 /** 문서에 없는 노드에 붙은 코멘트의 무리 이름. */
 const MISSING_NODE = '사라진 노드'
 /** 문서를 못 읽은 무리의 이름 — 그 노드가 있는지도 무엇인지도 모른다. **"사라진 노드"라고 단언하지 않는다**(`Group.present`). */
-const UNKNOWN_NODE = '이름을 모르는 노드'
+const UNKNOWN_NODE = '알 수 없는 노드'
 /** 문서를 못 읽어 번호를 붙일 수 없을 때. **"사라진 노드"라고 단언하지 않는다**(`Group.present`). */
-const NO_DOCUMENT = '문서를 읽지 못해 번호를 보일 수 없습니다'
+const NO_DOCUMENT = '문서를 불러오지 못해 번호를 표시할 수 없습니다'
 /** 서버는 번호를 바꿨는데 내 문서에 얹지 못했을 때(`MARKERS_DIVERGED`). */
-const DIVERGED = '번호를 화면에 반영하지 못했습니다 — 새로고침하면 맞춰집니다'
+const DIVERGED = '코멘트 번호를 표시하지 못했습니다. 새로고침하세요.'
 /**
  * 시간 안에 응답이 없어 목록을 다시 읽는 중(`panels/write-ledger.tsx`의 `'checking'`). **«실패»가
  * 아니다** — 서버가 이미 반영했을 수 있다.
  */
-const CHECKING = '응답이 없어 반영됐는지 서버에서 확인하는 중입니다'
+const CHECKING = '저장됐는지 확인하는 중입니다'
 /** 다시 읽기(게시는 같은 키로 다시 보내기)도 실패했다 — 결과를 모른다. 잠금은 그대로다. */
-const UNKNOWN = '응답이 없고, 반영됐는지 확인하지도 못했습니다'
+const UNKNOWN = '저장됐는지 확인하지 못했습니다'
 /** 다시 읽었더니 그 코멘트의 본문이 고친 글과 다르다 — 편집 칸과 글은 남긴다. */
-const NOT_EDITED = '응답이 없어 목록을 다시 읽었더니 이 수정은 저장되지 않았습니다'
+const NOT_EDITED = '수정한 내용을 저장하지 못했습니다'
 /** 다시 읽었더니 그 코멘트가 아직 목록에 있다. */
-const NOT_DELETED = '응답이 없어 목록을 다시 읽었더니 이 코멘트는 지워지지 않았습니다'
+const NOT_DELETED = '코멘트를 삭제하지 못했습니다'
 /**
  * 게시가 **이미 달렸고 그 뒤 고쳐졌다**(`keyVerdict`). 실패가 아니다 — 목록의 글이 지금 글이다. 초안과 키는
  * 버렸다.
  */
-const EDITED_SINCE = '이 글은 이미 달렸고, 그 뒤 다른 곳에서 고쳐졌습니다 — 목록의 글이 지금 글입니다'
+const EDITED_SINCE = '이미 등록한 코멘트입니다. 그 뒤 다른 곳에서 내용을 수정했습니다.'
 /**
  * 게시가 **이미 달렸고 그 뒤 지워졌다**(`keyVerdict`). 실패가 아니다 — 초안과 키는 버렸다. **누가
  * 지웠는지 말하지 않는다** — 서버도 모른다(묘비는 지운 사람을 적지 않는다. 제 손 · 남의 손 · 복원이 같은 답이다).
  */
-const DELETED_SINCE = '이 글은 이미 달렸고, 그 뒤 지워졌습니다'
+const DELETED_SINCE = '이미 등록한 코멘트이며 그 뒤 삭제되었습니다'
 
 /**
  * 목록 칸. **`at`은 그 값을 낸 조회의 순서 번호다**(`issue`) — 칸은 늦게 낸 조회의 답만 받는다(`answered`).
@@ -1229,7 +1229,7 @@ export function CommentPanel(props: {
   }
 
   if (state.status === 'loading') {
-    return <PanelNotice live>코멘트를 불러오는 중…</PanelNotice>
+    return <PanelNotice live>코멘트를 불러오는 중</PanelNotice>
   }
 
   if (state.status === 'failed') {
@@ -1309,12 +1309,12 @@ export function CommentPanel(props: {
           {selectedNodeId === null && <PanelNotice>{many ? MANY_TARGETS : NO_TARGET}</PanelNotice>}
           <div className="wb-shell-group">
             <Button size="sm" type="submit" startIcon={uiIcon('comment')} disabled={selectedNodeId === null || busy || draft.trim() === ''}>
-              코멘트 달기
+              등록
             </Button>
             {/* 「설계서 화면 구조」의 *"문서 순서대로 재번호"* 버튼. 표는 안 건드리고 문서만 바꾼다. 페이지 전체의 일이라 «코멘트» 탭에만 있다(`scope`). */}
             {scope === 'page' && (
               <Button size="sm" color="neutral" startIcon={uiIcon('renumber')} disabled={busy} onClick={renumber}>
-                문서 순서대로 재번호
+                문서 순서로 번호 정리
               </Button>
             )}
           </div>
@@ -1327,7 +1327,9 @@ export function CommentPanel(props: {
               <SignedOut />
             ) : (
               <PropWhy live>
-                {refreshNotice.failure.message === REFRESH_FAILED ? REFRESH_FAILED : `${REFRESH_FAILED} — ${refreshNotice.failure.message}`}
+                {refreshNotice.failure.message === REFRESH_FAILED
+                  ? REFRESH_FAILED
+                  : `${sentence(REFRESH_FAILED)} ${refreshNotice.failure.message}`}
               </PropWhy>
             ))}
           {/* **실패가 아니라 어긋남이다** — 코멘트는 저장됐고 번호만 화면에 못 얹었다.

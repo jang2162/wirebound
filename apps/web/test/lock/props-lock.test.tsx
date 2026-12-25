@@ -209,13 +209,13 @@ const CONTROL_SAMPLES: { control: EditorControl; type: string; nodeId: string; l
   { control: 'textarea', type: 'Text', nodeId: 'n-text', label: '내용' },
   { control: 'number', type: 'KeyValue', nodeId: 'n-kv', label: '열 수' },
   { control: 'switch', type: 'Field', nodeId: 'n-field', label: '필수' },
-  { control: 'select', type: 'Select', nodeId: 'n-sel', label: '폭' },
+  { control: 'select', type: 'Select', nodeId: 'n-sel', label: '너비' },
   { control: 'treeItems', type: 'Tree', nodeId: 'n-list', label: '항목' },
   { control: 'pairList', type: 'KeyValue', nodeId: 'n-kv', label: '키-값' },
   { control: 'optionList', type: 'Select', nodeId: 'n-sel', label: '선택지' },
   { control: 'fileList', type: 'FileAttach', nodeId: 'n-file', label: '파일' },
   { control: 'color', type: 'Placeholder', nodeId: 'n-ph', label: '바탕색' },
-  { control: 'image', type: 'Placeholder', nodeId: 'n-ph', label: '그림' },
+  { control: 'image', type: 'Placeholder', nodeId: 'n-ph', label: '이미지' },
 ]
 
 interface Board {
@@ -312,7 +312,7 @@ function structureRegion(): HTMLElement {
 }
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널', hidden: true })
+  return screen.getByRole('complementary', { name: '오른쪽 패널', hidden: true })
 }
 
 /**
@@ -648,7 +648,7 @@ describe('막는다 — 잠긴 노드의 속성은 화면에서 바꿀 수 없�
     view.lock([foreign('n-text')])
     await settle()
 
-    within(panel()).getByText('이 컴포넌트에는 편집할 속성이 없습니다')
+    within(panel()).getByText('편집할 속성이 없습니다')
     expect(panelNotices().some((text) => text.includes(HOLDER))).toBe(true)
     expect(disabledOf(widgets())).toEqual([true])
   })
@@ -809,7 +809,7 @@ function panelControls(): HTMLElement[] {
  * 머리 카드의 위치 사슬(`src/panels/node-head.tsx` — 고를 수 없는 조상은 스토어의 고르기 판정으로 따로 꺼진다).
  */
 const PAGE_RULES = 'section[aria-label="이 페이지의 상호작용"] button'
-const NAVIGATION = [PAGE_RULES, 'nav[aria-label="고른 노드의 위치"] button']
+const NAVIGATION = [PAGE_RULES, 'nav[aria-label="선택한 노드의 위치"] button']
 
 /** 패널 안의 안내 줄들. */
 function panelNotices(): string[] {

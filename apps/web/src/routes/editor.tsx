@@ -47,7 +47,7 @@ import { useParams, useSearchParams } from 'react-router'
 import { findNode } from '@wirebound/schema'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
-import { SignedOut, toFailure, type Failure } from '../api/failure'
+import { sentence, SignedOut, toFailure, type Failure } from '../api/failure'
 import type { PageDetail, ProjectView } from '../api/types'
 import { Canvas } from '../canvas/canvas'
 import { CanvasDocumentProvider } from '../canvas/canvas-document'
@@ -116,9 +116,9 @@ const UNKNOWN_FAILURE = '프로젝트를 불러오지 못했습니다'
 /** 조회 실패 화면의 제목. **프로젝트 이름과 겹치면 안 된다** — 아래 주석 참고. */
 const FAILURE_TITLE = '설계서를 열지 못했습니다'
 /** 아직 페이지를 고르지 않은 캔버스의 안내 — 빈 상태 상자의 제목(`EmptyCanvas`). */
-const NO_PAGE_NOTICE = '왼쪽 트리에서 페이지를 고르세요'
+const NO_PAGE_NOTICE = '페이지를 선택하세요'
 /** 그 밑의 보조 글. */
-const NO_PAGE_HINT = '메뉴 아래의 페이지를 누르면 여기에 그려집니다'
+const NO_PAGE_HINT = ''
 /** 페이지 조회가 이유 없이 실패했을 때의 문장. 프로젝트 쪽(`UNKNOWN_FAILURE`)과 다르다. */
 const PAGE_UNKNOWN_FAILURE = '페이지를 불러오지 못했습니다'
 
@@ -212,10 +212,10 @@ function fitZoom(canvas: HTMLElement, viewportWidth: number): number | null {
 function resyncNotice(lead: string, lost: { unsent: number; sent: number }, hadUndo: boolean): string {
   const parts = [lead]
   if (lost.sent > 0) {
-    parts.push(`보낸 편집 ${lost.sent}개는 답을 받기 전이라 서버에 반영됐는지 알 수 없습니다 — 새로고침해 서버 상태를 확인하세요.`)
+    parts.push(`편집 ${lost.sent}개가 저장됐는지 확인하지 못했습니다. 새로고침해 확인하세요.`)
   }
-  if (lost.unsent > 0) parts.push(`아직 저장되지 않은 편집 ${lost.unsent}개가 취소됐습니다.`)
-  if (hadUndo) parts.push('되돌리기 이력이 초기화됐습니다.')
+  if (lost.unsent > 0) parts.push(`저장하지 않은 편집 ${lost.unsent}개가 취소되었습니다.`)
+  if (hadUndo) parts.push('이전 편집은 실행 취소할 수 없습니다.')
   return parts.join(' ')
 }
 
@@ -224,7 +224,7 @@ function resyncNotice(lead: string, lost: { unsent: number; sent: number }, hadU
  * 다시 싣기는 그때 스택이 비어 있어 이력을 잃었다고 말하지 않았다(`tellLost`의 `hadUndo`) — 말하지 않으면 새로고침한 사람은 되돌리기가 왜 꺼져
  * 있는지 모른다. 다시 새로고침하면 서버 판에서 다시 싣는다.
  */
-const UNDO_RESTORE_DROPPED_NOTICE = '페이지를 다시 불러와 되돌리기 이력을 싣지 않았습니다 — 새로고침하면 다시 불러옵니다.'
+const UNDO_RESTORE_DROPPED_NOTICE = '페이지를 다시 불러왔습니다. 이전 편집을 실행 취소하려면 새로고침하세요.'
 
 /** 복원 뒤 다시 읽기가 실패해 판을 비우며 편집을 버렸을 때의 앞머리. 실패의 까닭은 캔버스가 말한다. */
 const RELOAD_FAILED_LEAD = '페이지를 다시 불러오지 못했습니다.'
@@ -247,13 +247,13 @@ const SENT_EDIT_WAIT_MS = 3_000
  */
 export function logoutLossNotice(sent: number, unsent: number, refused = 0): string | null {
   if (sent === 0 && unsent === 0 && refused === 0) return null
-  const parts = [refused > 0 ? `거절된 편집 ${refused}개` : '', unsent > 0 ? `보내지 않은 편집 ${unsent}개` : ''].filter(
+  const parts = [refused > 0 ? `저장이 거절된 편집 ${refused}개` : '', unsent > 0 ? `보내지 않은 편집 ${unsent}개` : ''].filter(
     (part) => part !== '',
   )
   const lost = parts.length === 0 ? '' : `${parts.join('와 ')}는 저장되지 않았습니다`
-  if (sent === 0) return `로그아웃하며 ${lost} — 다시 로그인해 그 페이지를 확인하세요.`
+  if (sent === 0) return `${lost}. 다시 로그인해 확인하세요.`
   const tail = lost === '' ? '' : ` ${lost}.`
-  return `로그아웃 전에 보낸 편집 ${sent}개의 답을 받지 못해 서버에 반영됐는지 알 수 없습니다.${tail} 다시 로그인해 그 페이지를 확인하세요.`
+  return `로그아웃 전 편집 ${sent}개가 저장됐는지 확인하지 못했습니다.${tail} 다시 로그인해 확인하세요.`
 }
 
 /**
@@ -302,17 +302,17 @@ function editsAnswered(store: EditorStore, signal?: AbortSignal): Promise<void> 
  * (Chrome 에서 잰 것). 문장을 폼 밖으로 옮기는 것은 그 패널의 일이라 여기서는 사용자가 «왜»를 알게 한다.
  */
 const ROLE_NOTICE = {
-  lost: '편집 권한이 없어져 편집 도구를 닫았습니다. 보내던 저장이 있었다면 거절됐을 수 있습니다 — 친 글은 지우지 않았습니다.',
-  gained: '편집 권한이 생겨 편집 도구를 열었습니다.',
-  unknown: '권한이 바뀌었는데 확인하지 못해 편집 도구를 닫았습니다. 새로고침해 확인하세요.',
+  lost: '편집 권한이 없어졌습니다. 마지막 편집은 저장되지 않았을 수 있습니다. 작성 중인 내용은 남아 있습니다.',
+  gained: '이제 편집할 수 있습니다.',
+  unknown: '변경된 권한을 확인하지 못해 편집할 수 없습니다. 새로고침하세요.',
 } as const
 
 /** 재연결로 다시 읽었을 때의 앞머리. */
-const RESYNC_LEAD = '연결이 다시 붙어 페이지를 서버 상태로 다시 불러왔습니다.'
+const RESYNC_LEAD = '다시 연결되어 페이지를 새로 불러왔습니다.'
 /** 트리가 열린 페이지를 잃어 다시 읽었더니 페이지가 있었다(트리가 잠깐 낡았다) — 판이 달랐을 때의 앞머리(`CanvasFrame`의 `goneCheck`). */
-const PAGE_CHECK_LEAD = '페이지를 서버 상태로 다시 불러왔습니다.'
+const PAGE_CHECK_LEAD = '페이지를 새로 불러왔습니다.'
 /** 열린 페이지가 서버에서 지워졌다 — 판을 비우며 버린 편집을 말할 때의 앞머리(`CanvasFrame`의 `goneCheck`). 누가 지웠는지 말하지 않는다. */
-const PAGE_GONE_LEAD = '열어 둔 페이지가 지워졌습니다.'
+const PAGE_GONE_LEAD = '열어 둔 페이지가 삭제되었습니다.'
 /** 내가 스냅샷을 복원해 다시 읽었을 때의 앞머리. **재연결과 다른 사건이다.** */
 const RESTORED_LEAD = '스냅샷을 복원해 페이지를 다시 불러왔습니다.'
 /**
@@ -325,20 +325,19 @@ const SIGNALLED_RESTORE_LEAD = '복원된 상태로 페이지를 다시 불러�
  * 그 복원 id 의 신호가 왔다(`EditorStore.markRestored` — 흉내 낸 남의 복원일 수 있어 내 복원이라고 하지 않는다).
  */
 const OWN_RESTORE_LEAD: Record<NonNullable<RemoteStale['own']>, string> = {
-  unanswered: '복원됐는지 확인하려고 페이지를 서버 상태로 다시 불러왔습니다.',
+  unanswered: '복원 결과를 확인하려고 페이지를 새로 불러왔습니다.',
   landed: SIGNALLED_RESTORE_LEAD,
 }
 
 /** 늦게 커밋된 변경(`page-stale`)의 단추로 그 페이지를 다시 읽었을 때의 앞머리(`CanvasFrame`의 `lateToken`). 누가 썼는지 말하지 않는다 — 신호가 모른다. */
-const LATE_LEAD = '늦게 반영된 변경을 포함해 페이지를 서버 상태로 다시 불러왔습니다.'
+const LATE_LEAD = '최신 변경을 포함해 페이지를 새로 불러왔습니다.'
 
 /**
  * 늦게 커밋된 변경의 «다시 불러오기» 조회가 실패했을 때의 한 줄(`CanvasFrame`의 늦은 변경 이펙트 — `EditorStore.tellLoss`). 복원 뒤 다시 읽기의 실패 문장
  * (`RELOAD_FAILED_LEAD`)과 같은 꼴이고 누가 썼는지 말하지 않는다. 화면은 그대로라(판을 비우지 않는다) 까닭을 이 줄이 싣는다 — 복원 쪽은 캔버스가 말한다.
  * 경보는 그대로 서 있어 다시 누를 수 있다고 말한다.
  */
-const lateReloadFailedNotice = (reason: string): string =>
-  `${RELOAD_FAILED_LEAD} ${reason} — 화면은 아직 최신이 아닙니다. «다시 불러오기»를 다시 누르세요.`
+const lateReloadFailedNotice = (reason: string): string => `${RELOAD_FAILED_LEAD} ${sentence(reason)} 다시 시도하세요.`
 
 /** 우측 패널의 탭. **넷이 선언되고 편집 모드에 넷 · 뷰 모드에 셋이 보인다** — 표는 아래 `PANEL_TABS`다. */
 type PanelTab = 'component' | 'page' | 'comments' | 'interactions'
@@ -933,7 +932,7 @@ function EditorShell(props: {
           { key: 'zoom-value', label: `배율 ${Math.round(zoom * 100)}%${zoomFitted ? ` · ${ZOOM_FITTED}` : ''}`, disabled: true },
           { key: 'zoom-out', label: '축소', icon: ICONS.zoomOut, onSelect: zoomCommands.zoomOut },
           { key: 'zoom-in', label: '확대', icon: ICONS.zoomIn, onSelect: zoomCommands.zoomIn },
-          { key: 'zoom-fit', label: '화면 맞춤', icon: ICONS.fitWidth, onSelect: zoomCommands.fit },
+          { key: 'zoom-fit', label: '화면에 맞추기', icon: ICONS.fitWidth, onSelect: zoomCommands.fit },
         ]
       : []),
     ...(!switcherInHead && props.pageId !== undefined ? viewStateMenuItems(viewStateChoice, { prefixed: true }) : []),
@@ -1137,7 +1136,7 @@ function EditorShell(props: {
                   <div className="wb-shell-region-resizer" ref={layout.regionResizerRef}>
                     <ResizeHandle
                       orientation="horizontal"
-                      label="좌측 두 영역의 세로 배분"
+                      label="왼쪽 영역 높이"
                       value={layout.regionHeight}
                       minValue={layout.regionHeightMin}
                       maxValue={layout.regionHeightMax}
@@ -1166,7 +1165,7 @@ function EditorShell(props: {
             {!layout.sideFolded && (
               <div className="wb-shell-side-resizer" {...resetsWith(layout.resetSideWidth)}>
                 <ResizeHandle
-                  label="사이드바 폭"
+                  label="왼쪽 패널 너비"
                   value={Math.round(layout.sideWidth)}
                   minValue={Math.round(layout.sideWidthMin)}
                   maxValue={Math.round(layout.sideWidthMax)}
@@ -1256,7 +1255,7 @@ function EditorShell(props: {
             {!layout.panelFolded && (
               <div className="wb-shell-panel-resizer" {...resetsWith(layout.resetPanelWidth)}>
                 <ResizeHandle
-                  label="우측 패널 폭"
+                  label="오른쪽 패널 너비"
                   panel="end"
                   value={Math.round(layout.panelWidth)}
                   minValue={Math.round(layout.panelWidthMin)}
@@ -1271,7 +1270,7 @@ function EditorShell(props: {
               id={panelId}
               ref={layout.panelRef}
               className={layout.panelFolded ? 'wb-shell-panel wb-shell-folded' : 'wb-shell-panel'}
-              aria-label="우측 패널"
+              aria-label="오른쪽 패널"
               style={{ width: `${layout.panelWidth}px` }}
             >
               {/* **본문 넷이 같은 `canEdit`을 받는다** — 속성 · 상호작용은 끄고, 코멘트 폼 · 설명 편집기는 숨긴다. */}
@@ -1364,7 +1363,7 @@ function RightPanel(props: {
         <PanelDraftsProvider projectId={props.projectId} pageId={props.pageId}>
           <Tabs selectedKey={tab} onSelectionChange={(key) => setChosen(key as PanelTab)}>
             <div className="wb-shell-panel-tabs">
-              <TabList aria-label="우측 패널 탭">
+              <TabList aria-label="오른쪽 패널 탭">
                 {tabs.map((item) => (
                   <Tab key={item.id} id={item.id}>
                     {item.id === 'comments' ? <CommentTabLabel label={item.label} /> : item.label}
@@ -1429,7 +1428,7 @@ function CommentTabLabel(props: { label: string }): ReactElement {
       {count !== null && count > 0 && (
         <>
           <Badge aria-hidden="true">{count}</Badge>
-          <span className="wb-sr">{` — 고른 노드의 코멘트 ${count}개`}</span>
+          <span className="wb-sr">{`, 선택한 노드의 코멘트 ${count}개`}</span>
         </>
       )}
     </>
@@ -1455,7 +1454,7 @@ function UndoTools(props: { projectId: string; pageId: string | undefined }): Re
 
   return (
     <div className="wb-shell-group" role="group" aria-label="편집 이력">
-      <IconButton label="되돌리기" icon={uiIcon('undo')} onClick={undo} disabled={!canUndo} />
+      <IconButton label="실행 취소" icon={uiIcon('undo')} onClick={undo} disabled={!canUndo} />
       <IconButton label="다시 실행" icon={uiIcon('redo')} onClick={redo} disabled={!canRedo} />
     </div>
   )
@@ -2106,7 +2105,7 @@ function CanvasFrame(props: {
           // 어떻게 보이는가"라는 뷰포트 프리셋의 뜻이 깨진다.
           style={{ width: `${viewportWidth}px`, transform: `scale(${zoom})` }}
         >
-          {state.status === 'loading' && <Loading>페이지를 불러오는 중…</Loading>}
+          {state.status === 'loading' && <Loading>페이지를 불러오는 중</Loading>}
           {/* 실패한 동안에는 그릴 문서가 없다. 이 상태로 들어오는 길은 조회뿐이고, 그
           조회가 시작될 때 스토어의 문서를 비웠기 때문이다 — 앞 페이지의 문서를 오류 문장
           밑에 그리면 어느 페이지를 보고 있는지 알 수 없다. */}
@@ -2120,7 +2119,7 @@ function CanvasFrame(props: {
           이 기다림을 끝낸다(`theme/bundle-loader.ts` 의 `BUNDLE_DEADLINE_MS`). */}
           {state.status === 'ready' &&
             (themeStatus === 'loading' ? (
-              <Loading>테마를 불러오는 중…</Loading>
+              <Loading>테마를 불러오는 중</Loading>
             ) : (
               <Canvas projectId={projectId} pageId={pageId} editable={props.editable} />
             ))}
@@ -2189,7 +2188,7 @@ function useAutoFitZoom(canvasRef: RefObject<HTMLElement | null>): void {
 }
 
 /** 폭 맞춤이 배율을 줄여 둔 동안(`zoomFit` 이고 1 아래)의 말 — 배율 글의 `title` · 줌 묶음의 설명 · 접힌 머리의 배율 줄. */
-const ZOOM_FITTED = '폭 맞춤'
+const ZOOM_FITTED = '너비 맞춤'
 
 /**
  * 줌 명령 셋 — 머리의 줌 묶음과 접힌 머리의 `…` 항목(`shell/head-fold.ts`)이 함께 부른다. 한계값(0.05~2)은 여기 두지 않는다 — 스토어가
@@ -2250,12 +2249,12 @@ function CanvasTools(props: {
       <div className="wb-shell-group">
         {props.fold === 'wide' && (
           <Text size="sm" color="muted" aria-hidden="true">
-            뷰포트 폭
+            화면 너비
           </Text>
         )}
         {/* 프리셋 밖의 값은 스토어가 무시한다. 여기서 다시 거르면 같은 규칙이 두 곳에 생기고, 둘이 어긋나는 날 어느 쪽이 맞는지 알 수 없다. */}
         <NativeSelect
-          aria-label="뷰포트 폭"
+          aria-label="화면 너비"
           value={viewportWidth}
           onChange={(event) => store.setViewportWidth(Number(event.target.value) as ViewportWidth)}
         >
@@ -2268,20 +2267,20 @@ function CanvasTools(props: {
       </div>
 
       {props.fold !== 'folded' && (
-        <div className="wb-shell-group" role="group" aria-label="줌" aria-description={fitted ? ZOOM_FITTED : undefined}>
+        <div className="wb-shell-group" role="group" aria-label="확대/축소" aria-description={fitted ? ZOOM_FITTED : undefined}>
           <IconButton label="축소" icon={uiIcon('zoomOut')} onClick={commands.zoomOut} />
           {/* **폭 맞춤인 동안 배율 글이 주색이다** — 글을 더하지 않는다: 머리는 한 줄에 드는 폭으로 접힘 문턱을 정해 두어(`shell/head-fold.ts`) 글
               한 마디가 문턱의 여유를 넘는다. 이름은 묶음의 설명 · `title` 이 «폭 맞춤» 을 싣는다. 접힌 머리의 `…` 배율 줄은 글로 말한다. */}
           <span
             className="wb-shell-zoom-value"
             data-fitted={fitted || undefined}
-            title={fitted ? `${ZOOM_FITTED} — 문서가 캔버스 칸보다 넓어 칸 폭에 맞췄습니다` : undefined}
+            title={fitted ? `${ZOOM_FITTED}: 캔버스 너비에 맞게 축소했습니다` : undefined}
           >
             {Math.round(zoom * 100)}%
           </span>
           <IconButton label="확대" icon={uiIcon('zoomIn')} onClick={commands.zoomIn} />
           {/* 누른 순간의 1회 계산 · 폭 기준(`useZoomCommands` 의 `fit`). */}
-          <IconButton label="화면 맞춤" icon={uiIcon('fitWidth')} onClick={commands.fit} />
+          <IconButton label="화면에 맞추기" icon={uiIcon('fitWidth')} onClick={commands.fit} />
         </div>
       )}
     </>

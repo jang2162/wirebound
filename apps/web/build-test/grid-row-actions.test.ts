@@ -184,9 +184,9 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
   const headOf = async (P: string) => (await call('GET', P)).body.headSeq as number
 
   async function openPalette(page: Page, type: string): Promise<void> {
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     await page.locator(`[data-wb-palette-card="${type}"]`).waitFor()
   }
 
@@ -266,8 +266,8 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         top: (landed.children ?? []).map((node) => node.id),
       }).toEqual({
         outcome: {
-          '사본 글 위쪽': { shown: [], refusal: ['되풀이된 줄에는 놓을 수 없습니다 — 첫 행의 칸에 놓으세요'] },
-          '사본 줄 틀 칸 빈 자리': { shown: [], refusal: ['되풀이된 줄에는 놓을 수 없습니다 — 첫 행의 칸에 놓으세요'] },
+          '사본 글 위쪽': { shown: [], refusal: ['반복 행에는 놓을 수 없습니다. 첫 행의 셀에 놓으세요.'] },
+          '사본 줄 틀 칸 빈 자리': { shown: [], refusal: ['반복 행에는 놓을 수 없습니다. 첫 행의 셀에 놓으세요.'] },
           '첫 줄 틀 칸 빈 자리': { shown: ['preview:inside'], refusal: [] },
         },
         untouched: true,
@@ -373,7 +373,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         )
       }
       const indented = await server(P)
-      steps['묶기'] = named(columnsOf(find(indented, 'f_g')!))
+      steps['연결'] = named(columnsOf(find(indented, 'f_g')!))
       await frame.locator(`th[data-wb-id="${group}"][colspan="2"]`).waitFor({ state: 'attached' })
       // 풀기 — B 를 내어쓰기하면 묶음 뒤로.
       await pick(page, 'f_cb')
@@ -383,17 +383,17 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         () => server(P),
         (root) => (find(root, 'f_g')!.children ?? []).some((child) => child.id === 'f_cb'),
       )
-      steps['풀기'] = named(columnsOf(find(outdented, 'f_g')!))
+      steps['연결 해제'] = named(columnsOf(find(outdented, 'f_g')!))
 
       // 한 행 떼어 내기 두 번 → 첫 행 · 둘째 행 · 나머지 셋.
-      await rowAction(page, 'f_r', '한 행 떼어 내기')
+      await rowAction(page, 'f_r', '행 하나 분리')
       const once = await poll(
         '첫 떼기',
         () => server(P),
         (root) => rowsOf(root, 'f_g').length === 2,
       )
       const second = find(once, 'f_g')!.zones!.rows![1]!.id
-      await rowAction(page, second, '한 행 떼어 내기')
+      await rowAction(page, second, '행 하나 분리')
       const twice = await poll(
         '둘째 떼기',
         () => server(P),
@@ -406,7 +406,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         [second, 'dimmed'],
       ] as const) {
         await pick(page, id)
-        await page.getByLabel('행 꼴', { exact: true }).selectOption(tone)
+        await page.getByLabel('행 모양', { exact: true }).selectOption(tone)
         await poll(
           `${id} 행 꼴`,
           () => server(P),
@@ -424,7 +424,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       }
 
       // 열 틀로 칸 짓기 → 첫 칸 «가로 칸 수» 2 · 둘째 칸 지우기 · 종류 합계.
-      await rowAction(page, third, '열 틀로 칸 짓기')
+      await rowAction(page, third, '셀 직접 편집')
       const built = await poll(
         '칸 짓기',
         () => server(P),
@@ -433,11 +433,11 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       const cells = find(built, third)!.children!
       steps['칸 짓기'] = cells.map((cell) => (cell.children ?? []).map((piece) => piece.props?.content ?? piece.type))
       await pick(page, cells[0]!.id)
-      const span = page.getByLabel('가로 칸 수', { exact: true })
+      const span = page.getByLabel('병합할 열 수', { exact: true })
       await span.fill('2')
       await span.press('Enter')
       await poll(
-        '가로 칸 수',
+        '병합할 열 수',
         () => server(P),
         (root) => find(root, cells[0]!.id)?.props?.span === 2,
       )
@@ -506,15 +506,15 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       await treeRow(a.page, 'f_r')
         .getByRole('button', { name: /더 보기$/ })
         .click()
-      const item = a.page.getByRole('menuitem', { name: '열 틀로 칸 짓기', exact: true })
-      const off = { disabled: await item.getAttribute('aria-disabled'), why: (await item.textContent())?.replace('열 틀로 칸 짓기', '') }
+      const item = a.page.getByRole('menuitem', { name: '셀 직접 편집', exact: true })
+      const off = { disabled: await item.getAttribute('aria-disabled'), why: (await item.textContent())?.replace('셀 직접 편집', '') }
       await item.click({ force: true })
       await a.page.keyboard.press('Escape')
       await a.page.waitForTimeout(800)
       const blocked = { ...off, head: (await headOf(P)) - head }
       // 그 걸음의 값을 그 자리에서 — 막힘을 떼면 칸 짓기가 셀 틀 원본 줄을 없애 뒤 걸음이 값 없이 멈춘다.
-      expect(blocked).toEqual({ disabled: 'true', why: '밥님이 편집 중이라 바꿀 수 없습니다', head: 0 })
-      await rowAction(a.page, 'f_r', '한 행 떼어 내기')
+      expect(blocked).toEqual({ disabled: 'true', why: '밥님이 편집 중이라 변경할 수 없습니다', head: 0 })
+      await rowAction(a.page, 'f_r', '행 하나 분리')
       const split = await poll(
         '떼어 내기는 나간다',
         () => server(P),
@@ -535,7 +535,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       )
       await canvasFrame(a.page).locator('[data-wb-id="f_tb"]', { hasText: '밥 고침' }).waitFor({ state: 'attached' })
       const fresh = find(split, 'f_g')!.zones!.rows![2]!.id
-      await rowAction(a.page, fresh, '열 틀로 칸 짓기')
+      await rowAction(a.page, fresh, '셀 직접 편집')
       const built = await poll(
         '밥이 놓은 뒤 칸 짓기',
         () => server(P),
@@ -550,7 +550,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       // eslint-disable-next-line no-console
       console.log('[두 사람 — 잠금]', JSON.stringify(outcome))
       expect(outcome).toEqual({
-        blocked: { disabled: 'true', why: '밥님이 편집 중이라 바꿀 수 없습니다', head: 0 },
+        blocked: { disabled: 'true', why: '밥님이 편집 중이라 변경할 수 없습니다', head: 0 },
         rowsAfterSplit: [
           [1, 'data', 'default', 0],
           [1, 'data', 'default', 0],
@@ -570,7 +570,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
    * «되풀이» 를 5 → 7 로 고치고(REST), 그 고침이 앨리스 화면에 닿기 전(서버 → 브라우저 1.5s)에 앨리스가 그 행을 떼어 낸다. 셀 틀 글도 같은 꼴로 —
    * 밥이 고친 글이 닿기 전에 앨리스가 다른 행의 칸을 짓는다. 서버에 무엇이 남는지 값으로 적고, 끝에 화면 = 서버인지 단언한다.
    */
-  it('두 사람 — 밥의 «되풀이» · 셀 틀 고침이 닿기 전에 떼어 내기 · 칸 짓기를 누르면 서버에 남는 것 · 끝에 화면 = 서버', async () => {
+  it('두 사람 — 밥의 «반복» · 셀 틀 고침이 닿기 전에 떼어 내기 · 칸 짓기를 누르면 서버에 남는 것 · 끝에 화면 = 서버', async () => {
     const twoRows: Node[] = [
       {
         ...FLOW[0]!,
@@ -598,14 +598,14 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         [
           '되풀이 5 → 7 뒤 떼어 내기',
           [{ op: 'replace', path: '/root/children/0/zones/rows/0/props/repeat', value: 7 }],
-          () => rowAction(page, 'f_r', '한 행 떼어 내기'),
+          () => rowAction(page, 'f_r', '행 하나 분리'),
           // 밥의 7 이 남거나(떼어 내기를 버림) 행이 셋이 되면(떼어 내기가 얹힘) 선 것이다 — 어느 쪽인지는 값으로 단언한다.
           (root: Node) => rowsOf(root, 'f_g').length === 3 || find(root, 'f_r')?.props?.repeat === 7,
         ],
         [
           '셀 틀 B 고침 뒤 칸 짓기',
           [{ op: 'replace', path: '/root/children/0/children/1/children/0/props/content', value: '밥 고침' }],
-          () => rowAction(page, 'f_r2', '열 틀로 칸 짓기'),
+          () => rowAction(page, 'f_r2', '셀 직접 편집'),
           // 칸이 서거나(칸 짓기가 얹힘) 밥의 글이 서면(칸 짓기를 버림) 선 것이다.
           (root: Node) => (find(root, 'f_r2')?.children ?? []).length > 0 || find(root, 'f_tb')?.props?.content === '밥 고침',
         ],
@@ -794,7 +794,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       name: '떼어 내기 — 밥이 행 꼴을 바꿈',
       rows: [FULL_ROW],
       theirs: (root) => [{ op: 'replace', path: `${pathOf(root, 'f_r')}/props/tone`, value: 'dimmed' }],
-      act: '한 행 떼어 내기',
+      act: '행 하나 분리',
       target: 'f_r',
       read: rowFields,
       expected: [{ ...FULL_FIELDS, tone: 'dimmed' }],
@@ -803,7 +803,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       name: '떼어 내기 — 밥이 제 칸 글을 바꿈',
       rows: [FULL_ROW],
       theirs: (root) => [{ op: 'replace', path: `${pathOf(root, 'f_xb')}/props/content`, value: '밥' }],
-      act: '한 행 떼어 내기',
+      act: '행 하나 분리',
       target: 'f_r',
       read: rowFields,
       expected: [{ ...FULL_FIELDS, cells: ['옛a', '밥', '옛c'] }],
@@ -812,7 +812,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       name: '떼어 내기 — 밥이 상태 보임을 바꿈',
       rows: [FULL_ROW],
       theirs: (root) => [{ op: 'replace', path: `${pathOf(root, 'f_r')}/visibility`, value: { mode: 'only', states: ['s_x'] } }],
-      act: '한 행 떼어 내기',
+      act: '행 하나 분리',
       target: 'f_r',
       read: rowFields,
       expected: [{ ...FULL_FIELDS, visibility: { mode: 'only', states: ['s_x'] } }],
@@ -821,7 +821,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       name: '떼어 내기 — 밥이 별칭을 바꿈',
       rows: [FULL_ROW],
       theirs: (root) => [{ op: 'replace', path: `${pathOf(root, 'f_r')}/alias`, value: '밥 행' }],
-      act: '한 행 떼어 내기',
+      act: '행 하나 분리',
       target: 'f_r',
       read: rowFields,
       expected: [{ ...FULL_FIELDS, alias: '밥 행' }],
@@ -830,7 +830,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
       name: '떼어 내기 — 밥이 상호작용을 바꿈',
       rows: [FULL_ROW],
       theirs: (root) => [{ op: 'replace', path: `${pathOf(root, 'f_r')}/interactions/0/actions/0/value`, value: 'dimmed' }],
-      act: '한 행 떼어 내기',
+      act: '행 하나 분리',
       target: 'f_r',
       read: rowFields,
       expected: [{ ...FULL_FIELDS, on: [['dimmed']] }],
@@ -853,7 +853,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
           },
         },
       ],
-      act: '열 틀로 칸 짓기',
+      act: '셀 직접 편집',
       target: 'f_r',
       read: columnsAndCells,
       expected: { leaves: ['f_ca', 'f_cb', 'f_cc', 'f_cd'], cells: 0 },
@@ -867,7 +867,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         { id: 'f_r', type: 'GridRow', props: { repeat: 2 } },
       ],
       theirs: (root) => [{ op: 'remove', path: pathOf(root, 'f_cc') }],
-      act: '열 틀로 칸 짓기',
+      act: '셀 직접 편집',
       target: 'f_r',
       read: columnsAndCells,
       expected: { leaves: ['f_ca', 'f_cb'], cells: 0 },
@@ -879,7 +879,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         { id: 'f_r2', type: 'GridRow' },
       ],
       theirs: (root) => [{ op: 'remove', path: pathOf(root, 'f_r') }],
-      act: '한 행 떼어 내기',
+      act: '행 하나 분리',
       target: 'f_r',
       read: (root) => rowsOf(root, 'f_g'),
       expected: [['f_r2', 1, 'data', 'default', 0]],
@@ -891,7 +891,7 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
         { op: 'remove', path: `${pathOf(root, 'f_r')}/props/repeat` },
         { op: 'add', path: `${pathOf(root, 'f_g')}/zones/rows/1`, value: { id: 'f_bob', type: 'GridRow', props: { repeat: 3 } } },
       ],
-      act: '한 행 떼어 내기',
+      act: '행 하나 분리',
       target: 'f_r',
       read: (root) => rowsOf(root, 'f_g'),
       expected: [
@@ -953,17 +953,17 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
     const start = await shape()
     const marks: Record<string, unknown> = {}
     try {
-      await rowAction(page, 'f_r', '한 행 떼어 내기')
+      await rowAction(page, 'f_r', '행 하나 분리')
       const split = await poll('떼어 내기', shape, (now) => now !== start)
-      await history.getByRole('button', { name: '되돌리기' }).click()
-      marks['떼기 되돌리기'] = (await poll('되돌리기', shape, (now) => now === start).catch(shape)) === start
+      await history.getByRole('button', { name: '실행 취소' }).click()
+      marks['떼기 되돌리기'] = (await poll('실행 취소', shape, (now) => now === start).catch(shape)) === start
       await history.getByRole('button', { name: '다시 실행' }).click()
       marks['떼기 다시 실행'] = (await poll('다시 실행', shape, (now) => now === split).catch(shape)) === split
 
-      await rowAction(page, 'f_r', '열 틀로 칸 짓기')
+      await rowAction(page, 'f_r', '셀 직접 편집')
       const built = await poll('칸 짓기', shape, (now) => now !== split)
-      await history.getByRole('button', { name: '되돌리기' }).click()
-      marks['칸 짓기 되돌리기'] = (await poll('되돌리기', shape, (now) => now === split).catch(shape)) === split
+      await history.getByRole('button', { name: '실행 취소' }).click()
+      marks['칸 짓기 되돌리기'] = (await poll('실행 취소', shape, (now) => now === split).catch(shape)) === split
       await history.getByRole('button', { name: '다시 실행' }).click()
       marks['칸 짓기 다시 실행'] = (await poll('다시 실행', shape, (now) => now === built).catch(shape)) === built
       // eslint-disable-next-line no-console
@@ -985,15 +985,15 @@ describe.skipIf(!전제.ok)('그리드 에디터 입구(실브라우저)', () =>
     const shape = async () => JSON.stringify(rowsOf(await server(P), 'f_g').map(([, ...rest]) => rest))
     const start = await shape()
     try {
-      await rowAction(page, 'f_r', '한 행 떼어 내기')
+      await rowAction(page, 'f_r', '행 하나 분리')
       const split = await poll('떼어 내기', shape, (now) => now !== start)
-      await rowAction(page, 'f_r', '열 틀로 칸 짓기')
+      await rowAction(page, 'f_r', '셀 직접 편집')
       const built = await poll('칸 짓기', shape, (now) => now !== split)
       const heads = { built: await headOf(P) }
 
       await page.reload()
       await canvasFrame(page).locator('[data-wb-id="f_g"]').waitFor({ state: 'attached' })
-      const undo = history.getByRole('button', { name: '되돌리기' })
+      const undo = history.getByRole('button', { name: '실행 취소' })
       await poll('새로고침 뒤 되돌리기가 켜진다', () => undo.isEnabled(), Boolean)
       await undo.click()
       const once = await poll('되돌리기 한 번', shape, (now) => now !== built).catch(shape)

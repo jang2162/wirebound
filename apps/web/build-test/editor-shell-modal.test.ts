@@ -156,12 +156,9 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       await page.goto(fx.P)
       await canvasFrame(page).locator('body', { hasText: '바뀐 글' }).waitFor()
       await openDialog(page, '스냅샷')
-      await page
-        .locator('section[aria-label="스냅샷 목록"] li', { hasText: 'v1' })
-        .getByRole('button', { name: '이 상태로 되돌리기' })
-        .click()
+      await page.locator('section[aria-label="스냅샷 목록"] li', { hasText: 'v1' }).getByRole('button', { name: '복원' }).click()
       await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
-      await page.getByRole('button', { name: '되돌린다' }).click()
+      await page.getByRole('button', { name: '복원' }).click()
       await hold.waitForWaiters(1)
       await page.keyboard.press('Escape')
       const closed = await poll(
@@ -218,10 +215,10 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       for (let round = 0; round < 4; round += 1) {
         await page.goto(fx.P)
         await openDialog(page, '스냅샷')
-        await page.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+        await page.getByRole('button', { name: '복원' }).click()
         await page.getByRole('alertdialog').waitFor()
         await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
-        if (confirm) await page.getByRole('button', { name: '되돌린다' }).click()
+        if (confirm) await page.getByRole('button', { name: '복원' }).click()
         else await page.keyboard.press('Escape')
         await page.keyboard.press('Escape')
         const exiting = await page.evaluate(() => (window as unknown as { __exiting: boolean }).__exiting)
@@ -260,9 +257,9 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
       if (restored.status >= 300) throw new Error(`restore ${restored.status}`)
       const demoted = await call('PATCH', `/projects/${projectId}/members/${member.body.userId}`, { role: 'viewer' })
       if (demoted.status >= 300) throw new Error(`demote ${demoted.status}`)
-      const footer = page.getByRole('contentinfo', { name: '하단 바' })
-      await footer.getByText('스냅샷이 복원됐습니다', { exact: false }).waitFor()
-      await footer.getByText('편집 권한이 없어져', { exact: false }).waitFor()
+      const footer = page.getByRole('contentinfo', { name: '상태 표시줄' })
+      await footer.getByText('스냅샷이 복원되었습니다', { exact: false }).waitFor()
+      await footer.getByText('편집 권한이 없어졌습니다', { exact: false }).waitFor()
       await footer.locator('[data-wb-notice="theme"]').waitFor()
 
       const seen = await page.evaluate(() => {
@@ -279,7 +276,7 @@ describe.skipIf(!전제.ok)('모달 대화 상자 · 하단 바 — 실브라우
           narrowest: Math.min(...notices.map((notice) => Math.round(notice.getBoundingClientRect().width))),
           canvas: Math.round(document.querySelector('.wb-shell-canvas')!.getBoundingClientRect().height),
           barInWindow: bar.bottom <= innerHeight,
-          tools: [...document.querySelectorAll('.wb-shell-header select, .wb-shell-header [aria-label="줌"] button')].map(hitOk),
+          tools: [...document.querySelectorAll('.wb-shell-header select, .wb-shell-header [aria-label="확대/축소"] button')].map(hitOk),
           footerTools: document.querySelectorAll('.wb-shell-footer-tools select, .wb-shell-footer-tools button').length,
         }
       })

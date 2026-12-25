@@ -211,7 +211,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     done: (value: Guides) => boolean = (value) => GUIDED.every((id) => value[id] !== undefined),
   ): Promise<Guides> {
     // 다시 잼은 다음 프레임에 선다(레이아웃 이펙트 · iframe 의 `ResizeObserver`) — 판이 선 뒤 한 번 더 읽어 같은 값인지 본다.
-    return poll('배치 선', async () => (await page.evaluate(GUIDES)) as Guides, done, 5_000).catch(
+    return poll('배치 가이드', async () => (await page.evaluate(GUIDES)) as Guides, done, 5_000).catch(
       async () => (await page.evaluate(GUIDES)) as Guides,
     )
   }
@@ -223,7 +223,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
   async function zoomTo(page: Page, steps: number): Promise<void> {
     const name = steps < 0 ? '축소' : '확대'
     for (let i = 0; i < Math.abs(steps); i += 1)
-      await page.getByRole('group', { name: '줌' }).getByRole('button', { name, exact: true }).click()
+      await page.getByRole('group', { name: '확대/축소' }).getByRole('button', { name, exact: true }).click()
     await page.waitForTimeout(150)
   }
 
@@ -231,7 +231,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     const { P } = await fixture(`guides-${theme}`, theme)
     const { page, close } = await open(P)
     try {
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       const at1 = await guides(page)
       await zoomTo(page, -2)
       const at05 = await guides(page)
@@ -245,7 +245,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
       const scrolledBy = await page.evaluate(() => (document.querySelector('main.wb-shell-canvas') as HTMLElement).scrollTop)
       const scrolled = await guides(page)
       await zoomTo(page, -2)
-      await page.getByLabel('뷰포트 폭').selectOption('375')
+      await page.getByLabel('화면 너비').selectOption('375')
       const narrow = await guides(page)
       // eslint-disable-next-line no-console
       console.log(
@@ -266,7 +266,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     const { P } = await fixture('guides-remote', 'system-admin')
     const { page, close } = await open(P)
     try {
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       await guides(page)
       const frameHeight = () => page.evaluate(() => (document.querySelector('iframe[title="캔버스 문서"]') as HTMLElement).offsetHeight)
       // 형제 차례만 바꾼다 — 문서 높이가 그대로라 iframe 이 다시 재지 않는다(그 신호에 기대지 않고 남의 편집으로 다시 잰다).
@@ -307,10 +307,10 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     const { P } = await fixture('guides-preview', 'system-admin')
     const { page, close } = await open(P)
     try {
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       const before = await guides(page)
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
-      await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('Flex')
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('Flex')
       const card = (await page.locator('[data-wb-palette-card="Flex"]').boundingBox())!
       const target = (await canvasFrame(page).locator('[data-wb-id="n_flxr0000001"]').boundingBox())!
       await page.mouse.move(card.x + card.width / 2, card.y + 40)
@@ -367,12 +367,12 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     const { P } = await fixture('guides-mode', 'system-admin')
     const { page, close } = await open(P)
     try {
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       await guides(page)
       await modeTool(page, '뷰 모드').click()
       await page.waitForTimeout(200)
       const view = {
-        toggle: await page.getByRole('button', { name: '배치 선', exact: true }).count(),
+        toggle: await page.getByRole('button', { name: '배치 가이드', exact: true }).count(),
         lines: await page.locator('[data-wb-guide-for]').count(),
       }
       await modeTool(page, '편집 모드').click()
@@ -381,7 +381,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
       const reloaded = await guides(page)
       expect({
         view,
-        pressed: await page.getByRole('button', { name: '배치 선', exact: true }).getAttribute('aria-pressed'),
+        pressed: await page.getByRole('button', { name: '배치 가이드', exact: true }).getAttribute('aria-pressed'),
         lines: Object.keys(reloaded).length,
       }).toEqual({ view: { toggle: 0, lines: 0 }, pressed: 'true', lines: 4 })
     } finally {
@@ -431,7 +431,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
       try {
         await page.goto(P)
         await canvasFrame(page).locator('[data-wb-id="n_fone"]').waitFor()
-        await page.getByRole('button', { name: '배치 선', exact: true }).click()
+        await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
         const at1 = await lines(page)
         await zoomTo(page, -2)
         const at05 = await lines(page)
@@ -443,9 +443,9 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
         const scrolledBy = await page.evaluate(() => (document.querySelector('main.wb-shell-canvas') as HTMLElement).scrollTop)
         const scrolled = await lines(page)
         await zoomTo(page, -2)
-        await page.getByLabel('뷰포트 폭').selectOption('375')
+        await page.getByLabel('화면 너비').selectOption('375')
         const narrow = await lines(page)
-        await page.getByLabel('뷰포트 폭').selectOption('1440')
+        await page.getByLabel('화면 너비').selectOption('1440')
         await lines(page)
         const removed = await stack.request(alice, 'PATCH', `${P}/ops`, {
           baseSeq: (await stack.request(alice, 'GET', P)).body.headSeq as number,
@@ -509,7 +509,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     try {
       await page.goto(P)
       await canvasFrame(page).locator('[data-wb-id="n_big400"]').waitFor()
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       const counted = await poll(
         '200 판의 선',
         () =>
@@ -559,7 +559,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
           const runs: number[] = []
           for (let i = 0; i < 10; i += 1) {
             const name = i % 2 === 0 ? '확대' : '축소'
-            const button = [...document.querySelectorAll('[role="group"][aria-label="줌"] button')].find(
+            const button = [...document.querySelectorAll('[role="group"][aria-label="확대/축소"] button')].find(
               (el) => el.getAttribute('aria-label') === name || el.textContent === name,
             ) as HTMLElement
             const started = performance.now()
@@ -571,7 +571,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
           return Math.round(runs[5]! * 10) / 10
         })
       const on = await frame()
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       const off = await frame()
       // eslint-disable-next-line no-console
       console.log(
@@ -613,7 +613,7 @@ describe.skipIf(!전제.ok)('배치 선 — 실브라우저', () => {
     try {
       await page.goto(P)
       await canvasFrame(page).locator('[data-wb-id="n_gridplain"]').waitFor()
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       const before = await poll(
         '선',
         () => read() as Promise<Record<string, string>>,

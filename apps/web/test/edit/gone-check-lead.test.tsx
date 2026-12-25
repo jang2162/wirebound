@@ -74,9 +74,9 @@ const treeOf = (withPage: boolean): TreeMenuNode[] => [
 ]
 
 /** 이 갈래의 앞머리 — `routes/editor.tsx` 의 `PAGE_CHECK_LEAD` 와 글자가 같다. */
-const PAGE_CHECK_LEAD = '페이지를 서버 상태로 다시 불러왔습니다.'
+const PAGE_CHECK_LEAD = '페이지를 새로 불러왔습니다.'
 /** 나간 편집을 버렸을 때 앞머리 뒤에 붙는 조각 — `resyncNotice` 의 «보낸 편집» 문장. */
-const SENT_LOST = '보낸 편집 1개는 답을 받기 전이라 서버에 반영됐는지 알 수 없습니다 — 새로고침해 서버 상태를 확인하세요.'
+const SENT_LOST = '편집 1개가 저장됐는지 확인하지 못했습니다. 새로고침해 확인하세요.'
 
 /** 편집 통지 자리(`shell/edit-alert.tsx`)의 글 — 캔버스의 렌더 오류 같은 다른 `alert` 은 섞지 않는다. */
 const alertText = (): string =>

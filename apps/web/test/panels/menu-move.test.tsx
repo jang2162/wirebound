@@ -355,7 +355,7 @@ describe('페이지의 소속 메뉴 고르기', () => {
     // 트리의 메뉴 수에서 지금 소속 하나를 뺀 것이 목록 길이다.
     await open({}, '/projects/p-1/pages/pg-detail')
 
-    fireEvent.click(tool('옮기기'))
+    fireEvent.click(tool('이동'))
 
     // **첫 항목은 자리표시(`고르세요`)다** — 그것이 없으면 목록을 여는 순간 첫 메뉴가 고른
     // 것으로 읽힌다. 분모에서 빼고 센다.
@@ -375,7 +375,7 @@ describe('페이지의 소속 메뉴 고르기', () => {
     // 사람이 자리를 지목하지 않았으므로 그 기본 동작이 맞다.
     const api = await open({}, '/projects/p-1/pages/pg-detail')
 
-    fireEvent.click(tool('옮기기'))
+    fireEvent.click(tool('이동'))
     fireEvent.change(picker(), { target: { value: 'm-auth' } })
 
     await waitFor(() => expect(api.updatePage).toHaveBeenCalledTimes(1))
@@ -386,7 +386,7 @@ describe('페이지의 소속 메뉴 고르기', () => {
   it('취소로 닫히고 요청이 나가지 않는다', async () => {
     const api = await open({}, '/projects/p-1/pages/pg-detail')
 
-    fireEvent.click(tool('옮기기'))
+    fireEvent.click(tool('이동'))
     fireEvent.click(within(toolbar()).getByRole('button', { name: '취소' }))
 
     expect(within(toolbar()).queryByRole('combobox', { name: '소속 메뉴' })).toBeNull()
@@ -399,7 +399,7 @@ describe('페이지의 소속 메뉴 고르기', () => {
     await open({}, '/projects/p-1/pages/pg-detail')
 
     const closed = tabStops()
-    fireEvent.click(tool('옮기기'))
+    fireEvent.click(tool('이동'))
     const opened = tabStops()
 
     // `<select>` 하나 + `취소` 하나가 는다. 버튼 목록이었다면 메뉴 수(-1)만큼 늘었을 것이다.
@@ -412,7 +412,7 @@ describe('페이지의 소속 메뉴 고르기', () => {
     fireEvent.click(menuButton('등급'))
 
     // 메뉴에는 늘 못 하는 항목이라 `…`에서 뺐다(위 페이지의 들여쓰기와 같은 근거).
-    expect(queryRowAction(treeRegion(), '옮기기')).toBeNull()
+    expect(queryRowAction(treeRegion(), '이동')).toBeNull()
   })
 
   it('메뉴가 하나뿐이면 비활성이다', async () => {
@@ -428,7 +428,7 @@ describe('페이지의 소속 메뉴 고르기', () => {
     ]
     await open({}, '/projects/p-1/pages/pg-list', single)
 
-    expect(isOff(tool('옮기기'))).toBe(true)
+    expect(isOff(tool('이동'))).toBe(true)
   })
 
   // **404 는 트리가 낡았다는 신호라 다시 받는다**(`tree/use-tree-commands.tsx`의 `run`) — 이유는 남는다. 다른 실패(위 메뉴의 403)는 안 받는다.
@@ -442,7 +442,7 @@ describe('페이지의 소속 메뉴 고르기', () => {
       '/projects/p-1/pages/pg-detail',
     )
 
-    fireEvent.click(tool('옮기기'))
+    fireEvent.click(tool('이동'))
     fireEvent.change(picker(), { target: { value: 'm-auth' } })
 
     await within(treeRegion()).findByText('대상을 찾을 수 없습니다')

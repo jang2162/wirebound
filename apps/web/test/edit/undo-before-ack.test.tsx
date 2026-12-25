@@ -14,7 +14,7 @@
  * | 리베이스가 그 편집을 버림 | 하지 않는다 · 버림 통지가 서고 «저장되지 않아» 가 이어진다 |
  * | 미루는 동안 잃음이 섬(리베이스가 가운데 편집을 버림) | ack 로 나간 되돌림이 그 통지를 안 지운다 — 누른 때의 통지로 가른다(`sayAfterWait`) |
  * | 한도(3s) 지남 | 말하고 안 한다(서 있는 잃음 통지를 덮지 않고 잇는다 · 두 번 눌러도 한 조각) · ack 가 그 뒤에 오면 마지막 누름이 기다린 편집이 나갔을 때 그 조각만 거둔다 |
- * | 미루는 동안 페이지를 옮김 | 버린다 — 새 판에 아무것도 안 나간다 · «화면이 바뀌어 이전 화면에서 미뤄 둔 되돌리기는 하지 않았습니다.» 한 줄 |
+ * | 미루는 동안 페이지를 옮김 | 버린다 — 새 판에 아무것도 안 나간다 · «다른 화면으로 이동해 실행 취소를 중단했습니다.» 한 줄 |
  * | 미루는 동안 뷰 모드 · viewer | 버린다 — 키 · 단추 어느 입구로 눌렀든 |
  *
  * **못 재는 것 — 판 대조 둘**(`afterAck` 의 구독 · 마이크로태스크의 `boardEpoch` 검사): 함께 떼도 이 파일 · 스토어 · 훅 케이스가 안 죽는다. 판을 비우는
@@ -67,7 +67,7 @@ const OLD_ENTRY: RevisionSummary = {
 const INVERSE: PatchOp[] = [{ op: 'replace', path: '/root/children/0/props/content', value: '가' }]
 
 const undoButton = () =>
-  within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name: '되돌리기' })
+  within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name: '실행 취소' })
 const redoButton = () =>
   within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name: '다시 실행' })
 const contents = () =>
@@ -115,7 +115,7 @@ async function stage(): Promise<{
         index
       ]!,
     )
-    const box = within(screen.getByRole('complementary', { name: '우측 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
+    const box = within(screen.getByRole('complementary', { name: '오른쪽 패널' })).getByLabelText<HTMLTextAreaElement>('내용')
     fireEvent.change(box, { target: { value } })
     fireEvent.blur(box)
     await act(async () => {})
@@ -169,8 +169,8 @@ const BOB_REMOVES_SECOND = {
   seq: HEAD_SEQ + 1,
   ops: [{ op: 'remove', path: '/root/children/1' }],
 }
-const UNSAVED = '되돌리려던 편집이 저장되지 않아 되돌리지 않았습니다.'
-const LOST_SECOND = '다른 사람의 변경과 겹쳐 아직 저장되지 않은 편집 1개를 버렸습니다.'
+const UNSAVED = '저장되지 않은 편집이라 실행을 취소하지 않았습니다.'
+const LOST_SECOND = '다른 사람이 같은 곳을 변경해 편집 1개를 저장하지 못했습니다.'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -226,7 +226,7 @@ describe('ack 전의 되돌리기', () => {
     await act(async () => {
       vi.advanceTimersByTime(UNDO_ACK_WAIT_MS + 1)
     })
-    expect(alerts()).toContain('아직 서버에 닿지 않아')
+    expect(alerts()).toContain('편집을 저장하는 중이라')
     s.ackFirst()
     await act(async () => {})
     await act(async () => {})
@@ -247,7 +247,7 @@ describe('ack 전의 되돌리기', () => {
     expect({ sent: s.patches().length, contents: [...new Set(contents())], alert: alerts() }).toEqual({
       sent: 1,
       contents: ['다른 페이지'],
-      alert: '화면이 바뀌어 이전 화면에서 미뤄 둔 되돌리기는 하지 않았습니다.',
+      alert: '다른 화면으로 이동해 실행 취소를 중단했습니다.',
     })
   })
 
@@ -266,7 +266,7 @@ describe('ack 전의 되돌리기', () => {
     expect({ sent: s.patches().length, contents: contents(), alert: alerts() }).toEqual({
       sent: 2,
       contents: ['가 고침', '나 고침'],
-      alert: '되돌리기 전에 새 편집이 있어 되돌리지 않았습니다.',
+      alert: '새 편집이 있어 실행을 취소하지 않았습니다.',
     })
   })
 
@@ -297,7 +297,7 @@ describe('ack 전의 되돌리기', () => {
     })
     // 한도 문장은 잃음 통지를 덮지 않고 잇는다.
     expect(alerts()).toContain(LOST_SECOND)
-    expect(alerts()).toContain('아직 서버에 닿지 않아')
+    expect(alerts()).toContain('편집을 저장하는 중이라')
     s.ackFirst()
     await act(async () => {})
     await act(async () => {})
@@ -414,7 +414,7 @@ describe('ack 전의 되돌리기', () => {
     await act(async () => {
       vi.advanceTimersByTime(UNDO_ACK_WAIT_MS + 1)
     })
-    const sentence = '편집이 아직 서버에 닿지 않아 되돌리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'
+    const sentence = '편집을 저장하는 중이라 실행을 취소하지 못했습니다. 잠시 뒤 다시 시도하세요.'
     expect(alerts()).toBe(sentence)
     // 거두는 것은 마지막 누름이 끝났을 때다.
     s.ackFirst()
@@ -440,7 +440,7 @@ describe('ack 전의 되돌리기', () => {
     await act(async () => {})
     await act(async () => {})
     // 앞 누름이 기다린 편집은 나갔지만 뒤 누름이 기다리는 편집은 아직 큐에 있다 — 문장이 남는다.
-    expect(alerts()).toContain('아직 서버에 닿지 않아')
+    expect(alerts()).toContain('편집을 저장하는 중이라')
   })
 
   it('되돌리기 · 다시 실행을 번갈아 누르면 누른 차례대로 나간다 — 서로를 새 편집으로 버리지 않는다', async () => {

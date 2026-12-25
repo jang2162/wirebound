@@ -124,7 +124,7 @@ describe('다른 프로젝트에서 꺼낸 그림', () => {
     const pasted = (srv.calls[0]![0] as { value: WbNode }).value
     expect(imagesOf(pasted)).toEqual([KEPT, undefined])
     await waitFor(() => expect(infoTexts()).toEqual([clearedImagesNotice(1, 'not-readable')]))
-    expect(clearedImagesNotice(1, 'not-readable')).toBe('그림 1개를 가져오지 못해 비웠습니다 — 출처에 들어갈 수 없습니다')
+    expect(clearedImagesNotice(1, 'not-readable')).toBe('이미지 1개를 가져오지 못해 비웠습니다. 원본 프로젝트에 접근할 수 없습니다.')
   })
 
   it('가져오기가 실패하면(끊김) 든 그림을 다 비우고 붙인다 — 깨진 그림을 문서에 남기지 않는다', async () => {

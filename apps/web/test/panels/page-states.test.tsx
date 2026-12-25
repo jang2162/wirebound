@@ -167,7 +167,7 @@ async function openBare() {
   const srv = server({ ...doc(), viewStates: [] })
   await openPage(srv.held(), { apiOverrides: { ...srv.api, getTree: async () => tree() }, docs: { [OTHER_PAGE_ID]: otherDoc() } })
   fireEvent.click(screen.getByRole('tab', { name: '페이지 정보' }))
-  await screen.findByText('이 페이지에는 화면 상태가 없습니다')
+  await screen.findByText('화면 상태가 없습니다')
   return srv
 }
 
@@ -253,7 +253,7 @@ describe('탭의 상태 목록', () => {
 
   it('상태가 없는 페이지는 그렇다고 말하고 «상태 추가»가 선다', async () => {
     await openBare()
-    expect(screen.getByText('이 페이지에는 화면 상태가 없습니다')).toBeTruthy()
+    expect(screen.getByText('화면 상태가 없습니다')).toBeTruthy()
     expect(within(screen.getByRole('tabpanel')).getByRole('button', { name: '상태 추가' })).toBeTruthy()
   })
 })
@@ -265,7 +265,7 @@ describe('상태 줄 `…` · «상태 추가»', () => {
       { label: '하위 상태 추가', why: null },
       { label: '이름 바꾸기', why: null },
       { label: DESCRIBE_STATE_LABEL, why: null },
-      { label: '위로', why: '앞에 형제 상태가 있어야 합니다' },
+      { label: '위로', why: '첫 번째 상태입니다' },
       { label: '아래로', why: null },
       { label: '삭제', why: null },
     ])
@@ -364,7 +364,7 @@ describe('상태 설명', () => {
     return screen.getByRole('textbox', { name: STATE_DESCRIPTION_LABEL }) as HTMLTextAreaElement
   }
 
-  it('«설명 쓰기» — 쓴 설명이 그 상태에 선다 · 편집 하나 · 되돌리기 한 번에 빠진다', async () => {
+  it('«설명 작성» — 쓴 설명이 그 상태에 선다 · 편집 하나 · 되돌리기 한 번에 빠진다', async () => {
     const srv = await open()
     chooseItem(openStateMenu('손님'), DESCRIBE_STATE_LABEL)
     fireEvent.change(describeBox(), { target: { value: '  로그인 안 한 사람\n둘째 줄 ' } })
@@ -453,11 +453,11 @@ describe('상태 삭제 확인', () => {
     await open({ document: { ...base, root: { ...base.root, children } } })
     chooseItem(openStateMenu('로그인'), '삭제')
     expect(dialogShown().sentences).toEqual([
-      '"로그인" 상태와 하위 상태 1개(관리자)를 지웁니다.',
-      '노드 4개가 함께 삭제됩니다 · 노드 1개는 남은 상태에서만 보임이 유지됩니다.',
+      '‘로그인’ 상태와 하위 상태 1개(관리자)를 삭제합니다.',
+      '노드 4개가 함께 삭제됩니다 · 노드 1개는 남은 상태에서만 보입니다.',
       brokenInteractionsSentence(2),
     ])
-    expect(brokenInteractionsSentence(2)).toBe('상호작용 2곳이 끊깁니다 — 지우는 상태로 바꾸는 동작이 남습니다.')
+    expect(brokenInteractionsSentence(2)).toBe('이 상태로 변경하는 상호작용 2개가 끊깁니다.')
   })
 
   it('상태 · 하위 상태 · 보임이 걸린 노드 셋을 말하고, 보낸 묶음이 바꾼 것이 상자가 말한 것과 같다 · 되돌리기 한 번에 돌아온다', async () => {
@@ -467,8 +467,8 @@ describe('상태 삭제 확인', () => {
 
     expect(dialogShown()).toEqual({
       sentences: [
-        '"로그인" 상태와 하위 상태 1개(관리자)를 지웁니다.',
-        '노드 2개가 함께 삭제됩니다 · 노드 1개는 남은 상태에서만 보임이 유지됩니다.',
+        '‘로그인’ 상태와 하위 상태 1개(관리자)를 삭제합니다.',
+        '노드 2개가 함께 삭제됩니다 · 노드 1개는 남은 상태에서만 보입니다.',
       ],
       removed: ['n-login', 'n-admin'],
       button: '삭제',
@@ -499,8 +499,8 @@ describe('상태 삭제 확인', () => {
     const srv = await open()
     chooseItem(openStateMenu('손님'), '삭제')
     expect(dialogShown().sentences).toEqual([
-      '"손님" 상태를 지웁니다.',
-      '노드 1개는 모든 상태에서 보이게 됩니다 · 노드 1개는 남은 상태에서만 보임이 유지됩니다.',
+      '‘손님’ 상태를 삭제합니다.',
+      '노드 1개는 모든 상태에서 보이게 됩니다 · 노드 1개는 남은 상태에서만 보입니다.',
     ])
     await confirm()
     await waitFor(() => expect(srv.calls).toHaveLength(1))

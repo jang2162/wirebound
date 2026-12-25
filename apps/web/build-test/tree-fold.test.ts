@@ -194,7 +194,7 @@ describe.skipIf(!전제.ok)('트리 줄 접기 — 실브라우저', () => {
     try {
       await nodeRow(page, 'n_card0000001').locator('[data-tree-toggle]').click()
       await nodeRow(page, 'n_intx0000001').waitFor({ state: 'detached' })
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       const cardBox = (await page.locator('[data-wb-palette-card]').first().boundingBox())!
       await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2)
       await page.mouse.down()

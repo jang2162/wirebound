@@ -207,13 +207,13 @@ describe.skipIf(!전제.ok)('구역 에디터 리뷰 — 실브라우저', () =>
 
   async function openPalette(page: Page): Promise<void> {
     if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) > 0) return
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
   }
 
   async function showOnly(page: Page, type: string): Promise<void> {
     await openPalette(page)
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     await page.locator(`[data-wb-palette-card="${type}"]`).waitFor()
   }
 

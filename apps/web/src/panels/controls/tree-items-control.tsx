@@ -281,18 +281,18 @@ export function TreeItemsControl(props: TreeItemsControlProps): ReactElement {
       description: why ?? undefined,
       danger,
     })
-    const indentWhy = index === 0 ? '앞에 형제 항목이 있어야 합니다' : path.length + height(entry) > TREE_DEPTH_MAX ? TOO_DEEP : null
+    const indentWhy = index === 0 ? '위에 같은 단계의 항목이 없습니다' : path.length + height(entry) > TREE_DEPTH_MAX ? TOO_DEEP : null
     return [
       item('add-after', '아래에 항목 추가', ICONS.add, full ? ITEMS_FULL : null, addAfter),
       item('add-child', '하위 항목 추가', ICONS.addMenu, full ? ITEMS_FULL : path.length >= TREE_DEPTH_MAX ? TOO_DEEP : null, addChild),
       ...(entry.children.length === 0
         ? []
         : [item('toggle', entry.open ? '접기' : '펼치기', entry.open ? ICONS.collapse : ICONS.expand, null, toggleOpen)]),
-      item('up', '위로', ICONS.moveUp, index === 0 ? '앞에 형제가 있어야 합니다' : null, (e, p) => move(e, p, -1)),
-      item('down', '아래로', ICONS.moveDown, index === siblings - 1 ? '뒤에 형제가 있어야 합니다' : null, (e, p) => move(e, p, 1)),
+      item('up', '위로', ICONS.moveUp, index === 0 ? '첫 번째 항목입니다' : null, (e, p) => move(e, p, -1)),
+      item('down', '아래로', ICONS.moveDown, index === siblings - 1 ? '마지막 항목입니다' : null, (e, p) => move(e, p, 1)),
       item('indent', '들여쓰기', ICONS.indent, indentWhy, indent),
-      item('outdent', '내어쓰기', ICONS.outdent, path.length < 2 ? '부모 항목이 있어야 합니다' : null, outdent),
-      item('remove', '지우기', ICONS.remove, null, remove, true),
+      item('outdent', '내어쓰기', ICONS.outdent, path.length < 2 ? '상위 항목이 없습니다' : null, outdent),
+      item('remove', '삭제', ICONS.remove, null, remove, true),
     ]
   }
 

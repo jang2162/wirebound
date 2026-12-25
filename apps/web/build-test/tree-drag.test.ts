@@ -379,7 +379,7 @@ describe.skipIf(!전제.ok)('트리 끌어 놓기 · 줄 행동 — 실브라우
         (shape) => JSON.stringify(shape) !== JSON.stringify(ORIGINAL),
       )
 
-      await page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' }).click()
+      await page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' }).click()
       const undone = await poll(
         '서버 문서',
         () => serverShape(P),

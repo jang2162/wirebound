@@ -224,8 +224,8 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
     const tab = await openEditor(P)
     try {
       const { page } = tab
-      const panel = (await page.locator('aside[aria-label="우측 패널"]').boundingBox())!
-      const footer = (await page.locator('footer[aria-label="하단 바"]').boundingBox())!
+      const panel = (await page.locator('aside[aria-label="오른쪽 패널"]').boundingBox())!
+      const footer = (await page.locator('footer[aria-label="상태 표시줄"]').boundingBox())!
       await grab(page, ids['나1']!)
       await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height / 2, { steps: 10 })
       const overPanel = await counts(page)
@@ -1045,7 +1045,7 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
               const tree = await serverTree(projectId)
               table[`${width}/${at}/${gesture}`] = {
                 deleted: !titles(find(tree, '나')!.pages).includes('나2'),
-                confirm: await page.getByRole('button', { name: '정말 삭제합니까?' }).count(),
+                confirm: await page.getByRole('button', { name: '삭제할까요?' }).count(),
                 under,
               }
             } finally {
@@ -1107,7 +1107,7 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
       expect({
         under,
         path: new URL(page.url()).pathname === before,
-        confirm: await page.getByRole('button', { name: '정말 삭제합니까?' }).count(),
+        confirm: await page.getByRole('button', { name: '삭제할까요?' }).count(),
       }).toEqual({ under: 'row', path: true, confirm: 1 })
     } finally {
       await tab.close()
@@ -1131,7 +1131,7 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
       const tree = await serverTree(projectId)
       // 첫 Enter 가 확인 단추에 포커스를 옮겨 둘째 Enter 가 지운다 — 옛 툴바(«삭제» 단추가 제자리에서 «정말 삭제합니까?»로 바뀜)와 같은 몸짓이다.
       expect({ focusedAfterFirst, 나: titles(find(tree, '나')!.pages) }).toEqual({
-        focusedAfterFirst: '정말 삭제합니까?',
+        focusedAfterFirst: '삭제할까요?',
         나: ['나1', '나3'],
       })
     } finally {
@@ -1153,7 +1153,7 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
         () => serverShape(P),
         (shape) => JSON.stringify(shape) !== JSON.stringify(ORIGINAL),
       )
-      await page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' }).click()
+      await page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' }).click()
       const undone = await poll(
         '서버 문서',
         () => serverShape(P),
@@ -1181,7 +1181,7 @@ describe.skipIf(!전제.ok)('트리 끌기 · 줄 행동 — C2 리뷰(실브라
     const tab = await openEditor(P)
     try {
       const { page } = tab
-      const undoButton = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' })
+      const undoButton = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' })
       const beforeAny = await undoButton.isDisabled()
       await grab(page, ids['가2']!)
       await dropAt(page, await spot(page, ids['나']!, 'middle'))

@@ -19,7 +19,7 @@ function docWith(files: unknown): ReturnType<typeof pageDoc> {
 }
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 function selectFileAttach(): void {
@@ -110,14 +110,14 @@ describe('속성 패널 — 파일 목록', () => {
     await openPage(docWith(full))
     selectFileAttach()
     expect(within(list()).getByRole<HTMLButtonElement>('button', { name: '항목 추가' }).disabled).toBe(true)
-    expect(within(list()).getByRole<HTMLButtonElement>('button', { name: `${FILES_MAX}번째 지우기` }).disabled).toBe(false)
+    expect(within(list()).getByRole<HTMLButtonElement>('button', { name: `${FILES_MAX}번째 삭제` }).disabled).toBe(false)
   })
 
   it('한 줄이면 지우기가 켜져 있다 — 빈 목록도 받는다(선택지와 다르다)', async () => {
     const { calls, api } = editable()
     await openPage(docWith([file('a.pdf', '1 MB')]), { apiOverrides: api })
     selectFileAttach()
-    fireEvent.click(within(list()).getByRole('button', { name: '1번째 지우기' }))
+    fireEvent.click(within(list()).getByRole('button', { name: '1번째 삭제' }))
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]!.ops).toEqual([{ op: 'replace', path: PATH, value: [] }])
   })

@@ -120,7 +120,7 @@ const AS_VIEWER: Partial<ApiClient> = {
 /** 고르기 «저장할 곳» 의 라디오 이름과 고른 것. */
 function targetChoices(): [string, boolean][] {
   const group =
-    within(dialog()).queryByRole('radiogroup', { name: '저장할 곳' }) ?? within(dialog()).getByRole('group', { name: '저장할 곳' })
+    within(dialog()).queryByRole('radiogroup', { name: '저장 위치' }) ?? within(dialog()).getByRole('group', { name: '저장 위치' })
   return within(group)
     .getAllByRole<HTMLInputElement>('radio')
     .map((radio) => [radio.closest('label')?.textContent ?? '', radio.checked])
@@ -223,9 +223,7 @@ describe('저장 본문 — 밖을 가리키는 상호작용 · marker 를 걷�
 
     openSave('Card')
 
-    expect(
-      within(dialog()).getByText('노드 3개를 모듈로 저장합니다. 모듈 밖을 가리키는 상호작용 동작 1개는 빼고 저장합니다.'),
-    ).not.toBeNull()
+    expect(within(dialog()).getByText('노드 3개를 모듈로 저장합니다. 대상이 모듈 밖에 있는 상호작용 동작 1개는 제외됩니다.')).not.toBeNull()
     await saveAs('여닫기')
     const [opener] = fake.created[0]!.nodes
     expect('marker' in opener!).toBe(false)
@@ -295,7 +293,7 @@ describe('저장할 곳', () => {
       targets: ['personal', 'project'],
       names: ['내 것', '함께'],
     })
-    expect(savedModuleNotice('내 것', 'personal')).toBe("개인 모듈 '내 것'을(를) 저장했습니다. 하단 판의 «모듈» 탭에 섭니다.")
+    expect(savedModuleNotice('내 것', 'personal')).toBe('‘내 것’ 개인 모듈을 저장했습니다. 아래 ‘모듈’ 탭에서 추가하세요.')
   })
 
   it('viewer — 줄 `…` 에 «모듈로 저장…» 한 항목만 서고, 고르기에 개인 하나 · 개인으로 저장된다 · 뿌리 줄에는 없다', async () => {
@@ -315,7 +313,7 @@ describe('저장 뒤', () => {
   it('상자가 닫히고 하단 판 «모듈» 탭이 그 목록을 다시 읽어 그 카드가 선다 — 개인 · 프로젝트', async () => {
     const fake = server()
     await openPage(doc(), { apiOverrides: fake.api })
-    fireEvent.click(within(screen.getByRole('contentinfo', { name: '하단 바' })).getByRole('button', { name: '컴포넌트' }))
+    fireEvent.click(within(screen.getByRole('contentinfo', { name: '상태 표시줄' })).getByRole('button', { name: '컴포넌트' }))
     const palette = screen.getByRole('region', { name: '컴포넌트 목록', hidden: true })
     fireEvent.click(within(within(palette).getByRole('tablist', { name: '목록 종류' })).getByRole('tab', { name: '모듈' }))
     await act(async () => {})
@@ -335,12 +333,12 @@ describe('저장 뒤', () => {
   })
 
   it('서버가 거절하면 상자 안에 그 문장을 세우고 상자는 남는다', async () => {
-    const fake = server(new ApiError(422, 'validation-failed', 'Page는 루트에만 둘 수 있습니다'))
+    const fake = server(new ApiError(422, 'validation-failed', 'Page는 페이지의 최상위 노드로만 쓸 수 있습니다'))
     await openPage(doc(), { apiOverrides: fake.api })
     openSave('Card')
     await saveAs('카드')
 
-    expect(within(dialog()).getByRole('alert').textContent).toBe('Page는 루트에만 둘 수 있습니다')
+    expect(within(dialog()).getByRole('alert').textContent).toBe('Page는 페이지의 최상위 노드로만 쓸 수 있습니다')
     expect(nameInput().value).toBe('카드')
   })
 })
@@ -385,7 +383,7 @@ describe('그림', () => {
     await saveAs('배너')
     await waitFor(() =>
       expect(within(dialog()).getByRole('alert').textContent).toBe(
-        '그림 1개를 개인 몫으로 가져오지 못해 저장하지 않았습니다 — 개인 그림 공간이 찼습니다',
+        '이미지 1개를 복사하지 못해 개인 모듈로 저장하지 않았습니다. 개인 이미지 저장 공간이 가득 찼습니다.',
       ),
     )
     expect(fake.created).toEqual([])

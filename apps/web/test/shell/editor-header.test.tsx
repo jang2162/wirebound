@@ -106,7 +106,7 @@ describe('`…` 메뉴', () => {
     await open('owner')
     chooseFromShellMenu('스냅샷')
     const dialog = screen.getByRole('dialog', { name: '스냅샷' })
-    await within(dialog).findByText('아직 스냅샷이 없습니다.')
+    await within(dialog).findByText('스냅샷이 없습니다')
     expect(within(dialog).getByRole('region', { name: '스냅샷 저장', hidden: true })).toBeTruthy()
     expect(dialog.contains(document.activeElement)).toBe(true)
 
@@ -120,6 +120,6 @@ describe('`…` 메뉴', () => {
     chooseFromShellMenu('프로젝트 내보내기')
     const dialog = screen.getByRole('dialog', { name: '프로젝트 내보내기' })
     expect(within(dialog).getByLabelText('내보내기 형식')).toBeTruthy()
-    await waitFor(() => expect(within(dialog).getByText('페이지 0장을 내보냅니다')).toBeTruthy())
+    await waitFor(() => expect(within(dialog).getByText('페이지 0개를 내보냅니다')).toBeTruthy())
   })
 })

@@ -170,32 +170,32 @@ function pick(id: string): void {
 }
 
 const group = () => screen.getByRole('radiogroup', { name: '행 내용' })
-const radio = (name: '기본' | '커스텀') => within(group()).getByRole('radio', { name })
+const radio = (name: '기본' | '직접 편집') => within(group()).getByRole('radio', { name })
 const checked = () => within(group()).getByRole('radio', { checked: true }).textContent
 const why = () => document.querySelector('[data-wb-row-content-why]')?.textContent ?? null
-const confirmGroup = () => screen.queryByRole('group', { name: '칸 걷기 확인' })
+const confirmGroup = () => screen.queryByRole('group', { name: '기본으로 변경 확인' })
 
 describe('행 내용', () => {
-  it('첫 행 — «기본» 이 골라졌고 «커스텀» 은 꺼진 채 까닭 · 눌러도 안 나간다', async () => {
+  it('첫 행 — «기본» 이 골라졌고 «직접 편집» 은 꺼진 채 까닭 · 눌러도 안 나간다', async () => {
     const srv = await board()
     pick('n-r1')
     await waitFor(() => expect(checked()).toBe('기본'))
-    expect([isOff(radio('커스텀')), why()]).toEqual([true, FIRST_ROW_WHY])
-    fireEvent.click(radio('커스텀'))
+    expect([isOff(radio('직접 편집')), why()]).toEqual([true, FIRST_ROW_WHY])
+    fireEvent.click(radio('직접 편집'))
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(srv.calls).toEqual([])
   })
 
-  it('둘째 행 «커스텀» — 편집 하나(열마다 셀 틀 사본 칸) · 골라짐이 바뀐다 · 되돌리기 한 번이 처음 문서', async () => {
+  it('둘째 행 «직접 편집» — 편집 하나(열마다 셀 틀 사본 칸) · 골라짐이 바뀐다 · 되돌리기 한 번이 처음 문서', async () => {
     const srv = await board()
     pick('n-r2')
     await waitFor(() => expect(checked()).toBe('기본'))
     expect(why()).toBeNull()
-    fireEvent.click(radio('커스텀'))
+    fireEvent.click(radio('직접 편집'))
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     expect(rowsOf(srv.held())[1]!.children!.map((cell) => cell.children!.map((piece) => piece.props?.content))).toEqual([['값'], ['정상']])
-    await waitFor(() => expect(checked()).toBe('커스텀'))
-    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+    await waitFor(() => expect(checked()).toBe('직접 편집'))
+    fireEvent.click(screen.getByRole('button', { name: '실행 취소' }))
     await waitFor(() => expect(srv.calls).toHaveLength(2))
     expect(srv.held()).toEqual(doc())
   })
@@ -204,8 +204,8 @@ describe('행 내용', () => {
     const srv = await board()
     pick('n-r2')
     await waitFor(() => expect(checked()).toBe('기본'))
-    fireEvent.click(radio('커스텀'))
-    await waitFor(() => expect(checked()).toBe('커스텀'))
+    fireEvent.click(radio('직접 편집'))
+    await waitFor(() => expect(checked()).toBe('직접 편집'))
     fireEvent.click(radio('기본'))
     expect(confirmGroup()).toBeNull()
     await waitFor(() => expect(srv.calls).toHaveLength(2))
@@ -215,21 +215,21 @@ describe('행 내용', () => {
   it('셀 틀과 다른 칸의 «기본» 은 확인 줄 — 취소 · Escape 는 안 나가고 확인은 칸 배열을 걷는다', async () => {
     const srv = await board()
     pick('n-own')
-    await waitFor(() => expect(checked()).toBe('커스텀'))
+    await waitFor(() => expect(checked()).toBe('직접 편집'))
     fireEvent.click(radio('기본'))
     expect(within(confirmGroup()!).getByText(clearCellsQuestion(2))).toBeTruthy()
     // 확인 단추로 포커스가 간다.
-    expect(document.activeElement?.textContent).toBe('기본으로 돌리기')
+    expect(document.activeElement?.textContent).toBe('기본으로 변경')
     fireEvent.click(within(confirmGroup()!).getByRole('button', { name: '취소' }))
     expect(confirmGroup()).toBeNull()
     fireEvent.click(radio('기본'))
-    fireEvent.keyDown(within(confirmGroup()!).getByRole('button', { name: '기본으로 돌리기' }), { key: 'Escape' })
+    fireEvent.keyDown(within(confirmGroup()!).getByRole('button', { name: '기본으로 변경' }), { key: 'Escape' })
     expect(confirmGroup()).toBeNull()
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(srv.calls).toEqual([])
 
     fireEvent.click(radio('기본'))
-    fireEvent.click(within(confirmGroup()!).getByRole('button', { name: '기본으로 돌리기' }))
+    fireEvent.click(within(confirmGroup()!).getByRole('button', { name: '기본으로 변경' }))
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     expect(rowsOf(srv.held())[2]).toEqual({ id: 'n-own', type: 'GridRow' })
     await waitFor(() => expect(checked()).toBe('기본'))
@@ -243,38 +243,38 @@ describe('행 내용', () => {
   it('확인 줄 사이 남이 칸을 바꾸면 확인은 걷지 않고 다시 묻는다 — 다시 물은 확인은 걷는다', async () => {
     const srv = await board()
     pick('n-own')
-    await waitFor(() => expect(checked()).toBe('커스텀'))
+    await waitFor(() => expect(checked()).toBe('직접 편집'))
     fireEvent.click(radio('기본'))
     expect(within(confirmGroup()!).getByText(clearCellsQuestion(2))).toBeTruthy()
     await srv.remote([{ op: 'add', path: '/root/children/0/zones/rows/2/children/2', value: { id: 'n-k3', type: 'GridCell' } }])
     // 카나리아 — 남의 칸이 내 화면에 닿았다(구조 트리에 그 칸 줄).
     await waitFor(() => expect(row('n-k3')).toBeTruthy())
-    fireEvent.click(within(confirmGroup()!).getByRole('button', { name: '기본으로 돌리기' }))
+    fireEvent.click(within(confirmGroup()!).getByRole('button', { name: '기본으로 변경' }))
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect({ calls: srv.calls.length, question: confirmGroup()?.querySelector('p')?.textContent ?? null }).toEqual({
       calls: 0,
       question: clearCellsQuestion(3),
     })
 
-    fireEvent.click(within(confirmGroup()!).getByRole('button', { name: '기본으로 돌리기' }))
+    fireEvent.click(within(confirmGroup()!).getByRole('button', { name: '기본으로 변경' }))
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     expect(rowsOf(srv.held())[2]).toEqual({ id: 'n-own', type: 'GridRow' })
   })
 
   /** 셀 틀을 읽는 열을 남이 쥐면 «커스텀» 이 꺼진 채 그 사람의 이름(행 줄 «열 틀로 칸 짓기» 와 같다) · 행을 남이 쥐면 둘 다 꺼진다. */
-  it('잠금 — 셀 틀을 읽는 열을 남이 쥐면 «커스텀» 이 꺼진 채 이름 · 행을 쥐면 둘 다 꺼진다', async () => {
+  it('잠금 — 셀 틀을 읽는 열을 남이 쥐면 «직접 편집» 이 꺼진 채 이름 · 행을 쥐면 둘 다 꺼진다', async () => {
     const srv = await board()
     pick('n-r2')
     await waitFor(() => expect(checked()).toBe('기본'))
     srv.lock([{ pageId: PAGE_ID, nodeId: 'n-t2', userId: 'u-bora', userName: '보라' }])
-    await waitFor(() => expect(why()).toBe('보라님이 편집 중이라 바꿀 수 없습니다'))
-    expect((radio('커스텀') as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.click(radio('커스텀'))
+    await waitFor(() => expect(why()).toBe('보라님이 편집 중이라 변경할 수 없습니다'))
+    expect((radio('직접 편집') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(radio('직접 편집'))
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(srv.calls).toEqual([])
 
     srv.lock([{ pageId: PAGE_ID, nodeId: 'n-r2', userId: 'u-bora', userName: '보라' }])
     await waitFor(() => expect((radio('기본') as HTMLButtonElement).disabled).toBe(true))
-    expect([(radio('커스텀') as HTMLButtonElement).disabled, why()]).toEqual([true, null])
+    expect([(radio('직접 편집') as HTMLButtonElement).disabled, why()]).toEqual([true, null])
   })
 })

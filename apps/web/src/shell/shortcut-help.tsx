@@ -13,7 +13,7 @@ export function ShortcutHelp(props: { open: boolean; onClose: () => void; platfo
   return (
     <ShellDialog open={props.open} size="lg" title="단축키" onClose={props.onClose}>
       <div>
-        <ShortcutTable caption="에디터 어디서나" lines={[...EDITOR_SHORTCUTS, ...CLIPBOARD_SHORTCUT_LINES]} platform={props.platform} />
+        <ShortcutTable caption="공통" lines={[...EDITOR_SHORTCUTS, ...CLIPBOARD_SHORTCUT_LINES]} platform={props.platform} />
       </div>
     </ShellDialog>
   )

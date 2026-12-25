@@ -25,6 +25,7 @@
  * **남긴 결말만 그리는 자리는 따로 있다**(`MissedNotice`) — viewer 갈래 · 코멘트의 폼 밖이 그것을 그린다. 통지 갈래로 치지 않으므로
  * 그 갈래에서 끝나는 결말은 여전히 장부가 남기고, 남긴 것은 그 자리에서 곧바로 보인다(승격을 기다리지 않는다).
  */
+import { sentence } from '../api/failure'
 import { useLayoutEffect, type ReactElement } from 'react'
 import { Button } from '@develma/ui'
 import { PanelNotice, PropWhy } from './prop-note'
@@ -33,9 +34,9 @@ import type { PanelLock } from './panel-drafts'
 /** «다시 확인» 단추의 이름. 두 탭이 같은 말을 쓴다. */
 const RECHECK = '다시 확인'
 /** 떠나 있는 동안 끝난 실패의 머리. 뒤에 실패 문장이 붙는다. */
-const MISSED = '이 페이지를 떠나 있는 동안 저장하지 못했습니다'
+const MISSED = '이전에 저장하지 못한 내용이 있습니다'
 /** 같은 페이지의 다른 탭 · 다른 모드에 가 있는 동안 끝난 실패의 머리(`Missed.where`의 `'tab'`). */
-const MISSED_STAYED = '이 탭을 떠나 있는 동안 저장하지 못했습니다'
+const MISSED_STAYED = '이전에 저장하지 못한 내용이 있습니다'
 /** 본문은 떠 있고 통지 갈래만 없는 동안 끝난 실패의 머리(`'here'` — 떠난 적이 없다). */
 const MISSED_HERE = '저장하지 못했습니다'
 /** 그 통지를 닫는 단추. */
@@ -97,7 +98,7 @@ export function MissedNotice(props: { lock: PanelLock; missedLead?: string | und
   const lead = where === 'tab' ? MISSED_STAYED : where === 'here' ? MISSED_HERE : (props.missedLead ?? MISSED)
   return (
     <div className="wb-shell-group">
-      <PropWhy live>{reason === '' ? lead : `${lead} — ${reason}`}</PropWhy>
+      <PropWhy live>{reason === '' ? lead : `${sentence(lead)} ${reason}`}</PropWhy>
       <Button size="sm" color="neutral" onClick={lock.dismiss}>
         {DISMISS}
       </Button>

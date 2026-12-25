@@ -213,7 +213,7 @@ describe.skipIf(!전제.ok)('작업 공간 뼈대 — 실브라우저', () => {
         await page.goto(`/projects/${projectId}/settings?section=members`)
         await page.getByRole('region', { name: '멤버' }).waitFor()
         seen[width] = await page.evaluate(() => {
-          const tabs = document.querySelector('[role="tablist"][aria-label="설정 절"]')!.getBoundingClientRect()
+          const tabs = document.querySelector('[role="tablist"][aria-label="설정 메뉴"]')!.getBoundingClientRect()
           const panel = [...document.querySelectorAll('[role="tabpanel"]')]
             .find((el) => el.getBoundingClientRect().height > 0)!
             .getBoundingClientRect()

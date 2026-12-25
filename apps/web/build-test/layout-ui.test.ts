@@ -46,7 +46,7 @@ describe.skipIf(!전제.ok)('페이지 레이아웃의 에디터 입구 — 실�
 
   /** 프로젝트 · 메뉴 · 서브페이지 하나(글 노드 하나) · bob 은 editor. */
   async function fixture(slug: string): Promise<{ projectId: string; P: string }> {
-    const project = (await call('POST', '/projects', { name: '레이아웃', slug: `${slug}-${Date.now().toString(36)}` })).body
+    const project = (await call('POST', '/projects', { name: '파일의 레이아웃(', slug: `${slug}-${Date.now().toString(36)}` })).body
     const menu = (await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '회원관리' })).body
     const member = await call('POST', `/projects/${project.id}/members`, { email: stack.users.bob.email, role: 'editor' })
     if (member.status >= 300) throw new Error(`member ${member.status}`)
@@ -95,7 +95,7 @@ describe.skipIf(!전제.ok)('페이지 레이아웃의 에디터 입구 — 실�
         (got) => got,
       )
       await page.getByRole('tab', { name: '페이지 정보', exact: true }).click()
-      const group = page.getByRole('radiogroup', { name: '레이아웃', exact: true })
+      const group = page.getByRole('radiogroup', { name: '파일의 레이아웃(', exact: true })
       await group.getByRole('radio', { name: '서브페이지', exact: true }).waitFor()
       expect(await group.getByRole('radio', { name: '서브페이지', exact: true }).getAttribute('aria-checked')).toBe('true')
 

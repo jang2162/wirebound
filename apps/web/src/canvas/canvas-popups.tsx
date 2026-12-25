@@ -41,12 +41,12 @@ export function popupMissingPage(target: string): string {
 
 /** 대상 글자로 푼 페이지가 둘 이상이다 — 조용히 첫 페이지를 열지 않는다. */
 export function popupAmbiguousPage(target: string): string {
-  return `이 타겟을 가리키는 페이지가 프로젝트에 둘 이상입니다: ${target}`
+  return `경로가 같은 페이지가 여러 개입니다: ${target}`
 }
 
 /** 대상이 팝업 페이지가 아니다 — 화면 페이지를 상자에 우겨 넣으면 그 페이지의 폭 가정이 깨진다(lint `modal-target-not-popup`). */
 export function notPopupPage(target: string): string {
-  return `${describePageTarget(target)} 팝업 열기 규칙입니다. 팝업 페이지가 아니라 이 화면에서는 열지 않습니다.`
+  return `${describePageTarget(target)}는 팝업이 아니라서 팝업으로 열 수 없습니다.`
 }
 
 export interface CanvasPopups {

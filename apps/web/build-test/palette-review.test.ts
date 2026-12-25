@@ -203,12 +203,12 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
   }
 
   async function openPalette(page: Page): Promise<void> {
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
   }
 
   async function only(page: Page, type: string): Promise<void> {
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     await page.locator(`[data-wb-palette-card="${type}"]`).waitFor()
   }
 
@@ -267,7 +267,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
 
   /** 그 카드의 «넣기» 단추(`palette/component-palette.tsx` 머리말 «카드 — 끌면 놓고, 단추로 넣는다»). */
   function addButton(page: Page, label: string) {
-    return page.getByRole('button', { name: `${label} 넣기`, exact: true })
+    return page.getByRole('button', { name: `${label} 추가`, exact: true })
   }
 
   /** 한 판에서 고른 것을 세우고 «구분선» 카드의 «넣기» 단추를 눌러, 서버 문서 · 문장 · 고른 노드 · 프레임 수를 낸다. */
@@ -336,7 +336,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
         await openPalette(page)
         await only(page, 'Divider')
         const result = await clickAdd(page, P[0]!, patches)
-        expect(result).toEqual({ shape: ORIGINAL, notice: '밥님이 편집 중이라 바꿀 수 없습니다', selectedIsNew: false, sent: 0 })
+        expect(result).toEqual({ shape: ORIGINAL, notice: '밥님이 편집 중이라 변경할 수 없습니다', selectedIsNew: false, sent: 0 })
       } finally {
         await close()
         await b.close()
@@ -449,7 +449,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
         const afterMove = await notice(page)
         // eslint-disable-next-line no-console
         console.log(`[리뷰 거절 문장 옮김] ${JSON.stringify({ refused: refused.notice, afterMove })}`)
-        expect({ refused: refused.notice, afterMove }).toEqual({ refused: '밥님이 편집 중이라 바꿀 수 없습니다', afterMove: '' })
+        expect({ refused: refused.notice, afterMove }).toEqual({ refused: '밥님이 편집 중이라 변경할 수 없습니다', afterMove: '' })
       } finally {
         await close()
         await b.close()
@@ -469,7 +469,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
         const result = await clickAdd(page, P[0]!, patches)
         expect({ before, notice: result.notice, sent: result.sent }).toEqual({
           before: 'n_intx',
-          notice: '자식을 담을 수 있는 타입이어야 하고, children이 배열이어야 합니다',
+          notice: '하위 노드를 넣을 수 없는 노드입니다',
           sent: 0,
         })
       } finally {
@@ -560,7 +560,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
         try {
           await openPalette(page)
           // 검색어 «» — 갈래 탭이 아니라 카드 전부를 세우려 공백 아닌 한 글자 대신 모든 타입에 든 글을 못 고르므로 탭을 돈다.
-          const tabs = page.locator('[aria-label="갈래"]').locator('[role="tab"], [role="radio"]')
+          const tabs = page.locator('[aria-label="분류"]').locator('[role="tab"], [role="radio"]')
           const worst: Record<string, number> = {}
           const outside: string[] = []
           /** 끝까지 민 판의 `scrollTop` — 줄이 판보다 길었던 탭이 하나는 있어야 «민 판»을 잰 것이다(카나리아). */
@@ -807,7 +807,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
       try {
         await openPalette(page)
         await only(page, 'Button')
-        const footer = page.getByRole('contentinfo', { name: '하단 바' })
+        const footer = page.getByRole('contentinfo', { name: '상태 표시줄' })
         await modeTool(page, '뷰 모드').click()
         await page.waitForTimeout(300)
         const inView = {
@@ -829,7 +829,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
           (v) => v !== null && Object.values(v).length > 0 && Object.values(v).every((c) => c.inside),
           5000,
         ).catch(async () => (await page.evaluate(CARD_THUMBS)) as Record<string, { inside: boolean }> | null)
-        const query = await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).inputValue()
+        const query = await page.getByRole('searchbox', { name: '컴포넌트 검색' }).inputValue()
         // eslint-disable-next-line no-console
         console.log(`[리뷰 판 모드 · 옮김] ${JSON.stringify({ inView, back, afterMove, query, thumbs })}`)
         expect({
@@ -863,7 +863,7 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
           6000,
         ).catch(() => b.page.getByRole('region', { name: '컴포넌트 목록' }).count())
         const toggle = await b.page
-          .getByRole('contentinfo', { name: '하단 바' })
+          .getByRole('contentinfo', { name: '상태 표시줄' })
           .getByRole('button', { name: '컴포넌트', exact: true })
           .count()
         const modules = await b.page.getByRole('region', { name: '모듈 목록' }).count()
@@ -1069,8 +1069,8 @@ describe.skipIf(!전제.ok)('D2 리뷰 — 하단 판 실브라우저', () => {
       const { P } = await seed('rv-open-fit', [BASIC])
       const { page, close } = await openEditor(P[0]!, 'alice', { width: 1024, height: 700 })
       try {
-        const zoomGroup = page.getByRole('group', { name: '줌' })
-        const fit = zoomGroup.getByRole('button', { name: '화면 맞춤' })
+        const zoomGroup = page.getByRole('group', { name: '확대/축소' })
+        const fit = zoomGroup.getByRole('button', { name: '화면에 맞추기' })
         const value = async () => (await zoomGroup.locator('.wb-shell-zoom-value').textContent())?.trim()
         await fit.click()
         const closed = await value()

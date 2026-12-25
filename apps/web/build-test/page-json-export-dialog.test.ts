@@ -25,7 +25,7 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-const DIALOG = 'JSON 내보내기 — 첫째'
+const DIALOG = '‘첫째’ JSON 내보내기'
 
 describe.skipIf(!전제.ok)('페이지 JSON 내보내기 상자 — 실브라우저', () => {
   let stack: EditorStack
@@ -90,7 +90,7 @@ describe.skipIf(!전제.ok)('페이지 JSON 내보내기 상자 — 실브라우
   }
   const box = (page: Page) => dialog(page).getByRole('textbox', { name: '내보낸 JSON', exact: true })
 
-  it('항목은 상자를 열고, 상자의 글은 «파일로 받기» 가 받는 파일 하나와 같다', async () => {
+  it('항목은 상자를 열고, 상자의 글은 «파일 다운로드» 가 받는 파일 하나와 같다', async () => {
     const { P, first } = await fixture('xd-open')
     const tab = await open(P)
     try {
@@ -105,7 +105,7 @@ describe.skipIf(!전제.ok)('페이지 JSON 내보내기 상자 — 실브라우
         받음: downloads.length,
       }
       const downloading = tab.page.waitForEvent('download')
-      await dialog(tab.page).getByRole('button', { name: '파일로 받기', exact: true }).click()
+      await dialog(tab.page).getByRole('button', { name: '파일 다운로드', exact: true }).click()
       const download = await downloading
       const text = await readFile((await download.path())!, 'utf8')
       await tab.page.waitForTimeout(300)
@@ -178,7 +178,7 @@ describe.skipIf(!전제.ok)('페이지 JSON 내보내기 상자 — 실브라우
       })
       expect({ canary, 문장: await dialog(tab.page).getByRole('alert').textContent(), picked }).toEqual({
         canary: true,
-        문장: '복사하지 못했습니다 — 글 상자의 글을 골라 직접 복사하세요',
+        문장: '복사하지 못했습니다. 내용을 직접 선택해 복사하세요.',
         picked: { focused: true, start: 0, end: length },
       })
     } finally {
@@ -186,7 +186,7 @@ describe.skipIf(!전제.ok)('페이지 JSON 내보내기 상자 — 실브라우
     }
   })
 
-  it('읽는 동안은 «불러오는 중…» 이고 복사 · 받기가 없다 — 답이 오면 글 상자가 선다', async () => {
+  it('읽는 동안은 «불러오는 중» 이고 복사 · 받기가 없다 — 답이 오면 글 상자가 선다', async () => {
     const { P, first } = await fixture('xd-loading')
     let release: () => void = () => {}
     const held = new Promise<void>((resolve) => (release = resolve))
@@ -204,7 +204,7 @@ describe.skipIf(!전제.ok)('페이지 JSON 내보내기 상자 — 실브라우
       const loading = {
         문장: await dialog(tab.page).getByRole('status').textContent(),
         단추: await dialog(tab.page)
-          .getByRole('button', { name: /클립보드에 복사|파일로 받기/ })
+          .getByRole('button', { name: /클립보드에 복사|파일 다운로드/ })
           .count(),
         붙잡음: caught > 0,
       }
@@ -213,10 +213,10 @@ describe.skipIf(!전제.ok)('페이지 JSON 내보내기 상자 — 실브라우
       expect({
         loading,
         단추: await dialog(tab.page)
-          .getByRole('button', { name: /클립보드에 복사|파일로 받기/ })
+          .getByRole('button', { name: /클립보드에 복사|파일 다운로드/ })
           .count(),
       }).toEqual({
-        loading: { 문장: '불러오는 중…', 단추: 0, 붙잡음: true },
+        loading: { 문장: '불러오는 중', 단추: 0, 붙잡음: true },
         단추: 2,
       })
     } finally {

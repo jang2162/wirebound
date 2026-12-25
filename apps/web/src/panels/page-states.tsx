@@ -65,7 +65,7 @@ export const ADD_STATE_LABEL = '상태 추가'
 /** 상태 줄 `…` 의 «하위 상태 추가». */
 export const ADD_SUBSTATE_LABEL = '하위 상태 추가'
 /** 상태 줄 `…` 의 «설명 쓰기». */
-export const DESCRIBE_STATE_LABEL = '설명 쓰기'
+export const DESCRIBE_STATE_LABEL = '설명 작성'
 /** 상태 이름 입력의 접근 이름. */
 export const STATE_NAME_LABEL = '상태 이름'
 /** 상태 설명 상자의 접근 이름. */
@@ -73,16 +73,16 @@ export const STATE_DESCRIPTION_LABEL = '상태 설명'
 /** 상태 설명 상자의 저장 단추 — 페이지 설명의 «설명 저장»과 이름이 갈려야 같은 탭에서 둘을 가른다. */
 export const SAVE_STATE_DESCRIPTION_LABEL = '상태 설명 저장'
 /** 상태가 없는 페이지의 한 줄. */
-export const NO_STATES = '이 페이지에는 화면 상태가 없습니다'
+export const NO_STATES = '화면 상태가 없습니다'
 /** 설명을 받지 않는 글의 까닭(`tidyViewStateDescription` 이 `null`). */
 export const DESCRIPTION_PROBLEM = `설명은 ${VIEW_STATE_DESCRIPTION_MAX}자까지 쓸 수 있습니다`
 /** 보낸 설명이 큐에서 빠졌는데 서버 문서가 바탕 그대로다 — 거절(잠금 · 남이 같은 상태의 이름을 고침 등). 까닭은 하단 바가 말한다. */
-export const DESCRIPTION_NOT_SAVED = '이 설명은 저장되지 않았습니다 — 다시 저장할 수 있습니다'
+export const DESCRIPTION_NOT_SAVED = '설명을 저장하지 못했습니다. 다시 저장하세요.'
 /** 지워진 상태의 초안을 담는 자리의 접근 이름. */
-export const GONE_DRAFT_LABEL = '지워진 상태의 설명'
+export const GONE_DRAFT_LABEL = '삭제된 상태의 설명'
 /** 설명을 쓰던 상태가 지워졌을 때의 한 줄 — 누가 지웠는지 말하지 않는다(`routes/editor.tsx`의 «열어 둔 페이지가 지워졌습니다»와 같다). */
 export function goneNotice(name: string): string {
-  return `«${name}» 상태가 지워졌습니다. 쓰던 설명은 저장되지 않았습니다 — 필요하면 아래 글을 복사해 두세요.`
+  return `‘${name}’ 상태가 삭제되어 작성 중인 설명을 저장하지 못했습니다. 필요하면 아래 내용을 복사하세요.`
 }
 
 /** 열린 입력 — 무엇을 하는가. `parent` 가 `null` 이면 뿌리 상태를 더한다. 설명 상자는 여기 없다(`DRAFTS`). */
@@ -186,8 +186,8 @@ function settleDrafts(prev: StateDrafts, states: readonly ViewState[], pending: 
 /** 이름 칸의 까닭 — 보낼 수 있으면 `null`. `except` 는 이름을 바꾸는 그 상태(겹침에서 뺀다 · 개수 한도를 안 본다). */
 export function nameProblem(viewStates: readonly ViewState[], name: string, except: string | null): string | null {
   const trimmed = name.trim()
-  if (isBlankAlias(trimmed)) return '이름을 적으세요'
-  if (hasRejectedAliasChar(trimmed)) return '줄바꿈 · 제어 글자는 이름에 쓸 수 없습니다'
+  if (isBlankAlias(trimmed)) return '이름을 입력하세요'
+  if (hasRejectedAliasChar(trimmed)) return '이름에 줄바꿈이나 제어 문자를 쓸 수 없습니다'
   if ([...trimmed].length > VIEW_STATE_NAME_MAX) return `이름은 ${VIEW_STATE_NAME_MAX}자까지입니다`
   if (viewStates.some((state) => state.id !== except && state.name === trimmed)) return '같은 이름의 상태가 있습니다'
   if (except === null && viewStates.length >= VIEW_STATES_MAX) return `상태는 ${VIEW_STATES_MAX}개까지입니다`
@@ -258,7 +258,7 @@ export function PageStates(props: { projectId: string; pageId: string; canEdit: 
     let id: string | null = null
     const ops = addViewStateOps(document, value, input.parent, () => (id = createNodeId()))
     if (ops === null || id === null) {
-      setProblem(addStateWhy(states, input.parent) ?? '이 자리에 상태를 더할 수 없습니다')
+      setProblem(addStateWhy(states, input.parent) ?? '이 위치에는 상태를 추가할 수 없습니다')
       return
     }
     if (!commitOps(ops)) return
@@ -361,10 +361,10 @@ export function PageStates(props: { projectId: string; pageId: string; canEdit: 
       ),
       item('rename-state', '이름 바꾸기', ICONS.rename, undefined, () => open({ kind: 'rename', stateId: state.id })),
       item('describe-state', DESCRIBE_STATE_LABEL, ICONS.rename, undefined, () => openDescription(state)),
-      item('state-up', '위로', ICONS.moveUp, at > 0 ? undefined : '앞에 형제 상태가 있어야 합니다', () => {
+      item('state-up', '위로', ICONS.moveUp, at > 0 ? undefined : '첫 번째 상태입니다', () => {
         commitOps(moveViewStateOps(document, state.id, at - 1))
       }),
-      item('state-down', '아래로', ICONS.moveDown, at < siblings.length - 1 ? undefined : '뒤에 형제 상태가 있어야 합니다', () => {
+      item('state-down', '아래로', ICONS.moveDown, at < siblings.length - 1 ? undefined : '마지막 상태입니다', () => {
         commitOps(moveViewStateOps(document, state.id, at + 1))
       }),
       item('remove-state', '삭제', ICONS.remove, undefined, () => setRemoving(state.id), true),
@@ -438,9 +438,9 @@ export function PageStates(props: { projectId: string; pageId: string; canEdit: 
         <div key={id} className="wb-page-stack" role="group" aria-label={GONE_DRAFT_LABEL}>
           <PanelNotice live>{goneNotice(draft.name)}</PanelNotice>
           {/* 고칠 수 없는 상자 — 글을 골라 복사할 수 있다(포커스 · 선택은 된다). */}
-          <Textarea aria-label="쓰던 설명" rows={3} readonly value={draft.text} />
+          <Textarea aria-label="작성 중인 설명" rows={3} readonly value={draft.text} />
           <Button size="sm" color="neutral" onClick={() => dropDraft(id)}>
-            버리기
+            삭제
           </Button>
         </div>
       ))}

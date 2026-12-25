@@ -138,7 +138,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       await shot(page, '1-tree-without-status-line')
       if (SHOTS !== undefined && SHOTS !== '') await tooltipShot(page)
       await chooseRowItem(page, fx.member, '회원관리', '삭제')
-      const dialog = page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
+      const dialog = page.getByRole('alertdialog', { name: '메뉴를 삭제할까요?', exact: true })
       await dialog.waitFor()
       await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await shot(page, '3-cascade-dialog')
@@ -204,7 +204,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
         scrolls: false,
         items: ['회원 화면 1', '회원 화면 2', '회원 화면 3', '회원 화면 4', '회원 화면 5', '외 4개'],
         described: [
-          '"회원관리" 메뉴와 하위 메뉴 1개 · 페이지 9개가 함께 삭제됩니다페이지 9개와 그 안의 설계가 모두 삭제됩니다회원 화면 1회원 화면 2회원 화면 3회원 화면 4회원 화면 5외 4개',
+          '"회원관리" 메뉴와 하위 메뉴 1개 · 페이지 9개가 함께 삭제됩니다페이지 9개의 설계와 편집 이력도 사라집니다회원 화면 1회원 화면 2회원 화면 3회원 화면 4회원 화면 5외 4개',
         ],
         warningRed: true,
         confirmFilled: true,
@@ -225,7 +225,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       await page.goto(fx.P)
       await row(page, fx.empty).locator('> button, > a').first().waitFor()
       await chooseRowItem(page, fx.empty, '빈 메뉴', '삭제')
-      const confirm = page.getByRole('button', { name: '정말 삭제합니까?', exact: true })
+      const confirm = page.getByRole('button', { name: '삭제할까요?', exact: true })
       await confirm.waitFor()
       await shot(page, '4-leaf-menu-inline-confirm')
       const dialogs = await page.locator(':is(dialog[open], [role="dialog"], [role="alertdialog"])').count()
@@ -274,7 +274,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       created(await stack.request(bob, 'POST', `/projects/${project.id}/pages`, { menuNodeId: member.id, title: '새 결제 화면(bob)' }))
 
       await chooseRowItem(page, member.id, '회원관리', '삭제')
-      const dialog = page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
+      const dialog = page.getByRole('alertdialog', { name: '메뉴를 삭제할까요?', exact: true })
       await dialog.waitFor()
       await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       const before = await dialog.locator('li').allTextContents()
@@ -284,7 +284,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
       const first = await poll(
         '첫 «모두 삭제»의 답이 선다',
         async () => ({
-          changed: await dialog.getByText('목록이 바뀌었습니다 — 다시 확인하세요.', { exact: true }).count(),
+          changed: await dialog.getByText('다른 곳에서 목록을 변경했습니다. 다시 확인하세요.', { exact: true }).count(),
           deleted: !(await serverPages()).includes('회원 목록'),
         }),
         (state) => state.changed > 0 || state.deleted,
@@ -432,7 +432,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
         const pageRow = row(bob.page, fx.p1)
         await pageRow.locator('> button, > a').first().hover()
         await pageRow.getByRole('button', { name: '회원 목록 더 보기', exact: true }).click()
-        await bob.page.getByRole('menuitem', { name: '이름 변경', exact: true }).waitFor()
+        await bob.page.getByRole('menuitem', { name: '이름 바꾸기', exact: true }).waitFor()
         const status = await remove(mode, fx)
         const after = await poll(
           '줄이 빠진다',
@@ -472,7 +472,7 @@ describe.skipIf(!전제.ok)('메뉴 연쇄 삭제 — 실브라우저', () => {
         frames: page.frames,
         patchError: page.patchError,
       }).toEqual({
-        alerts: ['대상을 찾을 수 없습니다', '바뀐 선택 때문에 친 값을 쓰지 않았습니다'],
+        alerts: ['대상을 찾을 수 없습니다', '선택이 바뀌어 입력한 값을 적용하지 않았습니다'],
         fields: 0,
         canvas: '',
         frames: 1,

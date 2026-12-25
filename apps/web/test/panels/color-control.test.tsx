@@ -26,7 +26,7 @@ const DOC = pageDoc({
 })
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 function selectAt(index: number): void {
@@ -124,7 +124,7 @@ describe('속성 패널 — 색 컨트롤', () => {
     const { calls, api } = editable()
     await openPage(DOC, { apiOverrides: api })
     selectAt(1)
-    const picker = within(group('테두리 색')).getByLabelText('테두리 색 고르기') as HTMLInputElement
+    const picker = within(group('테두리 색')).getByLabelText('테두리 색 선택') as HTMLInputElement
     for (const value of ['#111111', '#222222', '#333333']) {
       picker.value = value
       fireEvent.input(picker)

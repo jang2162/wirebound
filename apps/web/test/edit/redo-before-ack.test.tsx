@@ -53,7 +53,7 @@ function server() {
   return { calls, release: () => release(), api: { patchOps, getPage } satisfies Partial<ApiClient> }
 }
 
-const history = (name: '되돌리기' | '다시 실행') =>
+const history = (name: '실행 취소' | '다시 실행') =>
   within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name })
 const redoKey = (): boolean => fireEvent.keyDown(document.body, { key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true })
 
@@ -74,8 +74,8 @@ describe('다시 실행 키 — 되돌림의 ack 전', () => {
       within(screen.getByRole('region', { name: '구조 트리', hidden: true })).getByRole('button', { name: structureRowName('Card') }),
     )
     fireEvent.keyDown(document.body, { key: 'ArrowUp', altKey: true })
-    await waitFor(() => expect(history('되돌리기').disabled).toBe(false))
-    fireEvent.click(history('되돌리기'))
+    await waitFor(() => expect(history('실행 취소').disabled).toBe(false))
+    fireEvent.click(history('실행 취소'))
     await waitFor(() => expect(srv.calls).toHaveLength(2))
     expect(history('다시 실행').disabled).toBe(true)
 
@@ -105,8 +105,8 @@ describe('다시 실행 키 — 되돌림의 ack 전', () => {
     await openPage(doc(), { apiOverrides: srv.api })
     fireEvent.click(rowOf('Card'))
     fireEvent.keyDown(document.body, { key: 'ArrowUp', altKey: true })
-    await waitFor(() => expect(history('되돌리기').disabled).toBe(false))
-    fireEvent.click(history('되돌리기'))
+    await waitFor(() => expect(history('실행 취소').disabled).toBe(false))
+    fireEvent.click(history('실행 취소'))
     await waitFor(() => expect(srv.calls).toHaveLength(2))
 
     // 여럿을 골라 F2 — 앞의 정보 통지가 선다.

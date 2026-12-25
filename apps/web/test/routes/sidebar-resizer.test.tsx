@@ -67,7 +67,7 @@ function sidebar(): HTMLElement {
 
 /** 우측 패널. 폭은 인라인 `width`다. */
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 function menuRegion(): HTMLElement {
@@ -79,7 +79,7 @@ function structureRegion(): HTMLElement {
 }
 
 function regionHandle(): HTMLElement {
-  return screen.getByRole('separator', { name: '좌측 두 영역의 세로 배분' })
+  return screen.getByRole('separator', { name: '왼쪽 영역 높이' })
 }
 
 /**
@@ -159,17 +159,17 @@ afterEach(() => {
 describe('셸이 손잡이를 낸다', () => {
   it('편집 모드에는 셋이다 — 좌측 폭, 두 영역 사이, 우측 폭', async () => {
     await openPage(DOC)
-    expect(screen.getByRole('separator', { name: '사이드바 폭' })).toBeTruthy()
-    expect(screen.getByRole('separator', { name: '좌측 두 영역의 세로 배분' })).toBeTruthy()
-    expect(screen.getByRole('separator', { name: '우측 패널 폭' })).toBeTruthy()
+    expect(screen.getByRole('separator', { name: '왼쪽 패널 너비' })).toBeTruthy()
+    expect(screen.getByRole('separator', { name: '왼쪽 영역 높이' })).toBeTruthy()
+    expect(screen.getByRole('separator', { name: '오른쪽 패널 너비' })).toBeTruthy()
   })
 
   it('뷰 모드에는 폭 하나뿐이다 — 나눌 상자가 하나면 나눌 것이 없다', async () => {
     await openPage(DOC)
     toView()
     await waitFor(() => expect(screen.queryByRole('region', { name: '구조 트리', hidden: true })).toBeNull())
-    expect(screen.getByRole('separator', { name: '사이드바 폭' })).toBeTruthy()
-    expect(screen.queryByRole('separator', { name: '좌측 두 영역의 세로 배분' })).toBeNull()
+    expect(screen.getByRole('separator', { name: '왼쪽 패널 너비' })).toBeTruthy()
+    expect(screen.queryByRole('separator', { name: '왼쪽 영역 높이' })).toBeNull()
   })
 })
 
@@ -236,7 +236,7 @@ describe('배분을 언제 싣는가', () => {
 describe('사람이 정한 값이 남는다', () => {
   it('화살표 한 번이 화면과 저장소에 함께 간다', async () => {
     await openPage(DOC)
-    fireEvent.keyDown(screen.getByRole('separator', { name: '사이드바 폭' }), { key: 'ArrowRight' })
+    fireEvent.keyDown(screen.getByRole('separator', { name: '왼쪽 패널 너비' }), { key: 'ArrowRight' })
 
     await waitFor(() => expect(sidebar().style.width).toBe(`${SIDE_WIDTH_DEFAULT + 16}px`))
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toEqual({
@@ -249,7 +249,7 @@ describe('사람이 정한 값이 남는다', () => {
     // 실측에서 1440 창의 오른쪽 끝까지 끌었을 때 2196px가 저장됐다. 그 값은 더 넓은
     // 화면에서 열렸을 때 **아무도 정한 적 없는 폭**으로 펼쳐진다.
     await openPage(DOC)
-    const handle = screen.getByRole('separator', { name: '사이드바 폭' })
+    const handle = screen.getByRole('separator', { name: '왼쪽 패널 너비' })
     fireEvent.pointerDown(handle, { button: 0, clientX: 265, clientY: 400 })
     fireEvent.pointerMove(handle, { clientX: 9000, clientY: 400 })
     fireEvent.pointerUp(handle)
@@ -262,7 +262,7 @@ describe('사람이 정한 값이 남는다', () => {
   it('두 번 누르면 기본값으로 돌아온다', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ sideWidth: 420 }))
     await openPage(DOC)
-    fireEvent.doubleClick(screen.getByRole('separator', { name: '사이드바 폭' }))
+    fireEvent.doubleClick(screen.getByRole('separator', { name: '왼쪽 패널 너비' }))
     await waitFor(() => expect(sidebar().style.width).toBe(`${SIDE_WIDTH_DEFAULT}px`))
   })
 
@@ -272,7 +272,7 @@ describe('사람이 정한 값이 남는다', () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ sideWidth: 420 }))
       await openPage(DOC)
-      const handle = screen.getByRole('separator', { name: '사이드바 폭' })
+      const handle = screen.getByRole('separator', { name: '왼쪽 패널 너비' })
       expect(Number(handle.getAttribute('aria-valuemax'))).toBeLessThan(SIDE_WIDTH_DEFAULT)
       if (how === 'Enter') fireEvent.keyDown(handle, { key: 'Enter' })
       else fireEvent.doubleClick(handle)
@@ -311,14 +311,14 @@ describe('우측 폭', () => {
   it('기본은 창에 따른 값(이 창에서 300)이고 우측 패널의 인라인 `width`다', async () => {
     await openPage(DOC)
     expect(panel().style.width).toBe(`${panelWidthDefault(window.innerWidth)}px`)
-    const handle = screen.getByRole('separator', { name: '우측 패널 폭' })
+    const handle = screen.getByRole('separator', { name: '오른쪽 패널 너비' })
     expect(handle.getAttribute('aria-valuemin')).toBe(String(PANEL_WIDTH_MIN))
     expect(handle.getAttribute('aria-valuemax')).toBe(String(panelWidthMax(window.innerWidth, SIDE_WIDTH_DEFAULT)))
   })
 
   it('왼쪽으로 끌면 넓어진다 — 화면과 저장소에 함께 간다', async () => {
     await openPage(DOC)
-    const handle = screen.getByRole('separator', { name: '우측 패널 폭' })
+    const handle = screen.getByRole('separator', { name: '오른쪽 패널 너비' })
     fireEvent.pointerDown(handle, { button: 0, clientX: 700, clientY: 400 })
     fireEvent.pointerMove(handle, { clientX: 640, clientY: 400 })
     fireEvent.pointerUp(handle)
@@ -329,7 +329,7 @@ describe('우측 폭', () => {
 
   it('`ArrowLeft`가 한 칸 넓히고 `ArrowRight`가 한 칸 좁힌다 — 최소 아래로는 안 간다', async () => {
     await openPage(DOC)
-    const handle = screen.getByRole('separator', { name: '우측 패널 폭' })
+    const handle = screen.getByRole('separator', { name: '오른쪽 패널 너비' })
     fireEvent.keyDown(handle, { key: 'ArrowLeft' })
     await waitFor(() => expect(panel().style.width).toBe(`${panelWidthDefault(window.innerWidth) + 16}px`))
     fireEvent.keyDown(handle, { key: 'ArrowRight' })
@@ -339,7 +339,7 @@ describe('우측 폭', () => {
 
   it('`End`는 최대 · 두 번 누르면 기본값', async () => {
     await openPage(DOC)
-    const handle = screen.getByRole('separator', { name: '우측 패널 폭' })
+    const handle = screen.getByRole('separator', { name: '오른쪽 패널 너비' })
     fireEvent.keyDown(handle, { key: 'End' })
     await waitFor(() => expect(panel().style.width).toBe(`${panelWidthMax(window.innerWidth, SIDE_WIDTH_DEFAULT)}px`))
     fireEvent.doubleClick(handle)
@@ -350,7 +350,7 @@ describe('우측 폭', () => {
   it('우측을 넓히면 좌측의 최대가 그만큼 준다', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ panelWidth: 380 }))
     await openPage(DOC)
-    fireEvent.keyDown(screen.getByRole('separator', { name: '사이드바 폭' }), { key: 'End' })
+    fireEvent.keyDown(screen.getByRole('separator', { name: '왼쪽 패널 너비' }), { key: 'End' })
     await waitFor(() => expect(sidebar().style.width).toBe(`${sideWidthMax(window.innerWidth, 380)}px`))
     expect(panel().style.width).toBe('380px')
   })
@@ -415,22 +415,22 @@ describe('배분 손잡이가 화면을 움직인다', () => {
 describe('접기', () => {
   it('좌측 접기 — 상자는 남고 접힌 표시 · 손잡이 없음 · 저장소에 간다, 펴면 되돌아온다', async () => {
     await openPage(DOC)
-    fireEvent.click(screen.getByRole('button', { name: '좌측 패널 접기' }))
-    const toggle = await screen.findByRole('button', { name: '좌측 패널 펴기' })
+    fireEvent.click(screen.getByRole('button', { name: '왼쪽 패널 접기' }))
+    const toggle = await screen.findByRole('button', { name: '왼쪽 패널 펼치기' })
     expect({
       expanded: toggle.getAttribute('aria-expanded'),
       controls: toggle.getAttribute('aria-controls') === sidebar().id,
       folded: sidebar().classList.contains('wb-shell-folded'),
       shell: sidebar().parentElement?.classList.contains('wb-shell-fold-side'),
-      handle: screen.queryByRole('separator', { name: '사이드바 폭' }),
+      handle: screen.queryByRole('separator', { name: '왼쪽 패널 너비' }),
       stored: JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}'),
     }).toEqual({ expanded: 'false', controls: true, folded: true, shell: true, handle: null, stored: { sideFolded: true } })
 
     fireEvent.click(toggle)
-    await screen.findByRole('button', { name: '좌측 패널 접기' })
+    await screen.findByRole('button', { name: '왼쪽 패널 접기' })
     expect({
       folded: sidebar().classList.contains('wb-shell-folded'),
-      handle: screen.queryByRole('separator', { name: '사이드바 폭' }) !== null,
+      handle: screen.queryByRole('separator', { name: '왼쪽 패널 너비' }) !== null,
       stored: JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}'),
     }).toEqual({ folded: false, handle: true, stored: { sideFolded: false } })
   })
@@ -438,7 +438,7 @@ describe('접기', () => {
   it('우측 접기 — 기억한 접힘으로 열리고, 손잡이는 좌측 것만 선다', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ panelFolded: true }))
     await openPage(DOC)
-    const toggle = screen.getByRole('button', { name: '우측 패널 펴기' })
+    const toggle = screen.getByRole('button', { name: '오른쪽 패널 펼치기' })
     expect({
       expanded: toggle.getAttribute('aria-expanded'),
       folded: panel().classList.contains('wb-shell-folded'),
@@ -447,7 +447,7 @@ describe('접기', () => {
         .getAllByRole('separator')
         .map((handle) => handle.getAttribute('aria-label'))
         .filter((name) => name !== null),
-    }).toEqual({ expanded: 'false', folded: true, shell: true, handles: ['좌측 두 영역의 세로 배분', '사이드바 폭'] })
+    }).toEqual({ expanded: 'false', folded: true, shell: true, handles: ['왼쪽 영역 높이', '왼쪽 패널 너비'] })
   })
 })
 

@@ -25,9 +25,9 @@ import { ICONS } from './icons'
 /** 단추의 접근 이름 · `title`. */
 export const VIEW_MENU_LABEL = '보기'
 /** 지금 테마가 끌 영역을 선언하지 않았다. */
-export const VIEW_MENU_NO_THEME = '이 테마는 끌 영역을 선언하지 않았습니다'
+export const VIEW_MENU_NO_THEME = '이 테마에는 숨길 수 있는 영역이 없습니다'
 /** 테마는 선언했지만 이 레이아웃에는 끌 영역이 없다. */
-export const VIEW_MENU_NO_REGIONS = '이 레이아웃에는 끌 영역이 없습니다'
+export const VIEW_MENU_NO_REGIONS = '이 레이아웃에는 숨길 수 있는 영역이 없습니다'
 
 export interface ViewMenuModel {
   /** 영역 항목 — 끌 영역이 없으면 비었다. */

@@ -299,7 +299,7 @@ function history(): HTMLElement {
 }
 
 function undoButton(): HTMLButtonElement {
-  return within(history()).getByRole<HTMLButtonElement>('button', { name: '되돌리기' })
+  return within(history()).getByRole<HTMLButtonElement>('button', { name: '실행 취소' })
 }
 
 function redoButton(): HTMLButtonElement {
@@ -307,7 +307,7 @@ function redoButton(): HTMLButtonElement {
 }
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 /** 텍스트 컨트롤에 값을 넣고 blur로 커밋한다. */
@@ -541,7 +541,7 @@ describe('왜 안 되는지 말한다', () => {
     await settle()
 
     // **뒷문장이 없으면 사용자는 이력이 사라진 줄 안다.**
-    expect(alertText()).toBe('보라님이 편집 중이라 되돌릴 수 없습니다. 잠금이 풀리면 그대로 되돌릴 수 있습니다.')
+    expect(alertText()).toBe('보라님이 편집 중이라 되돌릴 수 없습니다. 편집이 끝나면 다시 시도하세요.')
   })
 
   it('건너뛴 것이 함께 있으면 둘 다 말한다 — 한쪽만 말하면 나머지가 조용히 사라진다', async () => {
@@ -560,7 +560,7 @@ describe('왜 안 되는지 말한다', () => {
     await settle()
 
     expect(alertText()).toBe(
-      '되돌릴 수 없는 편집 1개를 건너뛰었습니다. 그 앞의 편집은 보라님이 편집 중이라 되돌릴 수 없습니다. 잠금이 풀리면 그대로 되돌릴 수 있습니다.',
+      '되돌릴 수 없는 편집 1개를 건너뛰었습니다. 그 앞의 편집은 보라님이 편집 중이라 되돌릴 수 없습니다. 편집이 끝나면 다시 시도하세요.',
     )
     // **건너뛴 것은 버리고 막힌 것은 남긴다.** 둘이 같은 값이면 이 줄이 죽는다.
     expect(stacks(view).undo).toBe(1)

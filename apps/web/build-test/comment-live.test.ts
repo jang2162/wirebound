@@ -168,7 +168,7 @@ describe.skipIf(!전제.ok)('코멘트 목록 실시간 갱신 — 실브라우�
   /** 밥이 자기 탭에서 고른 노드에 단다 — 서버에 서기를 기다린다. */
   async function bobPosts(bobTab: Tab, P: string, body: string): Promise<void> {
     await panel(bobTab.page).getByLabel('새 코멘트', { exact: true }).fill(body)
-    await panel(bobTab.page).getByRole('button', { name: '코멘트 달기' }).click()
+    await panel(bobTab.page).getByRole('button', { name: '등록' }).click()
     await poll(
       `«${body}» 가 서버에 선다`,
       () => serverBodies(P),
@@ -264,7 +264,7 @@ describe.skipIf(!전제.ok)('코멘트 목록 실시간 갱신 — 실브라우�
     try {
       await tab(aliceTab.page, '코멘트')
       // 카나리아 — 판이 섰다(빈 목록).
-      await panel(aliceTab.page).getByText('아직 코멘트가 없습니다').waitFor()
+      await panel(aliceTab.page).getByText('코멘트가 없습니다').waitFor()
       const readsBefore = aliceTab.reads()
       expect(await bobWalk(aliceTab, await bobUi(bobTab, P))).toEqual(WALK)
       // eslint-disable-next-line no-console
@@ -286,7 +286,7 @@ describe.skipIf(!전제.ok)('코멘트 목록 실시간 갱신 — 실브라우�
       // 묶음은 기본으로 접혀 있다 — 편다(`src/panels/component-panel.tsx`).
       await panel(aliceTab.page).getByRole('button', { name: '펼치기', exact: true }).click()
       // 카나리아 — 묶음이 섰다(비어 있다).
-      await panel(aliceTab.page).getByText('이 노드에 단 코멘트가 없습니다').waitFor()
+      await panel(aliceTab.page).getByText('코멘트가 없습니다').waitFor()
       expect(await bobWalk(aliceTab, bobRest(P))).toEqual(WALK)
       expect(await selectedTab(aliceTab.page)).toBe('컴포넌트')
     } finally {
@@ -308,7 +308,7 @@ describe.skipIf(!전제.ok)('코멘트 목록 실시간 갱신 — 실브라우�
       await pickRow(aliceTab.page, 'n_a')
       // 묶음은 기본으로 접혀 있다 — 편다(`src/panels/component-panel.tsx`).
       await panel(aliceTab.page).getByRole('button', { name: '펼치기', exact: true }).click()
-      await panel(aliceTab.page).getByText('이 노드에 단 코멘트가 없습니다').waitFor()
+      await panel(aliceTab.page).getByText('코멘트가 없습니다').waitFor()
       const posted = await stack.request(bob, 'POST', `${P}/comments`, { nodeId: 'n_b', body: '밥이 나에 단 말' })
       expect(posted.status).toBe(201)
       await pickRow(aliceTab.page, 'n_b')
@@ -326,7 +326,7 @@ describe.skipIf(!전제.ok)('코멘트 목록 실시간 갱신 — 실브라우�
     const aliceTab = await open('alice', P)
     try {
       await tab(aliceTab.page, '코멘트')
-      await panel(aliceTab.page).getByText('아직 코멘트가 없습니다').waitFor()
+      await panel(aliceTab.page).getByText('코멘트가 없습니다').waitFor()
       // 탭을 연 조회가 끝날 틈.
       await aliceTab.page.waitForTimeout(500)
       const readsBefore = aliceTab.reads()
@@ -354,7 +354,7 @@ describe.skipIf(!전제.ok)('코멘트 목록 실시간 갱신 — 실브라우�
     const aliceTab = await open('alice', P)
     try {
       await tab(aliceTab.page, '코멘트')
-      await panel(aliceTab.page).getByText('아직 코멘트가 없습니다').waitFor()
+      await panel(aliceTab.page).getByText('코멘트가 없습니다').waitFor()
       await aliceTab.page.waitForTimeout(500)
       let held = 0
       let released = false

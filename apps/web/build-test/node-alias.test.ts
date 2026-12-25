@@ -123,7 +123,7 @@ describe.skipIf(!전제.ok)('노드 별칭 · 줄 요약 — 실브라우저', (
       expect(await rowButton(a.page, 'n_save00000001').evaluate((el) => el === document.activeElement)).toBe(true)
 
       // 되돌리기 한 번.
-      await a.page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기', exact: true }).click()
+      await a.page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소', exact: true }).click()
       await poll(
         '되돌린 서버 문서',
         async () => (await stack.request(alice, 'GET', P)).body.schema.root.children[0].alias,
@@ -224,7 +224,7 @@ describe.skipIf(!전제.ok)('노드 별칭 · 줄 요약 — 실브라우저', (
 
       await otherTab(P, [{ op: 'remove', path: '/root/children/0/children/0' }])
       await expect.poll(() => rowButton(a.page, 'n_save00000003').count()).toBe(0)
-      await expect.poll(seen).toEqual({ inputs: 0, focus: 'BODY', alerts: ['바뀐 선택 때문에 친 값을 쓰지 않았습니다'] })
+      await expect.poll(seen).toEqual({ inputs: 0, focus: 'BODY', alerts: ['선택이 바뀌어 입력한 값을 적용하지 않았습니다'] })
 
       // 다른 탭이 되돌린다 — 같은 id 가 같은 자리에 되살아난다.
       await otherTab(P, [{ op: 'add', path: '/root/children/0/children/0', value: save }])
@@ -302,7 +302,7 @@ describe.skipIf(!전제.ok)('노드 별칭 · 줄 요약 — 실브라우저', (
     await otherTab(P, [{ op: 'add', path: '/root/children/0/children/0', value: save }])
     const removed = await typeThenRestore(without, '복원 중')
     expect({ removed, aliases: await aliases() }).toEqual({
-      removed: { before: 1, alerts: ['복원된 상태로 페이지를 다시 불러왔습니다. 되돌리기 이력이 초기화됐습니다.'], patches: [] },
+      removed: { before: 1, alerts: ['복원된 상태로 페이지를 다시 불러왔습니다. 이전 편집은 실행 취소할 수 없습니다.'], patches: [] },
       aliases: '[["n_card00000004",null]]',
     })
     // 2) 옮긴다 — 복원할 판에서 저장 단추는 카드 밖(뿌리 끝)에 있다(앞 복원으로 지금 문서에는 저장 단추가 없다).
@@ -311,7 +311,7 @@ describe.skipIf(!전제.ok)('노드 별칭 · 줄 요약 — 실브라우저', (
     await otherTab(P, [{ op: 'move', from: '/root/children/1', path: '/root/children/0/children/-' }])
     const moved = await typeThenRestore(outside, '옮겨 복원')
     expect({ moved, aliases: await aliases() }).toEqual({
-      moved: { before: 1, alerts: ['복원된 상태로 페이지를 다시 불러왔습니다. 되돌리기 이력이 초기화됐습니다.'], patches: [] },
+      moved: { before: 1, alerts: ['복원된 상태로 페이지를 다시 불러왔습니다. 이전 편집은 실행 취소할 수 없습니다.'], patches: [] },
       aliases: '[["n_card00000004",null],["n_save00000004",null]]',
     })
   })
@@ -459,7 +459,7 @@ describe.skipIf(!전제.ok)('노드 별칭 · 줄 요약 — 실브라우저', (
         await a.page.getByRole('tab', { name: tab, exact: true }).click()
         await a.page.waitForTimeout(200)
         past[tab] = await a.page.evaluate((alias) => {
-          const panel = document.querySelector('aside[aria-label="우측 패널"]')!
+          const panel = document.querySelector('aside[aria-label="오른쪽 패널"]')!
           const right = panel.getBoundingClientRect().right
           const out: string[] = []
           const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT)

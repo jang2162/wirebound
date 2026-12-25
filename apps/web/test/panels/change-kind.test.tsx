@@ -27,7 +27,7 @@ import { modeTool, notice } from '../shell-ui'
 beforeAll(installPointerEvents)
 
 const ME = 'u-1'
-const CHANGE = '종류 바꾸기…'
+const CHANGE = '종류 변경…'
 
 class FakeSocket implements RealtimeSocket {
   onopen: (() => void) | null = null
@@ -176,7 +176,7 @@ function dialog(): HTMLElement {
 
 const piece = (document: PageDocument): WbNode => document.root.children![0]!.children![0]!
 
-describe('줄 `…` 의 «종류 바꾸기…»', () => {
+describe('줄 `…` 의 «종류 변경…»', () => {
   it('입력 조각 줄에만 선다 — 사이 글자 · 필드 · 뿌리 줄에는 없다', async () => {
     await board()
     expect(isOff(rowAction(structureRegion(), CHANGE, row('Input')))).toBe(false)
@@ -188,10 +188,10 @@ describe('줄 `…` 의 «종류 바꾸기…»', () => {
     fireEvent.click(rowAction(structureRegion(), CHANGE, row('Input')))
     const box = dialog()
     expect(
-      within(within(box).getByRole('group', { name: '바꿀 종류' }))
+      within(within(box).getByRole('group', { name: '변경할 종류' }))
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['여러 줄 입력', '셀렉트', '날짜', '시간', '체크박스', '라디오 묶음'])
+    ).toEqual(['여러 줄 입력', '셀렉트', '날짜', '시간', '체크박스', '라디오'])
     fireEvent.click(within(box).getByRole('button', { name: '셀렉트' }))
 
     await waitFor(() => expect(srv.calls).toHaveLength(1))
@@ -215,7 +215,7 @@ describe('줄 `…` 의 «종류 바꾸기…»', () => {
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     expect(piece(srv.held()).type).toBe('DateInput')
 
-    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '실행 취소' }))
     await waitFor(() => expect(srv.calls).toHaveLength(2))
     expect(srv.held()).toEqual(doc())
     await waitFor(() =>
@@ -262,7 +262,7 @@ describe('잠금 · 권한', () => {
     expect(srv.calls).toEqual([])
   })
 
-  it('viewer — 줄 `…` 에 «종류 바꾸기…» 가 없다(모듈로 저장만)', async () => {
+  it('viewer — 줄 `…` 에 «종류 변경…» 가 없다(모듈로 저장만)', async () => {
     const srv = await board({ role: 'viewer' })
     await waitFor(() => expect(queryRowAction(structureRegion(), '모듈로 저장…', row('Input'))).not.toBeNull())
     expect(queryRowAction(structureRegion(), CHANGE, row('Input'))).toBeNull()

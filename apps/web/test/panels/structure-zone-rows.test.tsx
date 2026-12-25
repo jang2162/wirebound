@@ -63,8 +63,8 @@ describe('구조 트리 — 구역 줄', () => {
     await openPage(doc())
     expect({ rows: zoneRows('n-card'), chip: chip('n-card'), flexChip: chip('n-flex') }).toEqual({
       rows: [
-        ['/zones/headEnd', '머리 오른쪽', ['n-edit']],
-        ['/children', '몸통', ['n-kv']],
+        ['/zones/headEnd', '헤더 오른쪽', ['n-edit']],
+        ['/children', '본문', ['n-kv']],
       ],
       chip: '빈 구역 2',
       flexChip: null,
@@ -77,9 +77,9 @@ describe('구조 트리 — 구역 줄', () => {
     expect(chip('n-card')).toBeNull()
     expect(zoneRows('n-card')).toEqual([
       ['/zones/titleSide', '제목 옆 · 비어 있음', []],
-      ['/zones/headEnd', '머리 오른쪽', ['n-edit']],
-      ['/children', '몸통', ['n-kv']],
-      ['/zones/footer', '바닥 · 비어 있음', []],
+      ['/zones/headEnd', '헤더 오른쪽', ['n-edit']],
+      ['/children', '본문', ['n-kv']],
+      ['/zones/footer', '푸터 · 비어 있음', []],
     ])
   })
 
@@ -107,16 +107,16 @@ describe('구조 트리 — 구역 줄', () => {
   it('구역 줄을 누르면 넣을 자리로 고른다 — 노드 선택이 비어도 그 줄은 서고, 노드를 누르면 구역이 빈다', async () => {
     await openPage(doc())
     pick('n-card')
-    const footer = within(region()).getByRole('button', { name: '바닥 · 비어 있음', hidden: true })
+    const footer = within(region()).getByRole('button', { name: '푸터 · 비어 있음', hidden: true })
     fireEvent.click(footer)
     expect(footer.getAttribute('aria-current')).toBe('true')
     // 노드 줄의 고른 표시가 없다 — 고른 노드가 비었다.
     expect(within(region()).queryAllByRole('button', { current: true })).toEqual([footer])
     // 속성 패널은 구역 이름과 넣는 길.
-    expect(screen.getByRole('heading', { name: 'Card · 바닥' })).not.toBeNull()
+    expect(screen.getByRole('heading', { name: 'Card · 푸터' })).not.toBeNull()
 
     fireEvent.click(region().querySelector('[data-tree-id="n-text"] > button')!)
-    expect(screen.queryByRole('heading', { name: 'Card · 바닥' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Card · 푸터' })).toBeNull()
     expect(
       within(region())
         .queryAllByRole('button', { current: true })
@@ -133,7 +133,7 @@ describe('구조 트리 — 구역 줄', () => {
   it('빈 구역 줄이 접힐 때 그 줄에 있던 포커스는 노드 줄 단추로 간다', async () => {
     await openPage(doc())
     pick('n-card')
-    const footer = within(region()).getByRole('button', { name: '바닥 · 비어 있음', hidden: true })
+    const footer = within(region()).getByRole('button', { name: '푸터 · 비어 있음', hidden: true })
     fireEvent.click(footer)
     footer.focus()
     pick('n-text')

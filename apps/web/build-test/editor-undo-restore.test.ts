@@ -219,7 +219,7 @@ describe.skipIf(!전제.ok)('문서 교체가 낀 페이지의 되돌리기', ()
     try {
       await page.goto(fx.P)
       await canvasFrame(page).locator('body', { hasText: '나 고침' }).waitFor()
-      const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' })
+      const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' })
       await poll(
         '되돌리기가 켜진다',
         async () => undo.isEnabled(),
@@ -326,7 +326,7 @@ async function landedOrSkipped(
 
 /** 되돌리기 단추가 켜지길 기다려 한 번 누른다. */
 async function undoOnce(page: Page): Promise<void> {
-  const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' })
+  const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' })
   await poll(
     '되돌리기가 켜진다',
     async () => undo.isEnabled(),

@@ -75,8 +75,9 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
     try {
       // 폭 맞춤은 칸 폭을 본 뒤에 선다 — 배율 글이 «폭 맞춤» 표지를 달 때까지 기다린다.
       await poll(
-        '폭 맞춤',
-        () => page.evaluate(() => document.querySelector('[role="group"][aria-label="줌"]')?.getAttribute('aria-description') !== null),
+        '너비 맞춤',
+        () =>
+          page.evaluate(() => document.querySelector('[role="group"][aria-label="확대/축소"]')?.getAttribute('aria-description') !== null),
         (v) => v,
       )
       const seen = await page.evaluate(() => {
@@ -175,7 +176,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
             textPast: Math.max(0, textRight - inner),
             scroll: panel.scrollWidth - panel.clientWidth,
             // 공통코드에 묶인 선택지는 카드의 칩 한 줄에만 선다 — 선택지 칸(잠긴 목록)은 숨는다.
-            chips: panel.querySelectorAll('[aria-label="표의 항목"] > *').length,
+            chips: panel.querySelectorAll('[aria-label="공통코드 항목"] > *').length,
             heights: [
               ...new Set(
                 [
@@ -239,7 +240,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
       await title.waitFor()
       const seen = await page.evaluate(() => {
         const left = (el: Element | null) => Math.round(el!.getBoundingClientRect().left)
-        const words = ['페이지 이름', '레이아웃', '페이지 설명']
+        const words = ['페이지 이름', '파일의 레이아웃(', '페이지 설명']
         const labels = [...document.querySelectorAll('[role="tabpanel"] *')].filter(
           (el) => el.childElementCount === 0 && words.includes(el.textContent ?? '') && el.getBoundingClientRect().width > 1,
         )
@@ -254,7 +255,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
             ]),
           ],
           dirty: [...document.querySelectorAll('[role="tabpanel"] *')].filter(
-            (el) => el.childElementCount === 0 && el.textContent === '바뀜',
+            (el) => el.childElementCount === 0 && el.textContent === '변경됨',
           ).length,
         }
       })
@@ -264,18 +265,18 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
       // 값 칸의 왼끝이 한 줄이다(고르개와 글 칸은 테두리 안에서 시작해 몇 px 안쪽이다).
       expect(Math.max(...valueLeft) - Math.min(...valueLeft)).toBeLessThanOrEqual(10)
       expect(rest).toEqual({
-        labels: ['페이지 이름', '레이아웃', '페이지 설명'],
+        labels: ['페이지 이름', '파일의 레이아웃(', '페이지 설명'],
         labelLeft: [seen.labelLeft[0]],
         dirty: 0,
       })
       await title.fill('과목 목록 고침')
       const form = page.getByRole('form', { name: '페이지 이름 저장' })
-      await form.getByText('바뀜', { exact: true }).waitFor()
-      expect(await page.getByRole('tabpanel').getByText('바뀜', { exact: true }).count()).toBe(1)
+      await form.getByText('변경됨', { exact: true }).waitFor()
+      expect(await page.getByRole('tabpanel').getByText('변경됨', { exact: true }).count()).toBe(1)
       await form.getByRole('button', { name: '이름 저장', exact: true }).click()
       await poll(
         '저장 뒤 «바뀜» 이 걷힌다',
-        () => page.getByRole('tabpanel').getByText('바뀜', { exact: true }).count(),
+        () => page.getByRole('tabpanel').getByText('변경됨', { exact: true }).count(),
         (n) => n === 0,
       )
       const shot = shotPath('page-info.png')
@@ -285,7 +286,7 @@ describe.skipIf(!전제.ok)('우측 패널 — 실브라우저', () => {
     }
   })
 
-  it('상호작용 — 같은 문장의 줄이 «누가» · 위치로 갈리고, 숨은 상태의 줄을 누르면 그 상태로 바꿔 그 노드를 고르고 칸 안에 들인다', async () => {
+  it('상호작용 — 같은 문장의 줄이 «사용자» · 위치로 갈리고, 숨은 상태의 줄을 누르면 그 상태로 바꿔 그 노드를 고르고 칸 안에 들인다', async () => {
     // 폼 카드 앞에 높은 자리표시자를 넣어 카드를 캔버스 칸 아래로 민다 — 줄을 누르면 칸 안으로 굴려야 한다(다른 케이스와 갈라 이 케이스 끝에 걷는다).
     const head = (await stack.request(alice, 'GET', fx.path)).body.headSeq as number
     const tall = { id: 'n_tall', type: 'Placeholder', props: { label: '높은 자리', height: 1600 } }

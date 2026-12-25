@@ -59,13 +59,13 @@ import type { ImportTarget, TreeCommands } from '../tree/use-tree-commands'
 import { previewPageJson, SERVER_ONLY, type Preview, type PreviewIssue } from './page-json-preview'
 
 /** 아직 아무 글자도 없을 때. */
-const NO_TEXT = '파일을 고르거나 JSON을 붙여 넣으면 무엇이 들어갈지 여기 보입니다.'
+const NO_TEXT = '파일이나 JSON을 넣으면 내용을 먼저 확인할 수 있습니다.'
 /** 파일 자체를 못 읽었을 때(내용이 JSON이 아닌 것과 **다른 말이다**). */
-const FILE_FAILED = '파일을 읽지 못했습니다'
+const FILE_FAILED = '파일을 불러오지 못했습니다'
 
 /** 상자의 제목 — 대상 메뉴를 말한다. «메뉴로»라 메뉴 이름의 받침과 무관하게 조사가 맞는다. */
 export function importDialogTitle(target: ImportTarget): string {
-  return `페이지 가져오기 — ${target.title} 메뉴로`
+  return `‘${target.title}’ 메뉴로 페이지 가져오기`
 }
 
 export function PageImportDialog(props: { commands: TreeCommands; focusFallback?: () => HTMLElement | null }): ReactElement | null {
@@ -160,9 +160,9 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
     >
       <label className="wb-drop" data-over={dragDepth > 0 || undefined}>
         <ICONS.importJson size={24} strokeWidth={1.75} aria-hidden="true" />
-        <Text weight="semibold">JSON 파일을 여기 끌어 놓거나 눌러서 고르세요</Text>
+        <Text weight="semibold">JSON 파일을 끌어 놓거나 눌러서 선택하세요</Text>
         <Text size="sm" color="muted">
-          {fileName === null ? '.wirebound-page.json — 페이지 «JSON 내보내기»로 받은 파일' : `고른 파일: ${fileName}`}
+          {fileName === null ? '.wirebound-page.json 파일' : `선택한 파일: ${fileName}`}
         </Text>
         <input
           className="wb-sr"
@@ -187,7 +187,7 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
           aria-expanded={pasteOpen}
           onClick={() => setPasteOpen((was) => !was)}
         >
-          JSON 직접 붙여 넣기
+          JSON 붙여넣기
         </Button>
         {pasteOpen && (
           <Textarea
@@ -217,7 +217,7 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
       <Field label="가져올 페이지 제목">
         <TextInput
           value={title}
-          placeholder={ready && preview.kind === 'ready' ? preview.file.page.title : '비우면 파일의 제목을 씁니다'}
+          placeholder={ready && preview.kind === 'ready' ? preview.file.page.title : '비워 두면 파일의 제목을 사용합니다'}
           onChange={(event) => setTitle(event.target.value)}
         />
       </Field>
@@ -228,7 +228,7 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
           <SignedOut />
         ) : (
           <Alert color="danger" live="assertive">
-            가져오지 못했습니다 — {commands.importFailure.message}
+            가져오지 못했습니다. {commands.importFailure.message}
           </Alert>
         ))}
 
@@ -237,7 +237,7 @@ function PageImportBody(props: { commands: TreeCommands }): ReactElement {
           취소
         </Button>
         <Button type="submit" disabled={!ready || sending} aria-busy={sending}>
-          {sending ? '가져오는 중…' : '가져오기'}
+          {sending ? '가져오는 중' : '가져오기'}
         </Button>
       </div>
     </form>
@@ -264,7 +264,7 @@ function PreviewCard(props: { preview: Preview; warningsOpen: boolean; onToggleW
     <div className="wb-page-stack">
       {/* **`role="status"`이지 `alert`이 아니다** — 읽은 것을 말하는 자리이지 실패 통지가 아니다. */}
       <Alert color="success" live="polite">
-        <strong>{preview.file.page.title}</strong> — 노드 {preview.nodes}개, 코멘트 {preview.comments}개
+        <strong>{preview.file.page.title}</strong> · 노드 {preview.nodes}개 · 코멘트 {preview.comments}개
       </Alert>
       {/* **경고는 막지 않는다** — 서버도 막지 않으므로 여기서 막으면 화면만 엄격해진다. 대신 보인다: 들어간 뒤에야 알면 고칠 자리를
           다시 찾아야 한다. 수만 먼저 말하고 목록은 접어 둔다(`<details>`가 아닌 까닭은 `menu-tree.tsx` 머리말 «이 저장소의 "접힘"은 …»과
@@ -279,22 +279,17 @@ function PreviewCard(props: { preview: Preview; warningsOpen: boolean; onToggleW
             aria-expanded={props.warningsOpen}
             onClick={props.onToggleWarnings}
           >
-            경고 {preview.warnings.length}개(저장은 됩니다)
+            경고 {preview.warnings.length}개(가져올 수는 있습니다)
           </Button>
           {props.warningsOpen && <IssueList issues={preview.warnings} />}
         </div>
       )}
-      {preview.dangling > 0 && (
-        <Text as="p">
-          코멘트 {preview.dangling}개는 이 파일의 트리에 없는 노드를 가리킵니다 — 들어가되 <strong>&ldquo;사라진 노드&rdquo;</strong>로
-          남습니다.
-        </Text>
-      )}
+      {preview.dangling > 0 && <Text as="p">코멘트 {preview.dangling}개는 대상 노드가 파일에 없어 ‘사라진 노드’로 표시됩니다.</Text>}
       {/* **쓰지 않는다고 미리 말한다.** 서버도 응답에서 같은 것을 말하지만, 누르기 전에 아는 편이 낫다. */}
       {preview.file.page.layoutRef !== undefined && (
         <Text as="p">
-          이 파일은 레이아웃 <code>{preview.file.page.layoutRef}</code>을 가리키지만, 레이아웃은 파일의 문서(<code>schema.layout</code>)에서
-          옵니다 — <code>layoutRef</code> 는 <strong>쓰지 않습니다.</strong>
+          파일의 <code>layoutRef</code>(<code>{preview.file.page.layoutRef}</code>)는 적용되지 않습니다. <code>schema.layout</code>의
+          레이아웃을 사용합니다.
         </Text>
       )}
       {/* **미리보기가 다 걸러 준다고 말하지 않는다.** `previewPageJson`의 표가 무엇을 못 보는지 적어 뒀고, 이 줄이 그것을 사용자에게

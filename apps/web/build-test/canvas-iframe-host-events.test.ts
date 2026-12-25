@@ -123,7 +123,7 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
     await withTab(stack, async (page) => {
       await page.goto(P)
       await (await docNode(page, 'n_text0000002')).waitFor()
-      const handle = page.getByRole('separator', { name: '사이드바 폭' })
+      const handle = page.getByRole('separator', { name: '왼쪽 패널 너비' })
       const width = async () => Number(await handle.getAttribute('aria-valuenow'))
       const box = await handle.boundingBox()
       if (box === null) throw new Error('손잡이 상자를 못 쟀다')

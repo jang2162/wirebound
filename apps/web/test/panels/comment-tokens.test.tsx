@@ -153,7 +153,7 @@ describe('코멘트 토큰 — 풀어 보이기', () => {
       },
     })
     expect(links()[0]).toBe('#3')
-    fireEvent.click(screen.getByRole('button', { name: '문서 순서대로 재번호' }))
+    fireEvent.click(screen.getByRole('button', { name: '문서 순서로 번호 정리' }))
     await waitFor(() => expect(links()[0]).toBe('#1'))
     expect(body().querySelector('a')?.getAttribute('href')).toBe(`/projects/${PROJECT_ID}/pages/${LIST}?node=n_grid&comment=1`)
   })

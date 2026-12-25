@@ -413,10 +413,10 @@ export function EditorKeys(props: {
 }
 
 /** 되돌림이 서버에 닿기 전에 누른 «다시 실행» — 스택은 되돌림의 ack 가 채운다(`EditorStore.ackEdit`). */
-export const REDO_BEFORE_ACK_NOTICE = '되돌리는 중입니다 — 서버에 닿은 뒤에 다시 실행할 수 있습니다.'
+export const REDO_BEFORE_ACK_NOTICE = '실행을 취소하는 중입니다. 잠시 뒤 다시 시도하세요.'
 
 /** 여럿을 고른 판에서 F2 를 눌렀을 때의 정보 통지 — `MULTI_KEY_NOTICE` 와 같은 꼴이다. */
-export const ALIAS_MANY_NOTICE = `여럿을 고른 판입니다 — 별칭 바꾸기는 ${MULTI_WHY_DISABLED}`
+export const ALIAS_MANY_NOTICE = `별칭을 바꾸려면 ${MULTI_WHY_DISABLED}`
 
 /** 거절의 까닭은 한 줄에 들게 자른다 — 서버 문장 못지않게 긴 검증 문장(props 오류)이 정보 통지 한 칸을 두세 줄로 키우지 않게(`EditorState.infoNotice`). */
 const REASON_MAX = 80
@@ -426,10 +426,10 @@ function shorten(reason: string): string {
 }
 
 /** 우리 봉투인데 이 판에 못 싣는 복사를 붙였을 때의 머리 — 뒤에 `inspectNodesEnvelope` 의 까닭이 붙는다. */
-export const PASTE_REJECTED_HEAD = '복사한 노드를 이 페이지에 붙일 수 없어 붙이지 않았습니다 —'
+export const PASTE_REJECTED_HEAD = '복사한 노드를 이 페이지에 붙여넣을 수 없습니다.'
 
 /** 여럿을 고른 판에서 순서 · 계층 · 화살표 고르기 키를 눌렀을 때의 하단 바 문장 — 줄 행동의 끈 이유(`MULTI_WHY_DISABLED`)를 잇는다. */
-export const MULTI_KEY_NOTICE = `여럿을 고른 판입니다 — 순서 · 계층 옮기기와 화살표로 고르기는 ${MULTI_WHY_DISABLED}`
+export const MULTI_KEY_NOTICE = `이동하거나 화살표로 선택하려면 ${MULTI_WHY_DISABLED}`
 
 /**
  * **포커스가 구조 트리 줄 단추에 있었으면 옮겨 간 선택의 줄로 따라간다.** 안 따라가면 선택은 다음 줄인데 포커스는 앞 줄에 남아, 이어 친

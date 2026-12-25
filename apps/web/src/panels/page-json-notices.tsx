@@ -55,17 +55,13 @@ function PageImportedNotice(props: { imported: PageImported; onDismiss: () => vo
   return (
     <Alert color="success" onClose={props.onDismiss} closeLabel="가져오기 결과 닫기">
       <p role="status">
-        가져왔습니다: {imported.page.title} — 코멘트 {imported.comments.inserted}개
+        ‘{imported.page.title}’ 페이지를 가져왔습니다. 코멘트 {imported.comments.inserted}개
       </p>
-      {imported.comments.dangling > 0 && (
-        <p>
-          그중 {imported.comments.dangling}개는 가리키던 노드가 파일에 없어 <strong>&ldquo;사라진 노드&rdquo;</strong>로 들어갔습니다.
-        </p>
-      )}
+      {imported.comments.dangling > 0 && <p>코멘트 {imported.comments.dangling}개는 대상 노드가 파일에 없어 ‘사라진 노드’로 표시됩니다.</p>}
       {broken !== '' && <p>{broken}</p>}
       {imported.ignoredLayoutRef !== undefined && (
         <p>
-          레이아웃 <code>{imported.ignoredLayoutRef}</code>은 쓰지 않았습니다 — 이 페이지는 프로젝트의 기본 레이아웃으로 열립니다.
+          파일의 레이아웃(<code>{imported.ignoredLayoutRef}</code>) 대신 프로젝트의 기본 레이아웃을 적용했습니다.
         </p>
       )}
     </Alert>

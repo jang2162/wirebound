@@ -76,13 +76,13 @@ describe.skipIf(!전제.ok)('연결 id 없이 나간 내 복원', () => {
       )
       await page.getByRole('button', { name: '더 보기', exact: true }).click()
       await page.getByRole('menuitem', { name: '스냅샷' }).click()
-      await page.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+      await page.getByRole('button', { name: '복원' }).click()
 
       const hold = await stack.holdRow('pages', target.id)
       try {
         expect(cut.reset(/\/ws[ ?]/)).toBeGreaterThanOrEqual(1)
         await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
-        await page.getByRole('button', { name: '되돌린다' }).click()
+        await page.getByRole('button', { name: '복원' }).click()
         await hold.waitForWaiters(1)
         // 다시 붙은 소켓이 룸에 들 때까지 복원을 세워 둔다 — 그래야 방송이 이 탭에 온다.
         await poll(
@@ -107,7 +107,7 @@ describe.skipIf(!전제.ok)('연결 id 없이 나간 내 복원', () => {
 
       // 판이 섰는가: 복원이 연결 id 없이 나갔고 그 신호가 이 탭에 왔다.
       expect(events.some((line) => line.includes('POST restore 연결id=없음'))).toBe(true)
-      expect(notices.some((text) => text.includes('스냅샷이 복원됐습니다'))).toBe(false)
+      expect(notices.some((text) => text.includes('스냅샷이 복원되었습니다'))).toBe(false)
     } finally {
       await context.close()
       await cut.close()

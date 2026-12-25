@@ -82,34 +82,34 @@ interface HangingUpdate {
 }
 
 /** 시간 안에 응답이 없어 다시 읽는 중(`PendingNotice`). 설명의 문장과 같은 결이다(`panels/page-description.tsx`). */
-const RENAME_CHECKING = '응답이 없어 이름이 바뀌었는지 서버에서 확인하는 중입니다'
+const RENAME_CHECKING = '이름이 변경됐는지 확인하는 중입니다'
 /** 다시 읽기도 실패했다 — «다시 확인»이 선다. */
-const RENAME_UNKNOWN = '응답이 없고, 이름이 바뀌었는지 확인하지도 못했습니다'
+const RENAME_UNKNOWN = '이름이 변경됐는지 확인하지 못했습니다'
 /** 다시 읽었더니 서버의 제목이 바탕 그대로다(`judgeMeta`의 `'base'`). */
-const RENAME_NOT_SAVED = '응답이 없어 서버를 다시 읽었더니 이름이 바뀌지 않았습니다'
+const RENAME_NOT_SAVED = '이름을 변경하지 못했습니다. 다시 시도하세요.'
 /** 다시 읽었더니 그 항목이 트리에 없다(그 사이 지워졌다). */
-const RENAME_GONE = '응답이 없어 서버를 다시 읽었더니 그 항목이 트리에 없습니다'
+const RENAME_GONE = '이미 삭제된 항목입니다'
 /**
  * 떠나 있는 동안 끝난 실패의 머리 — **그 프로젝트의 트리가 떠 있지 않을 때** 남는다(트리의 `Receiver.sees`). 프로젝트 목록 ·
  * 테마 편집기에 가 있었든 **에디터 안에서 다른 프로젝트**에 가 있었든 참인 문장이다(«에디터를 떠나 있는 동안»이라 적으면
  * 에디터 안의 다른 프로젝트에 가 있던 경우에 거짓이 된다). 설명의 «이 페이지를 떠나 있는 동안 저장하지 못했습니다»(`pending-notice.tsx`)와 같은 결이다.
  */
-const RENAME_MISSED = '이 화면을 떠나 있는 동안 이름을 바꾸지 못했습니다'
+const RENAME_MISSED = '이전에 변경하지 못한 이름이 있습니다'
 
 /**
  * **트리가 바뀌어 사라진 항목에 열려 있던 입력을 닫았다** — 친 글이 있었을 때만 하단 바에 선다(`reconcile`). 누가 지웠는지 말하지 않는다 —
  * 같은 사람의 다른 탭 · 복원도 같은 신호다(`shell/remote-alert.tsx`의 `NOTICE`와 같은 판정).
  */
-export const TREE_DRAFT_DROPPED = '그 항목이 트리에서 사라져 친 이름을 쓰지 않았습니다'
+export const TREE_DRAFT_DROPPED = '항목이 삭제되어 이름을 변경하지 않았습니다'
 /** 연쇄 삭제 상자가 가리키던 메뉴가 트리에서 사라져 상자를 닫았다(`reconcile`). */
 /** 연쇄 삭제의 결과 한 줄 — 지운 수와 «되돌리려면» 어느 스냅샷인지(서버가 지우기 직전에 찍는다 · `deleteMenuCascade`). */
 export function cascadeDoneNotice(result: MenuCascadeResult): string {
   const { menus, pages } = result.deleted
-  return `메뉴 ${menus + 1}개 · 페이지 ${pages}개를 지웠습니다. 되돌리려면 스냅샷 «${result.safetySnapshot.tag}» 로 복원하세요.`
+  return `메뉴 ${menus + 1}개 · 페이지 ${pages}개를 삭제했습니다. 되돌리려면 ‘${result.safetySnapshot.tag}’ 스냅샷을 복원하세요.`
 }
 
 export function cascadeClosedNotice(title: string): string {
-  return `"${title}" 메뉴가 트리에서 사라져 삭제 상자를 닫았습니다`
+  return `‘${title}’ 메뉴는 이미 삭제되었습니다`
 }
 
 /**

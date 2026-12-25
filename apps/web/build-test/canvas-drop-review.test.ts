@@ -361,7 +361,7 @@ describe.skipIf(!전제.ok)('D1 리뷰 — 놓은 자리 = 보인 자리 · 손�
             return { x: r.x, y: r.y, width: r.width, height: r.height }
           })
           for (const zoom of [0.5, 1, 1.5]) {
-            const group = page.getByRole('group', { name: '줌' })
+            const group = page.getByRole('group', { name: '확대/축소' })
             for (let step = 0; step < 12; step += 1) {
               const now = Number((await group.locator('.wb-shell-zoom-value').textContent())?.replace('%', '')) / 100
               if (Math.abs(now - zoom) < 0.01) break
@@ -807,7 +807,7 @@ describe.skipIf(!전제.ok)('D1 리뷰 — 놓은 자리 = 보인 자리 · 손�
     async function armedInGrid(slug: string, col: number) {
       const { P } = await fixture(slug, DOC)
       const tab = await openTab(P)
-      const group = tab.page.getByRole('group', { name: '줌' })
+      const group = tab.page.getByRole('group', { name: '확대/축소' })
       for (let step = 0; step < 12; step += 1) {
         const now = Number((await group.locator('.wb-shell-zoom-value').textContent())?.replace('%', '')) / 100
         if (Math.abs(now - 0.5) < 0.01) break
@@ -864,7 +864,7 @@ describe.skipIf(!전제.ok)('D1 리뷰 — 놓은 자리 = 보인 자리 · 손�
       const { P } = await fixture('inside-shifted', DOC)
       const tab = await openTab(P)
       try {
-        const group = tab.page.getByRole('group', { name: '줌' })
+        const group = tab.page.getByRole('group', { name: '확대/축소' })
         for (let step = 0; step < 12; step += 1) {
           const now = Number((await group.locator('.wb-shell-zoom-value').textContent())?.replace('%', '')) / 100
           if (Math.abs(now - 0.5) < 0.01) break
@@ -930,7 +930,7 @@ describe.skipIf(!전제.ok)('D1 리뷰 — 놓은 자리 = 보인 자리 · 손�
           document.head.appendChild(style)
         }, css)
         // 줌 0.5 — rtl 이면 가로 무리가 문서의 오른쪽 끝에 서므로 1280px 문서가 칸(860px)에 다 들어와야 한다.
-        const group = tab.page.getByRole('group', { name: '줌' })
+        const group = tab.page.getByRole('group', { name: '확대/축소' })
         for (let step = 0; step < 12; step += 1) {
           const now = Number((await group.locator('.wb-shell-zoom-value').textContent())?.replace('%', '')) / 100
           if (Math.abs(now - 0.5) < 0.01) break

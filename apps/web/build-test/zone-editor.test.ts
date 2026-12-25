@@ -236,13 +236,13 @@ describe.skipIf(!전제.ok)('구역 에디터 — 실브라우저', () => {
   /** 하단 판을 연다 — 새 컨텍스트는 판이 접힌 채 선다(`build-test/palette.test.ts` 의 `openPalette`). */
   async function openPalette(page: Page): Promise<void> {
     if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) > 0) return
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
   }
 
   async function showOnly(page: Page, type: string): Promise<void> {
     await openPalette(page)
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     await page.locator(`[data-wb-palette-card="${type}"]`).waitFor()
   }
 
@@ -519,7 +519,7 @@ describe.skipIf(!전제.ok)('구역 에디터 — 실브라우저', () => {
       expect(line.filter((drop) => drop.kind === 'line').map((drop) => drop.placement)).toEqual(['inside'])
       await tab.page.mouse.up()
       const headEnd = await poll(
-        '서버의 머리 오른쪽',
+        '서버의 헤더 오른쪽',
         () => zoneIds(P, 'n_bare', 'headEnd'),
         (ids) => ids.length === 1,
       )
@@ -608,7 +608,7 @@ describe.skipIf(!전제.ok)('구역 에디터 — 실브라우저', () => {
       await selectRow(tab.page, 'n_card')
       await zoneRow(tab.page, 'n_card', 'footer').click()
       const current = await zoneRow(tab.page, 'n_card', 'footer').getAttribute('aria-current')
-      const notice = await tab.page.getByText('구역입니다. 이 화면에서는 넣을 수 없습니다.').count()
+      const notice = await tab.page.getByText('이 구역에는 컴포넌트를 추가할 수 없습니다.').count()
       const adds = await tab.page.locator('.wb-shell-palette-add').count()
       await selectRow(tab.page, 'n_kv')
       const handles = await handle(tab.page).count()

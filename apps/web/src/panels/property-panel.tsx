@@ -79,11 +79,11 @@ import { BROKEN_TYPE_LABEL, nodeType } from './node-shape'
 import '../catalog-setup'
 
 /** 고를 노드가 아직 없을 때. 페이지를 열지 않았을 때와 고르지 않았을 때가 같은 문장이다. */
-const NO_SELECTION = '노드를 고르면 속성이 보입니다'
+const NO_SELECTION = '노드를 선택하세요'
 
 /** 구역 줄을 고른 판의 안내(`PropertyPanel` 의 구역 갈래) — 고칠 수 있는 판과 없는 판. */
-export const ZONE_SELECTED_NOTICE = '이 구역에 넣을 것을 하단 판에서 고르세요. 붙여넣기도 이 구역 끝에 들어갑니다.'
-export const ZONE_SELECTED_READONLY = '구역입니다. 이 화면에서는 넣을 수 없습니다.'
+export const ZONE_SELECTED_NOTICE = '아래 컴포넌트 패널에서 이 구역에 추가할 컴포넌트를 선택하세요.'
+export const ZONE_SELECTED_READONLY = '이 구역에는 컴포넌트를 추가할 수 없습니다.'
 
 /** 구역 줄을 고른 판의 제목 — «부모 머리 · 구역 이름». 부모 머리는 노드 제목과 같은 글이다(`nodeHeading`). */
 function zoneHeading(parent: WbNode, zone: string): string {
@@ -109,14 +109,14 @@ const BROKEN_TYPE_NOTICE = '이 노드의 타입을 읽을 수 없습니다'
  * 이유로 같이 꺼지므로 문장도 한 벌이다 — 두 벌이면 한쪽만 고쳐지는 날이 온다.
  */
 export function lockedNotice(userName: string): string {
-  return `${userName}님이 편집 중이라 바꿀 수 없습니다`
+  return `${userName}님이 편집 중이라 변경할 수 없습니다`
 }
 
 /**
  * **고칠 수 없는 역할이라 꺼졌다**(설계서 「권한 모델」의 viewer). 남의 잠금과 **같은 자리 · 같은 꼴**이다(위 `lockedNotice`) —
  * 이 패널의 «꺼진 이유» 관례가 그것이고, 위젯은 값의 표시이기도 해서 숨기지 않고 끈다(셸 `canEdit`의 표).
  */
-export const VIEWER_NOTICE = '보기 권한(viewer)이라 바꿀 수 없습니다'
+export const VIEWER_NOTICE = '열람자는 변경할 수 없습니다'
 
 /**
  * 위젯이 꺼진 이유 한 줄 — 없으면 `null`. **역할이 잠금보다 앞선다**: 잠금은 풀리길 기다리면 되지만 역할은 안 풀린다 —
@@ -128,7 +128,7 @@ export function blockedNotice(canEdit: boolean, lock: { userName: string } | nul
 }
 
 /** 떠나기 전에 고른 것이 바뀐 초안을 쓸 노드가 남지 않았다(아래 `useLeftoverCommit`). 하단 바에 선다. */
-export const DROPPED_DRAFT_NOTICE = '바뀐 선택 때문에 친 값을 쓰지 않았습니다'
+export const DROPPED_DRAFT_NOTICE = '선택이 바뀌어 입력한 값을 적용하지 않았습니다'
 
 /** 초안 하나를 노드 하나에 쓰는 연산 — 노드마다 앞 연산을 적용한 문서 위에서 짓는다(`BulkProperties`의 `commitEach`와 같다). */
 type BuildOps = (running: PageDocument, nodeId: string) => PatchOp[] | null
@@ -591,7 +591,7 @@ export function PropertyPanel(props: {
       {fields.length === 0 && variantField === null && (
         // `Page`처럼 `editor`가 빈 컴포넌트가 있다. 아무것도 그리지 않으면
         // "아직 고르지 않았다"와 구분되지 않는다.
-        <PanelNotice>이 컴포넌트에는 편집할 속성이 없습니다</PanelNotice>
+        <PanelNotice>편집할 속성이 없습니다</PanelNotice>
       )}
       {/* **칸은 묶음 넷으로 가른다**(`./prop-groups.ts`) — 내용 · 표시 · 레이아웃 · 상태. 묶음 안은 카탈로그 차례이고, 칸이 아닌 줄은 제 묶음의
           끝에 선다: 공통코드 · 행 내용은 내용의 끝(묶는 대상이 그
@@ -609,13 +609,13 @@ export function PropertyPanel(props: {
 }
 
 /** «몫» 칸의 까닭 — 1 ~ 12 정수 밖을 친 채 떠났다. 보내지 않는다(서버가 422 로 거절할 값이다). */
-export const WEIGHT_RANGE_NOTICE = `몫은 ${WEIGHT_MIN} ~ ${WEIGHT_MAX} 의 정수입니다 — 보내지 않았습니다`
+export const WEIGHT_RANGE_NOTICE = `너비 비율은 ${WEIGHT_MIN}~${WEIGHT_MAX} 사이의 정수로 입력하세요`
 
 /**
  * «몫» 칸. 카탈로그의 `editor` 가 아니라 패널이 정한다 — 몫은 props 가 아니라 노드 봉투의 필드다(별칭과 같은 층). `prop` 값은 입력의 id 를 짓는 데만
  * 쓴다. 글 칸(`text`)인 까닭: 수 칸은 비운 것을 커밋하지 않는데 몫은 비우면 지운다.
  */
-const WEIGHT_FIELD: EditorField = { prop: 'node-weight', control: 'text', label: '몫' }
+const WEIGHT_FIELD: EditorField = { prop: 'node-weight', control: 'text', label: '너비 비율' }
 
 /** 친 글 → 몫. 빈 글이면 `null`(지운다), 1 ~ 12 정수가 아니면 `undefined`(안 보낸다). `1e1` · `+3` · `3.0` 같은 수 표기는 받지 않는다. */
 function parseWeight(text: string): number | null | undefined {
@@ -643,7 +643,7 @@ function weightParentOf(doc: PageDocument, nodeId: string): [string, WbNode['pro
 }
 
 /** 쌍 격자(폼 표 · 열을 정한 조회 폼) 안의 «몫» 칸 밑 안내 — 그 부모에서 몫은 칸이 아니라 쌍을 센다. */
-export const WEIGHT_PAIRS_NOTE = '차지할 쌍 수 — 열 수 이상이면 한 줄 전체'
+export const WEIGHT_PAIRS_NOTE = '차지할 칸 수. 열 수 이상이면 한 줄을 모두 차지합니다.'
 
 /** 부모가 쌍 격자인가 — 폼 표, 또는 열을 정한 조회 폼(렌더러가 칸을 세는 자리를 주는 판). */
 function inPairGrid(type: string, props: WbNode['props']): boolean {
@@ -651,7 +651,7 @@ function inPairGrid(type: string, props: WbNode['props']): boolean {
 }
 
 /** 여럿을 고른 판의 그림 칸 — 올리기의 편집 자리가 노드 하나라 일괄로 고르지 않는다. */
-const IMAGE_BULK_NOTE = '그림은 하나씩 골라 정합니다'
+const IMAGE_BULK_NOTE = '이미지는 노드를 하나만 선택해 변경하세요'
 
 /**
  * **올린 그림을 그 순간의 판으로 넣는다**(`controls/image-control.tsx` 머리말 «올리기와 편집은 따로다»). 올리는 동안 노드를 바꿔 위젯이 내려가도
@@ -705,7 +705,7 @@ function clearableProp(def: ComponentDef, prop: string): boolean {
 
 /** 별칭 칸 밑의 안내 — 무엇에 쓰이는 이름이고 몇 자까지인가. */
 export function aliasNote(): string {
-  return `트리 · 코멘트에 보이는 이름, ${NODE_ALIAS_MAX}자까지`
+  return `트리와 코멘트에 보이는 이름, ${NODE_ALIAS_MAX}자까지`
 }
 
 /** 칸 밑의 안내 한 줄(카탈로그 `EditorField.hint`) — 몫 칸의 «쌍 수» 안내와 같은 꼴이다. 없으면 안 그린다. */
@@ -756,7 +756,7 @@ function WeightField(props: {
 }
 
 /** 타입이 섞인 여럿을 골랐을 때의 안내(설계서 «여럿을 고른 판의 동작»). */
-export const MIXED_TYPES_NOTICE = '일괄 속성 편집은 같은 타입끼리만 됩니다'
+export const MIXED_TYPES_NOTICE = '여러 노드의 속성은 타입이 같을 때만 편집할 수 있습니다'
 
 /**
  * **여럿을 고른 판의 속성 패널**(설계서 「설계서 화면 구조」의 «여럿을 고른 판의 동작» — 일괄 속성).
@@ -816,7 +816,7 @@ function BulkProperties(props: {
     return (
       <>
         <Heading level={2} size="title">
-          {props.nodeIds.length}개 고름
+          {props.nodeIds.length}개 선택
         </Heading>
         <PanelNotice>{type === null ? MIXED_TYPES_NOTICE : `카탈로그에 없는 컴포넌트입니다: ${type}`}</PanelNotice>
         {notice !== null && <PanelNotice>{notice}</PanelNotice>}
@@ -827,7 +827,7 @@ function BulkProperties(props: {
             if (!blocked && removeOps !== null && props.commit(removeOps)) props.onRemoved()
           }}
         >
-          고른 노드 삭제
+          선택한 노드 삭제
         </Button>
       </>
     )
@@ -918,7 +918,7 @@ function BulkProperties(props: {
         {notice !== null && fields.length + (variantField === null ? 0 : 1) > 0 && <PanelNotice>{notice}</PanelNotice>}
       </div>
       {fields.length === 0 && variantField === null ? (
-        <PanelNotice>이 컴포넌트에는 편집할 속성이 없습니다</PanelNotice>
+        <PanelNotice>편집할 속성이 없습니다</PanelNotice>
       ) : (
         <>
           <PropGroups
@@ -1225,7 +1225,7 @@ function stringify(value: unknown): string {
   try {
     return JSON.stringify(value) ?? ''
   } catch {
-    return '(표시할 수 없는 값)'
+    return '표시할 수 없는 값'
   }
 }
 

@@ -126,17 +126,17 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
     // eslint-disable-next-line no-console
     console.log('[머리 · 하단 바 모양]', JSON.stringify(seen))
 
-    const zoom = ['축소', '확대', '화면 맞춤']
+    const zoom = ['축소', '확대', '화면에 맞추기']
     // 상태 전환기 · «보기»(편집 모드)는 창 1440 에만 머리에 선다 — 900 · 700 은 `…` 로 접힌다(`src/shell/head-fold.ts` 의 `tight`).
     // «보기» 는 이 판(빈 레이아웃)에서 꺼진 채 선다 — 꺼져도 자리는 같다.
     const head = (mode: '편집 모드' | '뷰 모드', folded: boolean, switcher: boolean): string[] => [
       '좌측 패널 접기',
       'wirebound 프로젝트 목록',
       ...(switcher ? ['화면 상태: 기본'] : []),
-      ...(mode === '편집 모드' ? ['되돌리기', '다시 실행', '배치 선', ...(switcher ? ['보기'] : [])] : []),
+      ...(mode === '편집 모드' ? ['실행 취소', '다시 실행', '배치 가이드', ...(switcher ? ['보기'] : [])] : []),
       '편집 모드',
       '뷰 모드',
-      '뷰포트 폭',
+      '화면 너비',
       ...(folded ? [] : zoom),
       '우측 패널 접기',
       '더 보기',
@@ -159,15 +159,15 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
   })
 
   /** 고르개의 이름은 «뷰포트 폭» 그대로다 — 글을 감춘 창(900)에서도 이름으로 찾아 고른다. 글이 보이는가는 창마다 다르다. */
-  it('«뷰포트 폭» 글은 900 에서 눈에서만 감추고 이름은 그대로다', async () => {
+  it('«화면 너비» 글은 900 에서 눈에서만 감추고 이름은 그대로다', async () => {
     const P = await fixture('head-label')
     const seen: Record<number, { visible: number; frame: string }> = {}
     for (const width of [1440, 900]) {
       const { page, close } = await open(P, { width, height: 700 })
       try {
-        await page.getByLabel('뷰포트 폭').selectOption('375')
+        await page.getByLabel('화면 너비').selectOption('375')
         const visible = await page.locator('.wb-shell-header').evaluate((header) => {
-          const text = [...header.querySelectorAll('*')].find((el) => el.childElementCount === 0 && el.textContent === '뷰포트 폭')
+          const text = [...header.querySelectorAll('*')].find((el) => el.childElementCount === 0 && el.textContent === '화면 너비')
           if (text === undefined) return 0
           return Math.round(text.getBoundingClientRect().width)
         })
@@ -206,7 +206,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
       const afterOut = await scale()
       await page.waitForTimeout(600)
       await menu.click()
-      await page.getByRole('menuitem', { name: '화면 맞춤', exact: true }).click()
+      await page.getByRole('menuitem', { name: '화면에 맞추기', exact: true }).click()
       const afterFit = await scale()
       const fitted = Number(/scale\(([\d.]+)\)/.exec(before)?.[1] ?? NaN)
       expect({
@@ -217,7 +217,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
         afterOut,
         fitBack: afterFit === before,
       }).toEqual({
-        items: [true, '축소', '확대', '화면 맞춤'],
+        items: [true, '축소', '확대', '화면에 맞추기'],
         fittedBelowQuarter: true,
         afterIn: 'scale(0.25)',
         afterIn2: 'scale(0.5)',
@@ -253,7 +253,7 @@ describe.skipIf(!전제.ok)('머리의 캔버스 도구 — 실브라우저', ()
           const s = await shape(page)
           // «뷰포트 폭» 글이 눈에 보이는가 — `wide` 단계에서만 선다(`short` 부터 눈에서만 감춘다).
           const label = await page.locator('.wb-shell-header').evaluate((el) => {
-            const text = [...el.querySelectorAll('*')].find((one) => one.childElementCount === 0 && one.textContent === '뷰포트 폭')
+            const text = [...el.querySelectorAll('*')].find((one) => one.childElementCount === 0 && one.textContent === '화면 너비')
             return text !== undefined && text.getBoundingClientRect().width > 1
           })
           seen[`${width} ${mode}`] = {

@@ -51,12 +51,12 @@ describe('«컴포넌트» 탭 — «코멘트» 묶음 접힘', () => {
       hidden: body().hidden,
       // 수는 눈에만 보이고, 읽는 사람에게는 글로 준다 — 이름에 이어지든 설명으로 붙든.
       badge: tab.querySelector('[aria-hidden="true"]')?.textContent ?? null,
-      spoken: `${tab.textContent} ${descriptionOf(tab) ?? ''}`.includes('고른 노드의 코멘트 2개'),
+      spoken: `${tab.textContent} ${descriptionOf(tab) ?? ''}`.includes('선택한 노드의 코멘트 2개'),
     }).toEqual({ expanded: 'false', label: '펼치기', hidden: true, badge: '2', spoken: true })
 
-    // 코멘트가 없는 노드 — 수는 0개 · 탭 이름의 수는 안 선다.
+    // 코멘트가 없는 노드 — 0 은 안 적는다 · 탭 이름의 수도 안 선다.
     pick('n_b')
-    await waitFor(() => expect(count()).toBe('0개'))
+    await waitFor(() => expect(count()).toBeNull())
     expect(screen.getByRole('tab', { name: /^코멘트/ }).querySelector('[aria-hidden="true"]')).toBeNull()
   })
 
@@ -71,7 +71,7 @@ describe('«컴포넌트» 탭 — «코멘트» 묶음 접힘', () => {
       hidden: false,
     })
     pick('n_b')
-    await waitFor(() => expect(count()).toBe('0개'))
+    await waitFor(() => expect(count()).toBeNull())
     expect({ expanded: toggle().getAttribute('aria-expanded'), hidden: body().hidden }).toEqual({ expanded: 'true', hidden: false })
     // 탭 본문은 탭을 옮기면 내려간다 — 편 상태는 우측 패널이 든다(`ComponentCommentsOpenProvider`).
     fireEvent.click(screen.getByRole('tab', { name: '페이지 정보' }))

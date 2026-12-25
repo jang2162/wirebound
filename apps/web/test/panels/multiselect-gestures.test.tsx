@@ -157,13 +157,13 @@ describe('캔버스', () => {
   it('고른 것마다 외곽선 — 기준 노드는 진한 것 하나, 나머지는 옅은 것 · 손잡이는 하나 골랐을 때만', async () => {
     await openPage(DOC)
     fireEvent.click(requireNode('n-a'))
-    expect(screen.queryByRole('button', { name: 'Text 옮기기' })).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Text 이동' })).not.toBeNull()
     fireEvent.click(requireNode('n-card'), { ctrlKey: true })
 
     expect({
       anchor: document.body.querySelector('[data-wb-selected-id]')?.getAttribute('data-wb-selected-id'),
       members: [...document.body.querySelectorAll('[data-wb-member-id]')].map((element) => element.getAttribute('data-wb-member-id')),
-      handles: screen.queryAllByRole('button', { name: /옮기기$/ }).length,
+      handles: screen.queryAllByRole('button', { name: /이동$/ }).length,
     }).toEqual({ anchor: 'n-card', members: ['n-a'], handles: 0 })
   })
 })

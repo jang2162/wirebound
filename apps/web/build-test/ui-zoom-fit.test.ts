@@ -39,7 +39,7 @@ describe.skipIf(!전제.ok)('폭 맞춤으로 열기 — 실브라우저', () =>
 
   /** 글 노드 하나가 든 페이지 둘(같은 메뉴) — 경로 둘을 낸다. */
   async function fixture(slug: string): Promise<[string, string]> {
-    const project = (await call('POST', '/projects', { name: '폭 맞춤', slug: `${slug}-${Date.now().toString(36)}` })).body
+    const project = (await call('POST', '/projects', { name: '너비 맞춤', slug: `${slug}-${Date.now().toString(36)}` })).body
     const menu = (await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '가' })).body
     const paths: string[] = []
     for (const title of ['첫째', '둘째']) {
@@ -73,7 +73,7 @@ describe.skipIf(!전제.ok)('폭 맞춤으로 열기 — 실브라우저', () =>
                 zoom: match === null ? NaN : Number(match[1]),
                 inside: frame.getBoundingClientRect().right <= usableRight + 0.5,
                 fitted: value?.getAttribute('title') !== null,
-                described: document.querySelector('[role="group"][aria-label="줌"]')?.getAttribute('aria-description') ?? null,
+                described: document.querySelector('[role="group"][aria-label="확대/축소"]')?.getAttribute('aria-description') ?? null,
               })
             }),
           ),
@@ -93,13 +93,13 @@ describe.skipIf(!전제.ok)('폭 맞춤으로 열기 — 실브라우저', () =>
     const { page, close } = await open(P, 1440)
     try {
       const wide = await zoomState(page)
-      await page.getByRole('combobox', { name: '뷰포트 폭' }).selectOption('375')
+      await page.getByRole('combobox', { name: '화면 너비' }).selectOption('375')
       await page.waitForTimeout(300)
       const narrow = await zoomState(page)
       // eslint-disable-next-line no-console
       console.log(`[폭 맞춤] 1280 문서 · 창 1440 배율 ${wide.zoom} · 375 문서 ${narrow.zoom}`)
       expect({ wide: { ...wide, below: wide.zoom < 1 }, narrow }).toEqual({
-        wide: { zoom: wide.zoom, inside: true, fitted: true, described: '폭 맞춤', below: true },
+        wide: { zoom: wide.zoom, inside: true, fitted: true, described: '너비 맞춤', below: true },
         narrow: { zoom: 1, inside: true, fitted: false, described: null },
       })
     } finally {
@@ -130,7 +130,7 @@ describe.skipIf(!전제.ok)('폭 맞춤으로 열기 — 실브라우저', () =>
     const { page, close } = await open(P, 1440)
     try {
       const fitted = await zoomState(page)
-      await page.getByRole('group', { name: '줌' }).getByRole('button', { name: '확대', exact: true }).click()
+      await page.getByRole('group', { name: '확대/축소' }).getByRole('button', { name: '확대', exact: true }).click()
       const picked = await zoomState(page)
       await page.setViewportSize({ width: 1100, height: 900 })
       await page.waitForTimeout(300)
@@ -167,7 +167,7 @@ describe.skipIf(!전제.ok)('폭 맞춤으로 열기 — 실브라우저', () =>
     const { page, close } = await open(P, 760)
     try {
       // 창 760 은 머리가 접혀 줌 묶음이 `…` 에 든다(`shell/head-fold.ts`) — 같은 `zoomOut` 을 부르는 입구다.
-      await page.getByRole('combobox', { name: '뷰포트 폭' }).selectOption('1280')
+      await page.getByRole('combobox', { name: '화면 너비' }).selectOption('1280')
       await page.waitForTimeout(300)
       const fitted = await zoomState(page)
       // 접힌 머리에는 배율 글이 없다 — 표지는 `…` 의 배율 줄(«배율 15% · 폭 맞춤»)이 말한다.
@@ -192,9 +192,9 @@ describe.skipIf(!전제.ok)('폭 맞춤으로 열기 — 실브라우저', () =>
       )
       expect({
         floorBelow: fitted.zoom < 0.25,
-        rowBefore: rowBefore?.includes('폭 맞춤'),
+        rowBefore: rowBefore?.includes('너비 맞춤'),
         pressed: pressed.zoom,
-        rowAfter: rowAfter?.includes('폭 맞춤'),
+        rowAfter: rowAfter?.includes('너비 맞춤'),
         narrower: narrower.zoom,
         wider: wider.zoom,
       }).toEqual({

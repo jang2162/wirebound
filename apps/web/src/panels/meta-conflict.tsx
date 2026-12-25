@@ -46,8 +46,8 @@ function shown(what: MetaWhat, theirs: string | null): string {
 export function metaConflictSentence(what: MetaWhat, theirs: string | null, late: boolean): string {
   const value = shown(what, theirs)
   return late
-    ? `지금 저장된 ${what}이 앞서 보낸 글과 같습니다 · 지금 저장된 ${what}: ${value}`
-    : `다른 사람이 이 ${what}을 바꿨습니다 · 지금 저장된 ${what}: ${value}`
+    ? `저장된 ${what}이 이전에 보낸 내용과 같습니다. 현재 ${what}: ${value}`
+    : `다른 곳에서 ${what}을 변경했습니다. 현재 ${what}: ${value}`
 }
 
 export function MetaConflict(props: {
@@ -75,9 +75,9 @@ export function MetaConflict(props: {
   }
   return (
     <Alert color="warn" live="assertive">
-      <p>{late ? `지금 저장된 ${what}이 앞서 보낸 글과 같습니다` : `다른 사람이 이 ${what}을 바꿨습니다`}</p>
+      <p>{late ? `저장된 ${what}이 이전에 보낸 내용과 같습니다` : `다른 곳에서 ${what}을 변경했습니다`}</p>
       <Text as="p" size="sm" color="muted">
-        지금 저장된 {what}
+        현재 {what}
       </Text>
       <p className="wb-shell-theirs">{shown(what, theirs)}</p>
       <div className="wb-shell-group">
@@ -104,7 +104,7 @@ export function MetaConflict(props: {
               aria-description={reason}
               onClick={unless(props.onOverwrite)}
             >
-              {late ? '지금 글로 덮기' : '내 글로 덮기'}
+              {late ? '작성한 내용으로 저장' : '내 내용으로 저장'}
             </Button>
             <Button
               size="sm"
@@ -115,7 +115,7 @@ export function MetaConflict(props: {
               aria-description={reason}
               onClick={unless(props.onDiscard)}
             >
-              {late ? '앞서 보낸 글로 두기' : '내 글 버리기'}
+              {late ? '저장된 내용 유지' : '변경 사항 버리기'}
             </Button>
           </>
         )}

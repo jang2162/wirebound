@@ -193,8 +193,7 @@ function noticesOf(event: InteractionEvent): string[] {
   const out: string[] = []
   for (const issue of event.issues) out.push(issue.message)
   for (const request of event.requests) {
-    if (request.type === 'navigate')
-      out.push(`${describePageTarget(request.target)} 이동 규칙입니다. 이 화면에서는 페이지를 옮기지 않습니다.`)
+    if (request.type === 'navigate') out.push(`이 화면에서는 ${describePageTarget(request.target)}로 이동하지 않습니다.`)
   }
   return out.length === 0 ? NO_NOTICES : out
 }
@@ -1015,7 +1014,7 @@ function CanvasDocument(props: {
         props.bannerHost !== null &&
         createPortal(
           <div className="wb-shell-canvas-error" role="alert">
-            <p className="wb-shell-canvas-error-title">노드 {errors.length}개를 그리지 못했습니다</p>
+            <p className="wb-shell-canvas-error-title">노드 {errors.length}개를 표시하지 못했습니다</p>
             <ul className="wb-shell-canvas-error-list">
               {/* 키가 인덱스인 것은 이 목록이 렌더마다 새로 만들어지고 상태를 갖는 자식이
                 없기 때문이다. 노드 id는 키가 될 수 없다 — 모양 가드가 흡수한 폴백은
@@ -1116,7 +1115,7 @@ class CanvasBoundary extends Component<{ resetKey: PageDocument; children: React
 
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
     // 사용자에게는 문장 하나만 보이므로, 원인을 찾을 사람을 위해 콘솔에 남긴다.
-    console.error('캔버스가 문서를 그리지 못했습니다', error, info.componentStack)
+    console.error('캔버스를 표시하지 못했습니다', error, info.componentStack)
   }
 
   override componentDidUpdate(prev: { resetKey: PageDocument }): void {
@@ -1130,7 +1129,7 @@ class CanvasBoundary extends Component<{ resetKey: PageDocument; children: React
 
     return (
       <div className="wb-shell-canvas-error" role="alert">
-        <p className="wb-shell-canvas-error-title">이 페이지를 그리지 못했습니다</p>
+        <p className="wb-shell-canvas-error-title">페이지를 표시하지 못했습니다</p>
         <p className="wb-shell-canvas-error-item">{this.state.message}</p>
       </div>
     )

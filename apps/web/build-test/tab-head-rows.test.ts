@@ -55,12 +55,12 @@ describe.skipIf(!전제.ok)('우측 탭 머리 줄 — 실브라우저', () => {
     await canvasFrame(page).locator('[data-wb-id]').first().waitFor({ state: 'attached' })
     if (fontSize !== null)
       await page.addStyleTag({
-        content: `[role="tablist"][aria-label="우측 패널 탭"] [role="tab"] { font-size: ${fontSize}px !important; }`,
+        content: `[role="tablist"][aria-label="오른쪽 패널 탭"] [role="tab"] { font-size: ${fontSize}px !important; }`,
       })
     return { page, close: () => context.close() }
   }
 
-  const rightTabs = (page: Page) => page.getByRole('tablist', { name: '우측 패널 탭', exact: true })
+  const rightTabs = (page: Page) => page.getByRole('tablist', { name: '오른쪽 패널 탭', exact: true })
 
   async function pick(page: Page, name: string): Promise<void> {
     await rightTabs(page).getByRole('tab', { name, exact: true }).click()
@@ -82,7 +82,7 @@ describe.skipIf(!전제.ok)('우측 탭 머리 줄 — 실브라우저', () => {
     // 두 프레임 — 주입한 글자 · 고른 탭의 굵은 글이 그려진 뒤.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     return page.evaluate(() => {
-      const list = document.querySelector('[role="tablist"][aria-label="우측 패널 탭"]') as HTMLElement
+      const list = document.querySelector('[role="tablist"][aria-label="오른쪽 패널 탭"]') as HTMLElement
       const strip = list.closest('.wb-shell-panel-tabs') as HTMLElement
       const panel = list.closest('.wb-shell-panel') as HTMLElement
       const tabs = [...list.querySelectorAll('[role="tab"]')]

@@ -131,7 +131,7 @@ describe.skipIf(!전제.ok)('계산 비용 — 실브라우저', () => {
     const { page, close } = await open(P, 'n_big3000')
     try {
       const started = Date.now()
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       const counted = await poll(
         '3000 판의 선',
         () =>
@@ -214,16 +214,16 @@ describe.skipIf(!전제.ok)('계산 비용 — 실브라우저', () => {
           return getComputedStyle(wrapper).visibility === 'visible' && n.width > 0 && left >= w.left - 1 && top >= w.top - 1 && left + n.width <= w.right + 1 && top + n.height <= w.bottom + 1
         })
       })()`
-      const toggle = page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true })
+      const toggle = page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true })
       const opened: Record<string, unknown> = {}
       await toggle.click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
       // 갈래 탭만 — 판 맨 위의 «목록 종류» 탭(«컴포넌트» · «모듈»)도 `role="tab"` 이다.
-      const tabs = await page.locator('[aria-label="갈래"]').locator('[role="tab"], [role="radio"]').allInnerTexts()
+      const tabs = await page.locator('[aria-label="분류"]').locator('[role="tab"], [role="radio"]').allInnerTexts()
       for (const tab of tabs) {
         // 누른 순간부터 잰다 — 누름 · 그림 · 표본 자리 맞추기가 다 든 시간이다.
         const measured = await page.evaluate(`(async () => {
-          const button = [...document.querySelectorAll('[aria-label="갈래"] :is([role="tab"], [role="radio"])')].find((el) => el.textContent === ${JSON.stringify(tab)})
+          const button = [...document.querySelectorAll('[aria-label="분류"] :is([role="tab"], [role="radio"])')].find((el) => el.textContent === ${JSON.stringify(tab)})
           const started = performance.now()
           button.click()
           // 다시 그리기 전의 옛 카드가 «다 섰다» 로 읽히지 않게 두 프레임을 먼저 보낸다.
@@ -246,7 +246,7 @@ describe.skipIf(!전제.ok)('계산 비용 — 실브라우저', () => {
       // 프로젝트 소유자가 토큰을 저장(테마 저장은 owner 의 몫이라 같은 사용자가 다른 탭처럼 저장한다) — 링크 표본의 글 색(주색을 따르는 표지 —
       // 기본테마의 기본 단추는 흰 단추라 주색을 안 쓴다)이 바뀔 때까지.
       const brand = '#123456'
-      await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('Link')
+      await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('Link')
       await page.locator('[data-wb-palette-card="Link"]').waitFor()
       const colorOf = `(() => { const doc = document.querySelector('iframe.wb-shell-palette-thumbs-iframe')?.contentDocument; const b = doc?.querySelector('[data-wb-palette-thumb="Link"] [data-wb-component="Link"]'); return b == null ? '' : getComputedStyle(b).color })()`
       await poll(

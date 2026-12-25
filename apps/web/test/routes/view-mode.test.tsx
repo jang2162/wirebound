@@ -93,11 +93,11 @@ describe('설계서 「설계서 화면 구조」 — 우측 탭 구성이 모�
     // 시작하므로(`store/editor-store.ts`의 `#selectionFor`), 그냥 열어서는 이 케이스가 재려는
     // 상태가 아니다. 캔버스 빈 자리를 누르는 것이 사용자가 그 상태에 이르는 길이다.
     deselect()
-    expect(screen.queryByText('노드를 고르면 속성이 보입니다')).not.toBeNull()
+    expect(screen.queryByText('노드를 선택하세요')).not.toBeNull()
 
     toView()
 
-    expect(screen.queryByText('노드를 고르면 속성이 보입니다')).toBeNull()
+    expect(screen.queryByText('노드를 선택하세요')).toBeNull()
   })
 })
 
@@ -174,7 +174,7 @@ describe('설계서 「설계서 화면 구조」 — 페이지 정보 탭', () 
 
     toView()
 
-    expect(await screen.findByText('이 페이지에는 아직 설명이 없습니다')).toBeTruthy()
+    expect(await screen.findByText('설명이 없습니다')).toBeTruthy()
   })
 
   it('설명이 없으면 그렇다고 말한다 — 빈 자리로 두지 않는다', async () => {
@@ -187,7 +187,7 @@ describe('설계서 「설계서 화면 구조」 — 페이지 정보 탭', () 
     // 갈래들은 `test/panels/page-description-edit.test.tsx`가 갖는다.)
     const box = await screen.findByRole('textbox', { name: '페이지 설명' })
     expect((box as HTMLTextAreaElement).value).toBe('')
-    expect(box.getAttribute('placeholder')).toBe('이 페이지에는 아직 설명이 없습니다')
+    expect(box.getAttribute('placeholder')).toBe('설명이 없습니다')
   })
 
   it('공백뿐인 설명은 서버에 있는 그대로 보인다 — 화면이 다듬지 않는다', async () => {
@@ -236,7 +236,7 @@ describe('설계서 「설계서 화면 구조」 — 페이지 정보 탭', () 
 
     toView()
 
-    expect(await screen.findByText('페이지를 열면 페이지 정보가 보입니다')).toBeTruthy()
+    expect(await screen.findByText('열린 페이지가 없습니다')).toBeTruthy()
     expect(calls).toBe(0)
   })
 })
@@ -267,8 +267,8 @@ describe('설계서 「설계서 화면 구조」 — 좌측의 편집 도구도
     // **상자를 열어 두고 모드를 바꾼다 — 이 한 걸음이 아래 상자 단언을 살린다.** 닫힌 채로 재면 상자가 편집 모드에서도 DOM 에 없어 부재가
     // 두 모드에 대해 똑같이 참이 된다. jsdom 의 모달은 `open` 속성이라 뒤 화면이 막히지 않아 모드 단추에 닿는다(실브라우저는 막힌다 —
     // 그 판에서 상자를 닫는 것은 역할 바뀜이다 — `panels/menu-tree.tsx`의 `editable` 이펙트).
-    chooseRowAction(treeRegion(), 'JSON 에서 가져오기…', rowNamed(treeRegion(), '회원관리'))
-    expect(screen.getByRole('dialog', { name: '페이지 가져오기 — 회원관리 메뉴로' })).toBeTruthy()
+    chooseRowAction(treeRegion(), 'JSON 가져오기…', rowNamed(treeRegion(), '회원관리'))
+    expect(screen.getByRole('dialog', { name: '‘회원관리’ 메뉴로 페이지 가져오기' })).toBeTruthy()
 
     toView()
 
@@ -303,6 +303,6 @@ describe('설계서 「설계서 화면 구조」 — 좌측의 편집 도구도
     toEdit()
 
     expect(within(treeRegion()).getByRole('button', { name: '회원관리 더 보기', hidden: true })).toBeTruthy()
-    expect(rowAction(treeRegion(), 'JSON 에서 가져오기…', rowNamed(treeRegion(), '회원관리'))).toBeTruthy()
+    expect(rowAction(treeRegion(), 'JSON 가져오기…', rowNamed(treeRegion(), '회원관리'))).toBeTruthy()
   })
 })

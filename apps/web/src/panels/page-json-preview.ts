@@ -32,14 +32,14 @@ import { collectNodeIds, gatePageImport, partitionIssues, readPageJson, type Pag
 import '../catalog-setup'
 
 /** 봉투는 맞는데 그 안의 **문서 버전**을 이 wirebound가 모를 때. 서버도 같은 이유로 400이다. */
-const UNSUPPORTED_VERSION = '이 파일의 문서 버전을 읽을 수 없습니다 —'
+const UNSUPPORTED_VERSION = '지원하지 않는 문서 버전입니다.'
 /** 봉투도 버전도 맞는데 **카탈로그 규칙**을 어겼을 때. 서버는 같은 이유로 422다. */
-const INVALID_DOCUMENT = '이 문서는 페이지로 서지 않습니다 — 파일의 아래 자리를 고치세요.'
+const INVALID_DOCUMENT = '페이지로 가져올 수 없는 문서입니다. 아래 위치를 수정하세요.'
 /**
  * 미리보기가 **볼 수 없는 것**. 아래 `previewPageJson`의 표를 한 줄로 옮긴 것이고,
  * *"미리보기가 다 걸러 준다"*는 거짓을 화면이 말하지 않게 하는 자리다.
  */
-export const SERVER_ONLY = '보내 봐야 아는 것: 대상 메뉴가 아직 있는지 · NUL 문자 · 본문 크기 · 권한.'
+export const SERVER_ONLY = '권한과 파일 크기는 가져올 때 확인합니다.'
 
 /** 미리보기가 가리키는 파일의 한 자리. 봉투 이슈와 카탈로그 이슈를 같은 모양으로 담는다. */
 export interface PreviewIssue {

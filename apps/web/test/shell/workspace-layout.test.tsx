@@ -178,9 +178,9 @@ describe('관리자 칸 넷 — 칸마다 제 화면', () => {
   /** 칸마다 그 화면만 그리는 빈 상태 문장 — 칸이 서로 다른 화면인지(한 라우트가 넷을 받지 않는지) 이것으로 가른다. */
   const EMPTY: Record<string, string> = {
     users: '검색 결과가 없습니다',
-    invites: '만든 초대 링크가 없습니다',
+    invites: '초대 링크가 없습니다',
     projects: '검색 결과가 없습니다',
-    audit: '남은 기록이 없습니다',
+    audit: '기록이 없습니다',
   }
   it.each(['users', 'invites', 'projects', 'audit'])(
     '/admin/%s — 제목은 그 칸의 이름 · 그 칸에 `aria-current` · 그 화면의 빈 상태',

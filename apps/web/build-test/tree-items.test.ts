@@ -240,7 +240,7 @@ describe.skipIf(!전제.ok)('트리 항목 칸(실브라우저)', () => {
       // 되돌리기 — 한 번에 한 걸음씩 거꾸로(포커스가 칸 밖이어야 하므로 도구모음 단추로).
       const undone: boolean[] = []
       for (let back = history.length - 2; back >= 0; back--) {
-        await page.getByRole('button', { name: '되돌리기', exact: true }).click()
+        await page.getByRole('button', { name: '실행 취소', exact: true }).click()
         const want = history[back]!
         await poll(
           `되돌리기 → ${back}`,
@@ -249,7 +249,7 @@ describe.skipIf(!전제.ok)('트리 항목 칸(실브라우저)', () => {
         )
         undone.push(true)
       }
-      steps['되돌리기'] = undone.length
+      steps['실행 취소'] = undone.length
 
       expect(steps).toEqual({
         '항목 추가': 1,

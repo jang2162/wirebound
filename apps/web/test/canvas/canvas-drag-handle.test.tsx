@@ -53,10 +53,10 @@ async function open(role: ProjectRole = 'owner'): Promise<void> {
   await openPage(DOC, { apiOverrides: { getProject: async () => project(role) } })
 }
 
-const handle = (name: string) => screen.queryByRole('button', { name: `${name} 옮기기` })
+const handle = (name: string) => screen.queryByRole('button', { name: `${name} 이동` })
 
 describe('손잡이가 서는 조건', () => {
-  it('편집 모드 · 편집할 수 있는 사람이 뿌리 아닌 노드를 고르면 선다 — 이름은 «<타입> 옮기기»', async () => {
+  it('편집 모드 · 편집할 수 있는 사람이 뿌리 아닌 노드를 고르면 선다 — 이름은 «<타입> 이동»', async () => {
     await open('editor')
     expect(handle('Text')).toBeNull()
     fireEvent.click(requireNode('n-text'))

@@ -206,7 +206,7 @@ describe('베껴 넣기 · 걷기 — 검증 · 배치', () => {
 })
 
 describe('첫 행', () => {
-  it('첫 행은 커스텀으로 못 바꾼다(까닭) — 줄 행동 «열 틀로 칸 짓기» 도 같은 판정', () => {
+  it('첫 행은 커스텀으로 못 바꾼다(까닭) — 줄 행동 «셀 직접 편집» 도 같은 판정', () => {
     const document = three()
     expect(buildCellsRefusal(document, 'n-r1')).toBe(FIRST_ROW_WHY)
     expect(buildCellsOps(document, 'n-r1')).toEqual({ reason: FIRST_ROW_WHY })
@@ -244,12 +244,12 @@ describe('잃을 것이 있는가', () => {
     const rowPath = '/root/children/0/zones/rows/1/children'
     const edits: Record<string, Parameters<typeof applyOps>[1]> = {
       '칸 안 글': [{ op: 'add', path: `${rowPath}/1/children/0/props`, value: { value: '홍길동' } }],
-      '가로 칸 수': [{ op: 'add', path: `${rowPath}/0/props`, value: { span: 2 } }],
+      '병합할 열 수': [{ op: 'add', path: `${rowPath}/0/props`, value: { span: 2 } }],
       '칸 지움': [{ op: 'remove', path: `${rowPath}/2` }],
       '조각 더함': [{ op: 'add', path: `${rowPath}/2/children/1`, value: { id: 'n-more', type: 'Text' } }],
     }
     const lost = Object.fromEntries(Object.entries(edits).map(([name, ops]) => [name, cellsToLose(applyOps(custom, ops), 'n-r2')]))
-    expect(lost).toEqual({ '칸 안 글': cells.length, '가로 칸 수': cells.length, '칸 지움': cells.length - 1, '조각 더함': cells.length })
+    expect(lost).toEqual({ '칸 안 글': cells.length, '병합할 열 수': cells.length, '칸 지움': cells.length - 1, '조각 더함': cells.length })
     // 셀 틀이 그 뒤 바뀌면 칸은 지금 셀 틀과 달라 잃을 것이 있다(칸이 옛 셀 틀을 들고 있다).
     const template = applyOps(custom, [{ op: 'replace', path: '/root/children/0/children/2/children/0/props/label', value: '지우기' }])
     expect(cellsToLose(template, 'n-r2')).toBe(cells.length)

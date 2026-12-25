@@ -8,7 +8,7 @@
  * | | 밥(지켜보는 탭) | 앨리스(낸 탭) |
  * |---|---|---|
  * | 신호 앞 | 트리에 둘째 페이지 · 코멘트 1 · 캔버스 «바뀐 글» | 503 → «복원됐는지 알 수 없습니다» → 단추로 다시 읽음(복원 앞 판) → 배너 걷힘 |
- * | 늦은 꼬리 | `menu-changed` 로 트리가 스스로 둘째 페이지를 지움 · «스냅샷이 복원됐습니다» 배너 · 코멘트는 아직 1 | 답을 잃은 내 복원의 id 를 실은 `restored` → 배너가 **다시** 선다(«스냅샷이 복원됐습니다» — «모른다» · «다른 사람» 없음 · docs/guides/change-checklists.md «답을 잃은 쓰기에 세운 경보») |
+ * | 늦은 꼬리 | `menu-changed` 로 트리가 스스로 둘째 페이지를 지움 · «스냅샷이 복원되었습니다» 배너 · 코멘트는 아직 1 | 답을 잃은 내 복원의 id 를 실은 `restored` → 배너가 **다시** 선다(«스냅샷이 복원되었습니다» — «모른다» · «다른 사람» 없음 · docs/guides/change-checklists.md «답을 잃은 쓰기에 세운 경보») |
  * | «다시 불러오기» | 코멘트 0 · 캔버스 «원문» · 배너 걷힘 | 같다 |
  *
  * `page-stale` 은 복원에 안 온다 — 밥의 로그로 센다. 서버 쪽 값(꼬리의 프레임 넷 · 변조)은 `apps/api/test/late-commit-stale.test.ts` «늦게 커밋된 복원»이 든다.
@@ -27,7 +27,7 @@ if (!전제.ok) {
 const LATE_COMMIT_MS = 4_000
 
 const TREE = '.wb-shell-region[aria-label="메뉴·페이지 트리"]'
-const RESTORED_ALERT = '스냅샷이 복원됐습니다'
+const RESTORED_ALERT = '스냅샷이 복원되었습니다'
 const UNANSWERED_ALERT = '알 수 없습니다'
 
 describe.skipIf(!전제.ok)('늦게 커밋된 복원의 꼬리', () => {
@@ -238,9 +238,9 @@ async function server(stack: EditorStack, session: Session, path: string): Promi
 async function restore(page: Page): Promise<void> {
   await page.getByRole('button', { name: '더 보기', exact: true }).click()
   await page.getByRole('menuitem', { name: '스냅샷' }).click()
-  await page.getByRole('button', { name: '이 상태로 되돌리기' }).click()
+  await page.getByRole('button', { name: '복원' }).click()
   await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
-  await page.getByRole('button', { name: '되돌린다' }).click()
+  await page.getByRole('button', { name: '복원' }).click()
 }
 
 /** 좌측 트리에서 «둘째» 페이지 줄의 수. */

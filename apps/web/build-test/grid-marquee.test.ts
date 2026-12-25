@@ -107,7 +107,7 @@ describe.skipIf(!전제.ok)('캔버스 사각형으로 그리드 고르기 — �
     await page.goto(P)
     await canvasFrame(page).locator('tr[data-wb-copy-of="m_r3"]').waitFor({ state: 'attached' })
     // 문서를 좁힌다 — 1280 폭 문서는 이 창의 캔버스 칸보다 넓어 행 줄 전체를 덮는 사각형의 끝이 칸 밖(사이드바)에 선다.
-    await page.getByLabel('뷰포트 폭').selectOption('375')
+    await page.getByLabel('화면 너비').selectOption('375')
     await page.waitForTimeout(200)
     shared = { P, page, close: () => context.close() }
     return page

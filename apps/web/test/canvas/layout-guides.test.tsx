@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 function toggle(): HTMLElement | null {
-  return screen.queryByRole('button', { name: '배치 선' })
+  return screen.queryByRole('button', { name: '배치 가이드' })
 }
 
 /** 캔버스 셸 겹에 그려진 배치 선 — 노드 id 차례. */

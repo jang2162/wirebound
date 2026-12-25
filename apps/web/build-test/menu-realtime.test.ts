@@ -34,8 +34,8 @@ if (!전제.ok) {
 /** 받기까지의 상한 — 넘으면 «실시간»이 아니다. 잰 값은 `[메뉴 실시간]` 줄에 있고 이보다 한참 작다. */
 const ARRIVAL_LIMIT_MS = 3_000
 
-const TREE_DRAFT_DROPPED = '그 항목이 트리에서 사라져 친 이름을 쓰지 않았습니다'
-const CASCADE_CHANGED = '목록이 바뀌었습니다 — 다시 확인하세요.'
+const TREE_DRAFT_DROPPED = '항목이 삭제되어 이름을 변경하지 않았습니다'
+const CASCADE_CHANGED = '다른 곳에서 목록을 변경했습니다. 다시 확인하세요.'
 
 describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () => {
   let stack: EditorStack
@@ -176,7 +176,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
         ARRIVAL_LIMIT_MS + 2_000,
       )
       took['이름 바꾸기'] = Date.now() - renameStart
-      took['옮기기'] = await arrival(
+      took['이동'] = await arrival(
         bob,
         () => ok(call('PATCH', `${P}/menu/${fx.ids['다']}`, { sortOrder: 0 })),
         (ids) => ids.indexOf(fx.ids['다']!) >= 0 && ids.indexOf(fx.ids['다']!) < ids.indexOf(fx.ids['가']!),
@@ -221,7 +221,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       const target = row(bob.page, fx.ids['가2']!)
       await target.locator('> button, > a').first().hover()
       await target.getByRole('button', { name: '가2 더 보기', exact: true }).click()
-      await bob.page.getByRole('menuitem', { name: '이름 변경', exact: true }).waitFor()
+      await bob.page.getByRole('menuitem', { name: '이름 바꾸기', exact: true }).waitFor()
       await ok(call('DELETE', `${fx.P}/pages/${fx.ids['가2']}`))
       await poll(
         '줄이 빠진다',
@@ -245,7 +245,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       const target = row(bob.page, fx.ids['다']!)
       await target.locator('> button, > a').first().hover()
       await target.getByRole('button', { name: '다 더 보기', exact: true }).click()
-      await bob.page.getByRole('menuitem', { name: '이름 변경', exact: true }).click()
+      await bob.page.getByRole('menuitem', { name: '이름 바꾸기', exact: true }).click()
       const input = bob.page.getByLabel('이름', { exact: true })
       await input.fill('다 고침')
       await ok(call('DELETE', `${fx.P}/menu/${fx.ids['다']}`))
@@ -326,13 +326,13 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
     }[] = [
       {
         name: '메뉴 이름 · 다른 부모로',
-        open: (fx, page) => openRowAction(page, fx.ids['다']!, '다', '이름 변경'),
+        open: (fx, page) => openRowAction(page, fx.ids['다']!, '다', '이름 바꾸기'),
         move: (fx) => ok(call('PATCH', `${fx.P}/menu/${fx.ids['다']}`, { parentId: fx.ids['나'] })),
         moved: (fx) => [fx.ids['다']!, fx.ids['나']!],
       },
       {
         name: '페이지 이름 · 다른 메뉴로',
-        open: (fx, page) => openRowAction(page, fx.ids['가2']!, '가2', '이름 변경'),
+        open: (fx, page) => openRowAction(page, fx.ids['가2']!, '가2', '이름 바꾸기'),
         move: (fx) => ok(call('PATCH', `${fx.P}/pages/${fx.ids['가2']}`, { menuNodeId: fx.ids['나'] })),
         moved: (fx) => [fx.ids['가2']!, fx.ids['나']!],
       },
@@ -354,14 +354,14 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
             (ids) => !ids.includes(fx.ids['나1']!),
             ARRIVAL_LIMIT_MS,
           )
-          await openRowAction(page, fx.ids['다']!, '다', '이름 변경')
+          await openRowAction(page, fx.ids['다']!, '다', '이름 바꾸기')
         },
         move: (fx) => ok(call('PATCH', `${fx.P}/menu/${fx.ids['다']}`, { parentId: fx.ids['나'] })),
         moved: (fx) => [fx.ids['다']!, fx.ids['나']!],
       },
       {
         name: '메뉴 이름 · 같은 부모 안 순서(대조군)',
-        open: (fx, page) => openRowAction(page, fx.ids['다']!, '다', '이름 변경'),
+        open: (fx, page) => openRowAction(page, fx.ids['다']!, '다', '이름 바꾸기'),
         move: (fx) => ok(call('PATCH', `${fx.P}/menu/${fx.ids['다']}`, { sortOrder: 0 })),
         moved: (fx) => [fx.ids['다']!, ''],
       },
@@ -413,7 +413,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       await target.locator('> button, > a').first().hover()
       await target.getByRole('button', { name: '가 더 보기', exact: true }).click()
       await bob.page.getByRole('menuitem', { name: '삭제', exact: true }).click()
-      const dialog = bob.page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
+      const dialog = bob.page.getByRole('alertdialog', { name: '메뉴를 삭제할까요?', exact: true })
       await dialog.waitFor()
       const listed = () => dialog.locator('li').allTextContents()
       expect(await listed()).toEqual(['가1', '가2'])
@@ -439,7 +439,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
         (n) => n === 0,
         ARRIVAL_LIMIT_MS,
       )
-      expect(await bob.page.getByRole('alert').allTextContents()).toContain('"가" 메뉴가 트리에서 사라져 삭제 상자를 닫았습니다')
+      expect(await bob.page.getByRole('alert').allTextContents()).toContain('‘가’ 메뉴는 이미 삭제되었습니다')
     } finally {
       await bob.close()
     }
@@ -484,7 +484,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
       bob.page.on('requestfinished', ended)
       bob.page.on('requestfailed', ended)
       await openRowAction(bob.page, fx.ids['가']!, '가', '삭제')
-      const dialog = bob.page.getByRole('alertdialog', { name: '메뉴 삭제', exact: true })
+      const dialog = bob.page.getByRole('alertdialog', { name: '메뉴를 삭제할까요?', exact: true })
       await dialog.waitFor()
       // 창이 선 직후의 포인터 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await bob.page.waitForTimeout(400)
@@ -777,7 +777,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
         (ids) => !ids.includes(extra),
         ARRIVAL_LIMIT_MS,
       )
-      expect(await bob.page.getByText(/스냅샷이 복원됐습니다/).count()).toBeGreaterThan(0)
+      expect(await bob.page.getByText(/스냅샷이 복원되었습니다/).count()).toBeGreaterThan(0)
     } finally {
       await bob.close()
     }
@@ -871,7 +871,7 @@ describe.skipIf(!전제.ok)('메뉴 트리 실시간 — 실브라우저', () =>
         await bob.page.waitForTimeout(own ? 2_200 : 600)
         await bob.page.locator(`${TREE} .wb-shell-region-actions button`).first().focus()
         await bob.page.keyboard.press('Delete')
-        const confirm = await bob.page.getByRole('button', { name: '정말 삭제합니까?', exact: true }).count()
+        const confirm = await bob.page.getByRole('button', { name: '삭제할까요?', exact: true }).count()
         return {
           rows: (await rowIds(bob.page)).length,
           pressed: await bob.page.locator(`${TREE} button[aria-pressed="true"]`).count(),

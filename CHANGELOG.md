@@ -11,6 +11,8 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 - App: every screen, from sign-in and the project list to the editor's toolbar, panels, and dialogs, uses the `@develma/ui` components, on a white background with a gray sidebar.
 - App: on narrow screens, the admin and common code tables fold each row into a card.
+- App: labels, messages, and help text are shorter and use the same word for the same thing on every screen. Roles read 소유자, 편집자, and 열람자; the values in the API, CLI, and MCP server stay `owner`, `editor`, and `viewer`.
+- `@wirebound/schema`: the Korean names and descriptions of components and the messages of its checks are reworded. `wireb lint` and the MCP server print the new text; rule codes are unchanged.
 
 ### Security
 

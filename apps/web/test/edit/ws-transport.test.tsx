@@ -103,7 +103,7 @@ function mount(options?: { realtime?: boolean }): Board {
 
   const sockets: FakeSocket[] = []
   const patchOps = vi.fn()
-  const getPage = vi.fn(async () => ({ schema: doc('서버 값'), headSeq: 9 }))
+  const getPage = vi.fn(async () => ({ schema: doc('저장된 값'), headSeq: 9 }))
   const client = { patchOps, getPage } as unknown as ApiClient
 
   const commitRef: { current: ((nodeId: string, value: string) => void) | null } = { current: null }
@@ -259,7 +259,7 @@ describe('WS가 붙어 있으면 편집이 그리로 나간다', () => {
     expect(board.store.getState().headSeq).toBe(9)
     expect(board.store.getState().editFailure).toEqual({
       kind: 'message',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 7) — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.',
+      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 7). 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     })
   })
 
@@ -528,7 +528,7 @@ describe('리베이스한 편집을 다시 낸다', () => {
     // 수습의 다시 받기는 떠나면 끊을 신호를 싣는다(`use-edit-commit.tsx`의 `recover`).
     expect(board.getPage).toHaveBeenCalledWith(PROJECT_ID, PAGE_ID, { cancel: expect.any(AbortSignal) })
     const failure = board.store.getState().editFailure
-    expect(failure?.kind === 'message' ? failure.message : '').toContain('편집 1개가 취소됐습니다')
+    expect(failure?.kind === 'message' ? failure.message : '').toContain('편집 1개가 취소되었습니다')
   })
 
   /**
@@ -613,7 +613,7 @@ describe('WS가 없으면 REST로 나간다', () => {
 /**
  * **결과를 모르는 실패는 «취소됐다»고 하지 않는다**(`edit/use-edit-commit.tsx`의 `unknownNotice`). 판정은 쓰기 장부의
  * «모름»과 같은 함수 하나다(`api/failure.tsx`의 `refusedBeforeCommit`). Chrome 에서 잰 고장 방식: 행 잠금으로 편집을
- * 서버에 붙잡은 채 소켓만 RST 로 끊으면 서버는 그것을 커밋하는데 화면은 «편집 1개가 취소됐습니다» 였다.
+ * 서버에 붙잡은 채 소켓만 RST 로 끊으면 서버는 그것을 커밋하는데 화면은 «편집 1개가 취소되었습니다» 였다.
  *
  * | 변조 | 죽는 것 |
  * |---|---|
@@ -634,8 +634,7 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
    * `lateCommitArrives`). 오는 판(편집을 실은 연결이 사라지고 새 연결이 열림)의 문장은 `test/edit/reconnect-resync.test.tsx`의
    * «답을 기다리던 편집은 반영됐는지 모른다고 말한다»가 잰다.
    */
-  const RELOADED =
-    '페이지를 서버 상태로 다시 불러왔지만, 그 뒤에 반영되면 화면에 나타나지 않을 수 있습니다. ' + '새로고침해 서버 상태를 확인하세요.'
+  const RELOADED = '페이지를 다시 불러왔습니다. 나중에 저장된 편집은 새로고침해야 보일 수 있습니다.'
 
   it('답을 기다리던 편집의 연결이 끊기면 «반영됐는지 모른다» — 안 보낸 것이 없으면 «취소»가 없다', async () => {
     const board = mount()
@@ -648,7 +647,7 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
 
     expect(board.store.getState().editFailure).toEqual({
       kind: 'message',
-      message: `실시간 연결이 끊겨 보낸 편집의 답을 받지 못했습니다 — 서버에 반영됐는지 알 수 없습니다. ${RELOADED}`,
+      message: `실시간 연결이 끊겨 보낸 편집의 저장 결과를 확인하지 못했습니다. ${RELOADED}`,
     })
   })
 
@@ -667,8 +666,7 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
     expect(board.store.getState().editFailure).toEqual({
       kind: 'message',
       message:
-        `실시간 연결이 끊겨 보낸 편집의 답을 받지 못했습니다 — 서버에 반영됐는지 알 수 없습니다. ${RELOADED}` +
-        ' 아직 보내지 않은 편집 1개는 취소됐습니다.',
+        `실시간 연결이 끊겨 보낸 편집의 저장 결과를 확인하지 못했습니다. ${RELOADED}` + ' 아직 저장하지 않은 편집 1개는 취소되었습니다.',
     })
   })
 
@@ -697,7 +695,7 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
     expect(board.sockets).toHaveLength(1)
     expect(board.store.getState().editFailure).toEqual({
       kind: 'message',
-      message: `보낸 편집의 답을 받지 못했습니다 — 서버에 반영됐는지 알 수 없습니다. ${RELOADED}`,
+      message: `보낸 편집의 저장 결과를 확인하지 못했습니다. ${RELOADED}`,
     })
   })
 
@@ -724,7 +722,7 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
 
     expect(board.store.getState().editFailure).toEqual({
       kind: 'message',
-      message: '서버 오류가 발생했습니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.',
+      message: '서버 오류가 발생했습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     })
   })
 
@@ -753,9 +751,9 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
     const failure = board.store.getState().editFailure
     const message = failure?.kind === 'message' ? failure.message : ''
     if (unknown) {
-      expect(message).toBe(`보낸 편집의 답을 받지 못했습니다 — 서버에 반영됐는지 알 수 없습니다. ${RELOADED}`)
+      expect(message).toBe(`보낸 편집의 저장 결과를 확인하지 못했습니다. ${RELOADED}`)
     } else {
-      expect(message).toBe(`${error.message} — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.`)
+      expect(message).toBe(`${error.message}. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.`)
     }
   })
 
@@ -772,7 +770,7 @@ describe('결과를 모르는 실패는 «취소됐다»고 하지 않는다', (
 
     expect(board.store.getState().editFailure).toEqual({
       kind: 'message',
-      message: '편집을 저장하지 못했습니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.',
+      message: '편집을 저장하지 못했습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.',
     })
   })
 })

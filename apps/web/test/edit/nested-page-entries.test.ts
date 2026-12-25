@@ -36,7 +36,7 @@ describe('새 중첩 Page 를 넣는 입구', () => {
     const generate = () => `n-gen-${(next += 1)}`
     const end = { parentId: 'n-root', index: 1, placement: 'inside' as const }
     const refused = moduleInsertOps(DOC, [WITH_PAGE], end, () => false, generate)
-    expect(refused).toEqual({ reason: '넣지 못했습니다: Page는 루트에만 둘 수 있습니다 — 페이지 안에 Page를 넣을 수 없습니다' })
+    expect(refused).toEqual({ reason: '추가하지 못했습니다: Page는 페이지의 최상위 노드로만 쓸 수 있습니다' })
     expect('reason' in moduleInsertOps(DOC, [PLAIN], end, () => false, generate)).toBe(false)
   })
 
@@ -56,7 +56,7 @@ describe('새 중첩 Page 를 넣는 입구', () => {
   it('클립보드 봉투 읽기 — rejected · 그 문장 (대조: Page 가 없으면 읽는다)', () => {
     expect(inspectNodesEnvelope(writeNodesEnvelope([WITH_PAGE], CURRENT_DOCUMENT_VERSION))).toEqual({
       kind: 'rejected',
-      reason: 'Page는 루트에만 둘 수 있습니다 — 페이지 안에 Page를 넣을 수 없습니다',
+      reason: 'Page는 페이지의 최상위 노드로만 쓸 수 있습니다',
     })
     expect(inspectNodesEnvelope(writeNodesEnvelope([PLAIN], CURRENT_DOCUMENT_VERSION)).kind).toBe('ok')
   })

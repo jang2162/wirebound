@@ -184,7 +184,7 @@ const CONTROL_SAMPLES: { control: EditorControl; type: string; label: string }[]
   { control: 'optionList', type: 'Select', label: '선택지' },
   { control: 'fileList', type: 'FileAttach', label: '파일' },
   { control: 'color', type: 'Placeholder', label: '바탕색' },
-  { control: 'image', type: 'Placeholder', label: '그림' },
+  { control: 'image', type: 'Placeholder', label: '이미지' },
 ]
 
 /** 위 표가 짚는 자리를 전부 담은 문서. `DOC`을 건드리지 않는 것은 다른 케이스가 그것에 매여 있어서다. */
@@ -205,7 +205,7 @@ const CONTROLS_DOC = pageDoc({
 })
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 /** 라벨이 가리키는 위젯. 위젯이 아직 없는 자리는 `null`이다. */
@@ -276,7 +276,7 @@ describe('속성 패널', () => {
 
     // 묶음(내용 · 표시 · 레이아웃 · 상태 — `src/panels/prop-groups.ts`) 차례이고 묶음 안은 카탈로그의 `editor` 배열 순서 그대로다. 순서를
     // 여기 다시 적는 것은 구현이 `InputDef`를 import해 그대로 훑기만 해도 통과하는 단언을 만들지 않기 위해서다 — 순서가 잘못 바뀌면 이 줄이 죽어야 한다.
-    expect(labels()).toEqual(['값', '안내 문구', '종류', '폭', '비활성', '읽기 전용', '오류 상태'])
+    expect(labels()).toEqual(['값', '안내 문구', '종류', '너비', '비활성', '읽기 전용', '오류 상태'])
     expect([...panel().querySelectorAll('.wb-shell-prop-group-toggle')].map((button) => button.textContent)).toEqual([
       '내용',
       '표시',
@@ -303,7 +303,7 @@ describe('속성 패널', () => {
       { label: '안내 문구', value: '검색어' },
       { label: '종류', value: 'number' },
       // 값이 없는 고르개는 카탈로그 기본값을 고른 채로 보인다 — 렌더러도 그 값으로 그린다(`SelectControl` 의 `fallback`).
-      { label: '폭', value: 'medium' },
+      { label: '너비', value: 'medium' },
       // **값이 없는 스위치는 "꺼짐"으로 보인다** — 체크박스가 그리기 때문이다
       // (`formatValue(undefined)`가 그리면 빈 문자열이 된다). 체크박스에는
       // "값 없음"을 표현할 자리가 없어 **화면에서는 `false`와 구분되지 않는다** — 문서
@@ -365,13 +365,13 @@ describe('속성 패널', () => {
     // 상태가 아니다. 캔버스 빈 자리를 누르는 것이 사용자가 그 상태에 이르는 길이다.
     deselect()
 
-    within(panel()).getByText('노드를 고르면 속성이 보입니다')
+    within(panel()).getByText('노드를 선택하세요')
     expect(propRows()).toHaveLength(0)
 
     // 양성 대조: 고르면 같은 자리에 속성이 나온다.
     select('Card')
 
-    expect(within(panel()).queryByText('노드를 고르면 속성이 보입니다')).toBeNull()
+    expect(within(panel()).queryByText('노드를 선택하세요')).toBeNull()
     expect(propRows().length).toBeGreaterThan(0)
   })
 
@@ -399,7 +399,7 @@ describe('속성 패널', () => {
     // 구분되지 않는다.
     select('Page')
 
-    within(panel()).getByText('이 컴포넌트에는 편집할 속성이 없습니다')
+    within(panel()).getByText('편집할 속성이 없습니다')
     expect(propRows()).toHaveLength(0)
   })
 
@@ -531,7 +531,7 @@ describe('속성 패널', () => {
 
     // 페이지를 열지 않은 상태. 선택이 없을 때와 같은 안내다 — 둘 다 "고를 노드가 아직
     // 없다"이고, 사용자가 할 일도 같다.
-    within(panel()).getByText('노드를 고르면 속성이 보입니다')
+    within(panel()).getByText('노드를 선택하세요')
   })
 })
 
@@ -1081,7 +1081,7 @@ describe('속성 패널 — 스위치·선택 (즉시 커밋)', () => {
     // 다시 고르지 않는다 — 그대로 있는 위젯이 서버 값(`true`)으로 돌아온다.
     await waitFor(() => expect((requireWidget('필수') as HTMLInputElement).checked).toBe(true))
     // 안내로 돌아가지 않았다는 것이 "선택이 남았다"의 다른 면이다.
-    expect(within(panel()).queryByText('노드를 고르면 속성이 보입니다')).toBeNull()
+    expect(within(panel()).queryByText('노드를 선택하세요')).toBeNull()
   })
 
   it('연속으로 두 번 누르면 두 편집이 순서대로 나간다', async () => {

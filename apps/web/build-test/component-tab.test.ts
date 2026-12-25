@@ -164,7 +164,7 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
   /** 상자에 글을 치고 «코멘트 달기» 를 누른 뒤 서버에 그 글이 서기를 기다린다. */
   async function post(page: Page, P: string, body: string): Promise<CommentRow[]> {
     await draftBox(page).fill(body)
-    await page.locator('[role="tabpanel"]').getByRole('button', { name: '코멘트 달기' }).click()
+    await page.locator('[role="tabpanel"]').getByRole('button', { name: '등록' }).click()
     return poll(
       `«${body}» 가 서버에 선다`,
       () => comments(P),
@@ -270,7 +270,7 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
       await clickCanvasNode(page, 'n_a')
       await expandComments(page)
       // 카나리아 — 판이 섰다(묶음이 비어 있다).
-      await page.locator('[role="tabpanel"]').getByText('이 노드에 단 코멘트가 없습니다').waitFor()
+      await page.locator('[role="tabpanel"]').getByText('코멘트가 없습니다').waitFor()
       const posted = await stack.request(bob, 'POST', `${P}/comments`, { nodeId: 'n_a', body: '밥이 단 말' })
       expect(posted.status).toBe(201)
       await tab(page, '코멘트')
@@ -350,7 +350,7 @@ describe.skipIf(!전제.ok)('컴포넌트 탭 — 실브라우저', () => {
       )
       seen['n_b 상자'] = await draftBox(page).inputValue()
       // 상자가 비어 있으면 «코멘트 달기» 는 꺼져 있다 — 앞 노드의 글을 새 노드에 달 길이 없다.
-      seen['n_b 달기 꺼짐'] = await page.locator('[role="tabpanel"]').getByRole('button', { name: '코멘트 달기' }).isDisabled()
+      seen['n_b 달기 꺼짐'] = await page.locator('[role="tabpanel"]').getByRole('button', { name: '등록' }).isDisabled()
       expect(await post(page, P, '나에 새로 쓴 말')).toEqual([
         { nodeId: 'n_a', body: '가에 달린 말' },
         { nodeId: 'n_b', body: '나에 달린 말' },

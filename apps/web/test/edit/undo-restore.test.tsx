@@ -48,7 +48,7 @@ function history(): HTMLElement {
 }
 
 function undoButton(): HTMLButtonElement {
-  return within(history()).getByRole<HTMLButtonElement>('button', { name: '되돌리기' })
+  return within(history()).getByRole<HTMLButtonElement>('button', { name: '실행 취소' })
 }
 
 function redoButton(): HTMLButtonElement {

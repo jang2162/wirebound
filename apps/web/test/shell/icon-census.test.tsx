@@ -96,7 +96,7 @@ const EDITOR_API: Partial<ApiClient> = {
 
 /** 이 판에서 꼭 나와야 하는 «아이콘만 남은 단추»의 이름 — 자리 표의 «아이콘만» 칸이다. */
 const ICON_ONLY = [
-  '되돌리기',
+  '실행 취소',
   '다시 실행',
   '더 보기',
   '메뉴 트리에 추가',
@@ -104,26 +104,26 @@ const ICON_ONLY = [
   '회원관리 더 보기',
   '회원 목록 더 보기',
   'Tree 항목 2 더 보기',
-  'Tree 옮기기',
+  'Tree 이동',
   '축소',
   '확대',
-  '화면 맞춤',
-  '1번째 지우기',
-  '2번째 지우기',
+  '화면에 맞추기',
+  '1번째 삭제',
+  '2번째 삭제',
   '항목 1 더 보기',
   '항목 1-1 더 보기',
   '접기',
   '규칙 1 삭제',
   '액션 1 삭제',
   '삭제',
-  '탭 넣기',
+  '탭 추가',
   '닫기',
   '가져오기 결과 닫기',
 ]
 
 /** 이 판에서 꼭 나와야 하는 행동 메뉴 항목 — 자리 표의 «아이콘 + 글» 칸의 메뉴 몫이다. */
 const MENU_ITEMS = [
-  '이름 변경',
+  '이름 바꾸기',
   '위로',
   '아래로',
   '들여쓰기',
@@ -131,9 +131,9 @@ const MENU_ITEMS = [
   '삭제',
   '하위 메뉴',
   '페이지 추가',
-  'JSON 에서 가져오기…',
+  'JSON 가져오기…',
   'JSON 내보내기',
-  '옮기기',
+  '이동',
   '최상위 메뉴 추가',
   '모듈로 저장…',
   '계정 설정',
@@ -149,8 +149,8 @@ const MENU_ITEMS = [
   '관리자로 지정',
   '관리자 해제',
   '비활성화',
-  '거두기',
-  'owner 넘기기',
+  '폐기',
+  '소유자 지정',
 ]
 
 /** 일부러 아이콘을 안 주는 행동 메뉴 항목(머리말 2) — 없다. 생기면 이름과 까닭을 여기 둔다. */
@@ -240,7 +240,7 @@ async function editorButtons(): Promise<{ found: IconOnly[]; menus: MenuEntry[] 
   await screen.findByRole('button', { name: '항목 1 더 보기' })
   found.push(...iconOnlyButtons())
   pickOnCanvas('n-kv')
-  await screen.findByRole('button', { name: '1번째 지우기' })
+  await screen.findByRole('button', { name: '1번째 삭제' })
   // 하단 컴포넌트 판을 연다 — 카드의 «넣기». 열림은 창 저장소에 남아 앞 케이스가 연 판이면 이미 열려 있다.
   const toggle = screen.getByRole('button', { name: '컴포넌트' })
   if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)

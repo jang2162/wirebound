@@ -136,14 +136,14 @@ describe.skipIf(!전제.ok)('문서 아래 바탕에 놓기 — 실브라우저'
 
   async function openPalette(page: Page): Promise<void> {
     if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) > 0) return
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
   }
 
   /** 판을 열고 검색으로 그 타입의 카드만 세운 뒤 쥐고 문턱(4px)을 넘긴다. */
   async function grabCard(page: Page, type: string): Promise<void> {
     await openPalette(page)
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     const card = page.locator(`[data-wb-palette-card="${type}"]`)
     await card.waitFor()
     const box = (await card.boundingBox())!
@@ -227,7 +227,7 @@ describe.skipIf(!전제.ok)('문서 아래 바탕에 놓기 — 실브라우저'
       ).catch(() => order(P))
 
       // 문서가 칸보다 좁은 판(프리셋 375) — 문서의 가로 범위 밖 · 문서 아래끝보다 밑(왼쪽 아래 모서리).
-      await page.getByLabel('뷰포트 폭').selectOption('375')
+      await page.getByLabel('화면 너비').selectOption('375')
       const narrow = await poll(
         '프리셋이 실린다',
         () => boxes(page),
@@ -321,7 +321,7 @@ describe.skipIf(!전제.ok)('문서 아래 바탕에 놓기 — 실브라우저'
     const { page, close, patches } = await openEditor(P)
     try {
       await openPalette(page)
-      await page.getByLabel('뷰포트 폭').selectOption('375')
+      await page.getByLabel('화면 너비').selectOption('375')
       const b = await poll(
         '프리셋이 실린다',
         () => boxes(page),
@@ -509,7 +509,7 @@ describe.skipIf(!전제.ok)('문서 아래 바탕에 놓기 — 실브라우저'
     const P = await fixture('below-record', LONG)
     const { page, close } = await openEditor(P)
     try {
-      await page.getByLabel('뷰포트 폭').selectOption('375')
+      await page.getByLabel('화면 너비').selectOption('375')
       await poll(
         '프리셋이 실린다',
         () => boxes(page),
@@ -529,7 +529,7 @@ describe.skipIf(!전제.ok)('문서 아래 바탕에 놓기 — 실브라우저'
       }
       const full = await at()
       for (let i = 0; i < 2; i += 1)
-        await page.getByRole('group', { name: '줌' }).getByRole('button', { name: '축소', exact: true }).click()
+        await page.getByRole('group', { name: '확대/축소' }).getByRole('button', { name: '축소', exact: true }).click()
       await page.waitForTimeout(300)
       const half = await at()
       // eslint-disable-next-line no-console

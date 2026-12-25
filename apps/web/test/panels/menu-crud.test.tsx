@@ -272,7 +272,7 @@ describe('메뉴·페이지 만들기', () => {
     typeAndEnter('사용자')
 
     await waitFor(() => expect(isOff(tool('하위 메뉴'))).toBe(true))
-    expect(isOff(tool('이름 변경'))).toBe(true)
+    expect(isOff(tool('이름 바꾸기'))).toBe(true)
     expect(isOff(tool('삭제'))).toBe(true)
 
     gate.release?.()
@@ -297,7 +297,7 @@ describe('이름 변경', () => {
     await open()
 
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
 
     expect(input().value).toBe('회원관리')
   })
@@ -308,7 +308,7 @@ describe('이름 변경', () => {
     const api = await open()
 
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('회원')
 
     await waitFor(() => expect(api.updateMenu).toHaveBeenCalledTimes(1))
@@ -326,7 +326,7 @@ describe('이름 변경', () => {
   it('페이지를 고르면 updatePage가 나간다', async () => {
     const api = await open({}, '/projects/p-1/pages/pg-list')
 
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('목록')
 
     await waitFor(() => expect(api.updatePage).toHaveBeenCalledTimes(1))
@@ -344,7 +344,7 @@ describe('이름 변경', () => {
     // 선택이 주소에서 온 경우다 — 그때도 초기값을 찾아야 한다.
     await open({}, '/projects/p-1/pages/pg-list')
 
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
 
     expect(input().value).toBe('회원 목록')
   })
@@ -353,7 +353,7 @@ describe('이름 변경', () => {
     const api = await open()
 
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     fireEvent.keyDown(input(), { key: 'Escape' })
 
     expect(within(toolbar()).queryByRole('textbox', { name: '이름' })).toBeNull()
@@ -369,7 +369,7 @@ describe('이름 변경', () => {
     const api = await open()
 
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('회원관리')
 
     await waitFor(() => expect(api.updateMenu).toHaveBeenCalledTimes(1))
@@ -386,7 +386,7 @@ describe('이름 변경', () => {
     const api = await open()
 
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('')
 
     expect(api.updateMenu).not.toHaveBeenCalled()
@@ -401,7 +401,7 @@ describe('이름 변경', () => {
     })
 
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('회원')
 
     await within(treeRegion()).findByText('편집 권한이 없습니다')
@@ -412,7 +412,7 @@ describe('이름 변경', () => {
 describe('삭제', () => {
   /** 확인이 걸린 삭제 버튼. 이름이 바뀌므로 조회도 바뀐다. */
   function confirmButton(): HTMLButtonElement {
-    return within(toolbar()).getByRole('button', { name: '정말 삭제합니까?' }) as HTMLButtonElement
+    return within(toolbar()).getByRole('button', { name: '삭제할까요?' }) as HTMLButtonElement
   }
 
   it('한 번 누르면 요청이 나가지 않고 버튼 이름이 바뀐다', async () => {
@@ -475,7 +475,7 @@ describe('삭제', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' })
 
     // 확인이 그대로 걸려 있다.
-    expect(within(toolbar()).queryByRole('button', { name: '정말 삭제합니까?' })).not.toBeNull()
+    expect(within(toolbar()).queryByRole('button', { name: '삭제할까요?' })).not.toBeNull()
   })
 
   it('선택을 바꾸면 확인이 풀린다', async () => {
@@ -496,7 +496,7 @@ describe('삭제', () => {
 
     fireEvent.click(menuButton('권한'))
     fireEvent.click(tool('삭제'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
 
     expect(tool('삭제')).toBeDefined()
     expect(api.deleteMenu).not.toHaveBeenCalled()
@@ -592,8 +592,8 @@ describe('삭제', () => {
 
     expect(isOff(tool('삭제'))).toBe(false)
     fireEvent.click(tool('삭제'))
-    expect(screen.getByRole('alertdialog', { name: '메뉴 삭제' })).toBeDefined()
-    expect(within(toolbar()).queryByRole('button', { name: '정말 삭제합니까?' })).toBeNull()
+    expect(screen.getByRole('alertdialog', { name: '메뉴를 삭제할까요?' })).toBeDefined()
+    expect(within(toolbar()).queryByRole('button', { name: '삭제할까요?' })).toBeNull()
   })
 })
 
@@ -790,7 +790,7 @@ describe('인라인 입력의 용도 전환', () => {
     fireEvent.click(tool('하위 메뉴'))
     fireEvent.change(input(), { target: { value: '가나' } })
 
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
 
     expect(input().value).toBe('회원관리')
   })
@@ -848,15 +848,15 @@ describe('메뉴 트리 — 꺼진 항목의 이유', () => {
 
     fireEvent.click(menuButton('권한'))
 
-    expect(rowReason(treeRegion(), '위로')).toBe('앞에 형제가 있어야 합니다')
-    expect(rowReason(treeRegion(), '아래로')).toBe('뒤에 형제가 있어야 합니다')
+    expect(rowReason(treeRegion(), '위로')).toBe('첫 번째 항목입니다')
+    expect(rowReason(treeRegion(), '아래로')).toBe('마지막 항목입니다')
   })
 
   it('페이지를 고르면 하위가 없는 항목은 빠지고 꺼진 순서가 제 조건을 든다', async () => {
     // **페이지는 링크다** — 여는 것이 곧 고르는 것이고 선택은 주소에서 온다. `회원 목록`은 맏이다.
     await open({}, '/projects/p-1/pages/pg-list')
 
-    expect(rowReason(treeRegion(), '위로')).toBe('앞에 형제가 있어야 합니다')
+    expect(rowReason(treeRegion(), '위로')).toBe('첫 번째 항목입니다')
     expect(rowReason(treeRegion(), '아래로')).toBeNull()
   })
 
@@ -865,8 +865,8 @@ describe('메뉴 트리 — 꺼진 항목의 이유', () => {
 
     fireEvent.click(menuButton('주문관리'))
 
-    expect(queryRowAction(treeRegion(), '옮기기')).toBeNull()
-    expect(rowReason(treeRegion(), '이름 변경')).toBeNull()
+    expect(queryRowAction(treeRegion(), '이동')).toBeNull()
+    expect(rowReason(treeRegion(), '이름 바꾸기')).toBeNull()
     expect(rowReason(treeRegion(), '위로')).toBeNull()
   })
 
@@ -876,18 +876,18 @@ describe('메뉴 트리 — 꺼진 항목의 이유', () => {
     const api = await open({ updateMenu: hold.updateMenu })
 
     fireEvent.click(menuButton('주문관리'))
-    expect(rowReason(treeRegion(), '이름 변경')).toBeNull()
+    expect(rowReason(treeRegion(), '이름 바꾸기')).toBeNull()
     fireEvent.click(tool('위로'))
 
     await sent(hold.updateMenu)
-    expect(rowReason(treeRegion(), '이름 변경')).toBe('조작을 보내는 중입니다')
-    expect(isOff(tool('이름 변경'))).toBe(true)
+    expect(rowReason(treeRegion(), '이름 바꾸기')).toBe('저장 중입니다')
+    expect(isOff(tool('이름 바꾸기'))).toBe(true)
     // 뿌리 `+`의 «최상위 메뉴 추가»도 같은 까닭으로 꺼져 같은 문장을 든다.
-    expect(reasonOf(rootAction(treeRegion(), '최상위 메뉴 추가'))).toBe('조작을 보내는 중입니다')
+    expect(reasonOf(rootAction(treeRegion(), '최상위 메뉴 추가'))).toBe('저장 중입니다')
 
     hold.release()
     await waitFor(() => expect(api.getTree).toHaveBeenCalledTimes(2))
-    expect(rowReason(treeRegion(), '이름 변경')).toBeNull()
+    expect(rowReason(treeRegion(), '이름 바꾸기')).toBeNull()
   })
 
   /**
@@ -902,9 +902,9 @@ describe('메뉴 트리 — 꺼진 항목의 이유', () => {
     fireEvent.click(menuButton('주문관리'))
     fireEvent.click(tool('위로'))
     await sent(hold.updateMenu)
-    expect(rowReason(treeRegion(), '이름 변경')).toBe('조작을 보내는 중입니다')
+    expect(rowReason(treeRegion(), '이름 바꾸기')).toBe('저장 중입니다')
 
-    expect(regionParagraphs().filter((text) => text.includes('조작을 보내는 중입니다'))).toEqual([])
+    expect(regionParagraphs().filter((text) => text.includes('저장 중입니다'))).toEqual([])
 
     hold.release()
     await waitFor(() => expect(api.getTree).toHaveBeenCalledTimes(2))
@@ -917,7 +917,7 @@ describe('메뉴 트리 — 꺼진 항목의 이유', () => {
  * (`panels/meta-conflict.tsx`)을 지난다. 가짜 서버는 첫 부름만 409 로 답한다. jsdom 값이다.
  */
 describe('이름 변경 — 페이지 제목의 충돌', () => {
-  const CHANGED = '다른 사람이 이 페이지를 먼저 바꿨습니다'
+  const CHANGED = '다른 곳에서 페이지를 먼저 바꿨습니다'
   const clash = (current: string) =>
     new ApiError(409, 'conflict', CHANGED, [{ path: 'title', code: 'page-meta-changed', message: CHANGED, current }], true)
 
@@ -933,14 +933,14 @@ describe('이름 변경 — 페이지 제목의 충돌', () => {
 
   async function renameInto(title: string, updatePage: ReturnType<typeof clashOnce>) {
     const api = await open({ updatePage }, '/projects/p-1/pages/pg-list')
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter(title)
     await waitFor(() => expect(updatePage).toHaveBeenCalledTimes(1))
     return api
   }
 
   function conflictNotice(): HTMLElement | null {
-    return within(treeRegion()).queryByText('다른 사람이 이 제목을 바꿨습니다')?.closest<HTMLElement>('[role="alert"]') ?? null
+    return within(treeRegion()).queryByText('다른 곳에서 제목을 변경했습니다')?.closest<HTMLElement>('[role="alert"]') ?? null
   }
 
   /** 혼자 죽는 변조: 메뉴 트리가 충돌 화면에 그 사람의 제목 대신 내 제목(`mine`)을 넘긴다. */
@@ -962,12 +962,12 @@ describe('이름 변경 — 페이지 제목의 충돌', () => {
   })
 
   /** 혼자 죽는 변조: «내 글로 덮기»가 그 사람의 제목 대신 내 제목을 바탕으로 싣는다. */
-  it('«내 글로 덮기» — 그 사람의 제목을 바탕으로 내 제목을 다시 보낸다', async () => {
+  it('«내 내용으로 저장» — 그 사람의 제목을 바탕으로 내 제목을 다시 보낸다', async () => {
     const updatePage = clashOnce('밥의 제목')
     await renameInto('목록', updatePage)
     await waitFor(() => expect(conflictNotice()).not.toBeNull())
 
-    fireEvent.click(within(conflictNotice()!).getByRole('button', { name: '내 글로 덮기' }))
+    fireEvent.click(within(conflictNotice()!).getByRole('button', { name: '내 내용으로 저장' }))
 
     await waitFor(() => expect(updatePage).toHaveBeenCalledTimes(2))
     expect(updatePage).toHaveBeenLastCalledWith(
@@ -980,12 +980,12 @@ describe('이름 변경 — 페이지 제목의 충돌', () => {
   })
 
   /** 혼자 죽는 변조: «내 글 버리기»가 충돌을 안 거둔다. */
-  it('«내 글 버리기» — 충돌을 거두고 아무것도 보내지 않는다', async () => {
+  it('«변경 사항 버리기» — 충돌을 거두고 아무것도 보내지 않는다', async () => {
     const updatePage = clashOnce('밥의 제목')
     await renameInto('목록', updatePage)
     await waitFor(() => expect(conflictNotice()).not.toBeNull())
 
-    fireEvent.click(within(conflictNotice()!).getByRole('button', { name: '내 글 버리기' }))
+    fireEvent.click(within(conflictNotice()!).getByRole('button', { name: '변경 사항 버리기' }))
 
     expect(conflictNotice()).toBeNull()
     expect(updatePage).toHaveBeenCalledTimes(1)
@@ -1003,18 +1003,18 @@ describe('이름 변경 — 페이지 제목의 충돌', () => {
 })
 
 describe('이름 변경 — 메뉴 제목의 충돌', () => {
-  const CHANGED = '다른 사람이 이 메뉴를 먼저 바꿨습니다'
+  const CHANGED = '다른 곳에서 메뉴를 먼저 바꿨습니다'
   const clash = (current: string) =>
     new ApiError(409, 'conflict', CHANGED, [{ path: 'title', code: 'menu-title-changed', message: CHANGED, current }], true)
 
   function conflictNotice(): HTMLElement | null {
-    return within(treeRegion()).queryByText('다른 사람이 이 제목을 바꿨습니다')?.closest<HTMLElement>('[role="alert"]') ?? null
+    return within(treeRegion()).queryByText('다른 곳에서 제목을 변경했습니다')?.closest<HTMLElement>('[role="alert"]') ?? null
   }
 
   async function renameMenu(updateMenu: ApiClient['updateMenu']) {
     const api = await open({ updateMenu })
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('회원')
     return api
   }
@@ -1047,7 +1047,7 @@ describe('이름 변경 — 메뉴 제목의 충돌', () => {
    * 혼자 죽는 변조: 없다 — «덮기»가 내 제목을 바탕으로 실으면 페이지의 «내 글로 덮기»와 함께 죽는다(한 자리 —
    * `overwriteTitle`). **그 축의 주인은 페이지의 케이스다.** 이 케이스가 따로 재는 것은 덮기가 **메뉴 라우트로** 나가는 것이다.
    */
-  it('«내 글로 덮기» — 그 사람의 메뉴 제목을 바탕으로 메뉴 라우트에 다시 보낸다', async () => {
+  it('«내 내용으로 저장» — 그 사람의 메뉴 제목을 바탕으로 메뉴 라우트에 다시 보낸다', async () => {
     let calls = 0
     const updateMenu = vi.fn<ApiClient['updateMenu']>(async () => {
       calls += 1
@@ -1057,7 +1057,7 @@ describe('이름 변경 — 메뉴 제목의 충돌', () => {
     const api = await renameMenu(updateMenu)
     await waitFor(() => expect(conflictNotice()).not.toBeNull())
 
-    fireEvent.click(within(conflictNotice()!).getByRole('button', { name: '내 글로 덮기' }))
+    fireEvent.click(within(conflictNotice()!).getByRole('button', { name: '내 내용으로 저장' }))
 
     await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(2))
     expect(updateMenu).toHaveBeenLastCalledWith(
@@ -1162,7 +1162,7 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
   async function renameMenuHeld(server: ReturnType<typeof treeServer>, title: string, fake: boolean, route?: string) {
     await open(server.overrides, route)
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     if (fake) vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     typeAndEnter(title)
     expect(server.held).toHaveLength(1)
@@ -1205,22 +1205,22 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    await waitFor(() => expect(alertText()).toBe('응답이 없어 서버를 다시 읽었더니 이름이 바뀌지 않았습니다'))
+    await waitFor(() => expect(alertText()).toBe('이름을 변경하지 못했습니다. 다시 시도하세요.'))
     expect(menuButton('회원관리')).toBeTruthy()
 
     // 끊긴 요청이 서버에서 늦게 커밋한다. 트리는 아직 옛 제목이다 — 그 바탕으로 다시 바꾸면 서버는 409 에 내 앞 제목을 싣는다.
     server.commit()
-    const CHANGED = '다른 사람이 이 메뉴를 먼저 바꿨습니다'
+    const CHANGED = '다른 곳에서 메뉴를 먼저 바꿨습니다'
     ;(server.overrides.updateMenu as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => {
       throw new ApiError(409, 'conflict', CHANGED, [{ path: 'title', code: 'menu-title-changed', message: CHANGED, current: '회원' }], true)
     })
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('회원 모음')
 
-    const lead = await within(treeRegion()).findByText('지금 저장된 제목이 앞서 보낸 글과 같습니다')
+    const lead = await within(treeRegion()).findByText('저장된 제목이 이전에 보낸 내용과 같습니다')
     expect(within(lead.closest<HTMLElement>('[role="alert"]')!).getByText('회원')).toBeTruthy()
-    expect(within(treeRegion()).queryByText('다른 사람이 이 제목을 바꿨습니다')).toBeNull()
+    expect(within(treeRegion()).queryByText('다른 곳에서 제목을 변경했습니다')).toBeNull()
   })
 
   /**
@@ -1234,7 +1234,7 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    const lead = await within(treeRegion()).findByText('다른 사람이 이 제목을 바꿨습니다')
+    const lead = await within(treeRegion()).findByText('다른 곳에서 제목을 변경했습니다')
     expect(within(lead.closest<HTMLElement>('[role="alert"]')!).getByText('밥의 메뉴')).toBeTruthy()
   })
 
@@ -1248,7 +1248,7 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    await waitFor(() => expect(alertText()).toBe('응답이 없고, 이름이 바뀌었는지 확인하지도 못했습니다'))
+    await waitFor(() => expect(alertText()).toBe('이름이 변경됐는지 확인하지 못했습니다'))
     expect(isOff(tool('하위 메뉴'))).toBe(true)
 
     server.failReads(false)
@@ -1277,7 +1277,7 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
     fireEvent.click(screen.getByRole('link', { name: `${PROJECT_NAME} 열기` }))
     await screen.findByText('회원관리')
 
-    await waitFor(() => expect(alertText()).toBe(`이 화면을 떠나 있는 동안 이름을 바꾸지 못했습니다 — ${SERVER_ERROR}`))
+    await waitFor(() => expect(alertText()).toBe(`이전에 변경하지 못한 이름이 있습니다. ${SERVER_ERROR}`))
     fireEvent.click(within(treeRegion()).getByRole('button', { name: '확인', hidden: true }))
     expect(alertText()).toBeNull()
   })
@@ -1295,11 +1295,11 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
     fireEvent.click(await screen.findByRole('link', { name: `${PROJECT_NAME} 열기` }))
     await screen.findByText('회원관리')
     fireEvent.click(menuButton('회원관리'))
-    expect(isOff(tool('이름 변경'))).toBe(true)
+    expect(isOff(tool('이름 바꾸기'))).toBe(true)
 
     server.commit()
     await server.respond()
-    await waitFor(() => expect(isOff(tool('이름 변경'))).toBe(false))
+    await waitFor(() => expect(isOff(tool('이름 바꾸기'))).toBe(false))
     expect(alertText()).toBeNull()
   })
 
@@ -1320,7 +1320,7 @@ describe('이름 변경 — 시간 제한 · «모름» · 떠나 있는 동안'
 
     await waitFor(() => expect(alertText()).toBe(SERVER_ERROR))
     expect(within(treeRegion()).getAllByRole('alert')).toHaveLength(1)
-    expect(within(treeRegion()).queryByText(/떠나 있는 동안/)).toBeNull()
+    expect(within(treeRegion()).queryByText(/이전에 변경하지 못한/)).toBeNull()
   })
 })
 
@@ -1393,7 +1393,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
   async function renameHeld(server: ReturnType<typeof server2>, title: string, fake: boolean) {
     await open(server.overrides)
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     if (fake) vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     typeAndEnter(title)
     expect(server.held).toHaveLength(1)
@@ -1441,20 +1441,20 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    await waitFor(() => expect(alertText()).toBe('응답이 없어 서버를 다시 읽었더니 이름이 바뀌지 않았습니다'))
+    await waitFor(() => expect(alertText()).toBe('이름을 변경하지 못했습니다. 다시 시도하세요.'))
     expect(menuButton('회원관리')).toBeTruthy()
 
     // 끊긴 요청이 늦게 커밋한다 — 새 트리에서 다시 바꾸면 409 가 앞서 보낸 내 제목을 싣는다.
     server.commit()
-    const CHANGED = '다른 사람이 이 메뉴를 먼저 바꿨습니다'
+    const CHANGED = '다른 곳에서 메뉴를 먼저 바꿨습니다'
     server.updateMenu.mockImplementationOnce(async () => {
       throw new ApiError(409, 'conflict', CHANGED, [{ path: 'title', code: 'menu-title-changed', message: CHANGED, current: '회원' }], true)
     })
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('회원 모음')
-    expect(await within(treeRegion()).findByText('지금 저장된 제목이 앞서 보낸 글과 같습니다')).toBeTruthy()
-    expect(within(treeRegion()).queryByText('다른 사람이 이 제목을 바꿨습니다')).toBeNull()
+    expect(await within(treeRegion()).findByText('저장된 제목이 이전에 보낸 내용과 같습니다')).toBeTruthy()
+    expect(within(treeRegion()).queryByText('다른 곳에서 제목을 변경했습니다')).toBeNull()
   })
 
   /**
@@ -1470,10 +1470,10 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    const lead = await within(treeRegion()).findByText('다른 사람이 이 제목을 바꿨습니다')
+    const lead = await within(treeRegion()).findByText('다른 곳에서 제목을 변경했습니다')
     expect(within(lead.closest<HTMLElement>('[role="alert"]')!).getByText('밥의 메뉴')).toBeTruthy()
 
-    fireEvent.click(within(treeRegion()).getByRole('button', { name: '내 글로 덮기', hidden: true }))
+    fireEvent.click(within(treeRegion()).getByRole('button', { name: '내 내용으로 저장', hidden: true }))
     await waitFor(() => expect(server.updateMenu).toHaveBeenCalledTimes(2))
     expect(server.updateMenu.mock.calls[1]![2]).toEqual({ title: '앨리스의 메뉴', base: { title: '밥의 메뉴' } })
   })
@@ -1489,12 +1489,12 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     await renameHeld(server, '회원', true)
     server.failReads(new ApiError(500, 'internal', '서버 오류가 발생했습니다', [], true))
     await advance(WRITE_DEADLINE_MS)
-    expect(alertText()).toBe('응답이 없고, 이름이 바뀌었는지 확인하지도 못했습니다')
+    expect(alertText()).toBe('이름이 변경됐는지 확인하지 못했습니다')
 
     server.failReads(null)
     await leaveAndReturn(true)
     vi.useRealTimers()
-    expect(alertText()).toBe('응답이 없고, 이름이 바뀌었는지 확인하지도 못했습니다')
+    expect(alertText()).toBe('이름이 변경됐는지 확인하지 못했습니다')
     expect(menuButton('회원관리')).toBeTruthy()
 
     server.commit()
@@ -1541,7 +1541,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     )
     await screen.findByText('회원관리')
     fireEvent.click(menuButton('회원관리'))
-    fireEvent.click(tool('이름 변경'))
+    fireEvent.click(tool('이름 바꾸기'))
     typeAndEnter('회원')
     expect(server.held).toHaveLength(1)
 
@@ -1552,7 +1552,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
 
     fireEvent.click(screen.getByRole('button', { name: '일번으로' }))
     await screen.findByText('회원관리')
-    await waitFor(() => expect(alertText()).toBe('이 화면을 떠나 있는 동안 이름을 바꾸지 못했습니다 — 서버 오류가 발생했습니다'))
+    await waitFor(() => expect(alertText()).toBe('이전에 변경하지 못한 이름이 있습니다. 서버 오류가 발생했습니다'))
   })
 
   /**
@@ -1605,9 +1605,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     vi.useRealTimers()
     fireEvent.click(screen.getByRole('link', { name: `${PROJECT_NAME} 열기` }))
     await waitFor(() => expect(menuButton('회원관리')).toBeTruthy())
-    expect(alertText()).toBe(
-      '이 화면을 떠나 있는 동안 이름을 바꾸지 못했습니다 — 응답이 없어 서버를 다시 읽었더니 이름이 바뀌지 않았습니다',
-    )
+    expect(alertText()).toBe('이전에 변경하지 못한 이름이 있습니다. 이름을 변경하지 못했습니다. 다시 시도하세요.')
   })
 
   /**
@@ -1656,7 +1654,7 @@ describe('이름 변경 — 판정의 말이 지금 떠 있는 트리에 닿는�
     server.failReads(new ApiError(500, 'internal', '서버 오류가 발생했습니다', [], true))
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    expect(alertText()).toBe('응답이 없고, 이름이 바뀌었는지 확인하지도 못했습니다')
+    expect(alertText()).toBe('이름이 변경됐는지 확인하지 못했습니다')
 
     server.failReads(new ApiError(401, 'unauthenticated', '로그인이 필요합니다'))
     fireEvent.click(within(treeRegion()).getByRole('button', { name: '다시 확인', hidden: true }))

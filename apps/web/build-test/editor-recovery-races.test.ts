@@ -213,7 +213,7 @@ describe.skipIf(!전제.ok)('수습 · 재연결 · 다시 읽기의 겹침', ()
       console.log(`[창 안 ack] ${log.lines.join(' · ')} · 화면 ${JSON.stringify(shown)} · 서버 ${JSON.stringify(landed)}`)
       expect(landed).toEqual({ head: 2, content: ['창 안에서 친 글'] })
       const sameAsServer = shown.canvas.includes('창 안에서 친 글')
-      const saysStale = shown.notices.some((notice) => notice.includes('화면이 최신이 아닙니다'))
+      const saysStale = shown.notices.some((notice) => notice.includes('최신 변경을 불러오지 못했습니다'))
       expect({ 화면이서버와같거나낡았다고말한다: sameAsServer || saysStale, 화면: shown }).toEqual({
         화면이서버와같거나낡았다고말한다: true,
         화면: shown,

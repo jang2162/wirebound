@@ -187,7 +187,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
     ]
     const spots: [string, (page: Page) => Promise<void>][] = [
       [
-        'S8 우측 패널 탭 · ↓',
+        'S8 오른쪽 패널 탭 · ↓',
         async (page) => {
           await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
           await page.getByRole('tab', { name: '상호작용' }).click()
@@ -195,7 +195,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         },
       ],
       [
-        'S8 우측 패널 탭 · Escape',
+        'S8 오른쪽 패널 탭 · Escape',
         async (page) => {
           await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
           await page.getByRole('tab', { name: '상호작용' }).click()
@@ -203,7 +203,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         },
       ],
       [
-        'S8 우측 패널 탭 · Delete',
+        'S8 오른쪽 패널 탭 · Delete',
         async (page) => {
           await canvasFrame(page).locator('[data-wb-id="n_text0000002"]').click()
           await page.getByRole('tab', { name: '상호작용' }).click()
@@ -225,9 +225,9 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
     }
     const all = '글 0,카드[글 1,글 2,글 3],글 4,단추'
     expect(results).toEqual({
-      'S8 우측 패널 탭 · ↓': { selected: 'n_text0000003', server: all },
-      'S8 우측 패널 탭 · Escape': { selected: null, server: all },
-      'S8 우측 패널 탭 · Delete': { selected: null, server: '글 0,카드[글 1,글 3],글 4,단추' },
+      'S8 오른쪽 패널 탭 · ↓': { selected: 'n_text0000003', server: all },
+      'S8 오른쪽 패널 탭 · Escape': { selected: null, server: all },
+      'S8 오른쪽 패널 탭 · Delete': { selected: null, server: '글 0,카드[글 1,글 3],글 4,단추' },
     })
   })
 
@@ -381,7 +381,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         held: 2,
         canary: { reset: true, bob: 200 },
         server: '글 1 (bob),가기,글 2,가기',
-        alerts: [expect.stringContaining('연결이 다시 붙어 페이지를 서버 상태로 다시 불러왔습니다')],
+        alerts: [expect.stringContaining('다시 연결되어 페이지를 새로 불러왔습니다')],
       },
       {
         name: 'V4b 복원 → 배너 «다시 불러오기»',
@@ -402,7 +402,7 @@ describe.skipIf(!전제.ok)('E1 좁은 반증 대응 — 실브라우저', () =>
         held: 1,
         canary: { failed: 1 },
         server: '글 1,글 2,가기',
-        alerts: [expect.stringMatching(/편집 1개가 취소됐습니다.*페이지 목록을 읽지 못해 붙이지 못했습니다/)],
+        alerts: [expect.stringMatching(/편집 1개가 취소되었습니다.*페이지 목록을 불러오지 못해 붙여넣지 못했습니다/)],
       },
     ])
   })

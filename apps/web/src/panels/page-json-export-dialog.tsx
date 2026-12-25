@@ -24,11 +24,11 @@ import { ShellDialog } from '../shell/shell-dialog'
 import type { PageJsonExport } from './page-json-export'
 
 export const EXPORT_COPIED = '클립보드에 복사했습니다'
-export const EXPORT_COPY_FAILED = '복사하지 못했습니다 — 글 상자의 글을 골라 직접 복사하세요'
+export const EXPORT_COPY_FAILED = '복사하지 못했습니다. 내용을 직접 선택해 복사하세요.'
 
 /** 상자의 제목 — 그 줄의 페이지를 말한다. */
 export function exportDialogTitle(title: string): string {
-  return `JSON 내보내기 — ${title}`
+  return `‘${title}’ JSON 내보내기`
 }
 
 export function PageJsonExportDialog(props: { exporter: PageJsonExport; focusFallback?: () => HTMLElement | null }): ReactElement | null {
@@ -98,7 +98,7 @@ function ExportBody(props: { view: NonNullable<PageJsonExport['view']> }): React
         <Button color="neutral" onClick={() => void copy()}>
           클립보드에 복사
         </Button>
-        <Button onClick={() => downloadTextFile(fileName, text)}>파일로 받기</Button>
+        <Button onClick={() => downloadTextFile(fileName, text)}>파일 다운로드</Button>
       </div>
     </div>
   )

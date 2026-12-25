@@ -88,7 +88,7 @@ const WEIGHT = grid(
   'g_w',
   {},
   [
-    col('몫', {}, [
+    col('너비 비율', {}, [
       {
         id: 'f_out',
         type: 'Flex',

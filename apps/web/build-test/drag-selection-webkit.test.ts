@@ -39,7 +39,7 @@ describe.skipIf(!전제.ok || !웹킷)('카드 끌기와 글자 고르기 — We
   it('컴포넌트 카드를 캔버스 위까지 끌어도 고른 글자가 없다 · 놓으면 넣어진다', async () => {
     const alice = await stack.login(stack.users.alice)
     const call = async (method: string, path: string, body?: unknown) => (await stack.request(alice, method, path, body)).body
-    const project = await call('POST', '/projects', { name: '글자 고르기', slug: `sel-${Date.now().toString(36)}` })
+    const project = await call('POST', '/projects', { name: '글자 선택', slug: `sel-${Date.now().toString(36)}` })
     const menu = await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '메뉴' })
     const made = await call('POST', `/projects/${project.id}/pages`, { menuNodeId: menu.id, title: '페이지' })
     const context = await browser.newContext({ baseURL: stack.webUrl, viewport: { width: 1440, height: 900 } })

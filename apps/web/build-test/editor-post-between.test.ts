@@ -84,7 +84,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
           await page.getByRole('tab', { name: /^코멘트/ }).click()
           await hold.waitForWaiters(1)
           await page.getByLabel('새 코멘트', { exact: true }).fill('사이에 낀 게시')
-          await page.getByRole('button', { name: '코멘트 달기' }).click()
+          await page.getByRole('button', { name: '등록' }).click()
           await hold.waitForWaiters(2)
           await page.getByRole('tab', { name: '컴포넌트' }).click()
           const second = page.locator('.wb-shell-panel textarea').first()
@@ -106,7 +106,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
         // eslint-disable-next-line no-console
         console.log(`[사이 게시 ${delay}ms] ${lines.join(' · ')} · 서버 ${JSON.stringify(final)}`)
 
-        expect({ 서버: final, 취소통지: alerts.some((text) => text.includes('취소됐습니다')) }).toEqual({
+        expect({ 서버: final, 취소통지: alerts.some((text) => text.includes('취소되었습니다')) }).toEqual({
           서버: { head: 4, content: ['편집 B#1'] },
           취소통지: false,
         })
@@ -147,7 +147,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
         await page.getByRole('tab', { name: /^코멘트/ }).click()
         await hold.waitForWaiters(1)
         await page.getByLabel('새 코멘트', { exact: true }).fill('사이에 낀 게시')
-        await page.getByRole('button', { name: '코멘트 달기' }).click()
+        await page.getByRole('button', { name: '등록' }).click()
         await hold.waitForWaiters(2)
         await page.getByRole('tab', { name: '컴포넌트' }).click()
         const second = page.locator('.wb-shell-panel textarea').first()
@@ -181,7 +181,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
       expect(order.every((index, i) => index >= 0 && (i === 0 || index > order[i - 1]!))).toBe(true)
       expect({ 서버: final, 통지: said }).toEqual({
         서버: { head: 3, content: ['편집 A#1'] },
-        통지: '페이지가 이미 변경되었습니다 (요청 baseSeq 2, 현재 3) — 떠난 페이지에서 보낸 편집 1개가 저장되지 않았습니다. 그 페이지를 다시 열어 확인하세요.',
+        통지: '페이지가 이미 변경되었습니다 (요청 baseSeq 2, 현재 3) 떠난 페이지에서 보낸 편집 1개가 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
       })
     } finally {
       await context.close()
@@ -239,7 +239,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
         await page.getByRole('tab', { name: /^코멘트/ }).click()
         await hold.waitForWaiters(1)
         await page.getByLabel('새 코멘트', { exact: true }).fill('사이에 낀 게시')
-        await page.getByRole('button', { name: '코멘트 달기' }).click()
+        await page.getByRole('button', { name: '등록' }).click()
         await hold.waitForWaiters(2)
         await page.getByRole('tab', { name: '컴포넌트' }).click()
         const second = page.locator('.wb-shell-panel textarea').first()
@@ -279,7 +279,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
       // 성질 — 서버에 B 가 있으면 한 줄은 그것을 저장 안 됨으로 말하지 않는다(이 판: «모름»).
       expect({ 서버: final, 한줄: said }).toEqual({
         서버: { head: 4, content: ['편집 B#1'] },
-        한줄: '로그아웃 전에 보낸 편집 1개의 답을 받지 못해 서버에 반영됐는지 알 수 없습니다. 다시 로그인해 그 페이지를 확인하세요.',
+        한줄: '로그아웃 전 편집 1개가 저장됐는지 확인하지 못했습니다. 다시 로그인해 확인하세요.',
       })
     } finally {
       await context.close()

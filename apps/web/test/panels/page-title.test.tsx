@@ -88,20 +88,20 @@ describe('«페이지 이름» 칸 — 저장', () => {
 })
 
 describe('«페이지 이름» 칸 — 충돌', () => {
-  it('남이 먼저 바꿨으면 409 로 알고 그 사람의 이름을 보인다 — «내 글로 덮기»는 그 이름을 바탕으로 다시 보낸다', async () => {
+  it('남이 먼저 바꿨으면 409 로 알고 그 사람의 이름을 보인다 — «내 내용으로 저장»는 그 이름을 바탕으로 다시 보낸다', async () => {
     const server = titleServer('회원 목록')
     await openInfo(server)
     fireEvent.change(titleBox(), { target: { value: '내 이름' } })
     server.rename('밥의 이름')
     fireEvent.click(saveButton())
 
-    const lead = await screen.findByText('다른 사람이 이 제목을 바꿨습니다')
+    const lead = await screen.findByText('다른 곳에서 제목을 변경했습니다')
     const conflict = lead.closest<HTMLElement>('[role="alert"]')!
     expect(within(conflict).getByText('밥의 이름')).toBeTruthy()
     // 친 글은 남는다.
     expect(titleBox().value).toBe('내 이름')
 
-    fireEvent.click(within(conflict).getByRole('button', { name: '내 글로 덮기' }))
+    fireEvent.click(within(conflict).getByRole('button', { name: '내 내용으로 저장' }))
     await waitFor(() => expect(server.bodies.at(-1)).toEqual({ title: '내 이름', base: { title: '밥의 이름' } }))
     expect(await screen.findByText('이름을 저장했습니다')).toBeTruthy()
   })

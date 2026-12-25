@@ -45,7 +45,7 @@ const PAGE_TITLE = '회원 목록'
 /** 하네스가 세션으로 내는 사용자. */
 const MY_ID = 'u-1'
 /** 다시 읽기로 판정했더니 서버 값이 같을 때(`page-description.tsx`의 `MATCHED`). */
-const MATCHED = '응답이 없어 서버를 다시 읽었더니 서버의 설명이 이 글과 같습니다'
+const MATCHED = '저장된 설명이 작성한 내용과 같습니다'
 
 const PROJECT: ProjectView = {
   id: PROJECT_ID,
@@ -81,7 +81,7 @@ function commentBox(): HTMLTextAreaElement {
 }
 
 function submitButton(): HTMLButtonElement {
-  return screen.getByRole('button', { name: '코멘트 달기' }) as HTMLButtonElement
+  return screen.getByRole('button', { name: '등록' }) as HTMLButtonElement
 }
 
 /** 편집 모드의 «페이지 정보» 탭을 연다 — 이름 · 설명 편집기가 서는 자리다(뷰 모드의 같은 탭은 읽기만 한다). */
@@ -249,7 +249,7 @@ function descriptionServer(
         const value = body.description ?? null
         const base = body.base as { description?: string | null } | undefined
         if ((behavior.compareBase ?? false) && base !== undefined && !samePageMeta(base.description ?? null, stored)) {
-          const message = '다른 사람이 이 페이지를 먼저 바꿨습니다'
+          const message = '다른 곳에서 페이지를 먼저 바꿨습니다'
           return Promise.reject(
             new ApiError(409, 'conflict', message, [{ path: 'description', code: 'page-meta-changed', message, current: stored }], true),
           )
@@ -293,7 +293,7 @@ function descriptionServer(
 
 /** 409 `page-meta-changed` — 서버가 견준 지금 값(`current`)을 싣는다(`api/page-meta.ts`의 `metaConflict`). */
 function metaChanged(current: string | null): ApiError {
-  const message = '다른 사람이 이 페이지를 먼저 바꿨습니다'
+  const message = '다른 곳에서 페이지를 먼저 바꿨습니다'
   return new ApiError(409, 'conflict', message, [{ path: 'description', code: 'page-meta-changed', message, current }], true)
 }
 
@@ -535,10 +535,10 @@ async function login(user: SessionUser): Promise<void> {
  */
 describe('Q — 에디터를 떠났다 와도 나가 있는 쓰기가 제자리에 있다', () => {
   it('설명 — 에디터를 떠났다 와도 잠금이 남는다: 둘째 저장이 나갈 수 없다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...listProjects } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     type(box(), '매달린 저장 글')
     fireEvent.click(saveButton())
@@ -546,7 +546,7 @@ describe('Q — 에디터를 떠났다 와도 나가 있는 쓰기가 제자리�
 
     await leaveEditorAndReturn()
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     // **잠금이 셸과 함께 사라지면 여기서 상자와 버튼이 열린다**(Chrome 에서 잰 고장 방식). 그러면 둘째
     // 저장이 나가고, 늦게 온 첫째가 둘째를 덮어 화면은 «저장했습니다»와 함께 DB 에 없는 값을 보인다.
@@ -561,10 +561,10 @@ describe('Q — 에디터를 떠났다 와도 나가 있는 쓰기가 제자리�
   })
 
   it('설명 — 떠났다 온 방문에 응답이 닿는다: 돌아와 읽은 옛 값이 아니라 저장된 값과 «저장했습니다»가 선다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...listProjects } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     type(box(), '매달린 저장 글')
     fireEvent.click(saveButton())
@@ -573,7 +573,7 @@ describe('Q — 에디터를 떠났다 와도 나가 있는 쓰기가 제자리�
     await leaveEditorAndReturn()
     toInfo()
     // 돌아와 건 조회는 쓰기가 커밋되기 **전**에 읽었다 — 옛 값이다.
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     await server.respond()
 
@@ -585,10 +585,10 @@ describe('Q — 에디터를 떠났다 와도 나가 있는 쓰기가 제자리�
   })
 
   it('설명 — 에디터 밖에 있는 동안 끝난 쓰기: 돌아오면 풀려 있고 서버에서 다시 읽은 저장된 값이 선다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...listProjects } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     type(box(), '밖에서 끝난 저장 글')
     fireEvent.click(saveButton())
@@ -684,7 +684,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
   async function saveWithFakeTimers(server: ReturnType<typeof descriptionServer>, text: string): Promise<void> {
     await openPage(DOC, { apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     type(box(), text)
     fireEvent.click(saveButton())
@@ -692,7 +692,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
   }
 
   it('시간이 되기 전에는 아무 말도 없고 잠겨 있다 — 시간이 되면 요청을 끊는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveWithFakeTimers(server, '시간 넘긴 글')
 
     await advance(WRITE_DEADLINE_MS - 1)
@@ -707,7 +707,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
   })
 
   it('서버 값이 보낸 값과 같으면 원하던 상태다 — «같습니다»(«저장했습니다»가 아니다)·풀림·초안 비움', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveWithFakeTimers(server, '시간 넘긴 글')
     // 서버는 썼는데 응답만 안 온다.
     server.commit()
@@ -732,15 +732,13 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
   })
 
   it('서버 값이 다르면 저장되지 않았다고 말하고 초안을 남긴다 — 다시 저장할 수 있다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveWithFakeTimers(server, '시간 넘긴 글')
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
 
-    await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toBe('응답이 없어 서버를 다시 읽었더니 이 설명은 저장되지 않았습니다'),
-    )
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('설명을 저장하지 못했습니다. 다시 시도하세요.'))
     expect(box().disabled).toBe(false)
     expect(box().value).toBe('시간 넘긴 글')
     expect(saveButton().disabled).toBe(false)
@@ -758,7 +756,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
    * 바탕으로** 싣는가로 잰다.
    */
   it('서버 값이 내 글도 바탕도 아니면 다른 사람이 바꾼 것이다 — 충돌 화면이 서고, 덮기는 다시 읽은 값을 바탕으로 싣는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveWithFakeTimers(server, '시간 넘긴 글')
     // 내 쓰기는 서버에 안 닿았고, 그 사이 남이 저장했다.
     server.overwrite('남이 저장한 글')
@@ -766,16 +764,16 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
 
-    const lead = await screen.findByText('다른 사람이 이 설명을 바꿨습니다')
+    const lead = await screen.findByText('다른 곳에서 설명을 변경했습니다')
     const conflict = lead.closest<HTMLElement>('[role="alert"]')
     expect(conflict).not.toBeNull()
-    expect(screen.queryByText('응답이 없어 서버를 다시 읽었더니 이 설명은 저장되지 않았습니다')).toBeNull()
+    expect(screen.queryByText('설명을 저장하지 못했습니다. 다시 시도하세요.')).toBeNull()
     expect(box().disabled).toBe(false)
     expect(box().value).toBe('시간 넘긴 글')
 
-    fireEvent.click(within(conflict!).getByRole('button', { name: '내 글로 덮기' }))
+    fireEvent.click(within(conflict!).getByRole('button', { name: '내 내용으로 저장' }))
     await waitFor(() => expect(server.bases).toHaveLength(2))
-    expect(server.bases).toEqual([{ description: '서버 값' }, { description: '남이 저장한 글' }])
+    expect(server.bases).toEqual([{ description: '저장된 값' }, { description: '남이 저장한 글' }])
     await server.respond(1)
   })
 
@@ -791,46 +789,44 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
    * 같으면 late …»와 함께 죽는다 — 판정 표의 주인은 그쪽, 화면의 주인은 이것.)
    */
   it('«저장되지 않았습니다» 뒤 끊긴 쓰기가 늦게 커밋되면, 더 쳐서 저장한 409 는 다른 사람이 아니라 앞서 보낸 내 글이다 — 덮기로 더 친 글이 선다', async () => {
-    const server = descriptionServer('서버 값', { compareBase: true })
+    const server = descriptionServer('저장된 값', { compareBase: true })
     await saveWithFakeTimers(server, '앞 글')
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toBe('응답이 없어 서버를 다시 읽었더니 이 설명은 저장되지 않았습니다'),
-    )
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('설명을 저장하지 못했습니다. 다시 시도하세요.'))
 
     // 끊긴 쓰기가 서버에서 늦게 커밋한다(Chrome: 행 잠금이 풀린 뒤).
     server.commit(0)
     type(box(), '앞 글에 더 친 글')
     fireEvent.click(saveButton())
 
-    const lead = await screen.findByText('지금 저장된 설명이 앞서 보낸 글과 같습니다')
+    const lead = await screen.findByText('저장된 설명이 이전에 보낸 내용과 같습니다')
     const conflict = lead.closest<HTMLElement>('[role="alert"]')
     expect(conflict).not.toBeNull()
-    expect(screen.queryByText('다른 사람이 이 설명을 바꿨습니다')).toBeNull()
+    expect(screen.queryByText('다른 곳에서 설명을 변경했습니다')).toBeNull()
     expect(within(conflict!).getByText('앞 글')).toBeTruthy()
     expect(box().value).toBe('앞 글에 더 친 글')
 
-    fireEvent.click(within(conflict!).getByRole('button', { name: '지금 글로 덮기' }))
+    fireEvent.click(within(conflict!).getByRole('button', { name: '작성한 내용으로 저장' }))
     await waitFor(() => expect(server.bases).toHaveLength(3))
-    expect(server.bases).toEqual([{ description: '서버 값' }, { description: '서버 값' }, { description: '앞 글' }])
+    expect(server.bases).toEqual([{ description: '저장된 값' }, { description: '저장된 값' }, { description: '앞 글' }])
     await server.respond(1)
 
     expect(await screen.findByText('설명을 저장했습니다')).toBeTruthy()
     expect(server.stored()).toBe('앞 글에 더 친 글')
-    expect(screen.queryByText('지금 저장된 설명이 앞서 보낸 글과 같습니다')).toBeNull()
+    expect(screen.queryByText('저장된 설명이 이전에 보낸 내용과 같습니다')).toBeNull()
   })
 
   it('다시 읽기도 실패하면 모른다 — 잠금을 쥔 채 «다시 확인»을 주고, 누르면 판정한다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveWithFakeTimers(server, '시간 넘긴 글')
     server.failReads(true)
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
 
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('응답이 없고, 저장됐는지 확인하지도 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('저장됐는지 확인하지 못했습니다'))
     // **풀지 않는다** — 모르는 채 풀면 둘째 저장이 나가 늦게 커밋될 수 있는 첫째와 겹친다(Q).
     expect(box().disabled).toBe(true)
     expect(saveButton().disabled).toBe(true)
@@ -852,13 +848,13 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
    * 혼자 죽는 변조: `attempt`가 다시 읽기의 401 을 «모름»으로 둔다. 트리 케이스도 **함께** 죽는다 — 이 축의 주인은 이것이다.
    */
   it('«모름» 동안 세션이 끝났으면 «다시 확인»의 401 이 로그인 화면으로 간다 — «확인하지도 못했습니다»에 머물지 않는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveWithFakeTimers(server, '시간 넘긴 글')
     server.failReads(true)
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('응답이 없고, 저장됐는지 확인하지도 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('저장됐는지 확인하지 못했습니다'))
 
     server.failReads(true, new ApiError(401, 'unauthenticated', '로그인이 필요합니다'))
     fireEvent.click(screen.getByRole('button', { name: '다시 확인' }))
@@ -869,12 +865,12 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
   it('판정용 다시 읽기에도 시간 제한이 있다 — 매달리면 끊고 모른다: «다시 확인»이 선다', async () => {
     // **판정용 다시 읽기에 시간 제한이 없으면, 다시 읽기가 응답하지 않을 때 «확인 중»에 머물고 «다시 확인»도
     // 없다**(Chrome 에서 잰 고장 방식 — F5 말고 탈출구가 없고 초안을 잃는다).
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveWithFakeTimers(server, '시간 넘긴 글')
     server.holdReads(true)
 
     await advance(WRITE_DEADLINE_MS)
-    expect(screen.getByText('응답이 없어 저장됐는지 서버에서 확인하는 중입니다')).toBeTruthy()
+    expect(screen.getByText('저장됐는지 확인하는 중입니다')).toBeTruthy()
     expect(server.readSignals.at(-1)?.aborted).toBe(false)
 
     await advance(WRITE_DEADLINE_MS)
@@ -894,7 +890,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
   })
 
   it('늦게 온 원래 응답은 판정을 뒤집지 않는다', async () => {
-    const server = descriptionServer('서버 값', { ignoreAbort: true })
+    const server = descriptionServer('저장된 값', { ignoreAbort: true })
     await saveWithFakeTimers(server, '시간 넘긴 글')
 
     await advance(WRITE_DEADLINE_MS)
@@ -935,7 +931,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
     // 다시 보낸 것도 붙잡힌다 — 그동안은 «확인 중»이고 잠겨 있다.
     await waitFor(() => expect(server.keys).toHaveLength(2))
     expect(commentBox().disabled).toBe(true)
-    expect(screen.getByText('응답이 없어 반영됐는지 서버에서 확인하는 중입니다')).toBeTruthy()
+    expect(screen.getByText('저장됐는지 확인하는 중입니다')).toBeTruthy()
 
     await server.respond(1)
 
@@ -994,7 +990,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
     vi.useRealTimers()
 
     // 첫 게시는 가짜 서버에 아직 붙잡혀 있다 — «안 달림»이라고 말하면 거짓이다.
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('응답이 없고, 반영됐는지 확인하지도 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('저장됐는지 확인하지 못했습니다'))
     expect(commentBox().disabled).toBe(true)
     expect(server.rows()).toHaveLength(0)
 
@@ -1018,7 +1014,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
 
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('응답이 없고, 반영됐는지 확인하지도 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('저장됐는지 확인하지 못했습니다'))
     expect(commentBox().disabled).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: '다시 확인' }))
@@ -1131,7 +1127,7 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
           sent.push(body.idempotencyKey)
           if (sent.length === 1) {
             listed = [comment('c-1', '다른 탭에서 고친 글')]
-            throw new ApiError(502, 'internal', '서버 응답을 이해할 수 없습니다')
+            throw new ApiError(502, 'internal', '서버 응답을 읽을 수 없습니다')
           }
           throw reused
         },
@@ -1141,7 +1137,7 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
     type(commentBox(), '원문')
     fireEvent.click(submitButton())
 
-    await screen.findByText('이 글은 이미 달렸고, 그 뒤 다른 곳에서 고쳐졌습니다 — 목록의 글이 지금 글입니다')
+    await screen.findByText('이미 등록한 코멘트입니다. 그 뒤 다른 곳에서 내용을 수정했습니다.')
     expect(sent).toHaveLength(2)
     expect(sent[1]).toBe(sent[0])
     expect(commentBox().value).toBe('')
@@ -1151,7 +1147,7 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
   })
 
   it('502 — 서버가 이미 달았으면 같은 키로 다시 보내 그 행을 받는다: 한 행이고 고쳐 달 틈이 없다', async () => {
-    const server = await lostAfterCommit(new ApiError(502, 'internal', '서버 응답을 이해할 수 없습니다'))
+    const server = await lostAfterCommit(new ApiError(502, 'internal', '서버 응답을 읽을 수 없습니다'))
 
     expect(server.keys).toHaveLength(2)
     expect(server.keys[1]).toBe(server.keys[0])
@@ -1168,7 +1164,7 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
 
   it('봉투 없는 500 은 앞단이 낸 것이다 — 모른다: 같은 판으로 한 행', async () => {
     // Vite 개발 프록시는 api 가 요청을 쥔 채 죽으면 `500 text/plain` 빈 본문을 준다(잰 값 — `knownRejection`).
-    const server = await lostAfterCommit(new ApiError(500, 'internal', '서버 응답을 이해할 수 없습니다'))
+    const server = await lostAfterCommit(new ApiError(500, 'internal', '서버 응답을 읽을 수 없습니다'))
 
     expect(server.keys[1]).toBe(server.keys[0])
     expect(server.rows()).toHaveLength(1)
@@ -1203,7 +1199,7 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
     fireEvent.click(submitButton())
 
     await waitFor(() => expect(server.keys).toHaveLength(2))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('응답이 없고, 반영됐는지 확인하지도 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('저장됐는지 확인하지 못했습니다'))
     expect(screen.getByRole('button', { name: '다시 확인' })).toBeTruthy()
     expect(commentBox().disabled).toBe(true)
   })
@@ -1242,8 +1238,8 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     await toCommentTab()
     // 첫 게시도, 같은 키로 다시 보낸 것도 503 이다(서버가 잠깐 못 받는다) — 모른다.
-    server.failNext(new ApiError(503, 'internal', '서버 응답을 이해할 수 없습니다'))
-    server.failNext(new ApiError(503, 'internal', '서버 응답을 이해할 수 없습니다'))
+    server.failNext(new ApiError(503, 'internal', '서버 응답을 읽을 수 없습니다'))
+    server.failNext(new ApiError(503, 'internal', '서버 응답을 읽을 수 없습니다'))
     type(commentBox(), '매달린 말')
     fireEvent.click(submitButton())
     await waitFor(() => expect(screen.getByRole('button', { name: '다시 확인' })).toBeTruthy())
@@ -1334,7 +1330,7 @@ describe('멱등 키 — 같은 초안은 같은 키를 싣고, 성공·고침·
     const server = commentServer()
     await lateCommitWhileResending(server)
 
-    expect(screen.getByText('번호를 화면에 반영하지 못했습니다 — 새로고침하면 맞춰집니다')).toBeTruthy()
+    expect(screen.getByText('코멘트 번호를 표시하지 못했습니다. 새로고침하세요.')).toBeTruthy()
   })
 
   it('다시 보낸 게시는 첫 보내기의 연결 id 를 싣는다 — 그 사이 셸째 떠났다 왔어도', async () => {
@@ -1347,8 +1343,8 @@ describe('멱등 키 — 같은 초안은 같은 키를 싣고, 성공·고침·
     await toCommentTab()
     live.holder.set('wsc_old')
     // 첫 보내기도 다시 보낸 것도 모른다 — «다시 확인»에 선다.
-    server.failNext(new ApiError(503, 'internal', '서버 응답을 이해할 수 없습니다'))
-    server.failNext(new ApiError(503, 'internal', '서버 응답을 이해할 수 없습니다'))
+    server.failNext(new ApiError(503, 'internal', '서버 응답을 읽을 수 없습니다'))
+    server.failNext(new ApiError(503, 'internal', '서버 응답을 읽을 수 없습니다'))
     type(commentBox(), '셸을 넘는 말')
     fireEvent.click(submitButton())
     await waitFor(() => expect(screen.getByRole('button', { name: '다시 확인' })).toBeTruthy())
@@ -1460,10 +1456,10 @@ describe('멱등 키 — 같은 초안은 같은 키를 싣고, 성공·고침·
  */
 describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰기는 다음 세션에 닿지 않는다', () => {
   it('다른 사람 — 앞 사람의 나가 있는 저장은 로그아웃에 끊기고, 다음 사람의 상자를 잠그지 않는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...listProjects, ...accounts } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     type(box(), '앨리스의 글')
     fireEvent.click(saveButton())
@@ -1476,7 +1472,7 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
     await login(BOB)
     await returnFromList()
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     // **세션이 장부를 끊지 않으면 여기서 밥의 상자가 꺼진다**(Chrome 에서 잰 고장 방식 — 앨리스의 쓰기가 잠근다).
     expect(box().disabled).toBe(false)
@@ -1486,10 +1482,10 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
   })
 
   it('다른 사람 — «확인하지도 못했습니다»로 남은 앞 사람의 쓰기가 다음 사람에게 넘어가지 않는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...listProjects, ...accounts } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     type(box(), '앨리스의 글')
     fireEvent.click(saveButton())
@@ -1503,12 +1499,12 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
     await login(BOB)
     await returnFromList()
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     // **세대가 바뀌어도 항목을 안 비우면 밥이 앨리스의 «모름»을 본다** — 꺼진 상자와 «다시 확인».
     expect(box().disabled).toBe(false)
     expect(screen.queryByRole('button', { name: '다시 확인' })).toBeNull()
-    expect(screen.queryByText('응답이 없고, 저장됐는지 확인하지도 못했습니다')).toBeNull()
+    expect(screen.queryByText('저장됐는지 확인하지 못했습니다')).toBeNull()
   })
 
   it('401 이 늦게 닿는 판 — 앞 사람의 다시 받기가 받은 401 은 다음 사람을 로그인 화면으로 보내지 않는다', async () => {
@@ -1544,10 +1540,10 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
     // 실브라우저는 로그아웃에 끊긴 쓰기의 응답을 버린다(첫 케이스). **끊겨도 응답을 내는 클라이언트**(장부가
     // 견딘다고 적은 부류 — R 절의 *"늦게 온 원래 응답은 …"*과 같은 가짜)면 그 401 이 밥의 방문이 선 뒤에
     // 뒷일로 닿는다. 그때 막는 것이 **칸 쓰기의 세대**다(`deliver`).
-    const server = descriptionServer('서버 값', { ignoreAbort: true })
+    const server = descriptionServer('저장된 값', { ignoreAbort: true })
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...listProjects, ...accounts } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '앨리스의 글')
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
@@ -1556,7 +1552,7 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
     await login(BOB)
     await returnFromList()
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     await server.fail(0, new ApiError(401, 'unauthenticated', '로그인이 필요합니다'))
 
@@ -1566,7 +1562,7 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
   })
 
   it('같은 사람 — 세션이 끊겨 다시 로그인한 새 세션은 앞 세션의 저장에 잠기지 않는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     let expired = false
     await openPage(DOC, {
       apiOverrides: {
@@ -1584,7 +1580,7 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
       },
     })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     type(box(), '만료 전의 글')
     fireEvent.click(saveButton())
@@ -1597,7 +1593,7 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
     await login(ALICE)
     await returnFromList()
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     // **사람은 같아도 세션이 다르다** — 로그아웃 단추가 아니라 401 이 세션을 끝낸 판이다.
     expect(box().disabled).toBe(false)
@@ -1606,10 +1602,10 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
   })
 
   it('앞 세션의 판정이 늦게 끝나도 다음 세션의 잠금을 풀지 않는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...listProjects, ...accounts } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     type(box(), '앨리스의 글')
     fireEvent.click(saveButton())
@@ -1623,7 +1619,7 @@ describe('세션을 넘지 않는다 — 세션이 끝나면 앞 세션의 쓰�
     await login(BOB)
     await returnFromList()
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     expect(box().disabled).toBe(false)
 
     type(box(), '밥의 글')
@@ -1679,10 +1675,10 @@ describe('탭 사이 — 다른 탭이 들어오면 나가 있던 쓰기는', ()
 
   it('같은 사람 — 다른 탭이 같은 사람으로 다시 들어와도 나가 있던 저장은 끊지 않는다: 응답이 오면 저장했다고 말한다', async () => {
     const hub = tabHub()
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: server.overrides, tabChannel: hub.channel })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '앨리스의 글')
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
@@ -1736,12 +1732,12 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
 
     await waitFor(() => expect(commentBox().disabled).toBe(false))
     expect(commentBox().value).toBe('')
-    expect(screen.getByText('목록을 다시 불러오는 중…')).toBeTruthy()
+    expect(screen.getByText('목록을 다시 불러오는 중')).toBeTruthy()
 
     // **양성 대조** — 다시 받기가 오면 목록에 서고 말이 사라진다.
     await server.releaseHeldLists()
     await waitFor(() => expect(screen.queryByText('달린 말')).not.toBeNull())
-    expect(screen.queryByText('목록을 다시 불러오는 중…')).toBeNull()
+    expect(screen.queryByText('목록을 다시 불러오는 중')).toBeNull()
   })
 
   it('다시 받기가 매달린 채 새 조회가 목록을 세우면 «다시 불러오는 중»도 내린다 — 매달린 것은 낡았다', async () => {
@@ -1751,7 +1747,7 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
     await post('달린 말')
     server.holdLists(true)
     await server.respond()
-    await waitFor(() => expect(screen.queryByText('목록을 다시 불러오는 중…')).not.toBeNull())
+    await waitFor(() => expect(screen.queryByText('목록을 다시 불러오는 중')).not.toBeNull())
     server.holdLists(false)
 
     // 탭을 오가면 새 조회가 나간다 — 게시가 커밋된 **뒤에** 낸 것이다.
@@ -1760,7 +1756,7 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
     await waitFor(() => expect(screen.queryByText('달린 말')).not.toBeNull())
 
     // 그 문장을 보이는 목록과 견주지 않으면 여기서 남는다(Chrome 에서 잰 고장 방식) — 매달린 다시 받기가 아직 안 끝났다.
-    expect(screen.queryByText('목록을 다시 불러오는 중…')).toBeNull()
+    expect(screen.queryByText('목록을 다시 불러오는 중')).toBeNull()
   })
 
   it('목록 다시 받기가 실패하면 목록은 그대로 두고 그렇다고 말한다 — 쓰기는 끝났다', async () => {
@@ -1773,7 +1769,7 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
     await server.respond()
     await server.failHeldLists(new ApiError(0, 'internal', '서버에 연결하지 못했습니다'))
 
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('목록을 다시 불러오지 못했습니다 — 서버에 연결하지 못했습니다'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('목록을 다시 불러오지 못했습니다. 서버에 연결하지 못했습니다'))
     // 다시 받기의 실패로 목록 자리를 통째로 «코멘트를 불러오지 못했습니다»로 바꾸면 이미 받은 목록이 사라진다.
     expect(screen.getByText('먼저 단 말')).toBeTruthy()
     expect(commentBox().disabled).toBe(false)
@@ -1825,12 +1821,12 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
     // **둘째는 달렸는데 목록에 없다 — 그래서 말이 남아야 한다.** 앞 것의 답이 뒤 것의 «도는 중»을 지우면
     // 방금 단 말이 통지 없이 빠진 목록이 선다(`REFRESH`의 번호 대조).
     expect(screen.queryByText('둘째')).toBeNull()
-    expect(screen.getByText('목록을 다시 불러오는 중…')).toBeTruthy()
+    expect(screen.getByText('목록을 다시 불러오는 중')).toBeTruthy()
 
     // **양성 대조** — 뒤 것이 오면 둘째가 서고 말이 사라진다.
     await server.releaseHeldLists()
     await waitFor(() => expect(screen.queryByText('둘째')).not.toBeNull())
-    expect(screen.queryByText('목록을 다시 불러오는 중…')).toBeNull()
+    expect(screen.queryByText('목록을 다시 불러오는 중')).toBeNull()
   })
 
   it('다시 받기가 둘 겹쳐 앞 것이 실패해도 그 실패는 말하지 않는다 — 뒤 것이 아직 돈다', async () => {
@@ -1843,7 +1839,7 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
 
     // 번호를 안 보면 여기서 «목록을 다시 불러오지 못했습니다»가 선다 — 뒤 것이 도는 중인데.
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getByText('목록을 다시 불러오는 중…')).toBeTruthy()
+    expect(screen.getByText('목록을 다시 불러오는 중')).toBeTruthy()
 
     await server.releaseHeldLists()
     await waitFor(() => expect(screen.queryByText('둘째')).not.toBeNull())
@@ -1883,10 +1879,10 @@ describe('쓰기가 끝나면 잠금이 풀린다 — 목록 다시 받기는 �
     // `loading`이라 응답이 설 자리가 없고 뒤이어 선 조회가 저장 전 값을 «설명을 저장했습니다»와 함께 보인다 — 번호(저장의
     // 응답은 받을 때 · 조회는 보낼 때)가 그것을 막는다(Chrome route 로 잰 고장 방식 — 이어 고쳐 저장하면 내 앞 저장을
     // «다른 사람이 바꿨습니다»로 보인다).
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '매달린 저장 글')
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
@@ -1939,10 +1935,10 @@ describe('설명 칸의 순서 — 409 · 판정용 다시 읽기', () => {
   it('409 가 돌아와 건 조회가 도는 중에 오면, 늦게 온 조회(409 전에 읽은 값)가 409 의 값을 덮지 않는다 — «이미 같습니다» 옆에 낡은 글이 서지 않는다', async () => {
     // 409 가 조회 `loading` 중에 올 때 `replace`가 아무것도 안 하면, 뒤이어 선 조회가 커밋 전 값을 «서버의 설명이 이미
     // 이 글과 같습니다» 옆에 세운다(Chrome route 로 잰 고장 방식).
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '같은 글')
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
@@ -1960,7 +1956,7 @@ describe('설명 칸의 순서 — 409 · 판정용 다시 읽기', () => {
     // 조회가 이제 온다 — 409 **전에** 읽은 값이다.
     await server.releaseReads(true)
 
-    await waitFor(() => expect(screen.queryByText('서버의 설명이 이미 이 글과 같습니다')).not.toBeNull())
+    await waitFor(() => expect(screen.queryByText('저장된 설명이 작성한 내용과 같습니다')).not.toBeNull())
     expect(box().value).toBe('같은 글')
     // 제목은 조회의 것이다 — 409 는 제목을 안 싣는다.
     expect(screen.getByRole('heading', { name: PAGE_TITLE })).toBeTruthy()
@@ -1969,10 +1965,10 @@ describe('설명 칸의 순서 — 409 · 판정용 다시 읽기', () => {
   it('판정용 다시 읽기의 답이 그 뒤에 낸 조회보다 늦게 와도 조회가 세운 값을 덮지 않는다 — 번호는 보낼 때다', async () => {
     // 판정용 다시 읽기는 **보낼 때** 번호를 받는다(`verify`의 `issue()`). 그 뒤에 떠났다 돌아와 건 조회가 더 늦게
     // 읽었으므로 더 새것이다. 받을 때 번호를 주면 먼저 읽은 판정 값이 그것을 덮는다.
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     type(box(), '내 글')
     fireEvent.click(saveButton())
@@ -2000,10 +1996,10 @@ describe('설명 칸의 순서 — 409 · 판정용 다시 읽기', () => {
   it('페이지를 옮기면 설명 조회를 요청째 끊는다 — 떠난 방문의 본문이 브라우저 연결을 쥐지 않는다', async () => {
     // 설명 패널의 조회도 `getPage`라 페이지 문서(Chrome 에서 잰 판은 1MB)를 통째로 받는다 — 캔버스의 조회와 같은 무게다.
     // 끊는 일 자체는 `api/http-client.ts`가 한다(`test/api/http-client.test.ts`의 «떠나면 …»). 여기는 패널이 싣고 끊는가.
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     server.holdReads(true)
     // 탭을 다녀와 본문을 다시 세운다 — 마운트의 조회가 다시 나간다.
     fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
@@ -2017,29 +2013,29 @@ describe('설명 칸의 순서 — 409 · 판정용 다시 읽기', () => {
     server.holdReads(false)
   })
 
-  it('돌아온 방문에 선 충돌에 덮을 초안이 없으면 «내 글로 덮기»를 안 보인다 — «확인» 하나다', async () => {
+  it('돌아온 방문에 선 충돌에 덮을 초안이 없으면 «내 내용으로 저장»를 안 보인다 — «확인» 하나다', async () => {
     // 저장을 내 둔 채 옆 페이지를 다녀오면 보낸 글은 떠날 때 버려진다(«페이지가 바뀌면 버린다»). 결말이 돌아온 **뒤에** 오면 충돌 화면이
     // 서는데, 거기 «내 글로 덮기»를 두면 눌러도 요청 0 · 통지 변화 0 이다(Chrome 에서 잰 고장 방식). 떠나 있는 **동안** 온
     // 판(아래 S 절)은 «확인»뿐이다 — 두 판의 말을 맞춘다.
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '내 글')
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
     toPage(OTHER_PAGE_TITLE)
     await waitFor(() => expect(box().value).toBe(''))
     toPage(PAGE_TITLE)
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     server.overwrite('남의 글')
     await server.fail(0, metaChanged('남의 글'))
 
-    const conflict = (await screen.findByText('다른 사람이 이 설명을 바꿨습니다')).closest<HTMLElement>('[role="alert"]')
+    const conflict = (await screen.findByText('다른 곳에서 설명을 변경했습니다')).closest<HTMLElement>('[role="alert"]')
     expect(conflict).not.toBeNull()
-    expect(within(conflict!).queryByRole('button', { name: '내 글로 덮기' })).toBeNull()
-    expect(within(conflict!).queryByRole('button', { name: '내 글 버리기' })).toBeNull()
+    expect(within(conflict!).queryByRole('button', { name: '내 내용으로 저장' })).toBeNull()
+    expect(within(conflict!).queryByRole('button', { name: '변경 사항 버리기' })).toBeNull()
     fireEvent.click(within(conflict!).getByRole('button', { name: '확인' }))
     expect(screen.queryByRole('alert')).toBeNull()
     expect(server.sent).toHaveLength(1)
@@ -2069,7 +2065,7 @@ describe('설명 칸의 순서 — 409 · 판정용 다시 읽기', () => {
  * | `Receiver.sees`가 늘 거짓(보는 방문도 못 본 것으로 — 실패가 칸과 장부에 **두 번** 선다) | 이 절은 안 죽는다 — 앞 절들의 실패 케이스 일곱(`page-description-edit` 둘 · `draft-store` 하나 · 이 파일 넷)이 `alert` 둘로 죽는다 |
  */
 describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 말한다 · 401 은 곧바로 로그인 화면이다', () => {
-  const MISSED = '이 페이지를 떠나 있는 동안 저장하지 못했습니다'
+  const MISSED = '이전에 저장하지 못한 내용이 있습니다'
 
   function toPage(title: string): void {
     fireEvent.click(within(screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })).getByRole('link', { name: title }))
@@ -2079,7 +2075,7 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
   async function saveAndLeave(server: ReturnType<typeof descriptionServer>, text: string): Promise<void> {
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), text)
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
@@ -2088,16 +2084,16 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
   }
 
   it('설명 — 옆 페이지에 가 있는 동안 저장이 실패하면, 돌아온 가가 그렇다고 말한다 · «확인»이 닫는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveAndLeave(server, '실패할 글')
     await server.fail(0, new ApiError(500, 'internal', '서버 오류가 발생했습니다'))
     // 나는 가의 일을 말하지 않는다 — 나의 칸은 나의 것이다.
     expect(screen.queryByRole('alert')).toBeNull()
 
     toPage(PAGE_TITLE)
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     // **장부가 남기지 않으면 여기서 통지가 없다** — 상자는 서버 값이고 «실패할 글»은 떠날 때 버려진다(«페이지가 바뀌면 버린다»).
-    expect(screen.getByRole('alert').textContent).toBe(`${MISSED} — 서버 오류가 발생했습니다`)
+    expect(screen.getByRole('alert').textContent).toBe(`${MISSED}. 서버 오류가 발생했습니다`)
     expect(box().disabled).toBe(false)
 
     fireEvent.click(screen.getByRole('button', { name: '확인' }))
@@ -2110,7 +2106,7 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
    * 있었으면 «서버의 설명이 이미 이 글과 같습니다»(`'mine'`)다. 그래서 결말은 칸의 판정이 돌려준 것이다.
    */
   it('설명 — 옆 페이지에 가 있는 동안 409 가 내 글을 실어 오면(누가 같은 글을 먼저 썼다) 돌아와도 실패라 말하지 않는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveAndLeave(server, '같은 글')
     server.overwrite('같은 글')
     await server.fail(0, metaChanged('같은 글'))
@@ -2127,15 +2123,15 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
    * 보낸 글은 페이지를 옮길 때 이미 버려졌다(«페이지가 바뀌면 버린다») — 문장은 덮기를 권하지 않고 단추도 «확인»뿐이다.
    */
   it('설명 — 옆 페이지에 가 있는 동안 409 가 다른 사람의 글을 실어 오면, 돌아온 가가 다른 사람이 바꿨다고 그 값과 함께 말한다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveAndLeave(server, '내 글')
     server.overwrite('남의 글')
     await server.fail(0, metaChanged('남의 글'))
 
     toPage(PAGE_TITLE)
     await waitFor(() => expect(box().value).toBe('남의 글'))
-    expect(screen.getByRole('alert').textContent).toBe(`${MISSED} — 다른 사람이 이 설명을 바꿨습니다 · 지금 저장된 설명: 남의 글`)
-    expect(screen.queryByRole('button', { name: '내 글로 덮기' })).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(`${MISSED}. 다른 곳에서 설명을 변경했습니다. 현재 설명: 남의 글`)
+    expect(screen.queryByRole('button', { name: '내 내용으로 저장' })).toBeNull()
   })
 
   /**
@@ -2144,18 +2140,16 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
    * 순간의 초안에서 들고 간다 — 떠날 때 초안은 버려져도(«페이지가 바뀌면 버린다») 그 쓰기의 판정은 그것을 안다.
    */
   it('설명 — «저장되지 않았습니다» 뒤 늦게 커밋된 내 앞 글을 떠나 있는 동안 409 가 실어 오면, 돌아온 가가 «다른 사람이 바꿨다» 대신 앞서 보낸 글과 같다고 말한다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     type(box(), '앞 글')
     fireEvent.click(saveButton())
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
-    await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toBe('응답이 없어 서버를 다시 읽었더니 이 설명은 저장되지 않았습니다'),
-    )
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('설명을 저장하지 못했습니다. 다시 시도하세요.'))
 
     // 끊긴 쓰기가 서버에서 늦게 커밋한다. 더 쳐서 저장하고(붙잡힘) 옆 페이지로 간다.
     server.commit(0)
@@ -2168,7 +2162,7 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
 
     toPage(PAGE_TITLE)
     await waitFor(() => expect(box().value).toBe('앞 글'))
-    expect(screen.getByRole('alert').textContent).toBe(`${MISSED} — 지금 저장된 설명이 앞서 보낸 글과 같습니다 · 지금 저장된 설명: 앞 글`)
+    expect(screen.getByRole('alert').textContent).toBe(`${MISSED}. 저장된 설명이 이전에 보낸 내용과 같습니다. 현재 설명: 앞 글`)
   })
 
   it('코멘트 — 옆 페이지에 가 있는 동안 삭제가 이유 없이 실패하면, 돌아온 가가 코멘트의 문장으로 말한다', async () => {
@@ -2190,11 +2184,11 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
     toPage(PAGE_TITLE)
     await screen.findByText('지울 말')
 
-    expect(screen.getByRole('alert').textContent).toBe(`${MISSED} — 코멘트를 저장하지 못했습니다`)
+    expect(screen.getByRole('alert').textContent).toBe(`${MISSED}. 코멘트를 저장하지 못했습니다`)
   })
 
   it('401 이면 옆 페이지에 머문 채 곧바로 로그인 화면이다 — 다음 읽기를 기다리지 않는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveAndLeave(server, '세션이 끝난 글')
 
     await server.fail(0, new ApiError(401, 'unauthenticated', '로그인이 필요합니다'))
@@ -2204,7 +2198,7 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
   })
 
   it('그 칸의 다음 쓰기가 나가면 남긴 실패는 지워진다 — 성공한 뒤 다시 서지 않는다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await saveAndLeave(server, '실패할 글')
     await server.fail(0, new ApiError(500, 'internal', '서버 오류가 발생했습니다'))
     toPage(PAGE_TITLE)
@@ -2227,8 +2221,8 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
  * 닿지만, 돌아온 본문이 마운트에서 지우면 통지 0 이다(Chrome 에서 설명 · 코멘트 둘 다 잰 고장 방식).
  */
 describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결말을 그릴 수 없을 때', () => {
-  const MISSED = '이 페이지를 떠나 있는 동안 저장하지 못했습니다'
-  const STAYED = '이 탭을 떠나 있는 동안 저장하지 못했습니다'
+  const MISSED = '이전에 저장하지 못한 내용이 있습니다'
+  const STAYED = '이전에 저장하지 못한 내용이 있습니다'
   const DELETED_KEY = 'idempotency-key-deleted'
 
   afterEach(() => {
@@ -2251,10 +2245,10 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
    * 혼자 죽는 변조: 설명 `land`의 `'base'` 갈래가 결말로 `null`을 돌려준다(칸에는 그대로 그린다).
    */
   it('설명 — 옆 페이지에 가 있는 동안 판정이 «저장되지 않았습니다»로 끝나면 돌아온 가가 그렇다고 말한다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { docs: { [OTHER_PAGE_ID]: DOC }, apiOverrides: server.overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '안 닿을 글')
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     fireEvent.click(saveButton())
@@ -2267,8 +2261,8 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
     expect(screen.queryByRole('alert')).toBeNull()
 
     toPage(PAGE_TITLE)
-    await waitFor(() => expect(box().value).toBe('서버 값'))
-    expect(screen.getByRole('alert').textContent).toBe(`${MISSED} — 응답이 없어 서버를 다시 읽었더니 이 설명은 저장되지 않았습니다`)
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
+    expect(screen.getByRole('alert').textContent).toBe(`${MISSED}. 설명을 저장하지 못했습니다. 다시 시도하세요.`)
   })
 
   /**
@@ -2297,10 +2291,10 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
     toPage(PAGE_TITLE)
     await waitFor(() => expect(commentBox().value).toBe(''))
 
-    expect(screen.getByRole('status').textContent).toBe('이 글은 이미 달렸고, 그 뒤 지워졌습니다')
+    expect(screen.getByRole('status').textContent).toBe('이미 등록한 코멘트이며 그 뒤 삭제되었습니다')
     expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '확인' }))
-    expect(screen.queryByText('이 글은 이미 달렸고, 그 뒤 지워졌습니다')).toBeNull()
+    expect(screen.queryByText('이미 등록한 코멘트이며 그 뒤 삭제되었습니다')).toBeNull()
   })
 
   /**
@@ -2326,7 +2320,7 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
     await waitFor(() => expect(pending).toHaveLength(2))
     await act(async () => pending[1]!(keyDeleted()))
     toPage(PAGE_TITLE)
-    await waitFor(() => expect(screen.queryByRole('status')?.textContent).toBe('이 글은 이미 달렸고, 그 뒤 지워졌습니다'))
+    await waitFor(() => expect(screen.queryByRole('status')?.textContent).toBe('이미 등록한 코멘트이며 그 뒤 삭제되었습니다'))
   })
 
   /**
@@ -2337,10 +2331,10 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
    * 하면 이것과 아래 충돌 케이스가 **함께** 죽는다 — 그 축의 주인은 이것이다.)
    */
   it('설명 — 같은 페이지의 다른 탭에 가 있는 동안 저장이 실패하면 돌아온 설명 탭이 «이 탭을 떠나 있는 동안 …»으로 말한다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...commentServer().overrides } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '실패할 글')
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
@@ -2350,7 +2344,7 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
 
     fireEvent.click(screen.getByRole('tab', { name: '페이지 정보' }))
     await waitFor(() => expect(box().disabled).toBe(false))
-    expect(screen.getByRole('alert').textContent).toBe(`${STAYED} — 서버 오류가 발생했습니다`)
+    expect(screen.getByRole('alert').textContent).toBe(`${STAYED}. 서버 오류가 발생했습니다`)
   })
 
   /**
@@ -2361,10 +2355,10 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
    * 이펙트가 아니라 «남긴 결말이 설 때마다»의 이펙트다). 그 이펙트째 떼면 아래 «제자리에서 … 한 번만 말한다»와 **함께** 죽는다.
    */
   it('설명 — 다른 탭에 가 있는 동안 저장이 충돌로 끝나면 돌아온 탭은 말만 하고 충돌 화면은 세우지 않는다 · 초안은 그대로다', async () => {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     await openPage(DOC, { apiOverrides: { ...server.overrides, ...commentServer().overrides } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '내 글')
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
@@ -2374,8 +2368,8 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
 
     fireEvent.click(screen.getByRole('tab', { name: '페이지 정보' }))
     await waitFor(() => expect(box().disabled).toBe(false))
-    expect(screen.getByRole('alert').textContent).toContain('다른 사람이 이 설명을 바꿨습니다 · 지금 저장된 설명: 남의 글')
-    expect(screen.queryByRole('button', { name: '내 글로 덮기' })).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain('다른 곳에서 설명을 변경했습니다. 현재 설명: 남의 글')
+    expect(screen.queryByRole('button', { name: '내 내용으로 저장' })).toBeNull()
     expect(box().value).toBe('내 글')
   })
 })
@@ -2410,10 +2404,10 @@ describe('그리는 갈래가 없는 동안 끝난 결말 — 강등된 viewer �
 
   /** 설명 저장을 붙잡아 둔 채 viewer 가 된다 — 상자가 사라질 때까지. */
   async function descriptionDemoted(): Promise<{ server: ReturnType<typeof descriptionServer>; setRole: (role: ProjectRole) => void }> {
-    const server = descriptionServer('서버 값')
+    const server = descriptionServer('저장된 값')
     const setRole = await openAs({ ...server.overrides, ...commentServer().overrides })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
     type(box(), '강등될 글')
     fireEvent.click(saveButton())
     await waitFor(() => expect(server.sent).toHaveLength(1))
@@ -2427,7 +2421,7 @@ describe('그리는 갈래가 없는 동안 끝난 결말 — 강등된 viewer �
     const server = commentServer()
     let reject: (caught: unknown) => void = () => {}
     const setRole = await openAs({
-      ...descriptionServer('서버 값').overrides,
+      ...descriptionServer('저장된 값').overrides,
       ...server.overrides,
       createComment: (() => new Promise((_resolve, fail) => (reject = fail))) as never,
     })
@@ -2449,14 +2443,14 @@ describe('그리는 갈래가 없는 동안 끝난 결말 — 강등된 viewer �
   it('설명 — 제자리에서 viewer 로 강등된 동안 끝난 저장 실패는 viewer 갈래가 곧바로 말한다 — «떠나 있는 동안»이 아니다', async () => {
     const { server } = await descriptionDemoted()
     await server.fail(0, new ApiError(500, 'internal', SERVER_ERROR))
-    await waitFor(() => expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual([`${HERE} — ${SERVER_ERROR}`]))
+    await waitFor(() => expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual([`${HERE}. ${SERVER_ERROR}`]))
   })
 
   /** 코멘트 — 같은 판. 혼자 죽는 변조: 코멘트의 폼 밖(`!canEdit`)이 `MissedNotice`를 안 둔다(`hosts` 변조는 위 설명 케이스와 함께 죽는다). */
   it('코멘트 — 제자리에서 viewer 로 강등된 동안 끝난 게시 실패는 폼 없는 갈래가 곧바로 말한다 — «떠나 있는 동안»이 아니다', async () => {
     const { fail } = await commentDemoted()
     await fail()
-    await waitFor(() => expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual([`${HERE} — ${SERVER_ERROR}`]))
+    await waitFor(() => expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual([`${HERE}. ${SERVER_ERROR}`]))
   })
 
   /**
@@ -2476,7 +2470,7 @@ describe('그리는 갈래가 없는 동안 끝난 결말 — 강등된 viewer �
 
     setRole('editor')
     await waitFor(() => expect(box().disabled).toBe(false))
-    expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual([`${HERE} — ${SERVER_ERROR}`])
+    expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual([`${HERE}. ${SERVER_ERROR}`])
   })
 
   /**
@@ -2493,7 +2487,7 @@ describe('그리는 갈래가 없는 동안 끝난 결말 — 강등된 viewer �
 
     setRole('editor')
     await waitFor(() => expect(commentBox().disabled).toBe(false))
-    expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual([`${HERE} — ${SERVER_ERROR}`])
+    expect(screen.getAllByRole('alert').map((el) => el.textContent)).toEqual([`${HERE}. ${SERVER_ERROR}`])
   })
 
   /**

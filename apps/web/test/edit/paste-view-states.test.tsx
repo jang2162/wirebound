@@ -128,7 +128,7 @@ describe('붙일 페이지에 없는 상태는 보임에서 빼고 말한다', (
       [ADMIN, GUEST],
     )
     await waitFor(() => expect(infoTexts()).toEqual([`${dropped} ${clearedOnlyNotice(1)}`]))
-    expect(dropped).toBe('상태 "관리자" 보임 1곳을 뺐습니다. 상태 "비로그인" 보임 1곳을 뺐습니다.')
+    expect(dropped).toBe('‘관리자’ 상태의 표시 설정 1개를 제외했습니다. ‘비로그인’ 상태의 표시 설정 1개를 제외했습니다.')
     expect(alertTexts()).toEqual([])
     expect(errorsOf(srv.held())).toEqual([])
   })
@@ -142,7 +142,7 @@ describe('붙일 페이지에 없는 상태는 보임에서 빼고 말한다', (
       ]),
     )
     expect(pasted.visibility).toEqual({ mode: 'only', states: ['s_admin'] })
-    await waitFor(() => expect(infoTexts()).toEqual(['상태 "비로그인" 보임 1곳을 뺐습니다.']))
+    await waitFor(() => expect(infoTexts()).toEqual(['‘비로그인’ 상태의 표시 설정 1개를 제외했습니다.']))
     expect(errorsOf(srv.held())).toEqual([])
   })
 
@@ -152,7 +152,7 @@ describe('붙일 페이지에 없는 상태는 보임에서 빼고 말한다', (
       writeNodesEnvelope([button('b-a', '승인', { mode: 'except', states: ['s_guest'] })], CURRENT_DOCUMENT_VERSION, [GUEST]),
     )
     expect(pasted.visibility).toBeUndefined()
-    await waitFor(() => expect(infoTexts()).toEqual(['상태 "비로그인" 보임 1곳을 뺐습니다.']))
+    await waitFor(() => expect(infoTexts()).toEqual(['‘비로그인’ 상태의 표시 설정 1개를 제외했습니다.']))
   })
 
   it('«기본»은 늘 남는다 · 자손의 보임도 맞춘다', async () => {
@@ -165,13 +165,13 @@ describe('붙일 페이지에 없는 상태는 보임에서 빼고 말한다', (
     const { srv, pasted } = await pasteInto(target(), writeNodesEnvelope([card], CURRENT_DOCUMENT_VERSION, [GUEST]))
     expect(pasted.visibility).toEqual({ mode: 'only', states: ['default'] })
     expect(pasted.children![0]!.visibility).toEqual({ mode: 'except', states: ['default'] })
-    await waitFor(() => expect(infoTexts()).toEqual(['상태 "비로그인" 보임 2곳을 뺐습니다.']))
+    await waitFor(() => expect(infoTexts()).toEqual(['‘비로그인’ 상태의 표시 설정 2개를 제외했습니다.']))
     expect(errorsOf(srv.held())).toEqual([])
   })
 
   it('출처의 목록이 없는 봉투는 상태 id 로 말한다', async () => {
     await pasteInto(target(), writeNodesEnvelope([button('b-a', '승인', { mode: 'except', states: ['s_x'] })], CURRENT_DOCUMENT_VERSION))
-    await waitFor(() => expect(infoTexts()).toEqual(['상태 "s_x" 보임 1곳을 뺐습니다.']))
+    await waitFor(() => expect(infoTexts()).toEqual(['‘s_x’ 상태의 표시 설정 1개를 제외했습니다.']))
   })
 
   it('지금 고른 상태는 붙지 않는다 — 보임 없는 노드는 보임 없이 들어간다', async () => {
@@ -193,7 +193,7 @@ describe('다른 페이지로 붙일 때 상태를 이름으로 맞춘다(`edit/
       ]),
     )
     expect(pasted.visibility).toEqual({ mode: 'only', states: ['s_page_admin'] })
-    await waitFor(() => expect(infoTexts()).toEqual(['상태 "비로그인" 보임 1곳을 뺐습니다.']))
+    await waitFor(() => expect(infoTexts()).toEqual(['‘비로그인’ 상태의 표시 설정 1개를 제외했습니다.']))
     expect(errorsOf(srv.held())).toEqual([])
   })
 
@@ -205,7 +205,7 @@ describe('다른 페이지로 붙일 때 상태를 이름으로 맞춘다(`edit/
       ]),
     )
     expect(pasted.visibility).toBeUndefined()
-    await waitFor(() => expect(infoTexts()).toEqual([`상태 "admin" 보임 1곳을 뺐습니다. ${clearedOnlyNotice(1)}`]))
+    await waitFor(() => expect(infoTexts()).toEqual([`‘admin’ 상태의 표시 설정 1개를 제외했습니다. ${clearedOnlyNotice(1)}`]))
   })
 
   it('화면 상태 바꾸기의 대상도 같은 이름의 상태로 옮기고 · 없는 이름은 그 액션을 뺀다 · 기본은 그대로', async () => {
@@ -256,7 +256,7 @@ describe('옛 판 봉투는 붙이지 않는다', () => {
     const srv = server(target([{ id: 's_page_admin', name: '관리자' }]))
     await openPage(srv.held(), { apiOverrides: srv.api })
     expect(clip('paste', writeNodesEnvelope([region], 1, [ADMIN])).prevented).toBe(true)
-    await waitFor(() => expect(document.body.textContent).toContain('이 판이 읽을 수 없는 버전입니다'))
+    await waitFor(() => expect(document.body.textContent).toContain('지원하지 않는 버전입니다'))
     expect(srv.calls).toHaveLength(0)
   })
 })

@@ -127,7 +127,7 @@ describe('페이지 정보 «레이아웃»', () => {
     await openTab('페이지 정보')
 
     const group = await screen.findByRole('radiogroup', { name: '레이아웃' })
-    expect(within(group).getByRole('radio', { name: '빈' }).getAttribute('aria-checked')).toBe('true')
+    expect(within(group).getByRole('radio', { name: '빈 페이지' }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(within(group).getByRole('radio', { name: '팝업' }))
 
     await waitFor(() => expect(calls).toHaveLength(1))
@@ -158,7 +158,7 @@ describe('페이지 정보 «레이아웃»', () => {
     await openPage(popup, { apiOverrides: api })
     await openTab('페이지 정보')
 
-    fireEvent.click(within(await screen.findByRole('radiogroup', { name: '레이아웃' })).getByRole('radio', { name: '빈' }))
+    fireEvent.click(within(await screen.findByRole('radiogroup', { name: '레이아웃' })).getByRole('radio', { name: '빈 페이지' }))
 
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]!.ops).toEqual([
@@ -178,8 +178,8 @@ describe('메뉴 트리 — 팝업 표지', () => {
   it('팝업 페이지 줄은 이름 뒤에 « — 팝업» 을 읽는다 · 화면 페이지 줄은 그대로다', async () => {
     await openPage(DOC, { apiOverrides: { getTree: async () => TREE } })
     const tree = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
-    await waitFor(() => expect(within(tree).getByRole('link', { name: '회원 상세 — 팝업', hidden: true })).toBeDefined())
-    expect(within(tree).getByRole('link', { name: '사용자 검색 — 팝업', hidden: true })).toBeDefined()
+    await waitFor(() => expect(within(tree).getByRole('link', { name: '회원 상세 (팝업)', hidden: true })).toBeDefined())
+    expect(within(tree).getByRole('link', { name: '사용자 검색 (팝업)', hidden: true })).toBeDefined()
     expect(within(tree).getByRole('link', { name: '회원 목록', hidden: true })).toBeDefined()
   })
 
@@ -187,6 +187,6 @@ describe('메뉴 트리 — 팝업 표지', () => {
     const tree: TreeMenuNode[] = [{ ...TREE[0]!, pages: [{ id: PAGE_ID, title: '회원 목록', sortOrder: 1, kind: 'page' }] }]
     await openPage(pageDoc({ id: 'n-root', type: 'Popup', props: { title: '회원 목록' } }), { apiOverrides: { getTree: async () => tree } })
     const region = screen.getByRole('region', { name: '메뉴·페이지 트리', hidden: true })
-    await waitFor(() => expect(within(region).getByRole('link', { name: '회원 목록 — 팝업', hidden: true })).toBeDefined())
+    await waitFor(() => expect(within(region).getByRole('link', { name: '회원 목록 (팝업)', hidden: true })).toBeDefined())
   })
 })

@@ -175,7 +175,7 @@ describe.skipIf(!전제.ok)('되살린 페이지의 번호', () => {
 
       await a.page.reload()
       await canvasFrame(a.page).locator('body', { hasText: '큰 번호 고침' }).waitFor()
-      const undo = a.page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' })
+      const undo = a.page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' })
       await poll(
         '새로고침으로 채운 되돌리기가 켜진다',
         async () => undo.isEnabled(),
@@ -243,7 +243,7 @@ describe.skipIf(!전제.ok)('서버 이력으로 채운 되돌리기', () => {
     try {
       await page.goto(P)
       await canvasFrame(page).locator('body', { hasText: '나 고침' }).waitFor()
-      const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' })
+      const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' })
       // 새로고침으로 채운 스택이 섰다(세션 안에서 아무것도 안 고쳤다).
       await poll(
         '되돌리기가 켜진다',

@@ -110,13 +110,13 @@ describe.skipIf(!전제.ok)('끌기 진단 줄 — 실브라우저', () => {
 
   async function openPalette(page: Page): Promise<void> {
     if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) > 0) return
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
   }
 
   /** 카드를 쥐고 문턱을 넘긴 뒤 `to` 로 가서 뗀다. */
   async function dragCardTo(page: Page, type: string, to: { x: number; y: number }): Promise<void> {
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     const card = page.locator(`[data-wb-palette-card="${type}"]`)
     await card.waitFor()
     const box = (await card.boundingBox())!
@@ -160,7 +160,7 @@ describe.skipIf(!전제.ok)('끌기 진단 줄 — 실브라우저', () => {
       const first = gestureLines(dragLines(consoleLines).slice(before), 0)
 
       // 문서 옆 바탕 — 프리셋 375 로 문서를 칸보다 좁힌 판의 왼쪽.
-      await page.getByLabel('뷰포트 폭').selectOption('375')
+      await page.getByLabel('화면 너비').selectOption('375')
       const narrow = await poll(
         '프리셋이 실린다',
         () => boxes(page),

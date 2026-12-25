@@ -94,9 +94,9 @@ const PAGE_MESSAGE = '이 페이지를 볼 권한이 없습니다 [T8-PAGE-10]'
 const TREE_UNKNOWN_FAILURE = '메뉴를 불러오지 못했습니다'
 const PAGE_UNKNOWN_FAILURE = '페이지를 불러오지 못했습니다'
 /** 페이지를 고르지 않은 캔버스의 안내. 페이지를 떠난 뒤 이 대역으로 돌아왔다는 증거로 쓴다. */
-const NO_PAGE_NOTICE = '왼쪽 트리에서 페이지를 고르세요'
+const NO_PAGE_NOTICE = '페이지를 선택하세요'
 /** 조회 중인 캔버스의 문장. **전환 중**을 실제로 관측했다는 증거로 쓴다. */
-const LOADING_NOTICE = '페이지를 불러오는 중…'
+const LOADING_NOTICE = '페이지를 불러오는 중'
 
 /**
  * 트리 한 벌. **배열의 삽입 순서를 `sortOrder`와 일부러 어긋나게 둔다 — 세 자리 전부:**
@@ -749,7 +749,7 @@ describe('메뉴 트리 선택', () => {
     // **아무것도 누르지 않아도 줄 행동이 산다** — 주소가 선택을 말한다.
     await openEditor({}, '/projects/p-1/pages/pg-list')
 
-    expect(isOff(tool('이름 변경'))).toBe(false)
+    expect(isOff(tool('이름 바꾸기'))).toBe(false)
     expect(isOff(tool('삭제'))).toBe(false)
     // 페이지에는 하위를 만들 수 없다 — 페이지 줄에는 `+`가 없다.
     expect(queryRowAction(treeRegion(), '하위 메뉴')).toBeNull()
@@ -786,7 +786,7 @@ describe('메뉴 트리 선택', () => {
     await waitFor(() => expect(pressedMenus()).toEqual([]))
     // 선택이 열린 페이지로 넘어갔다 — 페이지에는 하위를 못 만든다(`+`가 없다).
     expect(queryRowAction(treeRegion(), '하위 메뉴')).toBeNull()
-    expect(isOff(tool('이름 변경'))).toBe(false)
+    expect(isOff(tool('이름 바꾸기'))).toBe(false)
   })
 
   it('주소가 바뀐 직후 동기적으로 읽어도 선택이 따라와 있다', async () => {

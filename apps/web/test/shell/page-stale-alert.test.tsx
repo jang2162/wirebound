@@ -70,8 +70,8 @@ const staleFrame = (pageId: string = PAGE_ID, seq?: number) => ({
 })
 const RESTORED_FRAME = { type: 'restored', projectId: PROJECT_ID, snapshotId: 's1' }
 
-const LATE_ALERT = /늦게 반영된 변경/
-const RESTORED_ALERT = /스냅샷이 복원됐습니다/
+const LATE_ALERT = /표시하지 않은 새 변경/
+const RESTORED_ALERT = /스냅샷이 복원되었습니다/
 
 interface Held {
   pageId: string
@@ -249,7 +249,7 @@ describe('늦은 변경 경보', () => {
 
     // 사람이 누른 조회라 말한다 — 복원 뒤 다시 읽기의 실패 문장과 같은 앞머리 · 까닭 · 다시 누르라는 말. 누가 썼는지는 없다.
     expect(screen.queryByRole('alert')?.textContent ?? null).toBe(
-      '페이지를 다시 불러오지 못했습니다. 서버에 닿지 못했습니다 — 화면은 아직 최신이 아닙니다. «다시 불러오기»를 다시 누르세요.',
+      '페이지를 다시 불러오지 못했습니다. 서버에 닿지 못했습니다. 다시 시도하세요.',
     )
     expect(banner()).toMatch(LATE_ALERT)
     expect(nodeElement('n-before')).not.toBeNull()
@@ -354,7 +354,7 @@ describe('늦은 변경 경보 — 신호의 시점', () => {
     })
 
     expect(banner()).toMatch(LATE_ALERT)
-    expect(banner()).not.toMatch(/받지 못한 변경/)
+    expect(banner()).not.toMatch(/최신 변경을 불러오지 못했습니다/)
   })
 
   it('복원 낡음이 서 있으면 늦은 경보가 덮지 않는다 — 단추는 복원 뒤 다시 읽기를 탄다(메뉴 트리도 다시 읽는다)', async () => {

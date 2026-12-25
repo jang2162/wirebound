@@ -96,7 +96,7 @@ function itemsOf(box: HTMLElement, which: '+' | '…'): string[] {
 }
 
 /** 걷은 넣기 입구의 이름 — 하단 판(컴포넌트 · 모듈 탭)이 넣기를 한다(설계 spec 「B1」). */
-const REMOVED_ENTRANCES = ['안에 추가', '아래 추가', '페이지에 추가', '패턴 넣기', '프리셋']
+const REMOVED_ENTRANCES = ['안에 추가', '아래 추가', '페이지에 추가', '패턴 추가', '프리셋']
 
 /** 구조 트리 영역의 행동 메뉴 단추를 전부 열어 항목 이름을 모은다(닫고 나온다). */
 function allTreeItems(): string[] {

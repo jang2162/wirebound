@@ -39,7 +39,7 @@ const info = (id: string, name: string): AssetInfo => ({
 })
 
 function panel(): HTMLElement {
-  return screen.getByRole('complementary', { name: '우측 패널' })
+  return screen.getByRole('complementary', { name: '오른쪽 패널' })
 }
 
 function selectAt(index: number): void {
@@ -50,7 +50,7 @@ function selectAt(index: number): void {
 }
 
 function field(): HTMLElement {
-  return within(panel()).getByRole('group', { name: '그림' })
+  return within(panel()).getByRole('group', { name: '이미지' })
 }
 
 function button(name: string): HTMLButtonElement {
@@ -99,7 +99,7 @@ function editable() {
 const png = (name = 'shot.png') => new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], name, { type: 'image/png' })
 
 function pick(file: File): void {
-  const input = within(field()).getByLabelText('그림 파일') as HTMLInputElement
+  const input = within(field()).getByLabelText('이미지 파일') as HTMLInputElement
   Object.defineProperty(input, 'files', { value: [file], configurable: true })
   fireEvent.change(input)
 }
@@ -113,7 +113,7 @@ describe('속성 패널 — 그림 컨트롤', () => {
     await waitFor(() => expect(uploads).toHaveLength(1))
     expect(uploads[0]!.name).toBe('shot.png')
     act(() => uploads[0]!.progress(50, 100))
-    expect(within(field()).getByRole('status').textContent).toContain('올리는 중 50%')
+    expect(within(field()).getByRole('status').textContent).toContain('업로드 중 50%')
     expect(calls).toHaveLength(0)
     await act(async () => uploads[0]!.resolve(info(NEW, 'shot.png')))
     await waitFor(() => expect(calls).toHaveLength(1))
@@ -178,7 +178,7 @@ describe('속성 패널 — 그림 컨트롤', () => {
     selectAt(0)
     const event = new Event('paste', { bubbles: true, cancelable: true })
     Object.defineProperty(event, 'clipboardData', { value: { files: [png('clip.png')], getData: () => '', setData: () => {} } })
-    button('그림 고르기…').dispatchEvent(event)
+    button('이미지 선택…').dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
     await waitFor(() => expect(uploads).toHaveLength(1))
     await act(async () => uploads[0]!.resolve(info(NEW, 'clip.png')))
@@ -204,17 +204,17 @@ describe('속성 패널 — 그림 컨트롤', () => {
     expect((uploads[0]!.file as File).name).toBe('drop.png')
   })
 
-  it('«올린 그림에서» 고르면 곧바로 그 id 로 · «지우기» 는 prop 을 지운다', async () => {
+  it('«업로드한 이미지» 고르면 곧바로 그 id 로 · «삭제» 는 prop 을 지운다', async () => {
     const { calls, api } = editable()
     await openPage(DOC, { apiOverrides: api })
     selectAt(1)
     await waitFor(() => expect(within(field()).getByText(/old\.png/)).not.toBeNull())
-    fireEvent.click(button('올린 그림에서'))
+    fireEvent.click(button('업로드한 이미지'))
     const option = await within(field()).findByRole('option', { name: 'new.png' })
     fireEvent.click(option)
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]!.ops).toEqual([{ op: 'replace', path: '/root/children/1/props/image', value: NEW }])
-    fireEvent.click(button('지우기'))
+    fireEvent.click(button('삭제'))
     await waitFor(() => expect(calls).toHaveLength(2))
     expect(calls[1]!.ops).toEqual([{ op: 'remove', path: '/root/children/1/props/image' }])
   })

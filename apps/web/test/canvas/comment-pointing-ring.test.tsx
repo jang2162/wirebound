@@ -279,7 +279,7 @@ describe('코멘트 링 — 걷히는 때', () => {
     focusGroup('n_grid')
     expect(rings()).toEqual(['n_grid'])
 
-    fireEvent.click(screen.getByRole('button', { name: '우측 패널 접기' }))
+    fireEvent.click(screen.getByRole('button', { name: '오른쪽 패널 접기' }))
 
     await waitFor(() => expect(rings()).toEqual([]))
   })

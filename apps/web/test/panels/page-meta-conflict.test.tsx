@@ -18,7 +18,7 @@ import '../../src/catalog-setup'
 
 const DOC = pageDoc({ id: 'n-root', type: 'Page', children: [] })
 const START = '처음 설명'
-const CHANGED = '다른 사람이 이 페이지를 먼저 바꿨습니다'
+const CHANGED = '다른 곳에서 페이지를 먼저 바꿨습니다'
 
 type Body = { description?: string | null; base?: { description?: string | null } }
 
@@ -80,7 +80,7 @@ function toInfo(): void {
 
 /** 충돌 화면 — 그 문장이 선 `alert`. */
 async function findConflict(): Promise<HTMLElement> {
-  const lead = await screen.findByText('다른 사람이 이 설명을 바꿨습니다')
+  const lead = await screen.findByText('다른 곳에서 설명을 변경했습니다')
   const alert = lead.closest<HTMLElement>('[role="alert"]')
   if (alert === null) throw new Error('충돌 문장이 alert 안에 있지 않다')
   return alert
@@ -116,29 +116,29 @@ describe('설명 — 남이 먼저 저장했으면 409 로 안다', () => {
   })
 
   /** 혼자 죽는 변조: «내 글로 덮기»가 그 사람의 값 대신 초안의 옛 바탕으로 보낸다 — 또 409 다. */
-  it('«내 글로 덮기» — 그 사람의 값을 바탕으로 다시 보내 저장된다', async () => {
+  it('«내 내용으로 저장» — 그 사람의 값을 바탕으로 다시 보내 저장된다', async () => {
     const server = metaServer(START)
     const conflict = await collide(server)
 
-    fireEvent.click(within(conflict).getByRole('button', { name: '내 글로 덮기' }))
+    fireEvent.click(within(conflict).getByRole('button', { name: '내 내용으로 저장' }))
 
     expect(await screen.findByText('설명을 저장했습니다')).toBeTruthy()
     expect(server.bodies[1]).toEqual({ description: '앨리스의 글', base: { description: '밥의 글' } })
     expect(server.stored()).toBe('앨리스의 글')
-    expect(screen.queryByText('다른 사람이 이 설명을 바꿨습니다')).toBeNull()
+    expect(screen.queryByText('다른 곳에서 설명을 변경했습니다')).toBeNull()
     expect(box().value).toBe('앨리스의 글')
   })
 
   /** 혼자 죽는 변조: «내 글 버리기»가 초안을 안 버린다 — 상자에 내 글이 남는다. */
-  it('«내 글 버리기» — 그 사람의 값을 받고 아무것도 보내지 않는다', async () => {
+  it('«변경 사항 버리기» — 그 사람의 값을 받고 아무것도 보내지 않는다', async () => {
     const server = metaServer(START)
     const conflict = await collide(server)
 
-    fireEvent.click(within(conflict).getByRole('button', { name: '내 글 버리기' }))
+    fireEvent.click(within(conflict).getByRole('button', { name: '변경 사항 버리기' }))
 
     await waitFor(() => expect(box().value).toBe('밥의 글'))
     expect(saveButton().disabled).toBe(true)
-    expect(screen.queryByText('다른 사람이 이 설명을 바꿨습니다')).toBeNull()
+    expect(screen.queryByText('다른 곳에서 설명을 변경했습니다')).toBeNull()
     expect(server.bodies).toHaveLength(1)
     expect(server.stored()).toBe('밥의 글')
   })
@@ -177,8 +177,8 @@ describe('설명 — 남이 먼저 저장했으면 409 로 안다', () => {
     server.overwrite('같은 글')
     fireEvent.click(saveButton())
 
-    expect(await screen.findByText('서버의 설명이 이미 이 글과 같습니다')).toBeTruthy()
-    expect(screen.queryByText('다른 사람이 이 설명을 바꿨습니다')).toBeNull()
+    expect(await screen.findByText('저장된 설명이 작성한 내용과 같습니다')).toBeTruthy()
+    expect(screen.queryByText('다른 곳에서 설명을 변경했습니다')).toBeNull()
     expect(saveButton().disabled).toBe(true)
     // **초안을 비웠다** — 뒤에 서버 값이 바뀌면 그것이 보인다(초안이 남았으면 가린다).
     server.overwrite('그 뒤 남이 고친 글')

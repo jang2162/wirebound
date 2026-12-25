@@ -54,7 +54,7 @@ export interface Candidate {
 export const PICKER_LIMIT = 40
 /** 친 글이 이보다 길면 후보를 찾는 글로 보지 않는다. */
 const QUERY_MAX = 40
-export const PICK_TOO_LONG = `넣으면 코멘트가 ${COMMENT_BODY_MAX_LENGTH}자를 넘어 넣지 않았습니다`
+export const PICK_TOO_LONG = `넣으면 코멘트가 ${COMMENT_BODY_MAX_LENGTH}자를 넘어 추가하지 않았습니다`
 
 /** 상자의 지금 글과 캐럿으로 연 `#` 의 자리 · 친 글. 열 자리가 아니면 `null`. */
 export function hashQuery(value: string, caret: number): { start: number; query: string } | null {
@@ -264,7 +264,7 @@ export function useTokenPicker(options: {
     expanded || notice !== null ? (
       <>
         {expanded && (
-          <ul className="wb-shell-comment-picker" role="listbox" id={listId} aria-label="넣을 토큰">
+          <ul className="wb-shell-comment-picker" role="listbox" id={listId} aria-label="추가할 토큰">
             {shown.map((candidate, at) => (
               <li
                 key={`${candidate.group}:${JSON.stringify(candidate.target)}`}

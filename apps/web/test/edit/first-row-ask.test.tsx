@@ -278,11 +278,11 @@ describe('여럿 삭제 — 고른 것 전부를 묶음 하나로 지우는 길�
     })
   })
 
-  it('«고른 노드 삭제» — 타입이 섞인 고름(기본인 첫 행 · 열의 글)을 지우면 묻는다 · 계속이면 한 묶음으로 낸다', async () => {
+  it('«선택한 노드 삭제» — 타입이 섞인 고름(기본인 첫 행 · 열의 글)을 지우면 묻는다 · 계속이면 한 묶음으로 낸다', async () => {
     const b = await board()
     pick('n-r1')
     fireEvent.click(rowButton('n-t1'), { ctrlKey: true })
-    fireEvent.click(screen.getByRole('button', { name: '고른 노드 삭제' }))
+    fireEvent.click(screen.getByRole('button', { name: '선택한 노드 삭제' }))
     await settle()
     expect({ 상자: asking() !== null, 보냄: b.calls.length }).toEqual({ 상자: true, 보냄: 0 })
     confirm()

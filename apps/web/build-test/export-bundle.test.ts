@@ -368,7 +368,7 @@ describe.skipIf(!전제.ok)('내보낸 번들을 파일로 연다', () => {
   })
 
   it.each([
-    ['등록하지 않는 번들', 'silent', '테마 번들이 등록하지 않았습니다(silent@1.0.0)'],
+    ['등록하지 않는 번들', 'silent', '테마 파일이 올바르지 않습니다(silent@1.0.0)'],
     ['다른 판을 등록한 번들', 'swapped', '테마 번들이 다른 테마를 등록했습니다(swapped@1.0.0 — 번들은 swapped@9.9.9)'],
   ])('%s로 고정하면 기본 뷰로 그리고 까닭을 말한다 — data-wb-failed', async (_what, themeId, reason) => {
     const alice = await stack.login(stack.users.alice)

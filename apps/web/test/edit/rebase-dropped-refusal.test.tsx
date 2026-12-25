@@ -2,7 +2,7 @@
  * **리베이스가 버린 나간 편집의 거절은 수습하지 않는다**(`EditorStore.wasRebaseDropped`). 남의 프레임이 내 나가 있던 편집의 자리를 지우면
  * 리베이스가 그 편집을 버리고 «버렸습니다»를 말한다 — 그 편집은 서버에서 반드시 거절된다(`baseSeq`가 남의 번호 앞이다). 그 거절을 편집
  * 실패 수습(`recover`)으로 보내면 판을 한 번 더 읽고, 큐를 비워 그 뒤에 낸 멀쩡한 편집을 버리고, «편집 0개가 취소됐습니다»로 앞 문장을
- * 덮는다(jsdom — 고치기 전 값: 조회 2 · 삭제가 한 번도 안 나감 · 통지 «…편집 1개가 취소됐습니다»).
+ * 덮는다(jsdom — 고치기 전 값: 조회 2 · 삭제가 한 번도 안 나감 · 통지 «…편집 1개가 취소되었습니다»).
  */
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import type { PageDocument } from '@wirebound/schema'
@@ -110,7 +110,7 @@ async function rebaseDropped() {
     warnings: [],
   })
   await act(async () => {})
-  expect(alertText()).toContain('편집 1개를 버렸습니다')
+  expect(alertText()).toContain('편집 1개를 저장하지 못했습니다')
   return { view, first }
 }
 
@@ -122,8 +122,8 @@ describe('리베이스가 버린 나간 편집의 거절', () => {
     await act(async () => {})
 
     expect(view.getPage).toHaveBeenCalledTimes(1)
-    expect(alertText()).toContain('편집 1개를 버렸습니다')
-    expect(alertText()).not.toContain('취소됐습니다')
+    expect(alertText()).toContain('편집 1개를 저장하지 못했습니다')
+    expect(alertText()).not.toContain('취소되었습니다')
     expect(structureTypes()).toEqual(['Page', 'Divider'])
   })
 
@@ -146,7 +146,7 @@ describe('리베이스가 버린 나간 편집의 거절', () => {
   /**
    * **번호 쓰기를 기다리는 동안 리베이스가 버려도 같다**(전송 루프의 `passedOver` — 기다림 뒤에 판정을 다시 본다). 409 가 밥의 프레임보다 먼저 와
    * 코멘트 게시의 답을 기다리는 사이 프레임이 그 편집을 버린다. 고치기 전에는 기다림 앞의 판정(안 버림)으로 수습해 조회 2 · 삭제가 한 번도 안
-   * 나감 · «버렸습니다»를 «…편집 1개가 취소됐습니다»로 덮었다(jsdom).
+   * 나감 · «버렸습니다»를 «…편집 1개가 취소되었습니다»로 덮었다(jsdom).
    */
   it('번호 쓰기를 기다리는 동안 리베이스가 버려도 그 거절은 수습하지 않는다', async () => {
     let answerPost: (created: unknown) => void = () => {}
@@ -160,7 +160,7 @@ describe('리베이스가 버린 나간 편집의 거절', () => {
     fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     fireEvent.click(canvasQuery('[data-wb-id="n-b"]') as HTMLElement)
     fireEvent.change(await screen.findByLabelText('새 코멘트'), { target: { value: '새 말' } })
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await act(async () => {})
     fireEvent.click(screen.getByRole('tab', { name: '컴포넌트' }))
     await view.tool('Text', '아래로')
@@ -181,7 +181,7 @@ describe('리베이스가 버린 나간 편집의 거절', () => {
       warnings: [],
     })
     await act(async () => {})
-    expect(alertText()).toContain('편집 1개를 버렸습니다')
+    expect(alertText()).toContain('편집 1개를 저장하지 못했습니다')
     // 게시의 답 — 번호를 밥의 번호 뒤에 얹는다. 기다림이 끝난다.
     answerPost({
       comment: { id: 'c1', nodeId: 'n-b', body: '새 말', authorId: 'u-1', authorName: '테스터', createdAt: '', updatedAt: '' },
@@ -200,7 +200,7 @@ describe('리베이스가 버린 나간 편집의 거절', () => {
     }).toEqual({
       patches: [HEAD_SEQ, HEAD_SEQ + 2],
       조회: 1,
-      통지: '다른 사람의 변경과 겹쳐 아직 저장되지 않은 편집 1개를 버렸습니다.',
+      통지: '다른 사람이 같은 곳을 변경해 편집 1개를 저장하지 못했습니다.',
       구조: ['Page'],
     })
   })

@@ -191,7 +191,7 @@ async function openWithPalette(fake: Server, role: 'owner' | 'viewer' = 'owner')
 }
 
 function footer(): HTMLElement {
-  return screen.getByRole('contentinfo', { name: '하단 바' })
+  return screen.getByRole('contentinfo', { name: '상태 표시줄' })
 }
 
 /** 판 — 넣을 수 있으면 «컴포넌트 목록», 없으면 «모듈 목록»(`paletteNames`). */
@@ -234,7 +234,7 @@ async function select(nodeId: string | null): Promise<void> {
 }
 
 async function insert(name: string): Promise<void> {
-  fireEvent.click(within(palette()).getByRole('button', { name: `${name} 넣기` }))
+  fireEvent.click(within(palette()).getByRole('button', { name: `${name} 추가` }))
   await act(async () => {})
   await act(async () => {})
 }
@@ -249,10 +249,10 @@ describe('위층 탭', () => {
       ['컴포넌트', 'true'],
       ['모듈', 'false'],
     ])
-    expect(choicesOf(palette(), '갈래')).not.toBeNull()
+    expect(choicesOf(palette(), '분류')).not.toBeNull()
     await openModules()
-    expect(choicesOf(palette(), '갈래')).toBeNull()
-    expect(within(palette()).getByRole('searchbox', { name: '모듈 찾기' })).not.toBeNull()
+    expect(choicesOf(palette(), '분류')).toBeNull()
+    expect(within(palette()).getByRole('searchbox', { name: '모듈 검색' })).not.toBeNull()
   })
 
   it('고른 탭을 저장소에 적는다 · 적힌 탭으로 선다', async () => {
@@ -299,22 +299,22 @@ describe('묶음 둘', () => {
     await openModules()
     expect(within(group('개인 모듈')).getByText(NO_PERSONAL_MODULES)).not.toBeNull()
     expect(within(group('프로젝트 모듈')).getByText(NO_PROJECT_MODULES)).not.toBeNull()
-    expect(NO_PERSONAL_MODULES).toBe("구조 트리에서 노드를 골라 '모듈로 저장'에서 '개인 모듈'을 고르면 여기에 섭니다")
+    expect(NO_PERSONAL_MODULES).toBe('개인 모듈이 없습니다. 구조 트리에서 노드를 ‘모듈로 저장’하세요.')
   })
 
   it('검색이 이름으로 묶음 둘을 함께 거른다 — 컴포넌트 탭의 검색어와 따로다', async () => {
     await openWithPalette(server([projectModule('m-1', '저장 묶음')], [personalModule('p-1', '내 묶음 상세')]))
-    fireEvent.change(within(palette()).getByRole('searchbox', { name: '컴포넌트 찾기' }), { target: { value: '버튼' } })
+    fireEvent.change(within(palette()).getByRole('searchbox', { name: '컴포넌트 검색' }), { target: { value: '버튼' } })
     await openModules()
-    expect(within(palette()).getByRole('searchbox', { name: '모듈 찾기' })).toHaveProperty('value', '')
+    expect(within(palette()).getByRole('searchbox', { name: '모듈 검색' })).toHaveProperty('value', '')
     const named = (): string[] =>
       within(palette())
-        .getAllByRole('button', { name: /넣기$/ })
+        .getAllByRole('button', { name: /추가$/ })
         .map((button) => button.getAttribute('aria-label') ?? '')
-    fireEvent.change(within(palette()).getByRole('searchbox', { name: '모듈 찾기' }), { target: { value: '묶음' } })
-    expect(named()).toEqual(['내 묶음 상세 넣기', '저장 묶음 넣기'])
-    fireEvent.change(within(palette()).getByRole('searchbox', { name: '모듈 찾기' }), { target: { value: '상세' } })
-    expect(named()).toEqual(['내 묶음 상세 넣기'])
+    fireEvent.change(within(palette()).getByRole('searchbox', { name: '모듈 검색' }), { target: { value: '묶음' } })
+    expect(named()).toEqual(['내 묶음 상세 추가', '저장 묶음 추가'])
+    fireEvent.change(within(palette()).getByRole('searchbox', { name: '모듈 검색' }), { target: { value: '상세' } })
+    expect(named()).toEqual(['내 묶음 상세 추가'])
   })
 })
 
@@ -360,7 +360,7 @@ describe('넣기', () => {
     await insert('내 카드')
     await waitFor(() => expect(fake.sent).toHaveLength(1))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+      fireEvent.click(screen.getByRole('button', { name: '실행 취소' }))
     })
     await waitFor(() => expect(fake.sent).toHaveLength(2))
     expect(fake.held()).toEqual(DOC)
@@ -389,7 +389,7 @@ describe('넣기', () => {
   })
 
   /** Review Focus 5 — 탭을 연 뒤 남이 지운 모듈. */
-  it('남이 지운 모듈을 넣으면 404 → «이 모듈은 지워졌습니다» · 편집 0 · 목록을 다시 읽는다', async () => {
+  it('남이 지운 모듈을 넣으면 404 → «삭제된 모듈입니다» · 편집 0 · 목록을 다시 읽는다', async () => {
     const fake = server([projectModule('m-1', '지울 묶음')])
     await openWithPalette(fake)
     await openModules()
@@ -402,7 +402,7 @@ describe('넣기', () => {
     expect(within(group('프로젝트 모듈')).queryByText('지울 묶음')).toBeNull()
   })
 
-  it('다른 탭에서 지운 개인 모듈을 넣으면 404 → «이 모듈은 지워졌습니다» · 편집 0 · 개인 목록만 다시 읽는다', async () => {
+  it('다른 탭에서 지운 개인 모듈을 넣으면 404 → «삭제된 모듈입니다» · 편집 0 · 개인 목록만 다시 읽는다', async () => {
     const fake = server([], [personalModule('p-1', '지울 카드')])
     await openWithPalette(fake)
     await openModules()
@@ -420,7 +420,7 @@ describe('넣기', () => {
     await openWithPalette(fake)
     await openModules()
     await select(null)
-    const button = within(palette()).getByRole('button', { name: '내 카드 넣기' })
+    const button = within(palette()).getByRole('button', { name: '내 카드 추가' })
     pressMouse(button, { detail: 1, clientX: 10, clientY: 10 })
     await act(async () => {})
     pressMouse(button, { detail: 2, clientX: 10, clientY: 10 })
@@ -444,7 +444,7 @@ describe('넣기', () => {
     await openWithPalette(fake)
     await openModules()
     await select(null)
-    fireEvent.click(within(palette()).getByRole('button', { name: '내 카드 넣기' }))
+    fireEvent.click(within(palette()).getByRole('button', { name: '내 카드 추가' }))
     await act(async () => {})
     fireEvent.click(modeTool('뷰 모드'))
     await act(async () => release())
@@ -540,7 +540,7 @@ describe('카드 행동 · 복사', () => {
       mine: [personalModule('p-1', '내 카드')],
     })
     expect(infoNotice()).toBe(copiedNotice('내 카드', 'project'))
-    expect(copiedNotice('내 카드', 'project')).toBe("'내 카드' 을 프로젝트 모듈로 복사했습니다")
+    expect(copiedNotice('내 카드', 'project')).toBe('‘내 카드’ 모듈을 프로젝트 모듈로 복사했습니다')
   })
 
   it('«개인 모듈로 복사» — 프로젝트 모듈을 다시 읽고 개인 모듈로 저장하고 개인 목록을 다시 읽는다', async () => {
@@ -557,7 +557,7 @@ describe('카드 행동 · 복사', () => {
     expect(infoNotice()).toBe(copiedNotice('저장 묶음', 'personal'))
   })
 
-  it('복사할 원본이 지워졌으면 «이 모듈은 지워졌습니다» · 저장 0 · 원본 목록을 다시 읽는다', async () => {
+  it('복사할 원본이 지워졌으면 «삭제된 모듈입니다» · 저장 0 · 원본 목록을 다시 읽는다', async () => {
     const fake = server([projectModule('m-1', '지울 묶음')])
     await openWithPalette(fake)
     await openModules()
@@ -594,8 +594,8 @@ describe('역할 · 모드', () => {
       toggle: ['컴포넌트'],
       region: '컴포넌트 목록',
       tabs: ['컴포넌트', '모듈'],
-      personal: ['내 카드 넣기', '내 카드 이름 바꾸기', '내 카드 삭제', '내 카드 프로젝트 모듈로 복사'],
-      project: ['저장 묶음 넣기', '저장 묶음 이름 바꾸기', '저장 묶음 삭제', '저장 묶음 개인 모듈로 복사'],
+      personal: ['내 카드 추가', '내 카드 이름 바꾸기', '내 카드 삭제', '내 카드 프로젝트 모듈로 복사'],
+      project: ['저장 묶음 추가', '저장 묶음 이름 바꾸기', '저장 묶음 삭제', '저장 묶음 개인 모듈로 복사'],
     })
   })
 
@@ -675,7 +675,7 @@ describe('그림 — 개인 몫과 프로젝트 사이', () => {
     await waitFor(() => expect(fake.sent).toHaveLength(1))
     expect(seen.claims).toEqual([{ projectId: PROJECT_ID, ids: [KEPT, LOST], from: { personal: true }, sentBefore: 0 }])
     expect(imagesOf(fake.held().root.children!.slice(2))).toEqual([KEPT, undefined])
-    await waitFor(() => expect(infoNotice()).toBe('그림 1개를 가져오지 못해 비웠습니다 — 이 프로젝트의 그림 공간이 찼습니다'))
+    await waitFor(() => expect(infoNotice()).toBe('이미지 1개를 가져오지 못해 비웠습니다. 이 프로젝트의 이미지 저장 공간이 가득 찼습니다.'))
   })
 
   it('프로젝트 모듈 넣기는 가져오기를 부르지 않는다 — 같은 프로젝트다', async () => {
@@ -698,7 +698,9 @@ describe('그림 — 개인 몫과 프로젝트 사이', () => {
     await waitFor(() => expect(fake.calls.created).toHaveLength(1))
     expect(seen.claims.map((one) => one.from)).toEqual([{ personal: true }])
     expect(imagesOf(fake.calls.created[0]!.nodes)).toEqual([KEPT, undefined])
-    expect(infoNotice()).toBe(`${copiedNotice('그림 묶음', 'project')} 그림 1개를 가져오지 못해 비웠습니다 — 출처에 들어갈 수 없습니다`)
+    expect(infoNotice()).toBe(
+      `${copiedNotice('그림 묶음', 'project')} 이미지 1개를 가져오지 못해 비웠습니다. 원본 프로젝트에 접근할 수 없습니다.`,
+    )
   })
 
   it('«개인 모듈로 복사» — 그림을 개인 몫으로 가져오고, 하나라도 못 가져오면 복사하지 않고 까닭을 말한다', async () => {
@@ -707,13 +709,15 @@ describe('그림 — 개인 몫과 프로젝트 사이', () => {
     await openWithPalette(fake)
     await openModules()
     fireEvent.click(within(group('프로젝트 모듈')).getByRole('button', { name: '그림 묶음 개인 모듈로 복사' }))
-    await waitFor(() => expect(notice()).toBe('그림 1개를 개인 몫으로 가져오지 못해 저장하지 않았습니다 — 개인 그림 공간이 찼습니다'))
+    await waitFor(() =>
+      expect(notice()).toBe('이미지 1개를 복사하지 못해 개인 모듈로 저장하지 않았습니다. 개인 이미지 저장 공간이 가득 찼습니다.'),
+    )
     expect({ mine: seen.mine, created: fake.calls.createdMine }).toEqual({ mine: [{ ids: [KEPT, LOST], from: PROJECT_ID }], created: [] })
   })
 })
 
 describe('공통코드 — 표에 없는 키를 든 모듈', () => {
-  it('거절 없이 들어가고 «끊긴 공통코드 1개» 를 말한다(Review Focus 1)', async () => {
+  it('거절 없이 들어가고 «연결이 끊긴 공통코드가 1개» 를 말한다(Review Focus 1)', async () => {
     const bound: ProjectModule = {
       ...projectModule('m-code', '코드 칩'),
       nodes: [{ id: 'm_affix', type: 'Affix', props: { text: '옛 이름' }, code: { group: 'NOT_HERE', item: 'X' } }],
@@ -728,6 +732,6 @@ describe('공통코드 — 표에 없는 키를 든 모듈', () => {
     await waitFor(() => expect(fake.sent).toHaveLength(1))
     const placed = fake.held().root.children!.at(-1)!
     expect(placed.code).toEqual({ group: 'NOT_HERE', item: 'X' })
-    await waitFor(() => expect(infoNotice()).toContain('끊긴 공통코드 1개'))
+    await waitFor(() => expect(infoNotice()).toContain('연결이 끊긴 공통코드가 1개'))
   })
 })

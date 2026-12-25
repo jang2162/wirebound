@@ -119,7 +119,7 @@ async function openAsViewer(how: How = '새로 연 viewer', options: EditorOptio
   // **«내려갔다»의 표지는 셸의 통지다 — 자리가 아니다.** 한 자리(메뉴 트리의 줄 행동)를 표지로 삼으면 그 자리의 변조가 이 판 전부를 죽여
   // 어느 케이스가 무엇을 소유하는지가 흐려진다(줄 행동을 표지로 삼으면 «메뉴 트리가 처음 값» 변조가 이 판의 케이스를 다 죽인다).
   await waitFor(() =>
-    expect(screen.queryAllByRole('status').some((el) => (el.textContent ?? '').startsWith('편집 권한이 없어져'))).toBe(true),
+    expect(screen.queryAllByRole('status').some((el) => (el.textContent ?? '').startsWith('편집 권한이 없어졌습니다'))).toBe(true),
   )
 }
 
@@ -217,8 +217,8 @@ describe.each(HOWS)('viewer 의 에디터 — 입구가 자리마다 닫힌다 �
       expect(await within(panel).findByText('카드 문구 확인')).toBeTruthy()
       expect(within(panel).getByText('버튼 위치')).toBeTruthy()
       expect(within(panel).queryByRole('textbox', { name: '새 코멘트' }), mode).toBeNull()
-      expect(within(panel).queryByRole('button', { name: '코멘트 달기' }), mode).toBeNull()
-      expect(within(panel).queryByRole('button', { name: '문서 순서대로 재번호' }), mode).toBeNull()
+      expect(within(panel).queryByRole('button', { name: '등록' }), mode).toBeNull()
+      expect(within(panel).queryByRole('button', { name: '문서 순서로 번호 정리' }), mode).toBeNull()
       expect(within(panel).queryByRole('button', { name: '수정' }), mode).toBeNull()
       expect(within(panel).queryByRole('button', { name: '삭제' }), mode).toBeNull()
     }
@@ -232,7 +232,7 @@ describe.each(HOWS)('viewer 의 에디터 — 입구가 자리마다 닫힌다 �
     await openAsViewer(how)
     expect(isOn(modeTool('편집 모드'))).toBe(true)
     expect(screen.queryByRole('group', { name: '편집 이력' })).toBeNull()
-    expect(screen.queryByRole('button', { name: '되돌리기' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '실행 취소' })).toBeNull()
   })
 
   /** 혼자 죽는 변조: `useNodeLock`이 `canHold`를 안 본다. */

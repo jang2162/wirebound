@@ -58,7 +58,7 @@ describe.skipIf(!전제.ok)('열린 페이지의 JSON 내보내기와 보낸 편
         await hold.release()
         const shown = await exportedText(page)
         const downloading = page.waitForEvent('download')
-        await page.getByRole('button', { name: '파일로 받기', exact: true }).click()
+        await page.getByRole('button', { name: '파일 다운로드', exact: true }).click()
         const download = await downloading
         const text = await readFile((await download.path())!, 'utf8')
         expect(text).toBe(shown)
@@ -96,7 +96,7 @@ describe.skipIf(!전제.ok)('열린 페이지의 JSON 내보내기와 보낸 편
         await exportedText(page)
         const waited = Date.now() - clicked
         const downloading = page.waitForEvent('download')
-        await page.getByRole('button', { name: '파일로 받기', exact: true }).click()
+        await page.getByRole('button', { name: '파일 다운로드', exact: true }).click()
         const download = await downloading
         // eslint-disable-next-line no-console
         console.log(`[다른 줄 내보내기] ${waited}ms · ${download.suggestedFilename()}`)
@@ -112,7 +112,7 @@ describe.skipIf(!전제.ok)('열린 페이지의 JSON 내보내기와 보낸 편
 
 /** 내보내기 상자의 글 — 상자가 다 읽어 글 상자가 설 때까지 기다린다(«불러오는 중» 동안은 없다). */
 async function exportedText(page: Page): Promise<string> {
-  const box = page.getByRole('dialog', { name: /^JSON 내보내기 — / }).getByRole('textbox', { name: '내보낸 JSON', exact: true })
+  const box = page.getByRole('dialog', { name: /^‘/ }).getByRole('textbox', { name: '내보낸 JSON', exact: true })
   await box.waitFor()
   return box.inputValue()
 }

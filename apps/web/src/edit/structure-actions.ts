@@ -212,7 +212,7 @@ export function selectionAbilities(
 }
 
 /** 여럿을 고른 판에서 꺼지는 항목과 그 이유(`selectionAbilities`) — 줄 행동의 `title` · 단축키 통지가 같은 문장을 쓴다. */
-export const MULTI_WHY_DISABLED = '노드 하나를 골랐을 때만 됩니다'
+export const MULTI_WHY_DISABLED = '노드를 하나만 선택하세요'
 export const MULTI_DISABLED: ReadonlySet<keyof StructureAbilities> = new Set(['moveUp', 'moveDown', 'indent', 'outdent'])
 
 /**

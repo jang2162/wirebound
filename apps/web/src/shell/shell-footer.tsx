@@ -49,7 +49,7 @@ export function ShellFooter(props: {
   const noticesRef = useRef<HTMLDivElement | null>(null)
   useRevealNewNotices(noticesRef)
   return (
-    <footer className="wb-shell-footer" aria-label="하단 바" ref={props.ref}>
+    <footer className="wb-shell-footer" aria-label="상태 표시줄" ref={props.ref}>
       <div className="wb-shell-footer-notices" ref={noticesRef}>
         {props.notices}
       </div>

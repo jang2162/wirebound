@@ -21,7 +21,7 @@ import { CommentPanel, useNodeComments } from './comment-panel'
 import { PropertyPanel } from './property-panel'
 
 /** 접기 단추가 꺼진 까닭(`title`). */
-export const COMMENTS_KEPT_OPEN = '쓰던 코멘트가 있어 접지 않습니다'
+export const COMMENTS_KEPT_OPEN = '작성 중인 코멘트가 있어 접을 수 없습니다'
 
 type OpenState = readonly [boolean, (open: boolean) => void]
 const CommentsOpen = createContext<OpenState | null>(null)
@@ -68,7 +68,7 @@ function CommentsPart(props: { projectId: string; pageId: string | undefined; ca
         <Heading level={2} size="title" id="wb-component-part-comments">
           코멘트
         </Heading>
-        {count !== null && (
+        {count !== null && count > 0 && (
           <Text size="sm" color="muted">
             {count}개
           </Text>

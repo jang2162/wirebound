@@ -171,7 +171,7 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
         .count()
       await page.keyboard.press('Delete')
       await page.waitForTimeout(400)
-      const confirm = await page.getByRole('button', { name: '정말 삭제합니까?' }).count()
+      const confirm = await page.getByRole('button', { name: '삭제할까요?' }).count()
 
       expect({ help, confirm, structure: (await serverIds(P)).length === before.length }).toEqual({ help: 0, confirm: 0, structure: true })
     } finally {
@@ -348,7 +348,7 @@ describe.skipIf(!전제.ok)('행동 메뉴 portal — 지키는 성질 · 실브
       await page.waitForTimeout(600)
       await openRow(menuRow(page, doomed), /더 보기$/, 'end')
       await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
-      await page.getByRole('button', { name: '정말 삭제합니까?' }).click()
+      await page.getByRole('button', { name: '삭제할까요?' }).click()
       const tree = async () =>
         ((await call('GET', `/projects/${projectId}/tree`)).body.menu as { pages: { id: string }[] }[]).flatMap((menu) =>
           menu.pages.map((one) => one.id),

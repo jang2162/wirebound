@@ -93,7 +93,7 @@ describe.skipIf(!전제.ok)('서버 → 브라우저 지연으로 뒤집은 도�
       expect(bobs.status).toBe(201)
       log.lines.push(`밥 게시 seq ${bobs.body.seq}`)
       const posted = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/comments'))
-      await page.getByRole('button', { name: '코멘트 달기' }).click()
+      await page.getByRole('button', { name: '등록' }).click()
       const response = await posted
       log.lines.push(`앨리스 게시 응답 ${response.status()} seq ${(await response.json()).seq}`)
       await poll(

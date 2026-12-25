@@ -52,10 +52,10 @@ import { useEditorStore, useEditorStoreInstance } from '../store/use-editor-stor
  * «다른 사람이 …»라고 하면 그 판들에서 거짓이다(`test/shell/restore-banner-words.test.tsx`).
  */
 const NOTICE: Record<RemoteStale['reason'], string> = {
-  gap: '받지 못한 변경이 있어 화면이 최신이 아닙니다. 새로고침하면 맞춰집니다.',
-  diverged: '다른 사람의 변경을 화면에 반영하지 못했습니다. 새로고침하면 맞춰집니다.',
-  late: '이 페이지에 늦게 반영된 변경이 있어 화면이 최신이 아닙니다.',
-  restored: '스냅샷이 복원됐습니다. 다시 불러와 지금 상태를 확인하세요.',
+  gap: '최신 변경을 불러오지 못했습니다. 새로고침하세요.',
+  diverged: '다른 사람의 변경을 표시하지 못했습니다. 새로고침하세요.',
+  late: '표시하지 않은 새 변경이 있습니다.',
+  restored: '스냅샷이 복원되었습니다. 다시 불러와 확인하세요.',
 }
 
 /**
@@ -66,7 +66,7 @@ const NOTICE: Record<RemoteStale['reason'], string> = {
  *   문장이 남는다(`EditorStore.#markStale`은 같은 세기를 덮지 않는다). 남의 복원 문장과 같다(위 `NOTICE`).
  */
 const OWN_RESTORE_NOTICE: Record<NonNullable<RemoteStale['own']>, string> = {
-  unanswered: '스냅샷 복원의 답을 받지 못해 복원됐는지 알 수 없습니다. 다시 불러와 지금 상태를 확인하세요.',
+  unanswered: '스냅샷을 복원했는지 확인하지 못했습니다. 다시 불러와 확인하세요.',
   landed: NOTICE.restored,
 }
 

@@ -108,7 +108,7 @@ describe.skipIf(!전제.ok)('배너 «다시 불러오기»와 blur 커밋의 �
       expect({ 서버: landed, 캔버스: settled.canvas, 통지: settled.notices, 순서: events }).toEqual({
         서버: { head: 2, content: '앨리스가 친 글' },
         캔버스: expect.stringContaining('앨리스가 친 글'),
-        통지: [expect.not.stringContaining('취소됐')],
+        통지: [expect.not.stringContaining('취소되었')],
         순서: expect.any(Array),
       })
       // 판이 섰는가: 편집이 누름 **뒤에** 나갔고(blur 커밋) 단추가 페이지를 다시 읽었다. 둘 중 하나라도 없으면 겨룸이 없던 판이다.

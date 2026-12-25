@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { applyOps, type Interaction, type PageDocument, type PatchOp } from '@wirebound/schema'
 import { ApiError } from '../api/client'
 import { useApi } from '../api/context'
-import { refusedBeforeCommit, toFailure } from '../api/failure'
+import { sentence, refusedBeforeCommit, toFailure } from '../api/failure'
 import type { RevisionInverse } from '../api/types'
 import { useEditChannel, useLockChannel } from '../realtime/context'
 import { EditNotSentError, UnansweredEditError, type EditChannel, type UnansweredCause } from '../realtime/edit-channel'
@@ -60,7 +60,7 @@ export const UNDO_ACK_WAIT_MS = 3_000
 /** 서버가 이유를 주지 않은 편집 실패에 쓸 문장(네트워크 단절 등). */
 const EDIT_UNKNOWN_FAILURE = '편집을 저장하지 못했습니다'
 /** 재조회마저 실패했을 때. 편집 실패와 갈라 적어야 사용자가 무엇이 남았는지 안다. */
-const RECOVER_UNKNOWN_FAILURE = '편집에 실패한 뒤 페이지를 다시 불러오지도 못했습니다'
+const RECOVER_UNKNOWN_FAILURE = '편집을 저장하지 못했고 페이지도 다시 불러오지 못했습니다'
 
 /**
  * **재조회까지 실패한 갈래에서 덧붙이는 문장** — *"실패했다고 말하는데 조작은 화면에
@@ -123,10 +123,10 @@ function lateCommitArrives(why: UnansweredCause | null, channel: EditChannel | n
  * @param sent 답을 못 받은 편집 수 — 한 수습에 하나지만 합친 통지는 여럿을 센다(`store/loss-notice.ts`).
  */
 function unknownNotice(why: UnansweredCause | null, outcome: { cancelled: number; live: boolean } | { reason: string }, sent = 1): string {
-  const lead = why === 'renewed' ? '다른 탭에서 다시 로그인해 실시간 연결을 새로 붙이느라 ' : why === 'lost' ? '실시간 연결이 끊겨 ' : ''
-  const head = `${lead}보낸 편집${sent > 1 ? ` ${sent}개` : ''}의 답을 받지 못했습니다 — 서버에 반영됐는지 알 수 없습니다.`
-  if ('reason' in outcome) return `${head} ${outcome.reason} — 새로고침해 서버 상태를 확인하세요.`
-  const tail = outcome.cancelled > 0 ? ` 아직 보내지 않은 편집 ${outcome.cancelled}개는 취소됐습니다.` : ''
+  const lead = why === 'renewed' ? '다른 탭에서 다시 로그인하는 동안 ' : why === 'lost' ? '실시간 연결이 끊겨 ' : ''
+  const head = `${lead}보낸 편집${sent > 1 ? ` ${sent}개` : ''}의 저장 결과를 확인하지 못했습니다.`
+  if ('reason' in outcome) return `${head} ${sentence(outcome.reason)} 새로고침해 확인하세요.`
+  const tail = outcome.cancelled > 0 ? ` 아직 저장하지 않은 편집 ${outcome.cancelled}개는 취소되었습니다.` : ''
   // **«곧 화면에 나타납니다»는 뒤늦은 커밋이 이 탭에 올 때만 참이다**(`lateCommitArrives`). 다시 읽기가 커밋 전의 판을
   // 읽었으면(서버가 그 편집을 쥔 채 끊겼다) 뒤늦은 커밋을 화면에 세우는 길은 방송 · 재연결 재조회 둘뿐인데 둘 다 WS 가 있어야
   // 한다(Chrome: WS 를 막은 탭에서 서버가 쥔 편집을 RST — 5s 뒤에도 화면 «원문» · DB «고친 글»). 사람이 «안 나타났으니
@@ -136,10 +136,10 @@ function unknownNotice(why: UnansweredCause | null, outcome: { cancelled: number
   // 보장이 없다 — 멤버에서 빠진 사람의 소켓은 다시 안 붙는다(Chrome — 프록시 연결 0). 그 문장을 믿고 기다리는 사람은 영영
   // 기다린다. 새로고침 꼬리는 붙든 안 붙든 참이다(붙으면 저절로 맞춰지는 것은 대가다 — 문장이 보수적일 뿐 거짓은 아니다).
   const settle = outcome.live
-    ? '페이지를 서버 상태로 다시 불러왔고, 반영됐다면 곧 화면에 나타납니다.'
+    ? '페이지를 다시 불러왔습니다. 저장된 편집은 곧 표시됩니다.'
     : // **까닭을 적지 않는다** — 이 꼬리는 연결이 닫힌 판과 편집을 실은 연결이 열린 채인 판이 함께 쓴다. «실시간 연결이 열려
       // 있지 않아»는 뒤쪽에서 거짓이다(Chrome — 열린 소켓으로 503 프레임을 받은 판).
-      '페이지를 서버 상태로 다시 불러왔지만, 그 뒤에 반영되면 화면에 나타나지 않을 수 있습니다. 새로고침해 서버 상태를 확인하세요.'
+      '페이지를 다시 불러왔습니다. 나중에 저장된 편집은 새로고침해야 보일 수 있습니다.'
   return `${head} ${settle}${tail}`
 }
 
@@ -154,15 +154,15 @@ function unknownNotice(why: UnansweredCause | null, outcome: { cancelled: number
  */
 function leftBehindNotice(caught: unknown, unsent: number, pages: number, reopened: boolean): string {
   const failure = toFailure(caught, EDIT_UNKNOWN_FAILURE)
-  const where = pages > 1 ? `떠난 페이지 ${pages}곳에서` : '떠난 페이지에서'
+  const where = pages > 1 ? `이전 페이지 ${pages}곳에서` : '이전 페이지에서'
   const reopen = pages > 1 ? '그 페이지들을 다시 열어 확인하세요.' : '그 페이지를 다시 열어 확인하세요.'
   if (refusedBeforeCommit(caught) && failure.kind === 'message') {
-    const lost = unsent > 0 ? `보낸 편집 1개와 보내지 않은 편집 ${unsent}개가` : '보낸 편집 1개가'
+    const lost = unsent > 0 ? `편집 ${unsent + 1}개를` : '편집 1개를'
     // **이미 다시 열었으면 다시 열라고 하지 않는다**(`EditorStore.abandonedPagesReopened`) — 커밋 전에 거절됐으니 다시 연 판이 서버 상태다.
-    return `${failure.message} — ${where} ${lost} 저장되지 않았습니다.${reopened ? '' : ` ${reopen}`}`
+    return `${sentence(failure.message)} ${where} ${lost} 저장하지 못했습니다.${reopened ? '' : ` ${reopen}`}`
   }
-  const also = unsent > 0 ? `없고, 보내지 않은 편집 ${unsent}개는 저장되지 않았습니다` : '없습니다'
-  return `${where} 보낸 편집 1개는 답을 받지 못해 서버에 반영됐는지 알 수 ${also} — ${reopen}`
+  const also = unsent > 0 ? `없고, 다른 편집 ${unsent}개는 저장하지 못했습니다` : '없습니다'
+  return `${where} 편집 1개는 저장됐는지 알 수 ${also}. ${reopen}`
 }
 
 /**
@@ -172,7 +172,7 @@ function leftBehindNotice(caught: unknown, unsent: number, pages: number, reopen
  * 맞춰야 한다 — 열려 있지 않은 페이지에 편집을 내는 새 갈래다.
  */
 export function leftUnsentNotice(unsent: number): string {
-  return `떠난 페이지에서 아직 보내지 않은 편집 ${unsent}개는 저장되지 않았습니다 — 그 페이지를 다시 열어 확인하세요.`
+  return `이전 페이지에서 아직 보내지 않은 편집 ${unsent}개는 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.`
 }
 
 /** `promise`가 풀리거나 `ms`가 지나면 풀린다 — 먼저 오는 쪽. 타이머는 남기지 않는다. */
@@ -241,9 +241,9 @@ export function refusedLoss(caught: unknown, message: string, lost: readonly Pen
     render: ([edits, history]) => {
       const what = [
         ...((edits ?? 0) > 0 || (history ?? 0) === 0 ? [`편집 ${edits ?? 0}개`] : []),
-        ...((history ?? 0) > 0 ? [`되돌리기 · 다시 실행 ${history}개`] : []),
+        ...((history ?? 0) > 0 ? [`실행 취소와 다시 실행 ${history}개`] : []),
       ]
-      return `${message} — 페이지를 서버 상태로 다시 불러왔고, ${what.join(' · ')}가 취소됐습니다.`
+      return `${sentence(message)} 페이지를 다시 불러왔고 ${what.join(', ')}가 취소되었습니다.`
     },
   }
 }
@@ -282,18 +282,18 @@ function skippedNotice(skipped: number, applied: boolean): string {
 }
 
 /** 내 편집의 ack 를 기다리다 한도(`UNDO_ACK_WAIT_MS`)가 지났을 때의 안내 — 그 편집이 서버에 닿았는지 모르므로 앞 항목을 되돌리지 않는다. */
-const ACK_WAIT_EXPIRED = '편집이 아직 서버에 닿지 않아 되돌리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'
+const ACK_WAIT_EXPIRED = '편집을 저장하는 중이라 실행을 취소하지 못했습니다. 잠시 뒤 다시 시도하세요.'
 /** 미룬 되돌리기가 ack 로 풀렸을 때 누른 뒤 낸 편집이 큐에 있으면 — 그 편집을 되돌리지 않는다(`afterAck`). */
-const UNDO_SUPERSEDED = '되돌리기 전에 새 편집이 있어 되돌리지 않았습니다.'
+const UNDO_SUPERSEDED = '새 편집이 있어 실행을 취소하지 않았습니다.'
 /** 미룬 되돌리기가 기다리던 편집이 ack 아닌 길(리베이스 버림 · 거절)로 큐를 떠났을 때 — 앞 편집을 대신 되돌리지 않는다(`afterAck`). */
-const UNDO_UNSAVED = '되돌리려던 편집이 저장되지 않아 되돌리지 않았습니다.'
+const UNDO_UNSAVED = '저장되지 않은 편집이라 실행을 취소하지 않았습니다.'
 /**
  * 미룬 되돌리기 · 다시 실행이 기다리는 동안 판이 갈려(페이지를 옮김 · 같은 페이지를 다시 실음) 안 했을 때 — 판을 비우는 자리가 큐 · 스택을 함께
  * 비워 되돌릴 것이 없다(`afterAck` 의 `boardEpoch`). 말없이 버리면 누른 키가 아무것도 안 한 것으로 남는다. 한 줄은 바뀐 새 화면 위에 서므로 «이전 화면에서» 라고
  * 밝힌다 — 새 화면의 되돌리기로 읽히지 않게(떠난 페이지의 이름은 편집 스토어가 안 갖는다 — 트리의 것이다).
  */
 const undoBoardChanged = (kind: 'undo' | 'redo'): string =>
-  `화면이 바뀌어 이전 화면에서 미뤄 둔 ${kind === 'undo' ? '되돌리기는' : '다시 실행은'} 하지 않았습니다.`
+  `다른 화면으로 이동해 ${kind === 'undo' ? '실행 취소를' : '다시 실행을'} 중단했습니다.`
 /** 한도 문장은 한 조각이다 — 두 번 눌러도 한 문장이다. 거두는 것은 마지막 누름만 한다(`afterAck` · `expirySeq`). */
 const ACK_WAIT_KEY = 'undo-ack-wait'
 /** 한도 문장을 낸 누름의 차례 — 앞 누름의 구독이 뒤 누름의 문장을 거두지 않게 한다. */
@@ -324,7 +324,7 @@ function skippedHead(skipped: number): string {
  */
 function lockedNotice(userName: string, skipped: number): string {
   const head = skipped > 0 ? `되돌릴 수 없는 편집 ${skipped}개를 건너뛰었습니다. 그 앞의 편집은 ` : ''
-  return `${head}${userName}님이 편집 중이라 되돌릴 수 없습니다. 잠금이 풀리면 그대로 되돌릴 수 있습니다.`
+  return `${head}${userName}님이 편집 중이라 되돌릴 수 없습니다. 편집이 끝나면 다시 시도하세요.`
 }
 
 /**
@@ -334,9 +334,9 @@ function lockedNotice(userName: string, skipped: number): string {
 const UNDO_HISTORY_ROUNDS = 3
 
 /** 되짚기 이력 조회가 이유 없이 실패했을 때(네트워크 등). */
-const UNDO_HISTORY_FAILURE = '되돌리기 이력을 불러오지 못했습니다'
+const UNDO_HISTORY_FAILURE = '편집 이력을 불러오지 못했습니다'
 /** 되짚기 이력을 못 받았을 때 덧붙인다 — 되돌리지 않았고 항목은 그대로 남아 다시 누르면 다시 받는다. */
-const UNDO_HISTORY_NOTICE = '되돌리지 않았습니다. 다시 누르면 다시 불러옵니다.'
+const UNDO_HISTORY_NOTICE = '다시 시도하세요.'
 
 /**
  * 서버의 `id`가 스택의 `revisionId`다. 두 이름을 맞추는 자리를 여기 하나로 둔다 — 스토어가 `RevisionInverse`를 알면 `apps/web`의 HTTP
@@ -545,7 +545,7 @@ export function useEditCommit(props: { projectId: string; pageId: string }): Edi
         } else {
           // **성공 갈래와 같은 형식으로 우리 문장을 덧붙인다**(구분자 `—`도 같다 — `refusedLoss`의 실측).
           // **판을 다시 실으면 이 문장은 거짓이다**(`untilLoad`) — «화면에 남아 있는 편집»을 그 판이 치운다.
-          const message = `${recoverFailure.message} — ${UNRECOVERED_NOTICE}`
+          const message = `${sentence(recoverFailure.message)} ${UNRECOVERED_NOTICE}`
           store.tellLoss({ key: 'recover-failed', rank: LOSS_RANK.cancelled, counts: [], render: () => message, untilLoad: true })
         }
       } finally {
@@ -831,7 +831,9 @@ export function useEditCommit(props: { projectId: string; pageId: string }): Edi
             const head = skipped > 0 ? `${skippedHead(skipped)} ` : ''
             sayAfterWait(
               pressed,
-              failure.kind === 'signed-out' ? failure : { kind: 'message', message: `${head}${failure.message} — ${UNDO_HISTORY_NOTICE}` },
+              failure.kind === 'signed-out'
+                ? failure
+                : { kind: 'message', message: `${head}${sentence(failure.message)} ${UNDO_HISTORY_NOTICE}` },
             )
             return
           }

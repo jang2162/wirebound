@@ -218,7 +218,7 @@ describe.skipIf(!전제.ok)('그리드 — 에디터(실브라우저)', () => {
       expect(before.filter((id) => !deleted.includes(id))).toEqual(['h_r1'])
       await page.keyboard.press('ControlOrMeta+z')
       await poll(
-        '되돌리기',
+        '실행 취소',
         () => server(P),
         (root) => idsOf(root).includes('h_r1'),
       )
@@ -238,7 +238,7 @@ describe.skipIf(!전제.ok)('그리드 — 에디터(실브라우저)', () => {
       expect(beforeOrigin.filter((id) => !deletedOrigin.includes(id))).toEqual(['h_b0'])
       await page.keyboard.press('ControlOrMeta+z')
       await poll(
-        '되돌리기',
+        '실행 취소',
         () => server(P),
         (root) => idsOf(root).includes('h_b0'),
       )
@@ -259,7 +259,7 @@ describe.skipIf(!전제.ok)('그리드 — 에디터(실브라우저)', () => {
       }).toEqual({ top: ['h_g', 'h_tail'], rows: ['h_r1', 'GridRow', 'h_r2'], template: ['h_b0', 'h_i0'] })
       await page.keyboard.press('ControlOrMeta+z')
       await poll(
-        '되돌리기',
+        '실행 취소',
         () => server(P),
         (root) => rowsOf(root).length === 2,
       )
@@ -309,7 +309,7 @@ describe.skipIf(!전제.ok)('그리드 — 에디터(실브라우저)', () => {
       }).toEqual({ top: ['h_g', 'h_tail'], rows: ['h_r1', 'GridRow', 'h_r2'], template: ['h_t1'], head: 1 })
       await page.keyboard.press('ControlOrMeta+z')
       await poll(
-        '되돌리기',
+        '실행 취소',
         () => server(P),
         (root) => rowsOf(root).length === 2,
       )
@@ -406,9 +406,9 @@ describe.skipIf(!전제.ok)('그리드 — 에디터(실브라우저)', () => {
         () => selected(page),
         (id) => id === 'g_b',
       )
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
-      await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('열')
+      await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('열')
       await page.locator('[data-wb-palette-card="GridColumn"] .wb-shell-palette-add').click()
       // 새 열은 셀 틀(글 하나)을 들고 «열» 끝에 선다.
       expect(await poll('팔레트 «열» 이 서버에 닿는다', columns, (list) => list.length === 3)).toEqual([
@@ -530,7 +530,7 @@ describe.skipIf(!전제.ok)('그리드 — 에디터(실브라우저)', () => {
           () => selected(page),
           (id) => id === `${gridId}_c0`,
         )
-        const field = page.getByLabel('머리 이름', { exact: true })
+        const field = page.getByLabel('헤더 이름', { exact: true })
         await field.fill('바뀐 머리')
         // 긴 작업을 세는 관찰자를 캔버스 창에도 건다 — 그리기는 캔버스 iframe 에서 돈다.
         await page.evaluate(() => {

@@ -26,7 +26,7 @@ import {
 import { findNodeSafely } from '../edit/safe-walk'
 
 const CONTENTS: RowContent[] = ['basic', 'custom']
-export const CLEAR_CELLS_CONFIRM = '기본으로 돌리기'
+export const CLEAR_CELLS_CONFIRM = '기본으로 변경'
 export const CLEAR_CELLS_CANCEL = '취소'
 
 export function RowContentField(props: {
@@ -118,7 +118,7 @@ export function RowContentField(props: {
           <div
             className="wb-shell-group"
             role="group"
-            aria-label="칸 걷기 확인"
+            aria-label="기본으로 변경 확인"
             onKeyDown={(event) => {
               if (event.key !== 'Escape') return
               event.preventDefault()

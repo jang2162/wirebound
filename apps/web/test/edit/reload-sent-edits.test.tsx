@@ -228,9 +228,9 @@ describe('배너의 «다시 불러오기»와 나가 있는 편집', () => {
     view.ack(sent, HEAD_SEQ + 1)
 
     await waitFor(() => expect(view.getPage).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(screen.queryByText(/스냅샷이 복원됐습니다/)).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/스냅샷이 복원되었습니다/)).toBeNull())
     expect(structureTypes()).toEqual(['Page', 'Divider', 'Text'])
-    expect(alertText()).toBe('복원된 상태로 페이지를 다시 불러왔습니다. 되돌리기 이력이 초기화됐습니다.')
+    expect(alertText()).toBe('복원된 상태로 페이지를 다시 불러왔습니다. 이전 편집은 실행 취소할 수 없습니다.')
   })
 
   it('답이 한도 안에 안 오면 읽고, 그 편집은 반영됐는지 모른다고 말한다', async () => {
@@ -253,8 +253,7 @@ describe('배너의 «다시 불러오기»와 나가 있는 편집', () => {
 
     expect(view.getPage).toHaveBeenCalledTimes(2)
     expect(alertText()).toBe(
-      '복원된 상태로 페이지를 다시 불러왔습니다. 보낸 편집 1개는 답을 받기 전이라 서버에 반영됐는지 알 수 없습니다 — ' +
-        '새로고침해 서버 상태를 확인하세요.',
+      '복원된 상태로 페이지를 다시 불러왔습니다. 편집 1개가 저장됐는지 확인하지 못했습니다. ' + '새로고침해 확인하세요.',
     )
   })
 })
@@ -278,8 +277,7 @@ describe('판째 버린 나간 편집', () => {
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider'])
     expect(alertText()).toBe(
-      '복원된 상태로 페이지를 다시 불러왔습니다. 보낸 편집 1개는 답을 받기 전이라 서버에 반영됐는지 알 수 없습니다 — ' +
-        '새로고침해 서버 상태를 확인하세요.',
+      '복원된 상태로 페이지를 다시 불러왔습니다. 편집 1개가 저장됐는지 확인하지 못했습니다. ' + '새로고침해 확인하세요.',
     )
   })
 
@@ -291,7 +289,7 @@ describe('판째 버린 나간 편집', () => {
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Divider', 'Text'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
     // 다음 편집(Text 를 위로)은 그 번호 위에서 나간다.
     const tree = screen.getByRole('region', { name: '구조 트리', hidden: true })
     fireEvent.click(within(tree).getByRole('button', { name: structureRowName('Text'), hidden: true }))
@@ -307,7 +305,7 @@ describe('판째 버린 나간 편집', () => {
     view.ack(sent, HEAD_SEQ + 2)
     await act(async () => {})
 
-    expect(statusText()).toContain('받지 못한 변경이 있어 화면이 최신이 아닙니다')
+    expect(statusText()).toContain('최신 변경을 불러오지 못했습니다')
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider'])
   })
 
@@ -362,7 +360,7 @@ describe('편집은 큐의 주인 페이지로 나간다', () => {
     await act(async () => {})
 
     expect(alertText()).toBe(
-      '페이지가 이미 변경되었습니다 — 떠난 페이지에서 보낸 편집 1개가 저장되지 않았습니다. 그 페이지를 다시 열어 확인하세요.',
+      '페이지가 이미 변경되었습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
     )
     expect(view.getPage).toHaveBeenCalledTimes(2)
     expect(view.patches().map((patch) => patch.pageId)).toEqual([PAGE_ID, OTHER_PAGE_ID])
@@ -374,7 +372,7 @@ describe('편집은 큐의 주인 페이지로 나간다', () => {
  * 안 갔다 — 떠나는 순간 말하고(`leftUnsentNotice`), 기다리던 편집이 거절되거나 답을 못 받으면 둘을 합쳐 말한다(`leftBehindNotice`).
  */
 describe('떠나며 버린 편집의 수', () => {
-  const LEFT_UNSENT = '떠난 페이지에서 아직 보내지 않은 편집 1개는 저장되지 않았습니다 — 그 페이지를 다시 열어 확인하세요.'
+  const LEFT_UNSENT = '이전 페이지에서 아직 보내지 않은 편집 1개는 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.'
 
   /** «아래로»를 보내 답을 기다리는 채 «위로»를 큐에 세우고 다른 페이지로 옮긴다. */
   async function leaveWithQueue() {
@@ -408,7 +406,7 @@ describe('떠나며 버린 편집의 수', () => {
     await act(async () => {})
 
     expect(alertText()).toBe(
-      '페이지가 이미 변경되었습니다 — 떠난 페이지에서 보낸 편집 1개와 보내지 않은 편집 1개가 저장되지 않았습니다. 그 페이지를 다시 열어 확인하세요.',
+      '페이지가 이미 변경되었습니다. 이전 페이지에서 편집 2개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
     )
   })
 
@@ -420,8 +418,7 @@ describe('떠나며 버린 편집의 수', () => {
     await act(async () => {})
 
     expect(alertText()).toBe(
-      '떠난 페이지에서 보낸 편집 1개는 답을 받지 못해 서버에 반영됐는지 알 수 없고, 보내지 않은 편집 1개는 저장되지 않았습니다 — ' +
-        '그 페이지를 다시 열어 확인하세요.',
+      '이전 페이지에서 편집 1개는 저장됐는지 알 수 없고, 다른 편집 1개는 저장하지 못했습니다. ' + '그 페이지를 다시 열어 확인하세요.',
     )
   })
 
@@ -447,8 +444,7 @@ describe('떠나며 버린 편집의 수', () => {
     await act(async () => {})
 
     expect(alertText()).toBe(
-      '페이지가 이미 변경되었습니다 — 떠난 페이지 2곳에서 보낸 편집 1개와 보내지 않은 편집 2개가 저장되지 않았습니다. ' +
-        '그 페이지들을 다시 열어 확인하세요.',
+      '페이지가 이미 변경되었습니다. 이전 페이지 2곳에서 편집 3개를 저장하지 못했습니다. ' + '그 페이지들을 다시 열어 확인하세요.',
     )
   })
 
@@ -470,11 +466,11 @@ describe('떠나며 버린 편집의 수', () => {
     await leaveWithQueue()
     expect(alertText()).toBe(LEFT_UNSENT)
 
-    const close = screen.getByRole('button', { name: '통지 닫기' })
+    const close = screen.getByRole('button', { name: '알림 닫기' })
     fireEvent.click(close)
 
     expect(alertText()).toBe('')
-    expect(screen.queryByRole('button', { name: '통지 닫기' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '알림 닫기' })).toBeNull()
   })
 
   /** 닫는 단추는 떠남의 통지에만 있다 — 다른 통지는 페이지를 옮기면 판을 비우며 지워진다. */
@@ -482,9 +478,9 @@ describe('떠나며 버린 편집의 수', () => {
     const view = await mount({ immediate: () => pageDetail(PAGE_ID, pair()) })
     const sent = await view.moveDown()
     view.refuse(sent)
-    await waitFor(() => expect(alertText()).toContain('편집 1개가 취소됐습니다'))
+    await waitFor(() => expect(alertText()).toContain('편집 1개가 취소되었습니다'))
 
-    expect(screen.queryByRole('button', { name: '통지 닫기' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '알림 닫기' })).toBeNull()
   })
 
   it('떠난 뒤 온 거절의 통지도 또 옮겨도 남는다', async () => {
@@ -492,7 +488,7 @@ describe('떠나며 버린 편집의 수', () => {
     view.refuse(sent)
     await act(async () => {})
     const refused = alertText()
-    expect(refused).toContain('보낸 편집 1개와 보내지 않은 편집 1개가 저장되지 않았습니다')
+    expect(refused).toContain('편집 2개를 저장하지 못했습니다')
 
     fireEvent.click(screen.getByRole('link', { name: '회원 목록' }))
     await waitFor(() => expect(view.held).toHaveLength(1))
@@ -588,7 +584,7 @@ describe('겹친 두 조회 — 늦게 온 옛 판이 새 판을 덮지 않는�
     })
 
     await waitFor(() => expect(structureTypes()).toEqual(['Page', 'Divider', 'Text']))
-    expect(screen.queryByText(/스냅샷이 복원됐습니다/)).toBeNull()
+    expect(screen.queryByText(/스냅샷이 복원되었습니다/)).toBeNull()
   })
 })
 
@@ -657,7 +653,7 @@ describe('편집 실패 수습보다 뒤에 시작한 조회가 먼저 실으면
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider'])
     expect(view.patches()).toHaveLength(2)
     expect(view.patches()[1]?.baseSeq).toBe(HEAD_SEQ + 2)
-    expect(alertText()).toContain('페이지가 이미 변경되었습니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.')
+    expect(alertText()).toContain('페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.')
   })
 })
 
@@ -679,8 +675,8 @@ describe('다시 읽기가 실패하면', () => {
 
     expect(await screen.findByText('페이지를 찾을 수 없습니다')).toBeTruthy()
     expect(alertText()).toContain(
-      '페이지를 다시 불러오지 못했습니다. 보낸 편집 1개는 답을 받기 전이라 서버에 반영됐는지 알 수 없습니다 — ' +
-        '새로고침해 서버 상태를 확인하세요. 아직 저장되지 않은 편집 1개가 취소됐습니다.',
+      '페이지를 다시 불러오지 못했습니다. 편집 1개가 저장됐는지 확인하지 못했습니다. ' +
+        '새로고침해 확인하세요. 저장하지 않은 편집 1개가 취소되었습니다.',
     )
   })
 })
@@ -718,7 +714,7 @@ describe('편집 실패 수습이 판을 되돌리기 전에 재연결 재조회
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider'])
-    expect(alertText()).toBe('밥님이 편집 중인 노드입니다 — 페이지를 서버 상태로 다시 불러왔고, 편집 1개가 취소됐습니다.')
+    expect(alertText()).toBe('밥님이 편집 중인 노드입니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.')
   })
 
   /** 수습의 재조회까지 실패하면 화면에 저장 안 된 편집이 남은 채 수습이 끝난다(«새로고침해 …»). 다시 붙으면 그 판을 싣는다. */
@@ -760,7 +756,7 @@ describe('편집 실패 수습은 그 편집이 나간 큐만 비운다', () => 
       warnings: [],
     })
     await act(async () => {})
-    expect(alertText()).toBe('다른 사람의 변경과 겹쳐 아직 저장되지 않은 편집 1개를 버렸습니다.')
+    expect(alertText()).toBe('다른 사람이 같은 곳을 변경해 편집 1개를 저장하지 못했습니다.')
     return { view, first }
   }
 
@@ -834,7 +830,7 @@ describe('다시 읽는 창 안에 온 revision', () => {
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
     await view.moveDown()
     expect(view.patches()).toHaveLength(3)
     expect(view.patches()[2]?.baseSeq).toBe(HEAD_SEQ + 2)
@@ -855,7 +851,7 @@ describe('다시 읽는 창 안에 온 revision', () => {
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Divider', 'Text'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
   })
 
   it('창 안에 얹힌 남의 프레임이 옛 답에 지워지지 않는다', async () => {
@@ -871,7 +867,7 @@ describe('다시 읽는 창 안에 온 revision', () => {
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider', 'Heading'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
   })
 
   /** 판 뒤의 번호가 이어지지 않으면(사이 revision 을 못 받았다) 얹지 않고 말한다. */
@@ -889,7 +885,7 @@ describe('다시 읽는 창 안에 온 revision', () => {
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider'])
-    expect(statusText()).toContain('받지 못한 변경이 있어 화면이 최신이 아닙니다')
+    expect(statusText()).toContain('최신 변경을 불러오지 못했습니다')
   })
 
   /**
@@ -916,7 +912,7 @@ describe('다시 읽는 창 안에 온 revision', () => {
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider', 'Heading'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
   })
 
   /**
@@ -938,7 +934,7 @@ describe('다시 읽는 창 안에 온 revision', () => {
     })
     await act(async () => {})
 
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
   })
 })
 
@@ -992,7 +988,7 @@ describe('입구마다 — 창 안의 revision 이 옛 답 뒤에 남는다', ()
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider', 'Heading'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
     // 다음 편집은 그 번호 위에서 나간다 — 옛 번호로 나가 409 로 취소되지 않는다.
     const next = await view.moveDown()
     expect(next).toMatchObject({ pageId: OTHER_PAGE_ID, baseSeq: HEAD_SEQ + 1 })
@@ -1028,7 +1024,7 @@ describe('입구마다 — 창 안의 revision 이 옛 답 뒤에 남는다', ()
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Divider', 'Text'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
   })
 
   it('배너 — 단추의 조회가 읽은 뒤 온 남의 프레임이 실린 판에 남는다', async () => {
@@ -1044,7 +1040,7 @@ describe('입구마다 — 창 안의 revision 이 옛 답 뒤에 남는다', ()
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider', 'Heading'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
   })
 
   it('수습 — 수습의 조회가 읽은 뒤 온 남의 프레임이 실린 판에 남는다', async () => {
@@ -1060,7 +1056,7 @@ describe('입구마다 — 창 안의 revision 이 옛 답 뒤에 남는다', ()
     await act(async () => {})
 
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider', 'Heading'])
-    expect(statusText()).not.toContain('받지 못한 변경')
+    expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
   })
 
   /**
@@ -1104,8 +1100,8 @@ describe('입구마다 — 창 안의 revision 이 옛 답 뒤에 남는다', ()
       const view = await mount({ api: { listSnapshots: async () => [SNAPSHOT], restoreSnapshot: async () => RESTORE_RESULT } })
       chooseFromShellMenu('스냅샷')
       await screen.findByText('v1')
-      fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
-      fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+      fireEvent.click(screen.getByRole('button', { name: '복원' }))
+      fireEvent.click(screen.getByRole('button', { name: '복원' }))
       await waitFor(() => expect(view.held).toHaveLength(1))
       return view
     }
@@ -1120,7 +1116,7 @@ describe('입구마다 — 창 안의 revision 이 옛 답 뒤에 남는다', ()
       await act(async () => {})
 
       expect(structureTypes()).toEqual(['Page', 'Text', 'Divider', 'Heading'])
-      expect(statusText()).not.toContain('받지 못한 변경')
+      expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
     })
 
     it('복원 재조회가 읽은 뒤 ack 된 내 편집이 실린 판에 남는다', async () => {
@@ -1135,7 +1131,7 @@ describe('입구마다 — 창 안의 revision 이 옛 답 뒤에 남는다', ()
       await act(async () => {})
 
       expect(structureTypes()).toEqual(['Page', 'Divider', 'Text'])
-      expect(statusText()).not.toContain('받지 못한 변경')
+      expect(statusText()).not.toContain('최신 변경을 불러오지 못했습니다')
     })
   })
 })

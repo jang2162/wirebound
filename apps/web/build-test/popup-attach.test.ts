@@ -386,11 +386,11 @@ describe.skipIf(!전제.ok)('팝업 안의 파일첨부 · 반복 행 표 — �
         )
 
       if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) === 0) {
-        await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+        await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
         await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
       }
       const add = async (key: string, query: string) => {
-        await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(query)
+        await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(query)
         // 같은 카드의 둘째 누름으로 안 읽히게 더블클릭 간격(`DOUBLE_CLICK_MS`)을 넘긴다.
         await page.waitForTimeout(600)
         await page.locator(`[data-wb-palette-card="${key}"] .wb-shell-palette-add`).click()

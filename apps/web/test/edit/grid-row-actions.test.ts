@@ -167,7 +167,7 @@ describe('한 행 떼어 내기', () => {
     const theirs: Record<string, unknown[]> = {
       별칭: [{ op: 'add', path: `${row}/alias`, value: '밥' }],
       되풀이: [{ op: 'replace', path: `${row}/props/repeat`, value: 7 }],
-      '행 꼴': [{ op: 'add', path: `${row}/props/tone`, value: 'dimmed' }],
+      '행 모양': [{ op: 'add', path: `${row}/props/tone`, value: 'dimmed' }],
       보임: [{ op: 'add', path: `${row}/visibility`, value: { mode: 'except', states: ['default'] } }],
       상호작용: [
         {
@@ -243,7 +243,7 @@ describe('한 행 떼어 내기', () => {
    * **«화면 상태 바꾸기» 의 대상은 노드가 아니다**(RV-VS L5) — 상태 id 가 행 · 행 안 노드 id 와 같은 글자여도(api · MCP 는 상태 id 를 아무 글자로
    * 짓는다) 그 행을 가리키는 것이 아니다. 붙이기 · 모듈 · id 재발급과 같은 가름이다.
    */
-  it('바깥의 «화면 상태 바꾸기» 가 행 · 행 안 노드 id 와 같은 글자의 상태로 바꿔도 뗄 수 있다', () => {
+  it('바깥의 «화면 상태 변경» 가 행 · 행 안 노드 id 와 같은 글자의 상태로 바꿔도 뗄 수 있다', () => {
     const toState = (target: string): WbNode => ({
       id: `n-to-${target}`,
       type: 'Button',

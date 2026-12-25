@@ -311,15 +311,15 @@ describe.skipIf(!전제.ok)('시스템 테마 — 노드 몫이 폭을 나눈다
     180_000,
   )
   it.skipIf(SHOTS === undefined)(
-    '스크린숏 — 에디터에서 Flex 자식을 고른 속성 패널의 «몫» 칸',
+    '스크린숏 — 에디터에서 Flex 자식을 고른 속성 패널의 «너비 비율» 칸',
     async () => {
       const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
       try {
-        await page.goto(`/projects/${projectId}/pages/${pageIds['몫']}`)
+        await page.goto(`/projects/${projectId}/pages/${pageIds['너비 비율']}`)
         await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
         await page.locator('[data-tree-id="fx_b"] > button.wb-shell-structure-node').click()
-        const panel = page.getByRole('complementary', { name: '우측 패널' })
-        const field = panel.getByRole('textbox', { name: '몫', exact: true })
+        const panel = page.getByRole('complementary', { name: '오른쪽 패널' })
+        const field = panel.getByRole('textbox', { name: '너비 비율', exact: true })
         await field.waitFor()
         expect(await field.inputValue()).toBe('2')
         await panel.screenshot({ path: join(SHOTS!, 'panel-weight.png') })

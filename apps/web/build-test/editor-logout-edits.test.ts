@@ -138,7 +138,7 @@ describe.skipIf(!전제.ok)('로그아웃과 보낸 편집', () => {
         expect(await page.evaluate(async () => (await fetch('/api/auth/me')).status)).toBe(401)
         // **두고 간 편집을 로그인 화면이 말한다**(`routes/editor.tsx`의 `logoutLossNotice`) — 셸은 내려갔다. 고치기 전에는 아무 말도 없었다.
         expect(await farewell(page)).toBe(
-          '로그아웃 전에 보낸 편집 1개의 답을 받지 못해 서버에 반영됐는지 알 수 없습니다. 보내지 않은 편집 1개는 저장되지 않았습니다. 다시 로그인해 그 페이지를 확인하세요.',
+          '로그아웃 전 편집 1개가 저장됐는지 확인하지 못했습니다. 보내지 않은 편집 1개는 저장되지 않았습니다. 다시 로그인해 확인하세요.',
         )
       } finally {
         await hold.release()
@@ -195,9 +195,7 @@ describe.skipIf(!전제.ok)('로그아웃과 보낸 편집', () => {
       )
 
       // 판 카나리아 — 앨리스의 줄이 섰고 탭1 이 밥이 됐다가 로그인 화면으로 돌아왔다.
-      expect(own).toBe(
-        '로그아웃 전에 보낸 편집 1개의 답을 받지 못해 서버에 반영됐는지 알 수 없습니다. 다시 로그인해 그 페이지를 확인하세요.',
-      )
+      expect(own).toBe('로그아웃 전 편집 1개가 저장됐는지 확인하지 못했습니다. 다시 로그인해 확인하세요.')
       expect(seen).toEqual(['밥 로그인 뒤 탭1 /'])
       expect(after).toBe('')
     } finally {

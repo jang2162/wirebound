@@ -35,7 +35,7 @@ describe('«컴포넌트» 탭의 코멘트 묶음', () => {
     expect({
       tab: screen.getByRole('tab', { name: '컴포넌트' }).getAttribute('aria-selected'),
       bodies: [...commentPart().querySelectorAll('.wb-shell-comment-body')].map((element) => element.textContent),
-      renumber: within(commentPart()).queryByRole('button', { name: '문서 순서대로 재번호' }) !== null,
+      renumber: within(commentPart()).queryByRole('button', { name: '문서 순서로 번호 정리' }) !== null,
     }).toEqual({ tab: 'true', bodies: ['나의 말'], renumber: false })
   })
 })

@@ -118,7 +118,7 @@ describe.skipIf(!전제.ok)('캔버스에서 그리드 행 고르기 — 실브�
   const call = (m: string, p: string, b?: unknown) => stack.request(alice, m, p, b)
 
   async function seed(slug: string, nodes: Node[]): Promise<string> {
-    const project = (await call('POST', '/projects', { name: '행 고르기', slug: `${slug}-${Date.now().toString(36)}` })).body
+    const project = (await call('POST', '/projects', { name: '행 선택', slug: `${slug}-${Date.now().toString(36)}` })).body
     const menu = (await call('POST', `/projects/${project.id}/menu`, { parentId: null, title: '가' })).body
     const pageId = (await call('POST', `/projects/${project.id}/pages`, { menuNodeId: menu.id, title: '쪽' })).body.id as string
     const P = `/projects/${project.id}/pages/${pageId}`
@@ -212,7 +212,7 @@ describe.skipIf(!전제.ok)('캔버스에서 그리드 행 고르기 — 실브�
     }
   }
 
-  const rightTabs = (page: Page) => page.getByRole('tablist', { name: '우측 패널 탭', exact: true })
+  const rightTabs = (page: Page) => page.getByRole('tablist', { name: '오른쪽 패널 탭', exact: true })
   const selectedTab = async (page: Page): Promise<string> =>
     // 탭 이름 글만 — «코멘트» 탭은 곁에 수 배지를 단다(`routes/editor.tsx` 의 `CommentTabLabel`).
     (
@@ -221,7 +221,7 @@ describe.skipIf(!전제.ok)('캔버스에서 그리드 행 고르기 — 실브�
         .evaluate((el) => el.firstChild?.textContent ?? '')
     ).trim()
 
-  it('흐름 — 되풀이 3 행의 둘째 줄 셀 틀 사본 노드를 누르면 그 행이 골라지고, «행 내용» «커스텀» 이 그 행의 칸을 짓는다', async () => {
+  it('흐름 — 되풀이 3 행의 둘째 줄 셀 틀 사본 노드를 누르면 그 행이 골라지고, «행 내용» «직접 편집» 이 그 행의 칸을 짓는다', async () => {
     const P = await seed('gp-flow', GRID)
     const opened = await open(P)
     const { page } = opened
@@ -252,15 +252,15 @@ describe.skipIf(!전제.ok)('캔버스에서 그리드 행 고르기 — 실브�
         아래: Math.abs(mark.y + mark.height - (last.y + last.height)) <= 3,
       }).toEqual({ 줄수: 3, 위: true, 아래: true })
       const props = page.getByRole('tabpanel').getByRole('region', { name: '속성', exact: true })
-      await props.getByLabel('되풀이', { exact: true }).waitFor()
+      await props.getByLabel('반복', { exact: true }).waitFor()
       const content = props.getByRole('radiogroup', { name: '행 내용' })
       expect({ 탭: await selectedTab(page), 행내용: await content.getByRole('radio').allTextContents() }).toEqual({
         탭: '컴포넌트',
-        행내용: ['기본', '커스텀'],
+        행내용: ['기본', '직접 편집'],
       })
-      await content.getByRole('radio', { name: '커스텀' }).click()
+      await content.getByRole('radio', { name: '직접 편집' }).click()
       const custom = await poll(
-        '커스텀',
+        '직접 편집',
         () => server(P),
         (root) => (find(root, 'p_r2')?.children ?? []).length > 0,
       )

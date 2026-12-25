@@ -18,7 +18,7 @@ if (!전제.ok) {
   console.log(`[에디터 실브라우저 판] 건너뛴다 — ${전제.reason}`)
 }
 
-const LATE_ALERT = '늦게 반영된 변경'
+const LATE_ALERT = '표시하지 않은 새 변경'
 
 describe.skipIf(!전제.ok)('번호를 모르는 게시의 503 «모름»', () => {
   let stack: EditorStack
@@ -73,7 +73,7 @@ describe.skipIf(!전제.ok)('번호를 모르는 게시의 503 «모름»', () =
       await selectFirstText(aliceTab.page, '원문')
       await aliceTab.page.getByRole('tab', { name: /^코멘트/ }).click()
       await aliceTab.page.getByLabel('새 코멘트', { exact: true }).fill('답을 잃을 코멘트')
-      await aliceTab.page.getByRole('button', { name: '코멘트 달기' }).click()
+      await aliceTab.page.getByRole('button', { name: '등록' }).click()
       await poll(
         '앨리스가 503 을 받고 같은 키로 다시 보내 재생을 받는다',
         async () => postAnswers.slice(),

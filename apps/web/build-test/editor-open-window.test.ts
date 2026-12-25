@@ -156,7 +156,7 @@ describe.skipIf(!전제.ok)('페이지를 여는 조회의 창', () => {
 
       const hold = await stack.holdRow('pages', fx.first)
       const posted = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/comments'))
-      await page.getByRole('button', { name: '코멘트 달기' }).click()
+      await page.getByRole('button', { name: '등록' }).click()
       await hold.waitForWaiters(1)
       await page.getByRole('link', { name: '둘째' }).click()
       await canvasFrame(page).locator('body', { hasText: '2쪽 원문' }).waitFor()

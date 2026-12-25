@@ -76,7 +76,7 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
   const TEXTS = [0, 1, 2].map((at) => ({ id: `n_t${at}000000000`, type: 'Text', props: { content: `글 ${at}` } }))
 
   async function openPaletteAtMax(page: Page): Promise<void> {
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
     await page.getByRole('separator', { name: '컴포넌트 목록 높이' }).focus()
     await page.keyboard.press('End')
@@ -205,10 +205,10 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
     {
       const { page, close } = await open(P, { width: 700, height: 800 })
       try {
-        await page.getByLabel('뷰포트 폭').selectOption('1920')
+        await page.getByLabel('화면 너비').selectOption('1920')
         await page.waitForTimeout(500)
         await page.getByRole('button', { name: '더 보기', exact: true }).click()
-        await page.getByRole('menuitem', { name: '화면 맞춤', exact: true }).click()
+        await page.getByRole('menuitem', { name: '화면에 맞추기', exact: true }).click()
         await page.waitForTimeout(600)
         await rowButton(page, 'n_c1000000000').click()
         await page.locator('.wb-shell-selection[data-wb-selected-id="n_c1000000000"]').waitFor()
@@ -403,7 +403,7 @@ describe.skipIf(!전제.ok)('N1 레이아웃 — 실브라우저', () => {
     ])
     const { page, close } = await open(P, { width: 1440, height: 900 })
     try {
-      await page.getByRole('button', { name: '배치 선', exact: true }).click()
+      await page.getByRole('button', { name: '배치 가이드', exact: true }).click()
       await page.locator('.wb-shell-guide-tag').first().waitFor()
       await page.waitForTimeout(300)
       const overlaps = await page.evaluate(() => {

@@ -78,7 +78,7 @@ const restoredFrame = (safety?: string) => ({
   ...(safety === undefined ? {} : { safetySnapshotId: safety }),
 })
 
-const RESTORED_BANNER = /스냅샷이 복원됐습니다/
+const RESTORED_BANNER = /스냅샷이 복원되었습니다/
 
 function restoreResult(safety: string): RestoreResult {
   return {
@@ -231,8 +231,8 @@ describe('내 복원 — 연결 id 없이 나가 내 신호가 되돌아온 판'
   async function restoreMine(view: Awaited<ReturnType<typeof mount>>): Promise<void> {
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
     // 내 다시 읽기의 페이지 조회가 나갔다 — 붙잡혀 있다.
     await waitFor(() => expect(view.held).toHaveLength(1))
   }
@@ -289,8 +289,8 @@ describe('내 복원 — 연결 id 없이 나가 내 신호가 되돌아온 판'
     })
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
     fireEvent.click(screen.getByRole('button', { name: '닫기' }))
     expect(screen.queryByRole('dialog')).toBeNull()
 
@@ -327,7 +327,7 @@ describe('내 복원 — 연결 id 없이 나가 내 신호가 되돌아온 판'
  * 실브라우저 판은 `apps/web/build-test/editor-restore-unanswered.test.ts` · `editor-restore-signal-order.test.ts`가 든다.
  */
 describe('내 복원 — 답을 잃은 판', () => {
-  const UNANSWERED = /스냅샷 복원의 답을 받지 못해 복원됐는지 알 수 없습니다/
+  const UNANSWERED = /스냅샷을 복원했는지 확인하지 못했습니다/
 
   function snapshotApi(restoreSnapshot: ApiClient['restoreSnapshot']): Partial<ApiClient> {
     return {
@@ -349,8 +349,8 @@ describe('내 복원 — 답을 잃은 판', () => {
   async function pressRestore(): Promise<void> {
     chooseFromShellMenu('스냅샷')
     await screen.findByText('v1')
-    fireEvent.click(screen.getByRole('button', { name: '이 상태로 되돌리기' }))
-    fireEvent.click(screen.getByRole('button', { name: '되돌린다' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
+    fireEvent.click(screen.getByRole('button', { name: '복원' }))
     await act(async () => {})
   }
 
@@ -367,7 +367,7 @@ describe('내 복원 — 답을 잃은 판', () => {
         .getAllByRole('alert')
         .map((node) => node.textContent)
         .join(' | '),
-    ).toMatch(/복원됐는지 알 수 없습니다/)
+    ).toMatch(/복원했는지 확인하지 못했습니다/)
     // 스스로 다시 읽지 않는다 — 여는 조회 하나뿐이다.
     expect(view.getPage).toHaveBeenCalledTimes(1)
   })
@@ -418,7 +418,7 @@ describe('내 복원 — 답을 잃은 판', () => {
         ],
       },
     })
-    await waitFor(() => expect(screen.getByRole('button', { name: '되돌리기' })).toHaveProperty('disabled', false))
+    await waitFor(() => expect(screen.getByRole('button', { name: '실행 취소' })).toHaveProperty('disabled', false))
     await pressRestore()
     expect(banner()).toMatch(UNANSWERED)
 
@@ -430,7 +430,7 @@ describe('내 복원 — 답을 잃은 판', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기', hidden: true }))
     await waitForNode('n-after')
-    const lead = await screen.findByText(/되돌리기 이력이 초기화됐습니다/)
+    const lead = await screen.findByText(/이전 편집은 실행 취소할 수 없습니다/)
 
     expect(lead.textContent).toMatch(/^복원된 상태로 페이지를 다시 불러왔습니다/)
     expect(lead.textContent).not.toMatch(/스냅샷을 복원해|다른 사람/)

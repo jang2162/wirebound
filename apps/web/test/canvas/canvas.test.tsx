@@ -242,7 +242,7 @@ describe('캔버스', () => {
     // 양성 대조 겸 초기값. 처음부터 375였다면 아래가 무의미하다.
     expect(canvasFrame().style.width).toBe('1280px')
 
-    fireEvent.change(screen.getByRole('combobox', { name: '뷰포트 폭' }), {
+    fireEvent.change(screen.getByRole('combobox', { name: '화면 너비' }), {
       target: { value: '375' },
     })
 
@@ -290,7 +290,7 @@ describe('캔버스', () => {
     renderEditor({ route: PROJECT_ROUTE, docs: { [PAGE_ID]: DOC } })
     await screen.findByRole('heading', { name: PROJECT_NAME })
 
-    screen.getByText('왼쪽 트리에서 페이지를 고르세요')
+    screen.getByText('페이지를 선택하세요')
     expect(canvasQuery('[data-wb-component]')).toBeNull()
 
     // 양성 대조: 페이지를 열면 같은 자리에 문서가 그려진다. 이것이 없으면 캔버스가
@@ -298,7 +298,7 @@ describe('캔버스', () => {
     fireEvent.click(screen.getByRole('link', { name: '회원 목록' }))
 
     await waitForNode('n-list')
-    expect(screen.queryByText('왼쪽 트리에서 페이지를 고르세요')).toBeNull()
+    expect(screen.queryByText('페이지를 선택하세요')).toBeNull()
   })
 
   it('빈 자리를 누르면 선택이 풀린다', async () => {
@@ -496,7 +496,7 @@ describe('캔버스', () => {
     await waitFor(() => {
       expect(shellStore().getState().selectedNodeId).toBeNull()
     })
-    screen.getByText('왼쪽 트리에서 페이지를 고르세요')
+    screen.getByText('페이지를 선택하세요')
   })
 })
 
@@ -530,7 +530,7 @@ describe('캔버스의 오류 경계', () => {
       expect(shellStore().getState().selectedNodeId).toBe('n-boom')
       // 셸의 나머지가 살아 있다.
       screen.getByRole('navigation', { name: '메뉴와 구조' })
-      screen.getByRole('complementary', { name: '우측 패널' })
+      screen.getByRole('complementary', { name: '오른쪽 패널' })
     } finally {
       logged.mockRestore()
     }

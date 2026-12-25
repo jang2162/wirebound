@@ -92,8 +92,8 @@ export function useLayoutGuides(): boolean {
 export function GuidesToggle(): ReactElement {
   const pressed = useLayoutGuides()
   return (
-    <Tooltip content="배치 선">
-      <ToggleButton label="배치 선" icon={uiIcon('layoutGuides')} isSelected={pressed} onChange={setLayoutGuides} />
+    <Tooltip content="배치 가이드">
+      <ToggleButton label="배치 가이드" icon={uiIcon('layoutGuides')} isSelected={pressed} onChange={setLayoutGuides} />
     </Tooltip>
   )
 }

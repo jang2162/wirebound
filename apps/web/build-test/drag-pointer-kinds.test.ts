@@ -258,7 +258,7 @@ describe.skipIf(!전제.ok)('끌기 — 마우스 · 펜 · 터치 × 입구 —
 
   async function openPalette(page: Page): Promise<void> {
     if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) > 0) return
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
   }
 
@@ -291,7 +291,7 @@ describe.skipIf(!전제.ok)('끌기 — 마우스 · 펜 · 터치 × 입구 —
       const { page, context } = await openEditor(P, kind)
       try {
         await openPalette(page)
-        await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('Divider')
+        await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('Divider')
         const card = page.locator('[data-wb-palette-card="Divider"]')
         await card.waitFor()
         await instrument(page)
@@ -415,7 +415,7 @@ describe.skipIf(!전제.ok)('끌기 — 마우스 · 펜 · 터치 × 입구 —
       const { page, context } = await openEditor(P, kind)
       try {
         await openPalette(page)
-        await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill('Divider')
+        await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill('Divider')
         const card = page.locator('[data-wb-palette-card="Divider"]')
         await card.waitFor()
         const reads = () =>

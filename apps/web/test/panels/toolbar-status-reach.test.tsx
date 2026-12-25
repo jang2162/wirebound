@@ -273,19 +273,19 @@ const STATES: { name: string; open: () => HTMLElement; item: string; reason: str
   {
     name: '메뉴 · 보내는 중',
     open: () => draw(menuRowItems(menuCommands({ kind: 'menu', id: 'mn-3' }, true), 'menu')),
-    item: '이름 변경',
+    item: '이름 바꾸기',
     reason: BUSY_REASON,
   },
   {
     name: '메뉴 · 안 골랐다',
     open: () => draw(menuRowItems(menuCommands(null), 'menu')),
-    item: '이름 변경',
+    item: '이름 바꾸기',
     reason: MENU_WHY_DISABLED.rename,
   },
   {
     name: '메뉴 · 트리에 없다',
     open: () => draw(menuRowItems(menuCommands({ kind: 'menu', id: 'mn-gone' }), 'menu')),
-    item: '이름 변경',
+    item: '이름 바꾸기',
     reason: MISSING_IN_TREE_REASON,
   },
   {

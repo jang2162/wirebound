@@ -132,13 +132,13 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
    * 다 차는 글 노드를 사각형이 완전히 감싸려면 문서 양끝이 칸 안에 보여야 한다.
    */
   async function narrow(page: Page): Promise<void> {
-    await page.getByLabel('뷰포트 폭').selectOption('375')
+    await page.getByLabel('화면 너비').selectOption('375')
     await page.waitForTimeout(200)
   }
 
   /** 줌 단추로 그 배율까지 민다(`canvas-drop.test.ts` 와 같은 길). */
   async function zoomTo(page: Page, target: number): Promise<void> {
-    const group = page.getByRole('group', { name: '줌' })
+    const group = page.getByRole('group', { name: '확대/축소' })
     for (let step = 0; step < 12; step += 1) {
       const now = Number((await group.locator('.wb-shell-zoom-value').textContent())?.replace('%', '')) / 100
       if (Math.abs(now - target) < 0.01) return
@@ -239,7 +239,7 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
         delayed: true,
         right: [id(1), id(2), id(3)],
         after: { anchor: id(3), all: [id(1), id(3)] },
-        alerts: [`${stack.users.bob.name}님이 편집 중이라 고를 수 없습니다`],
+        alerts: [`${stack.users.bob.name}님이 편집 중이라 선택할 수 없습니다`],
         // bob 이 쥔 n_t02 는 bob 화면에 배지가 없다(제 잠금).
         bobBadges: [id(1), id(3)],
       })
@@ -300,7 +300,13 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
         received: b.received.includes('restored'),
         // bob 의 화면은 복원 뒤에도 앞 문서다(복원은 배너로 «다시 불러오기»를 기다린다) — 그 문서에서 `n_x`는 alice 의 `n_a` 밖이라 누가 쥐었는지
         // 못 읽어 이름 없이 말한다(설계서 「소프트 잠금」의 «아직 모르면 «다른 사람이»»).
-      }).toEqual({ bobBadges: 2, restored: 200, bob: ['n_b', 'n_c'], alerts: ['다른 사람이 편집 중이라 고를 수 없습니다'], received: true })
+      }).toEqual({
+        bobBadges: 2,
+        restored: 200,
+        bob: ['n_b', 'n_c'],
+        alerts: ['다른 사람이 편집 중이라 선택할 수 없습니다'],
+        received: true,
+      })
     } finally {
       await a.close()
       await b.close()
@@ -456,7 +462,7 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
           typed: '새 글',
           children: [`${id(0)}:줄 0`, `${id(1)}:새 글`, `${id(2)}:줄 2`, `${id(3)}:새 글`, `${id(4)}:줄 4`],
           revisions: 1,
-          alerts: [`${stack.users.bob.name}님이 편집 중이라 고를 수 없습니다`],
+          alerts: [`${stack.users.bob.name}님이 편집 중이라 선택할 수 없습니다`],
         })
       } finally {
         await a.close()
@@ -582,7 +588,7 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
           first: after.schema.root.children[0].props,
           revisions: after.headSeq - before.headSeq,
           alerts: await alerts(a.page),
-        }).toEqual({ picked: [id(0)], first: { title: '카드' }, revisions: 1, alerts: ['바뀐 선택 때문에 친 값을 쓰지 않았습니다'] })
+        }).toEqual({ picked: [id(0)], first: { title: '카드' }, revisions: 1, alerts: ['선택이 바뀌어 입력한 값을 적용하지 않았습니다'] })
       } finally {
         await a.close()
       }
@@ -607,7 +613,7 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
         expect({ children: after.children, revisions: after.headSeq - before.headSeq, alerts: await alerts(a.page) }).toEqual({
           children: [`${id(1)}:줄 1`],
           revisions: 1,
-          alerts: ['바뀐 선택 때문에 친 값을 쓰지 않았습니다'],
+          alerts: ['선택이 바뀌어 입력한 값을 적용하지 않았습니다'],
         })
       } finally {
         await a.close()
@@ -685,7 +691,7 @@ describe.skipIf(!전제.ok)('E2 여러 노드 선택 — 실브라우저', () =>
           revisions: { A: 0, B: 0 },
           A: before.A.children,
           B: before.B.children,
-          alerts: ['바뀐 선택 때문에 친 값을 쓰지 않았습니다'],
+          alerts: ['선택이 바뀌어 입력한 값을 적용하지 않았습니다'],
           back: [],
         })
       } finally {

@@ -560,9 +560,9 @@ function heldApi(): {
 describe('저장이 나가 있는 동안 탭·페이지를 옮겨도 그 저장이 제자리에 닿는다', () => {
   it('저장이 나가 있는 동안 탭을 오가도 저장 중 잠금이 남는다 — 한 번 더 보낼 수 없다', async () => {
     const api = heldApi()
-    await openPage(DOC, { apiOverrides: { ...withDescription('서버 값'), ...api.overrides } })
+    await openPage(DOC, { apiOverrides: { ...withDescription('저장된 값'), ...api.overrides } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     type('첫 저장 글')
     fireEvent.click(saveButton())
@@ -584,14 +584,14 @@ describe('저장이 나가 있는 동안 탭·페이지를 옮겨도 그 저장�
 
     // **양성 대조** — 응답이 오면 풀린다. 없으면 «언제나 잠근다»도 통과한다.
     expect(box().disabled).toBe(false)
-    expect(api.bodies).toEqual([{ description: '첫 저장 글', base: { description: '서버 값' } }])
+    expect(api.bodies).toEqual([{ description: '첫 저장 글', base: { description: '저장된 값' } }])
   })
 
   it('저장이 나가 있는 동안 탭을 오가면 그 응답이 떠 있는 본문에 닿는다 — 낡은 서버 값을 보이지 않는다', async () => {
     const api = heldApi()
-    await openPage(DOC, { apiOverrides: { ...withDescription('서버 값'), ...api.overrides } })
+    await openPage(DOC, { apiOverrides: { ...withDescription('저장된 값'), ...api.overrides } })
     toInfo()
-    await waitFor(() => expect(box().value).toBe('서버 값'))
+    await waitFor(() => expect(box().value).toBe('저장된 값'))
 
     type('첫 저장 글')
     fireEvent.click(saveButton())

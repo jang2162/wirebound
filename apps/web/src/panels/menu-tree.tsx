@@ -425,7 +425,7 @@ export function MenuTree(props: {
   }
 
   if (state.status === 'loading') {
-    return outside(<PanelNotice live>불러오는 중…</PanelNotice>)
+    return outside(<PanelNotice live>불러오는 중</PanelNotice>)
   }
 
   if (state.status === 'failed') {
@@ -530,7 +530,7 @@ export function MenuTree(props: {
           알아야 한다(`editable` 주석의 넷과 같은 자리). */}
       {state.menu.length === 0 && (
         <div className="wb-shell-tree-empty">
-          <PanelNotice>메뉴가 없습니다.</PanelNotice>
+          <PanelNotice>메뉴가 없습니다</PanelNotice>
           {props.editable && (
             <Button
               size="sm"
@@ -835,7 +835,7 @@ function PageLink(props: {
         >
           {popup && shellIcon('popupPage', 14, 'wb-shell-tree-kind')}
           {props.page.title}
-          {popup && <span className="wb-shell-hidden-text"> — 팝업</span>}
+          {popup && <span className="wb-shell-hidden-text"> (팝업)</span>}
         </Link>
         <TreeToggle foldable={foldable} folded={folded} onToggle={() => props.fold.toggle(props.page.id)} />
         {drag !== null && <TreeRowActions name={props.page.title} {...rowItems} onOpen={() => pick(commands, self)} picked={picked} />}
@@ -987,7 +987,7 @@ export function RemoveConfirm(props: { commands: TreeCommands }): ReactElement {
 const INPUT_LABEL = '이름'
 
 /** 삭제 확인 단추의 문안. */
-const REMOVE_CONFIRM_LABEL = '정말 삭제합니까?'
+const REMOVE_CONFIRM_LABEL = '삭제할까요?'
 
 /**
  * 줄 행동을 열 때 그 줄을 고른다 — **이미 고른 줄이면 다시 고르지 않는다.** `select`는 열린 입력 · 삭제 확인 · 소속 목록을 함께

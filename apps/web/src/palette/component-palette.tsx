@@ -248,8 +248,8 @@ function PaletteBody(props: {
           {viewTabs}
           <SearchInput
             className="wb-shell-palette-search"
-            aria-label="모듈 찾기"
-            placeholder="이름으로 찾기"
+            aria-label="모듈 검색"
+            placeholder="이름"
             value={moduleQuery}
             onChange={(event) => setModuleQuery(event.target.value)}
             onClear={() => setModuleQuery('')}
@@ -277,7 +277,7 @@ function PaletteBody(props: {
       <div className="wb-shell-palette-head">
         {viewTabs}
         <Divider orientation="vertical" />
-        <SegmentedControl aria-label="갈래" value={group} onChange={(key) => setGroup(String(key))}>
+        <SegmentedControl aria-label="분류" value={group} onChange={(key) => setGroup(String(key))}>
           {groups.map((entry) => (
             <Segment key={entry.group} value={entry.group}>
               {COMPONENT_GROUP_LABELS[entry.group as ComponentGroup] ?? entry.label}
@@ -286,8 +286,8 @@ function PaletteBody(props: {
         </SegmentedControl>
         <SearchInput
           className="wb-shell-palette-search"
-          aria-label="컴포넌트 찾기"
-          placeholder="이름 · 타입으로 찾기"
+          aria-label="컴포넌트 검색"
+          placeholder="이름 · 타입"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onClear={() => setQuery('')}
@@ -441,13 +441,13 @@ function PaletteCards(props: {
     <div className="wb-shell-palette-cards">
       <div className="wb-shell-palette-track" ref={trackRef} role="group" aria-label="컴포넌트 카드">
         <PaletteThumbs slots={layout.slots} width={layout.width} height={layout.height} />
-        {props.types.length === 0 && <EmptyState size="sm" className="wb-shell-palette-empty" title="맞는 컴포넌트가 없습니다" />}
+        {props.types.length === 0 && <EmptyState size="sm" className="wb-shell-palette-empty" title="검색 결과가 없습니다" />}
         {props.types.map((type, index) => (
           <div
             key={type.key}
             className="wb-shell-palette-card"
             data-wb-palette-card={type.key}
-            title={`${type.type} — ${type.description}`}
+            title={`${type.type}: ${type.description}`}
             // 새 객체를 렌더마다 묶는다 — 경로 층이 끌기의 판을 이 객체에 단다(`drag/use-placement.ts` 머리말 «판은 끄는 것 객체로»).
             {...cardDrag(
               drag.bind(
@@ -465,7 +465,7 @@ function PaletteCards(props: {
               size="sm"
               className="wb-shell-palette-add"
               buttonStyle="outline"
-              label={`${type.label} 넣기`}
+              label={`${type.label} 추가`}
               icon={uiIcon('add')}
               excludeFromTabOrder={index !== focusIndex}
               onFocus={() => setActive(index)}

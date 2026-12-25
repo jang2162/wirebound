@@ -435,7 +435,7 @@ describe('navigate는 알리고 움직이지 않는다', () => {
 
     fireEvent.click(requireNode('n-link'))
 
-    expect(notices()).toEqual(['관리자/회원/상세 페이지 이동 규칙입니다. 이 화면에서는 페이지를 옮기지 않습니다.'])
+    expect(notices()).toEqual(['이 화면에서는 관리자/회원/상세 페이지로 이동하지 않습니다.'])
     // 주소가 그대로다 — 옮겼다면 캔버스의 문서가 갈렸을 것이다.
     expect(shellStore().getState().openPageId).toBe(PAGE_ID)
   })
@@ -515,9 +515,7 @@ describe('뷰 모드의 «팝업 열기» · «팝업 닫기»', () => {
 
     fireEvent.click(requireNode('n-open'))
 
-    await waitFor(() =>
-      expect(notices()).toEqual(['회원관리/회원 상세 페이지 팝업 열기 규칙입니다. 팝업 페이지가 아니라 이 화면에서는 열지 않습니다.']),
-    )
+    await waitFor(() => expect(notices()).toEqual(['회원관리/회원 상세 페이지는 팝업이 아니라서 팝업으로 열 수 없습니다.']))
     expect(layerBoxes()).toHaveLength(0)
   })
 

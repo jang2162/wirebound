@@ -120,7 +120,7 @@ describe('moduleInsertOps', () => {
     const open = applyOps(before, edit.ops).root.children![2]!
     expect(open.interactions![0]!.actions.map(actionTarget)).toEqual(['n_new000000003', 'n-text'])
     expect(edit.droppedActions).toBe(2)
-    expect(moduleDroppedNotice(edit)).toBe('상호작용 동작 2개는 대상이 없어 빼고 넣었습니다.')
+    expect(moduleDroppedNotice(edit)).toBe('상호작용 동작 2개는 대상이 없어 제외했습니다.')
   })
 
   /**
@@ -148,7 +148,7 @@ describe('moduleInsertOps', () => {
    * **상태 대상 액션도 보임과 같은 까닭으로 끊긴 것으로 다룬다**(RV-VS L3) — 모듈에는 상태가 없다. 저장이 빼지만(`moduleNodesForSave`) 그 앞에
    * 저장된 묶음 · 손으로 넣은 행에 남았어도 넣기가 뺀다 — 넣는 페이지에 같은 id 의 상태가 있어도 붙지 않는다. 기본(`default`)은 남는다.
    */
-  it('«화면 상태 바꾸기» 의 상태 대상은 빼고 센다 — 넣는 페이지에 그 상태가 있어도 · 기본은 남는다', () => {
+  it('«화면 상태 변경» 의 상태 대상은 빼고 센다 — 넣는 페이지에 그 상태가 있어도 · 기본은 남는다', () => {
     const toggle: WbNode = {
       id: 'm_toggle',
       type: 'Button',
@@ -184,7 +184,7 @@ describe('moduleInsertOps', () => {
     const nested: WbNode[] = [{ id: 'm_page', type: 'Page', children: [] }]
     const edit = moduleInsertOps(before, nested, target(before, null), NO_PAGES, counter())
     // 문장의 동사는 넣기의 것이다(붙여넣기와 같은 `insertMany` 를 지나지만 «붙이지»가 아니다).
-    expect(edit).toEqual({ reason: '넣지 못했습니다: Page는 루트에만 둘 수 있습니다 — 페이지 안에 Page를 넣을 수 없습니다' })
+    expect(edit).toEqual({ reason: '추가하지 못했습니다: Page는 페이지의 최상위 노드로만 쓸 수 있습니다' })
   })
 
   it('입력 묶음을 바꾸지 않는다(탭이 쥔 모듈 목록을 그대로 넘긴다)', () => {

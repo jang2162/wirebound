@@ -25,10 +25,10 @@ import { findNodePathSafely, findNodeSafely, isNodeLike } from './safe-walk'
 export type RowContent = 'basic' | 'custom'
 
 export const ROW_CONTENT_LABEL = '행 내용'
-export const ROW_CONTENT_LABELS: Record<RowContent, string> = { basic: '기본', custom: '커스텀' }
-export const ROW_CONTENT_HINT = '기본은 열의 셀 틀을 그립니다 · 커스텀은 이 행만의 칸을 그립니다'
+export const ROW_CONTENT_LABELS: Record<RowContent, string> = { basic: '기본', custom: '직접 편집' }
+export const ROW_CONTENT_HINT = '기본은 열에 정한 셀 모양을 따릅니다. 직접 편집은 이 행에만 적용됩니다.'
 /** 이미 기본인 행을 기본으로 — 부르는 쪽이 같은 값을 거르므로 화면에는 안 선다. */
-const ALREADY_BASIC = '칸이 없는 행입니다'
+const ALREADY_BASIC = '셀이 없는 행입니다'
 const NOT_A_ROW = '그리드 안의 행이 아닙니다'
 
 /** 칸 — 행의 몸통. 노드 아닌 원소는 뺀다(검증 전 문서 — `zoneList` 는 원소를 안 거른다). */
@@ -62,7 +62,7 @@ export function cellsToLose(document: PageDocument, rowId: string): number {
 
 /** 확인 문장 — 걷을 칸 수. */
 export function clearCellsQuestion(count: number): string {
-  return `이 행의 칸 ${count}개를 걷고 열의 셀 틀로 그립니다. 칸에서 고친 내용은 사라집니다.`
+  return `이 행의 셀 ${count}개에서 수정한 내용이 사라집니다.`
 }
 
 /** 커스텀 → 기본의 묶음 — 칸 배열이 내가 본 그대로라는 전제 + 배열 걷기(머리말 «걷기의 전제»). */

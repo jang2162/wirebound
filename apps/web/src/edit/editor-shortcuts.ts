@@ -108,7 +108,7 @@ const ALT_SHIFT: Record<Platform, string> = { mac: '⌥⇧', other: 'Alt+Shift+'
 export const EDITOR_SHORTCUTS: readonly Shortcut[] = [
   {
     command: 'undo',
-    label: '되돌리기',
+    label: '실행 취소',
     keys: (p) => `${CMD[p]}Z`,
     match: (e, p) => mod(e, p) && !e.shiftKey && letter(e) === 'z',
     edits: true,
@@ -124,7 +124,7 @@ export const EDITOR_SHORTCUTS: readonly Shortcut[] = [
   },
   {
     command: 'delete',
-    label: '고른 노드 삭제',
+    label: '선택한 노드 삭제',
     keys: () => 'Delete · Backspace',
     match: (e) => bare(e) && (e.key === 'Delete' || e.key === 'Backspace'),
     edits: true,
@@ -132,7 +132,7 @@ export const EDITOR_SHORTCUTS: readonly Shortcut[] = [
   },
   {
     command: 'duplicate',
-    label: '복제(바로 뒤에)',
+    label: '복제',
     keys: (p) => `${CMD[p]}D`,
     match: (e, p) => mod(e, p) && !e.shiftKey && letter(e) === 'd',
     edits: true,
@@ -180,7 +180,7 @@ export const EDITOR_SHORTCUTS: readonly Shortcut[] = [
   },
   {
     command: 'selectPrev',
-    label: '이전 노드 고르기',
+    label: '이전 노드 선택',
     keys: () => '↑',
     match: (e) => bare(e) && !e.shiftKey && e.key === 'ArrowUp',
     edits: false,
@@ -188,7 +188,7 @@ export const EDITOR_SHORTCUTS: readonly Shortcut[] = [
   },
   {
     command: 'selectNext',
-    label: '다음 노드 고르기',
+    label: '다음 노드 선택',
     keys: () => '↓',
     match: (e) => bare(e) && !e.shiftKey && e.key === 'ArrowDown',
     edits: false,
@@ -196,7 +196,7 @@ export const EDITOR_SHORTCUTS: readonly Shortcut[] = [
   },
   {
     command: 'selectParent',
-    label: '접기 · 부모 고르기',
+    label: '접기 · 부모 선택',
     keys: () => '←',
     match: (e) => bare(e) && !e.shiftKey && e.key === 'ArrowLeft',
     edits: false,
@@ -204,7 +204,7 @@ export const EDITOR_SHORTCUTS: readonly Shortcut[] = [
   },
   {
     command: 'selectFirstChild',
-    label: '펴기 · 첫 자식 고르기',
+    label: '펼치기 · 첫 자식 선택',
     keys: () => '→',
     match: (e) => bare(e) && !e.shiftKey && e.key === 'ArrowRight',
     edits: false,
@@ -212,7 +212,7 @@ export const EDITOR_SHORTCUTS: readonly Shortcut[] = [
   },
   {
     command: 'selectSiblings',
-    label: '형제 모두 고르기',
+    label: '형제 모두 선택',
     keys: (p) => `${CMD[p]}A`,
     match: (e, p) => mod(e, p) && !e.shiftKey && letter(e) === 'a',
     edits: false,

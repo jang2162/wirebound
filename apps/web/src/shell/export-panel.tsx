@@ -105,10 +105,10 @@ type PreviewState =
   | { status: 'failed'; failure: Failure }
 
 /** 서버가 이유를 주지 않은 실패에 쓸 문장. */
-const UNKNOWN_FAILURE = '내보낼 것을 확인하지 못했습니다'
+const UNKNOWN_FAILURE = '내보낼 내용을 확인하지 못했습니다'
 
 /** 내려받기가 서버의 이유 없이 실패했을 때의 문장. */
-const DOWNLOAD_FAILURE = '파일을 내려받지 못했습니다'
+const DOWNLOAD_FAILURE = '파일을 다운로드하지 못했습니다'
 
 /** 열 때의 형식. **기억하지 않는다** — 위 머리말의 근거. */
 const DEFAULT_FORMAT: ExportFormat = 'html'
@@ -180,7 +180,7 @@ export function ExportBody(props: { projectId: string }): ReactElement {
         <Segment value="pptx">PPTX</Segment>
       </SegmentedControl>
 
-      {state.status === 'loading' && <Loading>내보낼 것을 확인하는 중…</Loading>}
+      {state.status === 'loading' && <Loading>내보낼 내용을 확인하는 중</Loading>}
       {/* 세션이 끊겼으면 문장이 아니라 로그인이다(`api/failure.tsx` 머리말) — 이
           화면만 다르게 굴면 사용자는 *"내보내기가 고장 났다"*로 읽는다. */}
       {state.status === 'failed' &&
@@ -204,28 +204,28 @@ function HtmlSummary(props: { preview: HtmlExportPreview; projectId: string }): 
   return (
     <>
       <Text as="p" weight="semibold">
-        페이지 {preview.pages.length}장을 내보냅니다
+        페이지 {preview.pages.length}개를 내보냅니다
       </Text>
 
       {/* **경고가 먼저다.** 내려받기 링크 아래 두면 사람이 누르고 나서 본다. */}
       {/* 테마를 못 실으면 번들 전체가 기본 뷰다 — 그것이 나머지 경고보다 크다. */}
       {preview.themeWarning !== null && (
         <section aria-label="테마 경고">
-          <Alert color="warn" title="프로젝트 테마를 싣지 못했습니다">
+          <Alert color="warn" title="프로젝트 테마를 적용하지 못했습니다">
             <p>{preview.themeWarning}</p>
           </Alert>
         </section>
       )}
       {preview.errors.length > 0 && (
-        <section aria-label="그리지 못한 노드">
-          <Alert color="warn" title="그리지 못한 노드가 있습니다">
+        <section aria-label="표시하지 못한 노드">
+          <Alert color="warn" title="표시하지 못한 노드가 있습니다">
             {/* **파일 경로가 아니라 페이지 제목으로 말한다.** `errors[].path`는 번들 안의
               파일 이름이고 `index.html`이 담는 첫 페이지의 오류에도 `pages/….html`이
               붙는다 — 아직 압축을 풀지 않은 사람에게 뜻이 없다. */}
             <ul className="wb-dialog-list">
               {preview.errors.map((error, index) => (
                 <li key={`${error.title}-${index}`}>
-                  {error.title} — {error.error.message ?? '알 수 없는 오류'}
+                  {error.title}: {error.error.message ?? '알 수 없는 오류'}
                 </li>
               ))}
             </ul>
@@ -234,11 +234,11 @@ function HtmlSummary(props: { preview: HtmlExportPreview; projectId: string }): 
       )}
 
       {preview.duplicateTargets.length > 0 && (
-        <section aria-label="겹친 페이지 경로">
-          <Alert color="warn" title="페이지 경로가 겹칩니다">
+        <section aria-label="중복된 페이지 경로">
+          <Alert color="warn" title="경로가 같은 페이지가 있습니다">
             {/* 겹치면 **둘 다** 링크를 잃는다. 먼저 온 것을 이기게 두면 조용히 첫 페이지로
               가는데, 읽는 사람이 그것을 알아챌 방법이 없다. */}
-            <p>같은 경로를 가리키는 페이지가 둘 이상이라 그 경로로 가는 링크가 생기지 않습니다.</p>
+            <p>이 경로로 가는 링크는 만들지 않습니다.</p>
             <ul className="wb-dialog-list">
               {preview.duplicateTargets.map((target) => (
                 <li key={target}>
@@ -251,13 +251,13 @@ function HtmlSummary(props: { preview: HtmlExportPreview; projectId: string }): 
       )}
 
       {preview.brokenLinks.length > 0 && (
-        <section aria-label="이어지지 않는 링크">
-          <Alert color="warn" title="이어지지 않는 링크가 있습니다">
+        <section aria-label="끊긴 링크">
+          <Alert color="warn" title="끊긴 링크가 있습니다">
             <ul className="wb-dialog-list">
               {preview.brokenLinks.map((link) => (
                 <li key={link.target}>
-                  <Code>{link.target}</Code> — {link.from.join(', ')}에서 가리키는데{' '}
-                  {link.reason === 'missing' ? '그 경로의 페이지가 없습니다' : '그 경로의 페이지가 둘 이상입니다'}
+                  <Code>{link.target}</Code>: {link.reason === 'missing' ? '페이지가 없습니다' : '경로가 같은 페이지가 여러 개입니다'}{' '}
+                  (링크가 있는 페이지: {link.from.join(', ')})
                 </li>
               ))}
             </ul>
@@ -274,7 +274,7 @@ function HtmlSummary(props: { preview: HtmlExportPreview; projectId: string }): 
           {preview.pages.map((page) => (
             <li key={page.id}>
               {page.title}
-              {page.kind === 'popup' ? ' (팝업)' : ''} — <Code>{page.target}</Code>
+              {page.kind === 'popup' ? ' (팝업)' : ''} <Code>{page.target}</Code>
             </li>
           ))}
         </ul>
@@ -303,12 +303,12 @@ function PptxSummary(props: { preview: PptxExportPreview; projectId: string }): 
   return (
     <>
       <Text as="p" weight="semibold">
-        페이지 {preview.pages.length}장을 내보냅니다
+        페이지 {preview.pages.length}개를 내보냅니다
       </Text>
 
       {preview.fontWarning !== null && (
         <section aria-label="글꼴 경고">
-          <Alert color="warn" title="화면 이미지를 그리지 못한 이유가 있습니다">
+          <Alert color="warn" title="화면 이미지를 만들지 못했습니다">
             {/* **서버가 준 문장을 그대로 쓴다** — 글자를 한 자리에만 둔다(서버의
               `NO_KOREAN_FONT`). 화면이 다시 지으면 미리보기와 파일이 다른 말을 한다. */}
             <p>{preview.fontWarning}</p>
@@ -318,8 +318,8 @@ function PptxSummary(props: { preview: PptxExportPreview; projectId: string }): 
 
       {preview.screenless.length > 0 && (
         <section aria-label="화면 이미지가 없는 페이지">
-          <Alert color="warn" title="화면 이미지 없이 실리는 페이지가 있습니다">
-            <p>아래 페이지의 슬라이드에는 글자만 실립니다.</p>
+          <Alert color="warn" title="화면 이미지가 없는 페이지가 있습니다">
+            <p>아래 페이지는 슬라이드에 글자만 들어갑니다.</p>
             <ul className="wb-dialog-list">
               {preview.screenless.map((title, index) => (
                 <li key={`${title}-${index}`}>{title}</li>
@@ -330,15 +330,15 @@ function PptxSummary(props: { preview: PptxExportPreview; projectId: string }): 
       )}
 
       {preview.screenFailures.length > 0 && (
-        <section aria-label="화면 이미지를 그리다 실패한 페이지">
-          <Alert color="warn" title="화면 이미지를 그리다 실패했습니다">
+        <section aria-label="화면 이미지를 만들지 못한 페이지">
+          <Alert color="warn" title="화면 이미지를 만들지 못한 페이지가 있습니다">
             {/* **이유를 페이지마다 그대로 보인다.** 브라우저가 낸 말이거나 서버가 정한
               말이고(`services/screen-render.ts`), 화면이 그것을 뭉뚱그리면 왜 실패했는지
               아는 길이 다시 사라진다. */}
             <ul className="wb-dialog-list">
               {preview.screenFailures.map((failure, index) => (
                 <li key={`${failure.title}-${index}`}>
-                  {failure.title} — {failure.reason}
+                  {failure.title}: {failure.reason}
                 </li>
               ))}
             </ul>
@@ -348,9 +348,9 @@ function PptxSummary(props: { preview: PptxExportPreview; projectId: string }): 
 
       {/* **제목만이다 — 경로가 아니다.** 슬라이드 사이에는 링크가 생기지 않으므로 그 경로가
           pptx 안에서 아무것도 가리키지 않는다(위 머리말). */}
-      <section className="wb-lines" aria-label="슬라이드에 실릴 페이지">
+      <section className="wb-lines" aria-label="슬라이드로 내보낼 페이지">
         <Heading level={3} size="title">
-          슬라이드에 실릴 페이지
+          슬라이드로 내보낼 페이지
         </Heading>
         <ul className="wb-dialog-list">
           {preview.pages.map((page) => (
@@ -422,14 +422,14 @@ function DownloadButton(props: { preview: ExportPreview; projectId: string }): R
       <div className="wb-page-actions wb-page-end">
         {state.status === 'running' && (
           <>
-            <Loading>파일을 만드는 중…</Loading>
+            <Loading>파일을 만드는 중</Loading>
             <Button color="neutral" onClick={() => cancelRef.current?.abort()}>
-              받기 취소
+              다운로드 취소
             </Button>
           </>
         )}
         <Button disabled={state.status === 'running'} onClick={() => void save()}>
-          {preview.fileName} 내려받기
+          {preview.fileName} 다운로드
         </Button>
       </div>
       {/* 세션이 끊겼으면 문장이 아니라 로그인이다 — 미리보기의 실패와 같은 규칙(위 `ExportPanel`). */}

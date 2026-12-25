@@ -126,7 +126,7 @@ function selectedType(): string | null {
 
 /** 셸 상단의 되돌리기 버튼. */
 function undoButton(): HTMLButtonElement {
-  return within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name: '되돌리기' })
+  return within(screen.getByRole('group', { name: '편집 이력' })).getByRole<HTMLButtonElement>('button', { name: '실행 취소' })
 }
 
 /** 판정(`structureAbilities`)에 매인 줄 `…` 항목의 이름. 늘어나면 `버튼이 전부 비활성이다`가 새 항목도 함께 본다. «안에 추가» · «아래 추가»는 걷었다(넣기는 하단 판). */
@@ -170,9 +170,9 @@ describe('구조 툴바 — 삭제와 순서 이동', () => {
     // 하고, 여기 있는 것은 "그 버튼이 활성이려면 무엇이 필요한가"뿐이다.
     await openPage(doc(), { apiOverrides: server().api })
 
-    expect(reasonOf(toolButton('삭제'))).toBe('루트가 아닌 노드를 고르세요')
-    expect(reasonOf(toolButton('위로'))).toBe('앞에 형제가 있는 노드를 고르세요')
-    expect(reasonOf(toolButton('아래로'))).toBe('뒤에 형제가 있는 노드를 고르세요')
+    expect(reasonOf(toolButton('삭제'))).toBe('최상위 노드에는 쓸 수 없습니다')
+    expect(reasonOf(toolButton('위로'))).toBe('첫 번째 노드입니다')
+    expect(reasonOf(toolButton('아래로'))).toBe('마지막 노드입니다')
   })
 
   it('할 수 있는 조작에는 이유를 붙이지 않는다', async () => {
@@ -234,7 +234,7 @@ describe('구조 툴바 — 삭제와 순서 이동', () => {
     select('Page')
 
     expect(isOff(toolButton('삭제'))).toBe(true)
-    expect(reasonOf(toolButton('삭제'))).toBe('루트가 아닌 노드를 고르세요')
+    expect(reasonOf(toolButton('삭제'))).toBe('최상위 노드에는 쓸 수 없습니다')
   })
 
   it('위로 옮기면 형제 순서가 바뀐다', async () => {
@@ -502,7 +502,7 @@ describe('구조 툴바 — 들여쓰기와 내어쓰기', () => {
     select('Text')
 
     expect(isOff(toolButton('들여쓰기'))).toBe(true)
-    expect(reasonOf(toolButton('들여쓰기'))).toBe('앞 형제가 자식을 담을 수 있어야 합니다')
+    expect(reasonOf(toolButton('들여쓰기'))).toBe('위 노드에 하위 노드를 넣을 수 없습니다')
   })
 
   it('첫 형제는 들여쓰기가 비활성이다', async () => {
@@ -542,7 +542,7 @@ describe('구조 툴바 — 들여쓰기와 내어쓰기', () => {
     select('Divider')
 
     expect(isOff(toolButton('내어쓰기'))).toBe(true)
-    expect(reasonOf(toolButton('내어쓰기'))).toBe('부모가 루트가 아니어야 합니다')
+    expect(reasonOf(toolButton('내어쓰기'))).toBe('이미 최상위 단계입니다')
   })
 
   it('들여쓴 뒤 내어쓰면 제자리로 돌아온다', async () => {
@@ -616,7 +616,7 @@ const LINE_SENTENCES = [
   '루트라 삭제·순서·계층을 바꿀 수 없습니다',
   '자식을 담지 못하는 타입입니다',
   '형제가 없어 순서를 바꿀 수 없습니다',
-  '트리에서 노드를 고르면 편집할 수 있습니다',
+  '편집할 노드를 선택하세요',
 ]
 
 /** 구조 트리 영역 안 문단(`p`) 글 전부 — 이유 줄이 클래스를 바꿔 되살아나도 여기 걸린다. */
@@ -631,11 +631,11 @@ describe('구조 툴바 — 꺼진 항목의 이유', () => {
 
     expect(rowReasons(toolbar())).toEqual({
       '별칭 바꾸기': null,
-      위로: '앞에 형제가 있는 노드를 고르세요',
-      아래로: '뒤에 형제가 있는 노드를 고르세요',
-      들여쓰기: '앞 형제가 자식을 담을 수 있어야 합니다',
-      내어쓰기: '부모가 루트가 아니어야 합니다',
-      삭제: '루트가 아닌 노드를 고르세요',
+      위로: '첫 번째 노드입니다',
+      아래로: '마지막 노드입니다',
+      들여쓰기: '위 노드에 하위 노드를 넣을 수 없습니다',
+      내어쓰기: '이미 최상위 단계입니다',
+      삭제: '최상위 노드에는 쓸 수 없습니다',
     })
   })
 
@@ -646,18 +646,18 @@ describe('구조 툴바 — 꺼진 항목의 이유', () => {
     expect(rowReason(toolbar(), '별칭 바꾸기')).toBeNull()
     expect(rowReason(toolbar(), '모듈로 저장…')).toBeNull()
     expect(rowReason(toolbar(), '삭제')).toBeNull()
-    expect(rowReason(toolbar(), '내어쓰기')).toBe('부모가 루트가 아니어야 합니다')
+    expect(rowReason(toolbar(), '내어쓰기')).toBe('이미 최상위 단계입니다')
   })
 
   it('선택을 옮기면 이유가 따라 바뀐다', async () => {
     await openPage(doc(), { apiOverrides: server().api })
-    expect(rowReason(toolbar(), '삭제')).toBe('루트가 아닌 노드를 고르세요')
+    expect(rowReason(toolbar(), '삭제')).toBe('최상위 노드에는 쓸 수 없습니다')
 
     // `Text`는 루트가 아니라 «삭제»가 켜지고 «위로»는 제 조건(맏이)을 말한다.
     select('Text')
 
     expect(rowReason(toolbar(), '삭제')).toBeNull()
-    expect(rowReason(toolbar(), '위로')).toBe('앞에 형제가 있는 노드를 고르세요')
+    expect(rowReason(toolbar(), '위로')).toBe('첫 번째 노드입니다')
   })
 
   /**
@@ -668,7 +668,7 @@ describe('구조 툴바 — 꺼진 항목의 이유', () => {
     await openPage(doc(), { apiOverrides: server().api })
 
     const reasons = Object.values(rowReasons(toolbar())).filter((reason): reason is string => reason !== null)
-    expect(reasons).toContain('루트가 아닌 노드를 고르세요')
+    expect(reasons).toContain('최상위 노드에는 쓸 수 없습니다')
     const said = regionParagraphs().filter((text) => [...reasons, ...LINE_SENTENCES].some((sentence) => text.includes(sentence)))
     expect(said).toEqual([])
   })

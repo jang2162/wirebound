@@ -121,7 +121,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
   }
 
   async function openPalette(page: Page): Promise<void> {
-    await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+    await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
     await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
   }
 
@@ -213,7 +213,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
         (v) => JSON.stringify(v) !== JSON.stringify(into),
       )
 
-      const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '되돌리기' })
+      const undo = page.getByRole('group', { name: '편집 이력' }).getByRole('button', { name: '실행 취소' })
       for (let i = 0; i < 2; i += 1) await undo.click()
       const undone = await poll(
         '서버 문서',
@@ -255,7 +255,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
     try {
       await openPalette(page)
       await viewTab(page, '모듈').click()
-      await page.getByRole('searchbox', { name: '모듈 찾기' }).waitFor()
+      await page.getByRole('searchbox', { name: '모듈 검색' }).waitFor()
       await page.reload()
       await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
       // 판의 열림도 기억된다(`shell/sidebar-layout.ts`) — 안 열렸으면 연다.
@@ -288,7 +288,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
         }
       })
       // 판이 섰는지를 값으로 잰다 — 읽기가 던져 판이 죽는 변조가 시간 초과가 아니라 `shown: false` 로 죽게.
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       const shown = await page
         .getByRole('tablist', { name: '목록 종류' })
         .waitFor({ timeout: 5_000 })
@@ -305,7 +305,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
         await viewTab(page, '모듈').getAttribute('aria-selected'),
       ]
       await viewTab(page, '모듈').click()
-      await page.getByRole('searchbox', { name: '모듈 찾기' }).waitFor()
+      await page.getByRole('searchbox', { name: '모듈 검색' }).waitFor()
       const after = await viewTab(page, '모듈').getAttribute('aria-selected')
       expect({ throws, shown, first, after }).toEqual({ throws: true, shown: true, first: ['true', 'false'], after: 'true' })
     } finally {
@@ -354,7 +354,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
       const opened = await openAs(user, P)
       const { page } = opened
       await prepare(page)
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '모듈', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '모듈', exact: true }).click()
       const region = page.getByRole('region', { name: '모듈 목록' })
       await region.waitFor()
       const key = `personal:${moduleId}`
@@ -426,7 +426,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
       const before = (await shownDrops(page)).length
       await flip(page)
       // 화면이 넣을 수 없는 판이 됐다 — 하단 바 토글이 «모듈» 이다.
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '모듈', exact: true }).waitFor()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '모듈', exact: true }).waitFor()
       await page.mouse.move(empty.x + empty.width / 2 + 2, empty.y + empty.height / 2 + 2, { steps: 2 })
       const after = (await shownDrops(page)).length
       await page.mouse.up()
@@ -524,7 +524,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
       await openPalette(page)
       await viewTab(page, '모듈').click()
       const personal = page.getByRole('region', { name: '개인 모듈' })
-      await personal.getByRole('button', { name: '길 둘 넣기', exact: true }).click()
+      await personal.getByRole('button', { name: '길 둘 추가', exact: true }).click()
       const placed = await poll(
         '넣은 카드',
         async () => ((await call('GET', target.P)).body.schema.root.children as { type: string; children?: unknown[] }[]).slice(3),
@@ -542,7 +542,7 @@ describe.skipIf(!전제.ok)('하단 판 «모듈» 탭 — 실브라우저', () 
         ],
         types: ['Card'],
         actions: [[], [{ type: 'navigate', target: 'page:가/쪽' }]],
-        notice: '상호작용 동작 1개는 대상이 없어 빼고 넣었습니다.',
+        notice: '상호작용 동작 1개는 대상이 없어 제외했습니다.',
       })
     } finally {
       await close()
