@@ -58,9 +58,9 @@ describe.skipIf(!전제.ok)('캔버스의 프로젝트 테마', () => {
       await poll(
         '테마 시트가 선다',
         () => canvasSheets(page),
-        (sheets) => sheets.length === 3,
+        (sheets) => sheets.length === 4,
       )
-      expect(await canvasSheets(page)).toEqual(['style:base', 'link:theme', 'style:tokens'])
+      expect(await canvasSheets(page)).toEqual(['style:base', 'link:theme', 'style:tokens', 'style:edit'])
       expect(files.js()).toBe(1)
       expect(files.css()).toBeGreaterThanOrEqual(1)
       expect(files.lines[0]).toBe(`system-admin/${SYSTEM_ADMIN.version}/files/theme.js`)
@@ -76,9 +76,9 @@ describe.skipIf(!전제.ok)('캔버스의 프로젝트 테마', () => {
       await poll(
         '새 iframe 에도 시트 셋',
         () => canvasSheets(page),
-        (sheets) => sheets.length === 3,
+        (sheets) => sheets.length === 4,
       )
-      expect(await canvasSheets(page)).toEqual(['style:base', 'link:theme', 'style:tokens'])
+      expect(await canvasSheets(page)).toEqual(['style:base', 'link:theme', 'style:tokens', 'style:edit'])
       expect(files.js()).toBe(1)
     } finally {
       await context.close()
@@ -211,7 +211,7 @@ describe.skipIf(!전제.ok)('캔버스의 프로젝트 테마', () => {
       await page.getByText(/테마를 불러오지 못해 기본 모양으로 표시합니다/).waitFor()
       await canvasFrame(page).locator('body', { hasText: '원문' }).waitFor()
       expect(await sampleCard(page)).toBe(false)
-      expect(await canvasSheets(page)).toEqual(['style:base', 'style:tokens'])
+      expect(await canvasSheets(page)).toEqual(['style:base', 'style:tokens', 'style:edit'])
       expect(refused).toBeGreaterThanOrEqual(1)
 
       await page.unroute('**/files/theme.js')
@@ -222,7 +222,7 @@ describe.skipIf(!전제.ok)('캔버스의 프로젝트 테마', () => {
         (drawn) => drawn,
       )
       expect(await page.getByText(/테마를 불러오지 못해/).count()).toBe(0)
-      expect(await canvasSheets(page)).toEqual(['style:base', 'link:theme', 'style:tokens'])
+      expect(await canvasSheets(page)).toEqual(['style:base', 'link:theme', 'style:tokens', 'style:edit'])
     } finally {
       await context.close()
     }

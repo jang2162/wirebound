@@ -151,6 +151,12 @@
  * 붙이기도 함께 안 선다 — 노드에 쓰는 명령이다. 묶음 안 글 상자의 키는 원래 글의 것이다(입력 표면). 고른 노드의 «컴포넌트» 탭 «코멘트» 묶음
  * (`scope` `'node'`)에는 안 단다 — 그 묶음의 노드가 곧 고른 노드다.
  *
+ * ## 삭제는 묻고 나서 한다
+ *
+ * 지운 코멘트는 되돌리기(⌘Z)로 돌아오지 않는다 — 문서의 편집이 아니라 표의 행이다. 휴지통은 확인 창(`shell/ask-dialog.tsx`)만 연다. **지운 뒤의
+ * 포커스는 다음 코멘트의 휴지통으로 간다**(없으면 앞의 것, 하나도 없으면 탭의 판) — 누른 휴지통은 보내는 동안 꺼지고 답이 오면 사라져, 안 옮기면
+ * `body` 로 떨어진다. 이 옮김은 사람이 묶음에 들어온 것이 아니라 캔버스를 안 움직인다(`quietFocus`).
+ *
  * ## 이 패널은 오류 경계 밖이다
  *
  * `apps/web/src`의 오류 경계는 캔버스의 `CanvasBoundary` 하나이고
@@ -163,11 +169,22 @@
 import { useCommentIndex, useCommentTokenContext } from '../comments/comment-index'
 import { COMMENT_FLASH_MS, useCommentFocus } from '../comments/comment-focus'
 import { useCommentPointing } from '../comments/comment-pointing'
+import { AskDialog } from '../shell/ask-dialog'
 import { useShowComponentTab } from '../shell/canvas-pick'
 import { stateShowingNode, useViewState } from '../shell/use-view-state'
 import { CommentBody } from './comment-body'
 import { useTokenPicker } from './comment-token-picker'
-import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactElement,
+} from 'react'
 import { Badge, Button, Field, Heading, IconButton, Text, Textarea } from '@develma/ui'
 import { PanelNotice, PropWhy } from './prop-note'
 import { COMMENT_BODY_MAX_LENGTH, nodeRowLabel, refreshCommentTokenLabels, type CodeIndex, type PageDocument } from '@wirebound/schema'
@@ -253,6 +270,8 @@ const CHECKING = '저장됐는지 확인하는 중입니다'
 const UNKNOWN = '저장됐는지 확인하지 못했습니다'
 /** 다시 읽었더니 그 코멘트의 본문이 고친 글과 다르다 — 편집 칸과 글은 남긴다. */
 const NOT_EDITED = '수정한 내용을 저장하지 못했습니다'
+/** 휴지통과 확인 창의 버튼이 함께 쓰는 이름. */
+const DELETE = '삭제'
 /** 다시 읽었더니 그 코멘트가 아직 목록에 있다. */
 const NOT_DELETED = '코멘트를 삭제하지 못했습니다'
 /**
@@ -754,6 +773,12 @@ export function CommentPanel(props: {
   const viewState = useViewState(props.pageId)
   const showComponentTab = useShowComponentTab()
   const rootRef = useRef<HTMLDivElement>(null)
+  /** 확인 창이 묻고 있는 코멘트의 id. */
+  const [asking, setAsking] = useState<string | null>(null)
+  /** 지우기로 한 코멘트와 그때 보이던 차례 — 포커스를 돌려줄 때까지 든다(머리말 «삭제는 묻고 나서 한다»). */
+  const removed = useRef<{ id: string; order: string[] } | null>(null)
+  /** 참인 동안의 포커스는 이 패널이 옮긴 것이다 — 묶음이 캔버스를 가리키지 않는다. */
+  const quietFocus = useRef(false)
   const flashed = useRef(0)
   const [flash, setFlash] = useState<{ nodeId: string; at: number } | null>(null)
   const listed = state.status === 'ready' ? state.comments : null
@@ -1205,6 +1230,40 @@ export function CommentPanel(props: {
     })
   }
 
+  /** 지운 코멘트의 자리를 이을 휴지통 — 그대로 있으면 그것, 없으면 다음 · 앞 코멘트의 것, 하나도 없으면 탭의 판. */
+  const afterRemoved = (): HTMLElement | null => {
+    const root = rootRef.current
+    if (root === null || removed.current === null) return null
+    const { id, order } = removed.current
+    const at = order.indexOf(id)
+    for (const next of [id, ...order.slice(at + 1), ...order.slice(0, at).reverse()]) {
+      const trash = root.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(next)}"] button[aria-label="${DELETE}"]`)
+      if (trash !== null) return trash
+    }
+    return root.closest<HTMLElement>('[role="tabpanel"]')
+  }
+  const confirmRemove = (commentId: string): void => {
+    const shown = rootRef.current?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? []
+    removed.current = { id: commentId, order: [...shown].map((row) => row.dataset['commentId'] ?? '') }
+    remove(commentId)
+  }
+  // **렌더마다 돈다** — 보내는 동안 꺼진 휴지통이 켜지는 렌더와 목록에서 빠지는 렌더가 따로 온다. 포커스가 빠진 채일 때만 옮긴다.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (root === null || removed.current === null || busy) return
+    const active = root.ownerDocument.activeElement
+    const gone = listed !== null && !listed.some((comment) => comment.id === removed.current?.id)
+    if (active === null || active === root.ownerDocument.body) {
+      quietFocus.current = true
+      afterRemoved()?.focus()
+      quietFocus.current = false
+    } else if (active.closest('[role="alertdialog"]') !== null) {
+      // 창이 아직 닫히는 중이다 — 닫히며 창이 같은 자리로 돌려준다(`focusFallback`).
+      return
+    }
+    if (gone) removed.current = null
+  })
+
   const renumber = (): void => {
     perform({
       send: (client, openPageId, signal) => client.renumberComments(projectId, openPageId, { signal }),
@@ -1263,6 +1322,8 @@ export function CommentPanel(props: {
     store.selectNode(nodeId)
     if (store.getState().selectedNodeId === nodeId) showComponentTab()
   }
+  /** 묻는 사이 남이 지웠거나 편집할 수 없게 되면 창이 닫힌다. */
+  const asked = props.canEdit ? state.comments.find((comment) => comment.id === asking) : undefined
   // 다시 받기가 **보이는 목록보다 새것일 때만** 말한다(`REFRESH`의 주석).
   const refreshNotice = refreshing !== null && refreshing.at > state.at ? refreshing : null
 
@@ -1373,6 +1434,7 @@ export function CommentPanel(props: {
                       tabIndex: 0,
                       'aria-label': `${marker} ${name}`,
                       onFocus: (event: FocusEvent<HTMLLIElement>) => {
+                        if (quietFocus.current) return
                         point(group.nodeId)
                         if (!tokenLink(event.target)) showNode(group.nodeId)
                       },
@@ -1406,7 +1468,7 @@ export function CommentPanel(props: {
                 </Heading>
                 <ul className="wb-shell-comment-list">
                   {group.comments.map((comment) => (
-                    <li key={comment.id} className="wb-shell-comment">
+                    <li key={comment.id} className="wb-shell-comment" data-comment-id={comment.id}>
                       <Text as="p" size="sm" weight="semibold">
                         {comment.authorName}
                       </Text>
@@ -1457,7 +1519,13 @@ export function CommentPanel(props: {
                             제 글이어도 그렇다(역할이 깎인 사람의 옛 글). */}
                           {props.canEdit && (
                             // 아이콘만 남는 단추 — 이름 · `title` 은 아이콘을 얹기 전의 글 그대로(`shell/icons.ts` 머리말 «이름은 아이콘이 나르지 않는다»).
-                            <IconButton size="sm" label="삭제" icon={uiIcon('remove')} disabled={busy} onClick={() => remove(comment.id)} />
+                            <IconButton
+                              size="sm"
+                              label={DELETE}
+                              icon={uiIcon('remove')}
+                              disabled={busy}
+                              onClick={() => setAsking(comment.id)}
+                            />
                           )}
                         </>
                       )}
@@ -1469,6 +1537,21 @@ export function CommentPanel(props: {
           })}
         </ul>
       )}
+      <AskDialog
+        isOpen={asked !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setAsking(null)
+        }}
+        tone="danger"
+        title="코멘트를 삭제할까요?"
+        description={`‘${asked?.authorName ?? ''}’의 코멘트입니다. 삭제하면 되돌릴 수 없습니다.`}
+        confirmLabel={DELETE}
+        isConfirmDisabled={busy}
+        focusFallback={afterRemoved}
+        onConfirm={() => {
+          if (asked !== undefined) confirmRemove(asked.id)
+        }}
+      />
     </div>
   )
 }

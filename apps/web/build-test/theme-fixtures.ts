@@ -180,7 +180,7 @@ export async function canvasVar(page: Page, name: string): Promise<string> {
   return frame.evaluate((variable) => getComputedStyle(document.documentElement).getPropertyValue(variable).trim(), name)
 }
 
-/** 캔버스 iframe 머리의 시트 차례 — `style:base` · `link:theme` · `style:tokens`. */
+/** 캔버스 iframe 머리의 시트 차례 — `style:base` · `link:theme` · `style:tokens` · `style:edit`(편집 모드에서만 채운다). */
 export async function canvasSheets(page: Page): Promise<string[]> {
   return canvasFrame(page)
     .locator('head [data-wb-style]')

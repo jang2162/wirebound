@@ -11,7 +11,7 @@
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, canvasFrame } from './editor-stack'
+import { confirmDelete, editorStackPrerequisite, poll, startEditorStack, type EditorStack, type Session, canvasFrame } from './editor-stack'
 
 const 전제 = await editorStackPrerequisite()
 if (!전제.ok) {
@@ -80,6 +80,7 @@ describe.skipIf(!전제.ok)('번호 어긋남 통지 — 실제 이력', () => {
       const hold = await stack.holdRow('pages', fx.first)
       try {
         await page.getByRole('tabpanel').getByRole('button', { name: '삭제', exact: true }).first().click()
+        await confirmDelete(page)
         await hold.waitForWaiters(1)
         await undo.click()
         await hold.waitForWaiters(2)

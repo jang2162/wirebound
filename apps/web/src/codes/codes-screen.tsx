@@ -319,7 +319,14 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
             {selected.items.length === 0 ? (
               <EmptyState title={NO_ITEMS} />
             ) : (
-              <PageTable label="공통코드 항목" columns={['순서', '코드값', '이름', '사용 여부', '사용 수']} actions rowHeader="이름">
+              <PageTable
+                label="공통코드 항목"
+                columns={['순서', '코드값', '이름', '사용 여부', '사용 수']}
+                actions
+                rowHeader="이름"
+                // 옆에 그룹 목록이 서서 창 1200px 안팎에서도 표의 자리가 640px 보다 좁다.
+                stackUnder={480}
+              >
                 {selected.items.map((item, index) => (
                   <Row key={item.value} id={item.value}>
                     <Cell>{index + 1}</Cell>

@@ -297,11 +297,13 @@ describe('코멘트 달기 — 문서가 함께 움직인다', () => {
 describe('지우기와 재번호', () => {
   it('마지막 코멘트를 지우면 마커도 사라진다', async () => {
     let listed: Comment[] = [comment({ id: 'c1', nodeId: 'n_a', body: '지울 말' })]
+    const sent = vi.fn()
 
     await openPage(pageDoc(three({ a: 1 })), {
       apiOverrides: {
         listComments: async () => listed,
         deleteComment: async () => {
+          sent()
           listed = []
           // 내 다음 번호다 — 앞선 번호면 스토어가 사이 프레임을 기다린다(`applyMarkerChange`).
           return { seq: HEAD_SEQ + 1, markerOps: [{ op: 'remove' as const, path: '/root/children/0/marker' }] }
@@ -311,7 +313,14 @@ describe('지우기와 재번호', () => {
     await openCommentTab()
     await waitFor(() => expect(canvasMarkers()).toEqual({ n_a: '1' }))
 
+    // 휴지통은 묻기만 한다 — 취소하면 아무것도 안 나간다.
     fireEvent.click(within(panel()).getByRole('button', { name: '삭제' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '취소' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(sent).not.toHaveBeenCalled()
+
+    fireEvent.click(within(panel()).getByRole('button', { name: '삭제' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '삭제' }))
 
     await waitFor(() => expect(canvasMarkers()).toEqual({}))
     expect(screen.getByText('코멘트가 없습니다')).toBeTruthy()

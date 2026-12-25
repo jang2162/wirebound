@@ -18,6 +18,7 @@
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
+  confirmDelete,
   canvasFrame,
   editorStackPrerequisite,
   poll,
@@ -238,6 +239,7 @@ describe.skipIf(!전제.ok)('코멘트 포커스 — 실브라우저', () => {
       // «삭제» — 둘째 코멘트를 지운다(고름과 함께).
       await chooseState(page, '기본')
       await b.getByRole('button', { name: '삭제', exact: true }).last().click()
+      await confirmDelete(page)
       await poll(
         '코멘트가 지워진다',
         () => b.locator('.wb-shell-comment').count(),

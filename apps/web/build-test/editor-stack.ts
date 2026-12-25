@@ -1213,6 +1213,14 @@ export async function canvasSettled(page: Page, timeoutMs = 10_000): Promise<num
 export const dragLayoutSettled = (page: Page): Promise<number> => canvasSettled(page)
 
 /** 지금 보인 놓을 자리 하나(`shownDrops`). */
+/** 휴지통이 연 확인 창에서 «삭제» 를 누른다 — 창이 선 직후의 누름은 버리므로(`src/shell/ask-dialog.tsx` 의 `SETTLE_MS`) 그만큼 기다린다. */
+export async function confirmDelete(page: Page): Promise<void> {
+  const ask = page.getByRole('alertdialog')
+  await ask.waitFor()
+  await page.waitForTimeout(400)
+  await ask.getByRole('button', { name: '삭제', exact: true }).click()
+}
+
 export interface ShownDrop {
   /** 트리의 선 · 강조(`.wb-shell-drop-indicator`)인가, 캔버스의 배치 미리보기인가. */
   kind: 'line' | 'preview'

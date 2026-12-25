@@ -73,7 +73,7 @@ function frame(rev: number, tokens: Record<string, string | number>, ref = ADMIN
 afterEach(() => vi.useRealTimers())
 
 describe('에디터의 프로젝트 테마', () => {
-  it('첫 적재 — base style · theme link · tokens style 차례로, 토큰은 CSS 변수로', async () => {
+  it('첫 적재 — base style · theme link · tokens style · edit style 차례로, 토큰은 CSS 변수로', async () => {
     const loader = staticBundleLoader({ 'system-admin@0.1.0': ADMIN })
     const getProjectTheme = vi.fn(async () => adminThemeView({ 'semantic.primary': '#ff0000' }))
     await openPage(DOC, { bundleLoader: loader, apiOverrides: { getProjectTheme } })
@@ -82,6 +82,7 @@ describe('에디터의 프로젝트 테마', () => {
       'style:base',
       'link:theme=/api/v1/orgs/default/theme-packages/system-admin/0.1.0/files/theme.css',
       'style:tokens',
+      'style:edit',
     ])
     expect(tokenCss()).toContain('--wb-semantic-primary: #ff0000;')
     expect(getProjectTheme).toHaveBeenCalledTimes(1)
@@ -163,7 +164,7 @@ describe('에디터의 프로젝트 테마', () => {
     expect(themeMarker()).toBeNull()
     await waitForNode('t1')
     // theme 시트를 빼고 base · tokens 만.
-    expect(sheets()).toEqual(['style:base', 'style:tokens'])
+    expect(sheets()).toEqual(['style:base', 'style:tokens', 'style:edit'])
 
     loader.set('system-admin@0.1.0', ADMIN)
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
@@ -197,10 +198,10 @@ describe('에디터의 프로젝트 테마', () => {
     await screen.findByText(/테마를 불러오지 못해 기본 모양으로 표시합니다. 서버 오류/)
     expect(themeMarker()).toBeNull()
     expect(loader.calls).toEqual([])
-    expect(sheets()).toEqual(['style:base', 'style:tokens'])
+    expect(sheets()).toEqual(['style:base', 'style:tokens', 'style:edit'])
   })
 
-  it('페이지를 옮겨 iframe 이 새로 서도 세 시트가 같은 차례로 선다', async () => {
+  it('페이지를 옮겨 iframe 이 새로 서도 네 시트가 같은 차례로 선다', async () => {
     const loader = staticBundleLoader({ 'system-admin@0.1.0': ADMIN })
     await openPage(DOC, {
       bundleLoader: loader,
@@ -216,6 +217,7 @@ describe('에디터의 프로젝트 테마', () => {
       'style:base',
       'link:theme=/api/v1/orgs/default/theme-packages/system-admin/0.1.0/files/theme.css',
       'style:tokens',
+      'style:edit',
     ])
     expect(tokenCss()).toContain('--wb-semantic-primary: #ff0000;')
     expect(loader.calls).toEqual(['system-admin@0.1.0'])
@@ -234,7 +236,7 @@ describe('에디터의 프로젝트 테마', () => {
       ),
       marker: null,
     })
-    expect(sheets()).toEqual(['style:base', 'style:tokens'])
+    expect(sheets()).toEqual(['style:base', 'style:tokens', 'style:edit'])
   })
 
   it('번들의 manifest 가 components 만 다르면 알림 없이 서버 manifest 로 variant 를 푼다 — 뷰는 번들 것', async () => {

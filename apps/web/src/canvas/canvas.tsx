@@ -143,6 +143,13 @@ const POPUP_BACKDROP_CSS = `[data-wb-layout="popup"] { min-height: ${MIN_HEIGHT}
 const BASE_SHEET: CanvasSheet = { id: 'base', css: `${defaultViewsCss()}\n${CODE_MARK_CSS}\n${POPUP_BACKDROP_CSS}` }
 
 /**
+ * **편집 모드에서는 문서의 글자를 고르지 않는다** — 노드 몸통을 끄는 것은 사각형 고르기다(`./use-canvas-marquee.ts`). 사각형이 설 때 고른 글자를 한 번
+ * 지우지만 WebKit(Safari)은 그 뒤 움직임에서 다시 골라, 글이 넓게 파랗게 선다(`build-test/editor-care.test.ts`). 글 칸은 브라우저 기본값이 `text` 라
+ * 그대로다. 뷰 모드에서는 비운다 — 글을 골라 복사할 수 있다.
+ */
+const EDIT_CSS = 'body { -webkit-user-select: none; user-select: none; }'
+
+/**
  * 캔버스 iframe 머리의 시트 — `base`(SDK 기본 뷰) → `theme`(그 판의 `theme.css` — `<link>` 라 자산 경로가 파일 주소 기준으로 풀린다) →
  * `tokens`(토큰의 CSS 변수). **토큰이 테마 시트 뒤다** — 테마 CSS 가 `:root` 에 토큰의 기본값을 적으므로(system-admin 이 그렇다) 앞에 두면
  * 저장한 토큰이 안 먹는다(실브라우저 판 `build-test/theme-canvas.test.ts` 가 계산값으로 잰다). 번들이 실패하면 `theme` 을 뺀다 — 기본 뷰는
@@ -215,10 +222,6 @@ export function Canvas(props: {
   const theme = useProjectTheme()
   // `useToken` 의 값 — 참조 기본값을 푼 값(`tokenValues`). 반쯤 친 값처럼 검사에 걸리는 토큰은 기본값으로 선다.
   const tokens = useMemo(() => (theme.manifest === null ? {} : tokenValues(theme.manifest, theme.tokens)), [theme.manifest, theme.tokens])
-  const sheets = useMemo(
-    () => canvasSheets({ ref: theme.ref, manifest: theme.manifest, tokens: theme.tokens, bundled: theme.bundled }),
-    [theme.ref, theme.manifest, theme.tokens, theme.bundled],
-  )
   const definition = theme.definition ?? NO_THEME
 
   const store = useEditorStoreInstance()
@@ -230,6 +233,13 @@ export function Canvas(props: {
   const selectedNodeId = useEditorStore(store, (s) => s.selectedNodeId)
   const selectedNodeIds = useEditorStore(store, (s) => s.selectedNodeIds)
   const mode = useEditorStore(store, (s) => s.mode)
+  const sheets = useMemo(
+    () => [
+      ...canvasSheets({ ref: theme.ref, manifest: theme.manifest, tokens: theme.tokens, bundled: theme.bundled }),
+      { id: 'edit', css: mode === 'edit' ? EDIT_CSS : '' },
+    ],
+    [theme.ref, theme.manifest, theme.tokens, theme.bundled, mode],
+  )
   // 손잡이는 남이 잡은 노드에 안 선다 — 판정은 스토어(`store/use-locked-by.ts`).
   const lockOf = useLockedBy()
   const documentLoads = useEditorStore(store, (s) => s.documentLoads)

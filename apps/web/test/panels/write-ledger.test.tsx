@@ -1046,6 +1046,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
 
     const row = screen.getByText('지울 말').closest('li') as HTMLElement
     fireEvent.click(within(row).getByRole('button', { name: '삭제' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '삭제' }))
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 8)'))
     await waitFor(() => expect(screen.queryByText('지울 말')).toBeNull())
@@ -2173,6 +2174,7 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
     await toCommentTab()
     await screen.findByText('지울 말')
     fireEvent.click(within(screen.getByRole('tabpanel')).getAllByRole('button', { name: '삭제' })[0]!)
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '삭제' }))
     await waitFor(() => expect(commentBox().disabled).toBe(true))
     toPage(OTHER_PAGE_TITLE)
     await waitFor(() => expect(commentBox().disabled).toBe(false))

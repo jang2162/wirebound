@@ -209,13 +209,18 @@ describe('프로젝트 만들기', () => {
     type('이름', '고객 포털')
     fireEvent.click(screen.getByRole('button', { name: '만들기' }))
     expect(h.createProject).not.toHaveBeenCalled()
-    expect(screen.getByLabelText('이름')).toBeDefined()
+    expect((field('이름') as HTMLInputElement).value).toBe('고객 포털')
+    // 빈 칸이 까닭을 말하고 포커스를 받는다.
+    expect(screen.getByRole('alert').textContent).toBe('슬러그를 입력하세요')
+    expect(document.activeElement).toBe(field('슬러그'))
 
     type('이름', '')
     type('슬러그', 'portal')
+    expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '만들기' }))
     expect(h.createProject).not.toHaveBeenCalled()
-    expect(screen.getByLabelText('슬러그')).toBeDefined()
+    expect(screen.getByRole('alert').textContent).toBe('이름을 입력하세요')
+    expect(document.activeElement).toBe(field('이름'))
   })
 
   it('슬러그가 중복이면 서버 문장이 남고 목록을 다시 받지 않는다', async () => {

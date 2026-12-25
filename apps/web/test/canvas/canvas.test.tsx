@@ -321,10 +321,10 @@ describe('캔버스', () => {
     expect(canvasDocument().querySelector('[data-wb-selected-id]')).toBeNull()
   })
 
-  it('iframe 의 head 에 base · theme · tokens 시트가 차례로 있다 — 호스트 head 에는 테마가 없다', async () => {
+  it('iframe 의 head 에 base · theme · tokens · edit 시트가 차례로 있다 — 호스트 head 에는 테마가 없다', async () => {
     await openPage(docWithText('t1', '안'))
     const sheets = [...canvasDocument().head.querySelectorAll('[data-wb-style]')]
-    expect(sheets.map((sheet) => sheet.getAttribute('data-wb-style'))).toEqual(['base', 'theme', 'tokens'])
+    expect(sheets.map((sheet) => sheet.getAttribute('data-wb-style'))).toEqual(['base', 'theme', 'tokens', 'edit'])
     // 테마 시트는 고정한 판의 파일이다(`<link>`) — 토큰 시트는 manifest 의 기본값을 싣는다.
     expect(sheets[1]?.getAttribute('href')).toBe('/api/v1/orgs/default/theme-packages/system-admin/0.1.0/files/theme.css')
     expect(sheets[2]?.textContent).toContain('--wb-semantic-primary')

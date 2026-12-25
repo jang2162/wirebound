@@ -15,6 +15,7 @@
 import type { Page, Request } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
+  confirmDelete,
   canvasFrame,
   delayServerFrames,
   editorStackPrerequisite,
@@ -194,6 +195,7 @@ describe.skipIf(!전제.ok)('코멘트 목록 실시간 갱신 — 실브라우�
       .filter({ hasText: body })
       .getByRole('button', { name: '삭제', exact: true })
       .click()
+    await confirmDelete(bobTab.page)
     await poll(
       `«${body}» 가 서버에서 빠진다`,
       () => serverBodies(P),

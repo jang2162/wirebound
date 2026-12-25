@@ -76,7 +76,7 @@ describe.skipIf(!전제.ok)('관리자 화면에서 올리고 설정에서 바�
         `system-admin/${SYSTEM_ADMIN.version}/files/theme.js`,
         'sample/1.0.0/files/theme.js',
       ])
-      expect(await canvasSheets(b.page)).toEqual(['style:base', 'link:theme', 'style:tokens'])
+      expect(await canvasSheets(b.page)).toEqual(['style:base', 'link:theme', 'style:tokens', 'style:edit'])
       const href = await canvasFrame(b.page).locator('head link[data-wb-style="theme"]').getAttribute('href')
       expect(href).toBe('/api/v1/orgs/default/theme-packages/sample/1.0.0/files/theme.css')
     } finally {

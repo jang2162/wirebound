@@ -456,6 +456,11 @@
   outline-offset: 2px;
 }
 
+/* ── 접는 폭을 낮춘 표 ── 띄어쓰기 없는 긴 코드값 · 이름이 표를 자리보다 넓히지 않게 한다. */
+.wb-table-fit td {
+  overflow-wrap: anywhere;
+}
+
 /* ── 메뉴 단추 ── */
 /* 고른 값을 보이는 메뉴 단추(머리의 상태 전환기) — 긴 상태 이름은 줄임표로 준다. */
 .wb-menu-value {

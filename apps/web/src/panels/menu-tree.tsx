@@ -31,6 +31,9 @@
  * **줄 단추 · 링크에서 ↑ ↓ · Home · End 는 보이는 줄을 옮겨 다닌다**(`rowStep`) — 옮겨 간 줄을 고르고 포커스도 옮긴다. 페이지 줄로 옮기는 것은 고르는 것이고
  * 여는 것은 그 링크의 Enter 다(클릭과 같은 길). ← → · ↑ ↓ 는 고르기와 같은 읽기라 뷰 모드에도 선다. 포커스가 선 줄이 다시 받은 트리에서
  * 빠지면(남의 지우기 · 옮기기) 그 줄 · 이웃 줄로 포커스를 돌려준다(`refocus`) — 안 돌려주면 `body` 로 떨어져 키보드 사람이 트리를 다시 찾아간다.
+ *
+ * **줄 아래에 선 것(이름 입력 · 소속 메뉴 목록 · 삭제 확인)을 키나 그 안의 버튼으로 닫으면 포커스가 그 줄로 간다**(`leavePanel`). 다른 곳을 눌러
+ * 닫힌 것은 안 돌린다 — 사람이 떠난 것이다. 새 메뉴 · 페이지를 만든 Enter 도 안 돌린다 — 이어지는 자리는 부모 줄이 아니라 만든 것이다.
  */
 import { useEffect, useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import { pageKindOf, type PageKind } from '@wirebound/schema'
@@ -272,6 +275,25 @@ export function MenuTree(props: {
   function untrackFocus(event: FocusEvent<HTMLDivElement>): void {
     if (event.relatedTarget !== null && !event.currentTarget.contains(event.relatedTarget)) focusedRow.current = null
   }
+  /** 방금 키 · 버튼으로 닫으려 한 줄 아래 상자와 그 줄(머리말). 그 이벤트가 그린 렌더에서만 쓴다. */
+  const leaving = useRef<{ panel: Element; row: TreeSelection } | null>(null)
+  function leavePanel(target: EventTarget): void {
+    const panel = target instanceof Element ? target.closest('.wb-shell-tree-panel') : null
+    if (panel === null || commands.selection === null) return
+    const mark = { panel, row: commands.selection }
+    leaving.current = mark
+    // 닫히지 않았으면(빈 이름의 Enter) 버린다 — 남겨 두면 나중에 다른 곳을 눌러 닫힌 때 포커스를 뺏는다.
+    setTimeout(() => {
+      if (leaving.current === mark) leaving.current = null
+    })
+  }
+  useLayoutEffect(() => {
+    const tree = treeRef.current
+    const left = leaving.current
+    if (tree === null || left === null || left.panel.isConnected) return
+    leaving.current = null
+    if (document.activeElement === null || document.activeElement === document.body) rowControl(tree, left.row)?.focus()
+  })
   // **렌더마다 돈다** — 다시 받은 트리 · 펼침이 줄을 바꾼 뒤 DOM 을 본다. 포커스가 `body` 일 때만 옮긴다 — 사람이 다른 데로 옮긴 포커스는 안 뺏는다.
   useLayoutEffect(() => {
     const tree = treeRef.current
@@ -445,6 +467,12 @@ export function MenuTree(props: {
       className="wb-shell-tree-keys"
       data-wb-own-shortcuts=""
       onKeyDown={handleKeyDown}
+      onKeyDownCapture={(event) => {
+        const making = commands.editing !== null && commands.editing.kind !== 'rename'
+        // `SHORTCUTS` 의 조합을 세는 자가 키 비교 식을 닻으로 센다(`RemoveConfirm` 의 주석) — 여기는 단축키가 아니라 목록으로 쓴다.
+        if ((making ? ['Escape'] : ['Escape', 'Enter']).includes(event.key)) leavePanel(event.target)
+      }}
+      onClickCapture={(event) => leavePanel(event.target)}
       onFocus={trackFocus}
       onBlur={untrackFocus}
       onPointerDownCapture={() => {

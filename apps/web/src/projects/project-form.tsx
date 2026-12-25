@@ -26,10 +26,16 @@
  * 두고, 잠금이 풀릴 때 포커스가 아직 빠진 채면 그 칸으로 돌린다. **`disabled` 대신 `readOnly` 로 잠그지 않는 근거:** `readOnly` 는 단추에 없어
  * «만들기» · «취소» 는 여전히 `disabled` 이고(마우스로 보낸 판은 그대로 빠진다), 읽기 전용 칸에서도 Enter 가 폼을 제출해 «잠긴 칸» 이 보내는
  * 길이 하나 더 선다. **포커스가 빠진 채일 때만 돌린다** — 요청 중에 사람이 다른 곳을 눌렀으면 그 자리를 뺏지 않는다.
+ *
+ * **이름 · 슬러그를 비우고 보내면 그 칸이 까닭을 말하고, 첫 빈 칸이 포커스를 받는다.** 보내지 않는 판정은 훅의 것과 같다(빈 문자열 —
+ * `submitForm`). 고치기 시작하면 그 칸의 오류를 걷는다.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { Button, Field, TextInput } from '@develma/ui'
 import type { ProjectFormValues } from './use-project-commands'
+
+const NAME_REQUIRED = '이름을 입력하세요'
+const SLUG_REQUIRED = '슬러그를 입력하세요'
 
 export function ProjectForm(props: {
   submitLabel: string
@@ -42,6 +48,9 @@ export function ProjectForm(props: {
   // 빈 설명은 «설명 없음» 이다 — 키를 빼는 변환은 훅이 한다(`submitForm`).
   const [description, setDescription] = useState('')
   const first = useRef<HTMLInputElement>(null)
+  const slugBox = useRef<HTMLInputElement>(null)
+  /** 비운 채 보내려 한 칸. */
+  const [missing, setMissing] = useState({ name: false, slug: false })
 
   /**
    * 첫 필드에 포커스를 준다.
@@ -78,6 +87,13 @@ export function ProjectForm(props: {
       onSubmit={(event) => {
         // 기본 동작은 페이지 전체를 다시 부른다 — SPA에서는 그것이 앱을 통째로 버리는 것이다.
         event.preventDefault()
+        const empty = { name: name === '', slug: slug === '' }
+        setMissing(empty)
+        if (empty.name || empty.slug) {
+          const box = empty.name ? first : slugBox
+          box.current?.focus()
+          return
+        }
         const active = event.currentTarget.ownerDocument.activeElement
         sentFrom.current = active instanceof HTMLElement && event.currentTarget.contains(active) ? active : first.current
         props.onSubmit({ name, slug, description })
@@ -89,19 +105,34 @@ export function ProjectForm(props: {
         props.onCancel()
       }}
     >
-      <Field label="이름">
-        <TextInput ref={first} type="text" value={name} disabled={props.busy} onChange={(event) => setName(event.target.value)} />
+      <Field label="이름" isInvalid={missing.name} errorMessage={missing.name ? <span role="alert">{NAME_REQUIRED}</span> : undefined}>
+        <TextInput
+          ref={first}
+          type="text"
+          value={name}
+          disabled={props.busy}
+          onChange={(event) => {
+            setName(event.target.value)
+            setMissing((prev) => ({ ...prev, name: false }))
+          }}
+        />
       </Field>
-      <Field label="슬러그">
-        <TextInput type="text" value={slug} disabled={props.busy} onChange={(event) => setSlug(event.target.value)} />
+      <Field label="슬러그" isInvalid={missing.slug} errorMessage={missing.slug ? <span role="alert">{SLUG_REQUIRED}</span> : undefined}>
+        <TextInput
+          ref={slugBox}
+          type="text"
+          value={slug}
+          disabled={props.busy}
+          onChange={(event) => {
+            setSlug(event.target.value)
+            setMissing((prev) => ({ ...prev, slug: false }))
+          }}
+        />
       </Field>
       <Field label="설명">
         <TextInput type="text" value={description} disabled={props.busy} onChange={(event) => setDescription(event.target.value)} />
       </Field>
-      {/* **빈 필드를 여기서 막지 않는다.** 무엇이 유효한지는 훅이 알고(서버 계약이 근거다),
-          이 컴포넌트는 값을 모아 넘기기만 한다 — `tree-input.tsx`가 같은 경계를 갖는다.
-          `disabled`로 막지 않는 것은 **왜 안 되는지 보이지 않기 때문이다**: 비활성 버튼은
-          이유를 말하지 않는다. */}
+      {/* 빈 칸을 `disabled` 로 막지 않는다 — 비활성 버튼은 이유를 말하지 않는다. */}
       {/* 이 폼의 주 동작이다 — 목록의 `새 프로젝트`·로그인의 `로그인`과 같은 무게를 받는다. */}
       <div className="wb-page-actions">
         <Button type="submit" disabled={props.busy}>
