@@ -9,7 +9,7 @@ export function Loading(props: { children?: ReactNode }): ReactElement {
   return (
     <Text as="p" color="muted" role="status" className="wb-page-loading">
       <Spinner decorative size="control" />
-      {props.children ?? '불러오는 중…'}
+      {props.children ?? '불러오는 중'}
     </Text>
   )
 }
@@ -28,13 +28,13 @@ export function LoadFailed(props: { children: ReactNode; onRetry?: () => void })
 }
 
 /** 제목이 이름인 구역 하나. */
-export function PageSection(props: { title: string; children: ReactNode }): ReactElement {
+export function PageSection(props: { title: string; titleHidden?: boolean; children: ReactNode }): ReactElement {
   const heading = useId()
   return (
     <section aria-labelledby={heading}>
       <Card>
         <CardBody className="wb-page-stack">
-          <Heading level={2} size="title" id={heading}>
+          <Heading level={2} size="title" id={heading} className={props.titleHidden ? 'wb-sr' : undefined}>
             {props.title}
           </Heading>
           {props.children}

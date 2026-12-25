@@ -114,7 +114,7 @@ async function editRefusedLater(options: { recoverHangs: boolean; posting?: bool
     fireEvent.click(screen.getByRole('tab', { name: /^코멘트/ }))
     fireEvent.click(canvasQuery('[data-wb-id="n-b"]') as HTMLElement)
     fireEvent.change(await screen.findByLabelText('새 코멘트'), { target: { value: '새 말' } })
-    fireEvent.click(screen.getByRole('button', { name: '코멘트 달기' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await act(async () => {})
     fireEvent.click(screen.getByRole('tab', { name: '컴포넌트' }))
   }
@@ -185,7 +185,7 @@ describe('로그아웃을 기다리는 동안 버린 편집', () => {
   it('수습이 끝나 화면이 말한 뒤에 누르면 다시 말하지 않는다', async () => {
     const view = await editRefusedLater({ recoverHangs: false })
     await view.refuse()
-    expect(screen.getByRole('alert').textContent).toContain('편집 1개가 취소됐습니다')
+    expect(screen.getByRole('alert').textContent).toContain('편집 1개가 취소되었습니다')
 
     const said = await logoutThrough(async () => {}, 0)
 
@@ -195,7 +195,7 @@ describe('로그아웃을 기다리는 동안 버린 편집', () => {
   /**
    * **큐에 남은 편집의 거절은 «저장되지 않았다»가 아니다**(`routes/editor.tsx`의 `settleEdits`). 전송 루프는 409 를 받고도 게시의 답을 기다리는
    * 동안 그 편집을 큐에 둔다 — 한도 뒤 답이 오면 리베이스가 옮겨 다시 내 커밋될 수 있다(Chrome `build-test/editor-post-between.test.ts`의
-   * «로그아웃 한도 뒤 …»가 그 커밋까지 잰다). 한도에서는 «모름»이 참이다. 고치기 전에는 «거절된 편집 1개는 저장되지 않았습니다»였다.
+   * «로그아웃 한도 뒤 …»가 그 커밋까지 잰다). 한도에서는 «모름»이 참이다. 고치기 전에는 «저장이 거절된 편집 1개는 저장되지 않았습니다»였다.
    */
   it('번호 쓰기를 기다리는 동안 한도가 지나면 큐에 남은 거절된 편집을 «모름»으로 센다', async () => {
     const view = await editRefusedLater({ recoverHangs: false, posting: true })
@@ -299,19 +299,17 @@ describe('logoutLossNotice', () => {
   })
 
   it('거절된 편집은 안 보낸 편집과 함께 «저장되지 않았다»로 센다', () => {
-    expect(logoutLossNotice(0, 0, 1)).toBe('로그아웃하며 거절된 편집 1개는 저장되지 않았습니다 — 다시 로그인해 그 페이지를 확인하세요.')
+    expect(logoutLossNotice(0, 0, 1)).toBe('저장이 거절된 편집 1개는 저장되지 않았습니다. 다시 로그인해 확인하세요.')
     expect(logoutLossNotice(1, 2, 1)).toBe(
-      '로그아웃 전에 보낸 편집 1개의 답을 받지 못해 서버에 반영됐는지 알 수 없습니다. 거절된 편집 1개와 보내지 않은 편집 2개는 저장되지 않았습니다. 다시 로그인해 그 페이지를 확인하세요.',
+      '로그아웃 전 편집 1개가 저장됐는지 확인하지 못했습니다. 저장이 거절된 편집 1개와 보내지 않은 편집 2개는 저장되지 않았습니다. 다시 로그인해 확인하세요.',
     )
   })
 
   it('보낸 편집은 «모름», 안 보낸 편집은 «저장되지 않았다»로 센다', () => {
-    expect(logoutLossNotice(1, 0)).toBe(
-      '로그아웃 전에 보낸 편집 1개의 답을 받지 못해 서버에 반영됐는지 알 수 없습니다. 다시 로그인해 그 페이지를 확인하세요.',
-    )
+    expect(logoutLossNotice(1, 0)).toBe('로그아웃 전 편집 1개가 저장됐는지 확인하지 못했습니다. 다시 로그인해 확인하세요.')
     expect(logoutLossNotice(1, 2)).toBe(
-      '로그아웃 전에 보낸 편집 1개의 답을 받지 못해 서버에 반영됐는지 알 수 없습니다. 보내지 않은 편집 2개는 저장되지 않았습니다. 다시 로그인해 그 페이지를 확인하세요.',
+      '로그아웃 전 편집 1개가 저장됐는지 확인하지 못했습니다. 보내지 않은 편집 2개는 저장되지 않았습니다. 다시 로그인해 확인하세요.',
     )
-    expect(logoutLossNotice(0, 2)).toBe('로그아웃하며 보내지 않은 편집 2개는 저장되지 않았습니다 — 다시 로그인해 그 페이지를 확인하세요.')
+    expect(logoutLossNotice(0, 2)).toBe('보내지 않은 편집 2개는 저장되지 않았습니다. 다시 로그인해 확인하세요.')
   })
 })

@@ -54,8 +54,8 @@ const UNKNOWN_FAILURE = '로그아웃하지 못했습니다'
  * 보여, 통지가 그 자리를 가리키면 누구의 화면인지 통지만 보고는 모른다. 이름을 모르면(빈 이름) «그 사람» 이라 쓴다.
  */
 export function switchedNotice(name: string | null): string {
-  const who = name !== null && name !== '' ? name : '그 사람'
-  return `다른 사람으로 로그인됐습니다 — 이 탭은 이제 ${who}의 화면입니다`
+  const who = name !== null && name !== '' ? name : '다른 사용자'
+  return `${who} 계정으로 로그인되어 이 탭의 계정도 변경되었습니다`
 }
 
 /**

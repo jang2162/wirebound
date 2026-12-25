@@ -1392,7 +1392,7 @@ describe('downloadExport', () => {
         .downloadExport('p1', 'html')
         .catch((e: unknown) => e),
     )
-    expect(error.message).toBe('서버 응답을 이해할 수 없습니다')
+    expect(error.message).toBe('서버 응답을 읽을 수 없습니다')
   })
 
   it('끊을 신호를 fetch 에 싣는다 — 끊기면 «떠난 화면»으로 거절한다', async () => {
@@ -1403,7 +1403,7 @@ describe('downloadExport', () => {
       .downloadExport('p1', 'html', { cancel: cancel.signal })
       .catch((e: unknown) => e)
     cancel.abort()
-    expect(asApiError(await pending).message).toBe('떠난 화면의 조회를 끊었습니다')
+    expect(asApiError(await pending).message).toBe('다른 화면으로 이동해 조회를 취소했습니다')
   })
 })
 
@@ -1878,7 +1878,7 @@ describe('createHttpClient', () => {
       const error = asApiError(await testCase.call(createHttpClient(stub.fetchImpl)).catch((e: unknown) => e))
 
       expect(error.code, testCase.shape).toBe('internal')
-      expect(error.message, testCase.shape).toBe('서버 응답을 이해할 수 없습니다')
+      expect(error.message, testCase.shape).toBe('서버 응답을 읽을 수 없습니다')
     }
   })
 
@@ -2406,7 +2406,7 @@ describe('메뉴 CRUD', () => {
     const error = asApiError(await client.updateMenu('p1', 'm1', { title: '가' }).catch((e: unknown) => e))
 
     expect(error.code).toBe('internal')
-    expect(error.message).toBe('서버 응답을 이해할 수 없습니다')
+    expect(error.message).toBe('서버 응답을 읽을 수 없습니다')
   })
 
   it('메뉴 응답에 id가 없으면 ApiError를 던진다', async () => {
@@ -2995,7 +2995,7 @@ describe('일반 읽기의 시간 제한 — 넘으면 한 번 더, 그래도 �
 
       const caught = await settled
       expect(caught).toBeInstanceOf(ApiError)
-      expect((caught as ApiError).message).toBe('서버가 응답하지 않습니다 — 잠시 뒤 새로고침하세요')
+      expect((caught as ApiError).message).toBe('서버가 응답하지 않습니다. 잠시 뒤 새로고침하세요.')
       // 매달린 요청을 남기지 않는다 — 보낸 것은 전부 끊었다.
       expect(stub.calls.every((call) => call.init?.signal?.aborted === true)).toBe(true)
     } finally {
@@ -3126,7 +3126,7 @@ describe('일반 읽기의 시간 제한 — 넘으면 한 번 더, 그래도 �
       const caught = await settled
       expect(caught).toBeInstanceOf(ApiError)
       // 시간 초과로 읽히지 않는다 — 떠난 것이지 서버가 답을 안 한 것이 아니다.
-      expect((caught as ApiError).message).not.toBe('서버가 응답하지 않습니다 — 잠시 뒤 새로고침하세요')
+      expect((caught as ApiError).message).not.toBe('서버가 응답하지 않습니다. 잠시 뒤 새로고침하세요.')
     } finally {
       vi.useRealTimers()
     }
@@ -3176,7 +3176,7 @@ describe('일반 읽기의 시간 제한 — 넘으면 한 번 더, 그래도 �
       const caught = await settled
       expect(caught).toBeInstanceOf(ApiError)
       // 연결 실패로 읽히지 않는다 — 떠난 것이다.
-      expect((caught as ApiError).message).toBe('떠난 화면의 조회를 끊었습니다')
+      expect((caught as ApiError).message).toBe('다른 화면으로 이동해 조회를 취소했습니다')
     } finally {
       vi.useRealTimers()
     }
@@ -3307,7 +3307,7 @@ describe('표시 옵션 — getViewPrefs · putViewPrefs', () => {
           .getViewPrefs('p1')
           .catch((e: unknown) => e),
       )
-      expect(error.message).toBe('서버 응답을 이해할 수 없습니다')
+      expect(error.message).toBe('서버 응답을 읽을 수 없습니다')
     })
   }
 })

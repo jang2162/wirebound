@@ -112,7 +112,7 @@ describe('테마 클라이언트', () => {
   it('템플릿 자리에 zip 이 아닌 것이 오면 거절한다 — 개발 프록시가 빠진 index.html', async () => {
     const s = stub(new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } }))
     const error = await rejection(createHttpClient(s.fetchImpl).downloadThemeTemplate())
-    expect(error.message).toBe('서버 응답을 이해할 수 없습니다')
+    expect(error.message).toBe('서버 응답을 읽을 수 없습니다')
   })
 
   it('템플릿의 404 는 서버 문장 그대로다', async () => {

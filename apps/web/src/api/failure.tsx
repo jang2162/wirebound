@@ -121,7 +121,7 @@ function reason(error: ApiError): string {
  * 상태 id 를 싣는다(`state-cases-left` · `state-case-duplicate`). 이 표가 닿는 오류는 이 다섯이다 — 그 밖의 `state-*` 코드는 lint 의 몫이라 응답에 안 온다.
  */
 const VIEW_STATE_SENTENCES: Readonly<Record<string, string>> = {
-  'state-cases-left': '그 상태로 만든 가지가 남아 있어 목록에서만 뺄 수 없습니다 — 상태 관리에서 지우세요',
+  'state-cases-left': '이 상태를 쓰는 노드가 있어 목록에서 제거할 수 없습니다. 상태 메뉴에서 삭제하세요.',
   'state-case-duplicate': '한 상태 영역에 같은 상태의 가지가 둘이 될 수 없습니다',
   'state-case-default': '상태 영역에는 기본 가지가 하나여야 합니다',
   'state-case-outside': '상태 가지는 상태 영역 바로 아래에만 둘 수 있습니다',
@@ -147,4 +147,9 @@ export function SignedOut(): ReactElement {
   // 이펙트는 마운트에 한 번만 돈다.
   useEffect(invalidate, [invalidate])
   return <Navigate to="/login" replace />
+}
+
+/** 문장으로 잇는다. 서버의 오류가 이미 마침표로 끝나면 더하지 않는다. */
+export function sentence(text: string): string {
+  return text.endsWith('.') ? text : `${text}.`
 }

@@ -61,7 +61,7 @@ import { PAGE_LAYOUTS, type CodeGroup, type CodeItem, type PageLayout, type Usag
 const API_PREFIX = '/api'
 
 /** 응답을 읽지 못했을 때 쓰는 메시지. 서버가 준 문장이 아니므로 한 곳에만 둔다. */
-const UNREADABLE = '서버 응답을 이해할 수 없습니다'
+const UNREADABLE = '서버 응답을 읽을 수 없습니다'
 
 /** 내려받기 응답으로 받는 형식 — 서버의 `routes/export.ts`가 내는 둘(zip · pptx)이다(`downloadExport`). */
 const EXPORT_FILE_TYPES = ['application/zip', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']
@@ -147,12 +147,12 @@ export const READ_DEADLINE_MS = 10_000
 /** 일반 읽기를 보내는 횟수 — 첫 번째와 다시 시도 한 번. */
 const READ_ATTEMPTS = 2
 /** 일반 읽기가 시간 제한을 다 넘겼을 때. 사용자에게 그대로 보인다. */
-const READ_TIMEOUT = '서버가 응답하지 않습니다 — 잠시 뒤 새로고침하세요'
+const READ_TIMEOUT = '서버가 응답하지 않습니다. 잠시 뒤 새로고침하세요.'
 /**
  * 부른 쪽이 떠나 조회를 끊었을 때(`ReadOptions.cancel`). **아무에게도 안 보인다** — 끊은 이펙트는 이미 정리됐고
  * 거절을 `alive`로 버린다. 그래도 `ApiError`로 던지는 것은 이 층이 내는 거절이 전부 그 부류라서다.
  */
-const ABANDONED = '떠난 화면의 조회를 끊었습니다'
+const ABANDONED = '다른 화면으로 이동해 조회를 취소했습니다'
 
 /**
  * 바꿀 값이 하나도 없는 갱신 요청을 막을 때 쓰는 메시지.
@@ -160,7 +160,7 @@ const ABANDONED = '떠난 화면의 조회를 끊었습니다'
  * **서버가 준 문장이 아니다** — 서버에 닿기 전에 막으므로 여기서 만든다. 서버는 같은
  * 본문에 `issues[0].message: '변경할 값이 없습니다'`를 낸다(아래 `updateBody`의 실측).
  */
-const EMPTY_UPDATE = '바꿀 내용이 없습니다'
+const EMPTY_UPDATE = '변경할 내용이 없습니다'
 
 /**
  * **응답을 받지 못한** `ApiError`의 `status`. 두 경우에 쓴다 — 연결 자체가 실패했을 때와,

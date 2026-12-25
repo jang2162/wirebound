@@ -40,7 +40,7 @@ import { createHttpClient } from '../../src/api/http-client'
 import type { ApiClient } from '../../src/api/client'
 import { renderWithProviders } from '../helpers'
 
-const UNREADABLE = '서버 응답을 이해할 수 없습니다'
+const UNREADABLE = '서버 응답을 읽을 수 없습니다'
 
 const USER = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 const PROJECT = { id: 'p-1', name: '관리자 콘솔 설계서', slug: 'ac', description: null, role: 'owner' }

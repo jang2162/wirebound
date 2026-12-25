@@ -24,8 +24,8 @@ export function PageTable(props: {
           </Column>
         ))}
         {props.actions === true && (
-          <Column key="행동" id="행동" align="end">
-            <span className="wb-sr">행동</span>
+          <Column key="작업" id="작업" align="end">
+            <span className="wb-sr">작업</span>
           </Column>
         )}
       </TableHeader>
