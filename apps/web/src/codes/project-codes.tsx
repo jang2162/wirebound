@@ -20,7 +20,7 @@ export interface ProjectCodes {
   reload: () => void
 }
 
-export const CODES_UNREAD = '공통코드 표를 읽지 못했습니다 — 묶인 노드는 묶을 때의 글로 보입니다'
+export const CODES_UNREAD = '공통코드를 불러오지 못했습니다. 연결된 노드에는 마지막 이름이 보입니다.'
 
 const NO_CODES: ProjectCodes = { table: null, index: undefined, reload: () => {} }
 

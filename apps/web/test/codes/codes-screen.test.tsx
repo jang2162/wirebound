@@ -101,14 +101,14 @@ describe('공통코드 화면', () => {
     const picks = within(screen.getByRole('list', { name: '공통코드 그룹' })).getAllByRole('button')
     expect(picks.map((pick) => pick.textContent)).toEqual([
       `${isolate('주문 상태')}ORDER_STATUS · 항목 2 · 사용 1`,
-      `${isolate('등급')}GRADE · 항목 0 · 사용 0`,
+      `${isolate('등급')}GRADE · 항목 0`,
     ])
     expect(picks[0]!.hasAttribute('aria-current')).toBe(true)
     expect(
       within(table())
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
-    ).toEqual(['차례', '코드값', '이름', '사용 여부', '사용 수', '행동'])
+    ).toEqual(['순서', '코드값', '이름', '사용 여부', '사용 수', '작업'])
     const cells = [...rowOf('결제 대기').querySelectorAll('td')].map((td) => td.textContent)
     expect(cells.slice(0, 5)).toEqual(['1', 'WAIT', isolate('결제 대기'), '사용', '1곳'])
     expect([...rowOf('완료').querySelectorAll('td')][3]!.textContent).toBe('사용 안 함')
@@ -118,8 +118,8 @@ describe('공통코드 화면', () => {
     expect(within(usage).getByRole('link').textContent).toBe(`Affix${isolate('결제 대기 사이 글자')}`)
     // 머리 — 조사 없이 «쓰는 곳» · 고른 범위 · 수.
     const region = screen.getByRole('region', { name: '사용처', hidden: true })
-    within(region).getByRole('heading', { name: '쓰는 곳' })
-    expect(region.querySelector('[data-wb-key]')?.textContent).toBe(`«${isolate('주문 상태')}» · 페이지 1 · 노드 1`)
+    within(region).getByRole('heading', { name: '사용처' })
+    expect(region.querySelector('[data-wb-key]')?.textContent).toBe(`‘${isolate('주문 상태')}’ · 페이지 1 · 노드 1`)
   })
 
   /** 같은 이름의 노드 둘이 조상 이름으로 갈린다 — 내부 id 는 줄에 안 보인다. 조상이 셋 이상이면 가까운 둘만 · 앞은 «…». */
@@ -156,13 +156,13 @@ describe('공통코드 화면', () => {
         .map((link) => link.getAttribute('href')),
     ).toEqual([`/projects/${PROJECT_ID}/pages/${PAGE_ID}?node=n_s1`, `/projects/${PROJECT_ID}/pages/${PAGE_ID}?node=n_s2`])
     expect(screen.getByRole('region', { name: '사용처', hidden: true }).querySelector('[data-wb-key]')?.textContent).toBe(
-      `«${isolate('주문 상태')}» · 페이지 1 · 모듈 1 · 노드 3`,
+      `‘${isolate('주문 상태')}’ · 페이지 1 · 모듈 1 · 노드 3`,
     )
   })
 
   it('그룹 찾기 — 이름 · 키의 부분 일치(대소문자 무시) · 없으면 문장 · 걸러진 고른 그룹의 오른쪽은 그대로', async () => {
     await open(fake())
-    const find = screen.getByRole('searchbox', { name: '그룹 찾기' })
+    const find = screen.getByRole('searchbox', { name: '그룹 검색' })
     const shown = () =>
       within(screen.getByRole('list', { name: '공통코드 그룹' }))
         .getAllByRole('button')
@@ -192,13 +192,13 @@ describe('공통코드 화면', () => {
     await open(fake())
     const valueCell = [...rowOf('결제 대기').querySelectorAll('td')][1]!
     expect(valueCell.querySelector('input')).toBeNull()
-    fireEvent.click(within(rowOf('결제 대기')).getByRole('button', { name: '«결제 대기» 더 보기' }))
+    fireEvent.click(within(rowOf('결제 대기')).getByRole('button', { name: '‘결제 대기’ 더 보기' }))
     const menu = await screen.findByRole('menu')
     expect(
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['이름 바꾸기', '사용 안 함으로', '위로', '아래로', '삭제'])
+    ).toEqual(['이름 바꾸기', '사용 안 함으로 변경', '위로', '아래로', '삭제'])
   })
 
   it('viewer 는 만들기 · «…» 가 없다', async () => {
@@ -211,12 +211,12 @@ describe('공통코드 화면', () => {
   it('쓰이는 항목 «삭제» 는 확인 상자에 사용 수 · 첫 곳 · «참조가 끊깁니다» 를 보이고, 확인해야 지운다', async () => {
     const board = fake()
     await open(board)
-    fireEvent.click(within(rowOf('결제 대기')).getByRole('button', { name: '«결제 대기» 더 보기' }))
+    fireEvent.click(within(rowOf('결제 대기')).getByRole('button', { name: '‘결제 대기’ 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
-    const dialog = await findAsk('공통코드 항목 삭제')
-    expect(dialog.textContent).toContain('1곳에서 씁니다')
+    const dialog = await findAsk('공통코드 항목을 삭제할까요?')
+    expect(dialog.textContent).toContain('사용처 1곳의 연결이 끊기며')
     expect(dialog.textContent).toContain(BREAKS_REFERENCES)
-    expect(within(dialog).getByRole('list', { name: '지우면 끊길 곳' }).textContent).toContain(isolate('회원 목록'))
+    expect(within(dialog).getByRole('list', { name: '연결이 끊기는 사용처' }).textContent).toContain(isolate('회원 목록'))
     expect(board.writes).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: '삭제' }))
     await waitFor(() => expect(board.writes).toEqual(['delete-item ORDER_STATUS WAIT']))
@@ -225,7 +225,7 @@ describe('공통코드 화면', () => {
   it('안 쓰이는 항목은 묻지 않고 지운다', async () => {
     const board = fake()
     await open(board)
-    fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '«완료» 더 보기' }))
+    fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '‘완료’ 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
     await waitFor(() => expect(board.writes).toEqual(['delete-item ORDER_STATUS DONE']))
     expect(queryAsk()).toBeNull()
@@ -248,14 +248,14 @@ describe('공통코드 화면', () => {
     // 판 카나리아 — 화면이 아는 사용 수는 0 이다.
     expect([...rowOf('완료').querySelectorAll('td')][4]!.textContent).toBe('0곳')
     const before = asked
-    fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '«완료» 더 보기' }))
+    fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '‘완료’ 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
     // 상자가 서거나 지우기가 나가거나 — 어느 쪽인지는 아래 값으로 가른다(상자만 기다리면 곧바로 지운 판이 시간 초과로 죽는다).
     await waitFor(() => expect(queryAsk() !== null || board.writes.length > 0).toBe(true))
     expect(board.writes).toEqual([])
-    const dialog = queryAsk('공통코드 항목 삭제')!
+    const dialog = queryAsk('공통코드 항목을 삭제할까요?')!
     // 수는 방금 물은 사용처의 노드 수다(연 때의 0 이 아니다).
-    expect(dialog.textContent).toContain('2곳에서 씁니다')
+    expect(dialog.textContent).toContain('사용처 2곳의 연결이 끊기며')
     expect(asked - before).toBe(1)
     expect(board.writes).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: '삭제' }))
@@ -272,7 +272,7 @@ describe('공통코드 화면', () => {
     }
     await open(board)
     failing = true
-    fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '«완료» 더 보기' }))
+    fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '‘완료’ 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
     await waitFor(() => expect(screen.queryByRole('alert') !== null || board.writes.length > 0).toBe(true))
     expect(board.writes).toEqual([])

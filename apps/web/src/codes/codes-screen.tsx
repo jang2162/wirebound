@@ -49,15 +49,15 @@ import { ShellDialog } from '../shell/shell-dialog'
 import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '공통코드 표를 불러오지 못했습니다'
-const WRITE_FAILURE = '공통코드를 바꾸지 못했습니다'
+const WRITE_FAILURE = '공통코드를 변경하지 못했습니다'
 const USAGE_FAILURE = '사용처를 불러오지 못했습니다'
-export const NO_GROUPS = '만든 공통코드 그룹이 없습니다'
-export const NO_ITEMS = '이 그룹에 항목이 없습니다'
-export const NO_USAGE = '이 코드를 쓰는 노드가 없습니다'
-export const NO_MATCH = '맞는 그룹이 없습니다'
+export const NO_GROUPS = '공통코드 그룹이 없습니다'
+export const NO_ITEMS = '항목이 없습니다'
+export const NO_USAGE = '사용하는 노드가 없습니다'
+export const NO_MATCH = '검색 결과가 없습니다'
 /** 지우기 확인 상자가 보이는 사용처 수. */
 export const DELETE_PREVIEW = 5
-export const BREAKS_REFERENCES = '참조가 끊깁니다 — 그 노드는 묶을 때의 글과 끊김 표지로 남습니다.'
+export const BREAKS_REFERENCES = '연결이 끊기며, 노드에는 마지막 이름이 남습니다.'
 
 const KIND_TEXT: Record<UsageHit['kind'], string> = { page: '페이지', module: '모듈' }
 
@@ -201,9 +201,9 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
   async function remove(group: CodeGroup, item?: CodeItem): Promise<void> {
     setDeleting(null)
     if (item === undefined) {
-      await write(() => api.deleteCodeGroup(props.projectId, group.key), `«${isolate(group.name)}» 그룹을 지웠습니다.`)
+      await write(() => api.deleteCodeGroup(props.projectId, group.key), `‘${isolate(group.name)}’ 그룹을 삭제했습니다.`)
     } else {
-      await write(() => api.deleteCodeItem(props.projectId, group.key, item.value), `«${isolate(item.name)}» 항목을 지웠습니다.`)
+      await write(() => api.deleteCodeItem(props.projectId, group.key, item.value), `‘${isolate(item.name)}’ 항목을 삭제했습니다.`)
       if (itemValue === item.value) choose(group.key)
     }
   }
@@ -213,13 +213,13 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
       const at = groups.findIndex((entry) => entry.key === group.key)
       void write(
         () => api.updateCodeGroup(props.projectId, group.key, { sortOrder: at + by }),
-        `«${isolate(group.name)}» 그룹을 옮겼습니다.`,
+        `‘${isolate(group.name)}’ 그룹을 이동했습니다.`,
       )
     } else {
       const at = group.items.findIndex((entry) => entry.value === item.value)
       void write(
         () => api.updateCodeItem(props.projectId, group.key, item.value, { sortOrder: at + by }),
-        `«${isolate(item.name)}» 항목을 옮겼습니다.`,
+        `‘${isolate(item.name)}’ 항목을 이동했습니다.`,
       )
     }
   }
@@ -246,8 +246,8 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
         <div className="wb-split">
           <div className="wb-page-stack">
             <SearchInput
-              aria-label="그룹 찾기"
-              placeholder="이름 · 키 찾기"
+              aria-label="그룹 검색"
+              placeholder="이름 · 키"
               value={find}
               onChange={(event) => setFind(event.target.value)}
               onClear={() => setFind('')}
@@ -263,7 +263,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                       isCurrent={group.key === selected.key}
                       onClick={() => choose(group.key)}
                       title={<span data-wb-name="">{isolate(group.name)}</span>}
-                    >{`${group.key} · 항목 ${group.items.length} · 사용 ${counts[group.key]?.group ?? 0}`}</ListItem>
+                    >{`${group.key} · 항목 ${group.items.length}${counts[group.key]?.group ? ` · 사용 ${counts[group.key]?.group}` : ''}`}</ListItem>
                   ))}
                 </List>
               </div>
@@ -288,7 +288,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                     항목 추가
                   </Button>
                   <ActionMenu
-                    label={`«${selected.name}» 그룹 더 보기`}
+                    label={`‘${selected.name}’ 그룹 더 보기`}
                     items={[
                       {
                         key: 'rename',
@@ -319,7 +319,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
             {selected.items.length === 0 ? (
               <EmptyState title={NO_ITEMS} />
             ) : (
-              <PageTable label="공통코드 항목" columns={['차례', '코드값', '이름', '사용 여부', '사용 수']} actions rowHeader="이름">
+              <PageTable label="공통코드 항목" columns={['순서', '코드값', '이름', '사용 여부', '사용 수']} actions rowHeader="이름">
                 {selected.items.map((item, index) => (
                   <Row key={item.value} id={item.value}>
                     <Cell>{index + 1}</Cell>
@@ -328,9 +328,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                       {/* 줄은 `aria-current` 를 못 받는다 — 아래 «사용처» 가 어느 항목의 것인지 이름이 말한다. */}
                       {item === selectedItem ? <strong aria-current="true">{isolate(item.name)}</strong> : isolate(item.name)}
                     </Cell>
-                    <Cell>
-                      <Badge color={item.active ? 'success' : 'default'}>{item.active ? '사용' : '사용 안 함'}</Badge>
-                    </Cell>
+                    <Cell>{item.active ? '사용' : <Badge>사용 안 함</Badge>}</Cell>
                     <Cell>
                       <Button
                         size="sm"
@@ -343,7 +341,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                     <Cell align="end" nowrap label="">
                       {props.canEdit && (
                         <ActionMenu
-                          label={`«${item.name}» 더 보기`}
+                          label={`‘${item.name}’ 더 보기`}
                           items={[
                             {
                               key: 'rename',
@@ -353,11 +351,11 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                             },
                             {
                               key: 'active',
-                              label: item.active ? '사용 안 함으로' : '사용으로',
+                              label: item.active ? '사용 안 함으로 변경' : '사용으로 변경',
                               onSelect: () =>
                                 void write(
                                   () => api.updateCodeItem(props.projectId, selected.key, item.value, { active: !item.active }),
-                                  `«${isolate(item.name)}» — ${item.active ? '사용 안 함' : '사용'}으로 바꿨습니다.`,
+                                  `‘${isolate(item.name)}’ 항목을 ${item.active ? '사용 안 함' : '사용'}으로 변경했습니다.`,
                                 ),
                             },
                             {
@@ -419,7 +417,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                 else if (target.kind === 'rename-group') await api.updateCodeGroup(props.projectId, target.group.key, { name })
                 else await api.updateCodeItem(props.projectId, target.group.key, target.item.value, { name })
               },
-              `«${isolate(name)}» — 저장했습니다.`,
+              `‘${isolate(name)}’ 저장했습니다.`,
             )
             if (!ok) return
             setNaming(null)
@@ -434,15 +432,15 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
           if (!open) setDeleting(null)
         }}
         tone="danger"
-        title={deleting?.item === undefined ? '공통코드 그룹 삭제' : '공통코드 항목 삭제'}
-        description={`«${isolate(deleting?.item?.name ?? deleting?.group.name ?? '')}» 을(를) ${deleting?.uses ?? 0}곳에서 씁니다. ${BREAKS_REFERENCES}`}
+        title={deleting?.item === undefined ? '공통코드 그룹을 삭제할까요?' : '공통코드 항목을 삭제할까요?'}
+        description={`‘${isolate(deleting?.item?.name ?? deleting?.group.name ?? '')}’ 사용처 ${deleting?.uses ?? 0}곳의 ${BREAKS_REFERENCES}`}
         confirmLabel="삭제"
         isConfirmDisabled={busy}
         onConfirm={() => {
           if (deleting !== null) void remove(deleting.group, deleting.item)
         }}
       >
-        <ul className="wb-dialog-list" aria-label="지우면 끊길 곳">
+        <ul className="wb-dialog-list" aria-label="연결이 끊기는 사용처">
           {(deleting?.hits ?? [])
             .flatMap((hit) => hit.nodes.map((node) => ({ hit, node })))
             .slice(0, DELETE_PREVIEW)
@@ -470,12 +468,12 @@ function UsageList(props: {
     useCallback(() => api.codeUsage(projectId, group.key, item?.value), [api, projectId, group.key, item?.value, revision]),
     USAGE_FAILURE,
   )
-  const scope = `«${isolate(item === undefined ? group.name : item.name)}»`
+  const scope = `‘${isolate(item === undefined ? group.name : item.name)}’`
   return (
     <section className="wb-page-stack" aria-label="사용처">
       <div className="wb-page-bar">
         <Heading level={3} size="title">
-          쓰는 곳
+          사용처
         </Heading>
         <Text color="muted" data-wb-key="">
           {list.status === 'ready' ? `${scope} · ${usageSummary(list.value)}` : scope}
@@ -548,7 +546,7 @@ function NameDialog(props: {
 }): ReactElement {
   const { target } = props
   const creates = target.kind === 'create-group' || target.kind === 'create-item'
-  const keyLabel = target.kind === 'create-group' ? '그룹 키(대문자 · 숫자 · 밑줄)' : '코드값'
+  const keyLabel = target.kind === 'create-group' ? '그룹 키(대문자, 숫자, 밑줄)' : '코드값'
   const [key, setKey] = useState('')
   const [name, setName] = useState(
     target.kind === 'rename-group' ? target.group.name : target.kind === 'rename-item' ? target.item.name : '',
@@ -557,7 +555,7 @@ function NameDialog(props: {
     target.kind === 'create-group'
       ? '공통코드 그룹 만들기'
       : target.kind === 'create-item'
-        ? `«${isolate(target.group.name)}» 에 항목 추가`
+        ? `‘${isolate(target.group.name)}’ 항목 추가`
         : '이름 바꾸기'
   return (
     <ShellDialog open title={title} onClose={props.onClose}>

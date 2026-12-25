@@ -15,5 +15,5 @@ export function countBrokenCodes(roots: readonly WbNode[], index: CodeIndex | un
 
 /** 통지 한 줄 — 0 이면 빈 글. */
 export function brokenCodesNotice(count: number): string {
-  return count === 0 ? '' : `끊긴 공통코드 ${count}개 — 이 프로젝트의 표에 없는 참조입니다. 속성 패널에서 다시 묶거나 푸세요.`
+  return count === 0 ? '' : `연결이 끊긴 공통코드가 ${count}개 있습니다. 속성 패널에서 다시 연결하거나 연결을 해제하세요.`
 }

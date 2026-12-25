@@ -35,8 +35,8 @@ import { bindCodeOps, pickCodeOps, unbindCodeOps } from '../edit/code-ops'
 import { isolate } from '../shell/isolate'
 import { uiIcon } from '../shell/icons'
 
-export const CODES_UNAVAILABLE = '공통코드 표를 읽지 못해 묶을 수 없습니다'
-export const NO_CODE_GROUPS = '이 프로젝트에 공통코드 그룹이 없습니다 — 공통코드 화면에서 만드세요'
+export const CODES_UNAVAILABLE = '공통코드를 불러오지 못해 연결할 수 없습니다'
+export const NO_CODE_GROUPS = '공통코드 그룹이 없습니다. 공통코드 화면에서 만드세요.'
 
 /** 묶인 동안 잠기는 prop — 대표 글 prop 이나 `options`. 안 묶였거나 받지 않는 타입이면 `null`. */
 export function codeLockedProp(node: WbNode): string | null {
@@ -101,7 +101,7 @@ export function CodeBindingField(props: {
           disabled={props.disabled || codes.table.length === 0}
           onClick={() => setChoosing(true)}
         >
-          공통코드로 묶기
+          공통코드 연결
         </Button>
       )
     }
@@ -116,18 +116,18 @@ export function CodeBindingField(props: {
           if (ops !== null) props.commit(ops)
         }}
       >
-        풀기
+        연결 해제
       </Button>
     )
     if (isCodeBroken(node, index)) {
       return (
         <>
           <Text as="p" color="danger" role="status">
-            {`끊긴 공통코드: ${ref.group}${ref.item === undefined ? '' : ` › ${ref.item}`}`}
+            {`연결이 끊긴 공통코드: ${ref.group}${ref.item === undefined ? '' : ` › ${ref.item}`}`}
           </Text>
           <div className="wb-shell-group">
             <Button size="sm" color="neutral" disabled={props.disabled} onClick={() => setChoosing(true)}>
-              다시 묶기
+              다시 연결
             </Button>
             {unbind}
           </div>
@@ -167,20 +167,20 @@ export function CodeBindingField(props: {
             </Text>
             {one ? (
               <>
-                <ul className="wb-shell-group" aria-label="표의 항목">
+                <ul className="wb-shell-group" aria-label="공통코드 항목">
                   {choices.items.map((item) => (
                     <li key={item.value} {...(selected.has(item.value) ? { 'aria-current': 'true' as const } : {})}>
                       <Badge color={selected.has(item.value) ? 'primary' : 'default'}>{isolate(item.name)}</Badge>
                     </li>
                   ))}
                 </ul>
-                <Field label="고른 값">
+                <Field label="선택한 값">
                   <NativeSelect
                     value={picked[0]?.value ?? ''}
                     disabled={props.disabled}
                     onChange={(event) => pick(event.target.value === '' ? [] : [event.target.value])}
                   >
-                    <option value="">— 없음 —</option>
+                    <option value="">선택 안 함</option>
                     {choices.items.map((item) => (
                       <option key={item.value} value={item.value}>
                         {item.name}
@@ -191,7 +191,7 @@ export function CodeBindingField(props: {
               </>
             ) : (
               // 여럿을 고르는 타입(체크박스 무리)은 칩이 곧 켜고 끄는 단추다 — 목록이 한 번만 선다.
-              <div className="wb-shell-group" role="group" aria-label="고른 값">
+              <div className="wb-shell-group" role="group" aria-label="선택한 값">
                 {choices.items.map((item) => (
                   <ToggleButton
                     key={item.value}
@@ -213,9 +213,9 @@ export function CodeBindingField(props: {
               <UsageLink projectId={props.projectId} group={ref.group} />
             </div>
             {choices.brokenSelected.length > 0 && (
-              <Text as="p" color="danger">{`고른 값이 표에 없거나 사용 안 함: ${choices.brokenSelected.join(', ')}`}</Text>
+              <Text as="p" color="danger">{`선택한 값이 없거나 사용 안 함 상태입니다: ${choices.brokenSelected.join(', ')}`}</Text>
             )}
-            {choices.truncated && <PanelNotice>사용 중 항목이 30개를 넘어 앞 30개만 그립니다</PanelNotice>}
+            {choices.truncated && <PanelNotice>사용 중인 항목은 30개까지만 표시합니다</PanelNotice>}
           </div>
         </CardBody>
       </Card>
@@ -256,9 +256,7 @@ function UsageLink(props: { projectId: string; group: string; item?: string }): 
     }
   }, [api, projectId, group, item])
   const query = new URLSearchParams({ group, ...(item === undefined ? {} : { item }) })
-  return (
-    <UiLink href={`/projects/${projectId}/codes?${query}`}>{count === null ? '이 코드를 쓰는 곳' : `이 코드를 쓰는 곳 ${count}`}</UiLink>
-  )
+  return <UiLink href={`/projects/${projectId}/codes?${query}`}>{count === null ? '사용처' : `사용처 ${count}`}</UiLink>
 }
 
 /** 그룹(· 항목) 고르기 — 표에 있는 것만 고른다. */
@@ -307,7 +305,7 @@ function CodeChooser(props: {
           disabled={group === '' || (needsItem && item === '')}
           onClick={() => props.onChoose(group, needsItem ? item : undefined)}
         >
-          묶기
+          연결
         </Button>
         <Button size="sm" color="neutral" onClick={props.onCancel}>
           취소

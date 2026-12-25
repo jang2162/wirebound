@@ -51,8 +51,8 @@ describe.skipIf(!전제.ok)('묶인 조각의 종류 바꾸기 — 실브라우�
       .filter({ has: tab.locator('.wb-shell-structure-node', { hasText: new RegExp(`^${type}`) }) })
     await row.locator('.wb-shell-structure-node').click()
     await row.locator('[aria-haspopup][aria-label$=" 더 보기"]').click()
-    await tab.getByRole('menuitem', { name: '종류 바꾸기…', exact: true }).click()
-    await tab.getByRole('dialog', { name: '종류 바꾸기…' }).getByRole('button', { name: kind, exact: true }).click()
+    await tab.getByRole('menuitem', { name: '종류 변경…', exact: true }).click()
+    await tab.getByRole('dialog', { name: '종류 변경…' }).getByRole('button', { name: kind, exact: true }).click()
   }
 
   it('못 받는 종류로 바꾸면 서버가 받고 묶음이 풀린다 · 하나 고르는 종류로 바꾸면 고름이 첫 값 하나로 줄어 남는다', async () => {
@@ -132,11 +132,11 @@ describe.skipIf(!전제.ok)('묶인 조각의 종류 바꾸기 — 실브라우�
         (type) => type === 'TextArea' || type === 'rejected',
       )
       expect(await piece('n_kindselect1')).toEqual({ id: 'n_kindselect1', type: 'TextArea' })
-      expect(await tab.locator('[data-wb-notice="info"]').textContent()).toBe('공통코드 묶음을 풀었습니다')
+      expect(await tab.locator('[data-wb-notice="info"]').textContent()).toBe('공통코드 연결을 해제했습니다')
 
       // 같은 자리의 행동 메뉴 항목을 다시 누른다 — 앞 누름에서 더블클릭 창(500ms)을 넘긴다.
       await tab.waitForTimeout(600)
-      await changeKind(tab, 'CheckboxGroup', '라디오 묶음')
+      await changeKind(tab, 'CheckboxGroup', '라디오')
       await poll(
         '서버 문서의 종류가 바뀐다',
         async () => (frames.includes('patch-error') ? 'rejected' : (await piece('n_kindchecks1')).type),

@@ -93,7 +93,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
           sideways: 0,
         })
         // 카드의 칸은 열 이름이 앞에 서고, 단추가 든 칸은 이름이 없다.
-        expect({ width, labels: got.labels }).toEqual({ width, labels: ['차례', '코드값', null, '사용 여부', '사용 수', ''] })
+        expect({ width, labels: got.labels }).toEqual({ width, labels: ['순서', '코드값', null, '사용 여부', '사용 수', ''] })
         // 판 카나리아 — 긴 글이 실제로 그려졌다.
         expect(got.counted).toBeGreaterThan(5)
         expect(got.longSeen).toBe(true)
@@ -142,8 +142,8 @@ describe.skipIf(!전제.ok)('공통코드 화면 — 실브라우저', () => {
       await row.getByRole('button', { name: /더 보기$/ }).click()
       await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
       const dialog = page
-        .getByRole('dialog', { name: '공통코드 항목 삭제' })
-        .or(page.getByRole('alertdialog', { name: '공통코드 항목 삭제' }))
+        .getByRole('dialog', { name: '공통코드 항목을 삭제할까요?' })
+        .or(page.getByRole('alertdialog', { name: '공통코드 항목을 삭제할까요?' }))
       const outcome = await poll(
         '상자가 서거나 항목이 지워진다',
         async () => ((await dialog.count()) > 0 ? 'asked' : (await hasItem()) ? 'pending' : 'deleted'),

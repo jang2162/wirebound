@@ -110,7 +110,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     try {
       await openCodes(page)
-      const box = page.getByRole('searchbox', { name: '그룹 찾기' })
+      const box = page.getByRole('searchbox', { name: '그룹 검색' })
       await box.click()
       const cdp = await context.newCDPSession(page)
       const names = () =>
@@ -171,7 +171,7 @@ describe.skipIf(!전제.ok)('공통코드 화면 다듬기 — 실브라우저',
         }
       })
       await page.waitForTimeout(100)
-      const find = await page.getByRole('searchbox', { name: '그룹 찾기' }).evaluate((el) => {
+      const find = await page.getByRole('searchbox', { name: '그룹 검색' }).evaluate((el) => {
         const rect = el.getBoundingClientRect()
         return rect.top >= 0 && rect.bottom <= window.innerHeight
       })

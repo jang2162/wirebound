@@ -58,8 +58,8 @@ function server(initial: PageDocument, tables: CodeGroup[][] = [[GROUP]]) {
 }
 
 const doc = (...children: WbNode[]): PageDocument => pageDoc({ id: 'n-root', type: 'Page', children })
-const panel = () => within(screen.getByRole('complementary', { name: '우측 패널' }))
-const codeField = () => screen.getByRole('complementary', { name: '우측 패널' }).querySelector<HTMLElement>('[data-wb-code-field]')!
+const panel = () => within(screen.getByRole('complementary', { name: '오른쪽 패널' }))
+const codeField = () => screen.getByRole('complementary', { name: '오른쪽 패널' }).querySelector<HTMLElement>('[data-wb-code-field]')!
 
 function pick(type: string): void {
   fireEvent.click(
@@ -72,10 +72,10 @@ describe('속성 패널 — 공통코드 칸', () => {
     const srv = server(doc({ id: 'n-affix', type: 'Affix', props: { text: '~' } }))
     await openPage(srv.held(), { apiOverrides: srv.api })
     pick('Affix')
-    fireEvent.click(await panel().findByRole('button', { name: /공통코드로 묶기/ }))
+    fireEvent.click(await panel().findByRole('button', { name: /공통코드 연결/ }))
     fireEvent.change(panel().getByLabelText('그룹'), { target: { value: 'ORDER_STATUS' } })
     fireEvent.change(panel().getByLabelText('항목'), { target: { value: 'SHIP' } })
-    fireEvent.click(panel().getByRole('button', { name: '묶기' }))
+    fireEvent.click(panel().getByRole('button', { name: '연결' }))
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     expect(srv.calls[0]![0]).toMatchObject({ op: 'test', path: '/root/children/0' })
     const node = srv.held().root.children![0]!
@@ -83,13 +83,13 @@ describe('속성 패널 — 공통코드 칸', () => {
     expect(node.props?.text).toBe('배송 중')
   })
 
-  it('묶인 동안 «글» 칸이 잠기고 «공통코드: 주문 상태 › 결제 대기» · «이 코드를 쓰는 곳 2» 링크', async () => {
+  it('묶인 동안 «글» 칸이 잠기고 «공통코드: 주문 상태 › 결제 대기» · «사용처 2» 링크', async () => {
     const srv = server(doc({ id: 'n-affix', type: 'Affix', props: { text: '결제 대기' }, code: { group: 'ORDER_STATUS', item: 'WAIT' } }))
     await openPage(srv.held(), { apiOverrides: srv.api })
     pick('Affix')
     await waitFor(() => expect(codeField().textContent).toContain('공통코드: \u2068주문 상태\u2069 › \u2068결제 대기\u2069'))
     expect(panel().getByLabelText<HTMLInputElement>('글').disabled).toBe(true)
-    const link = await panel().findByRole('link', { name: '이 코드를 쓰는 곳 2' })
+    const link = await panel().findByRole('link', { name: '사용처 2' })
     expect(link.getAttribute('href')).toBe('/projects/p-1/codes?group=ORDER_STATUS&item=WAIT')
   })
 
@@ -100,14 +100,14 @@ describe('속성 패널 — 공통코드 칸', () => {
     ])
     await openPage(srv.held(), { apiOverrides: srv.api })
     pick('Affix')
-    fireEvent.click(await panel().findByRole('button', { name: /풀기/ }))
+    fireEvent.click(await panel().findByRole('button', { name: /연결 해제/ }))
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     const node = srv.held().root.children![0]!
     expect(node.code).toBeUndefined()
     expect(node.props?.text).toBe('입금 대기')
   })
 
-  it('Select 묶음 — 카드 하나(칩 · «고른 값» 셀렉트)가 되고 선택지 칸은 숨는다 · 하나만 고른다', async () => {
+  it('Select 묶음 — 카드 하나(칩 · «선택한 값» 셀렉트)가 되고 선택지 칸은 숨는다 · 하나만 고른다', async () => {
     const srv = server(
       doc({
         id: 'n-sel',
@@ -118,7 +118,7 @@ describe('속성 패널 — 공통코드 칸', () => {
     )
     await openPage(srv.held(), { apiOverrides: srv.api })
     pick('Select')
-    const chips = await panel().findByRole('list', { name: '표의 항목' })
+    const chips = await panel().findByRole('list', { name: '공통코드 항목' })
     expect(
       within(chips)
         .getAllByRole('listitem')
@@ -126,7 +126,7 @@ describe('속성 패널 — 공통코드 칸', () => {
     ).toEqual(['\u2068결제 대기\u2069', '\u2068배송 중\u2069'])
     // 같은 목록이 두 번 서지 않는다 — 선택지 칸(잠긴 목록)이 숨는다.
     expect(panel().queryByText('선택지', { selector: 'label' })).toBeNull()
-    const value = panel().getByRole<HTMLSelectElement>('combobox', { name: '고른 값' })
+    const value = panel().getByRole<HTMLSelectElement>('combobox', { name: '선택한 값' })
     expect(value.value).toBe('')
     fireEvent.change(value, { target: { value: 'SHIP' } })
     await waitFor(() => expect(srv.calls).toHaveLength(1))
@@ -157,7 +157,7 @@ describe('속성 패널 — 공통코드 칸', () => {
     )
     await openPage(srv.held(), { apiOverrides: srv.api })
     pick('CheckboxGroup')
-    const group = await panel().findByRole('group', { name: '고른 값' })
+    const group = await panel().findByRole('group', { name: '선택한 값' })
     const chips = within(group).getAllByRole('button')
     expect(chips.map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['false', 'false'])
     fireEvent.click(chips[0]!)
@@ -172,24 +172,24 @@ describe('속성 패널 — 공통코드 칸', () => {
     const srv = server(doc({ id: 'n-sel', type: 'Select', props: { options: [{ label: '옛 값' }] }, code: { group: 'GONE_GROUP' } }))
     await openPage(srv.held(), { apiOverrides: srv.api })
     pick('Select')
-    await waitFor(() => expect(codeField().textContent).toContain('끊긴 공통코드: GONE_GROUP'))
+    await waitFor(() => expect(codeField().textContent).toContain('연결이 끊긴 공통코드: GONE_GROUP'))
     const row = panel().getByText('선택지', { selector: 'label' }).closest('.wb-shell-prop')!
     const inputs = [...row.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button')]
     expect(inputs.length).toBeGreaterThan(0)
     expect(inputs.every((input) => input.disabled)).toBe(true)
   })
 
-  it('끊긴 노드 — «끊긴 공통코드: ORDER_STATUS › GONE» · 다시 묶기 · 풀기', async () => {
+  it('끊긴 노드 — «연결이 끊긴 공통코드: ORDER_STATUS › GONE» · 다시 묶기 · 풀기', async () => {
     const srv = server(doc({ id: 'n-affix', type: 'Affix', props: { text: '옛 이름' }, code: { group: 'ORDER_STATUS', item: 'GONE' } }))
     await openPage(srv.held(), { apiOverrides: srv.api })
     pick('Affix')
-    await waitFor(() => expect(codeField().textContent).toContain('끊긴 공통코드: ORDER_STATUS › GONE'))
-    expect(panel().getByRole('button', { name: '다시 묶기' })).toBeTruthy()
-    expect(panel().getByRole('button', { name: /풀기/ })).toBeTruthy()
+    await waitFor(() => expect(codeField().textContent).toContain('연결이 끊긴 공통코드: ORDER_STATUS › GONE'))
+    expect(panel().getByRole('button', { name: '다시 연결' })).toBeTruthy()
+    expect(panel().getByRole('button', { name: /연결 해제/ })).toBeTruthy()
     expect(requireNode('n-affix').getAttribute('data-wb-code-broken')).toBe('')
   })
 
-  it('표에 없는 키를 든 노드를 붙이면 거절 없이 들어오고 «끊긴 공통코드 1개» 를 말한다(Review Focus 1)', async () => {
+  it('표에 없는 키를 든 노드를 붙이면 거절 없이 들어오고 «연결이 끊긴 공통코드가 1개» 를 말한다(Review Focus 1)', async () => {
     const srv = server(doc({ id: 'n-text', type: 'Text', props: { content: '가' } }))
     await openPage(srv.held(), { apiOverrides: srv.api })
     pick('Text')
@@ -203,6 +203,8 @@ describe('속성 패널 — 공통코드 칸', () => {
     await waitFor(() => expect(srv.calls).toHaveLength(1))
     const pasted = srv.held().root.children![1]!
     expect(pasted.code).toEqual({ group: 'NOT_HERE', item: 'X' })
-    await waitFor(() => expect(screen.getByRole('contentinfo', { name: '하단 바' }).textContent).toContain('끊긴 공통코드 1개'))
+    await waitFor(() =>
+      expect(screen.getByRole('contentinfo', { name: '상태 표시줄' }).textContent).toContain('연결이 끊긴 공통코드가 1개'),
+    )
   })
 })

@@ -101,7 +101,7 @@ describe.skipIf(!전제.ok)('공통코드에 묶인 노드 — 실브라우저',
 
       // 고르면 패널이 끊김을 말한다.
       await affix.click()
-      await tab.locator('[data-wb-code-field]').getByText('끊긴 공통코드: ORDER_STATUS › WAIT').waitFor()
+      await tab.locator('[data-wb-code-field]').getByText('연결이 끊긴 공통코드: ORDER_STATUS › WAIT').waitFor()
     } finally {
       await context.close()
     }
