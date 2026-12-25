@@ -21,7 +21,7 @@ import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { Alert, Button, Card, CardBody, Field, Heading, Text, TextInput } from '@develma/ui'
 import { flushSync } from 'react-dom'
 import { uiIcon } from '../shell/icons'
-import { When } from './admin-screen'
+import { When } from '../shell/when'
 
 export const LINK_ONCE = '이 화면을 떠나면 링크를 다시 볼 수 없습니다. 지금 복사하세요.'
 export const COPIED = '복사했습니다'

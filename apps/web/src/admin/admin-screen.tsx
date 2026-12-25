@@ -42,23 +42,6 @@ export function AdminScreen(props: { section: AdminSection; children: ReactNode 
   )
 }
 
-const pad = (value: number): string => String(value).padStart(2, '0')
-
-/**
- * 표의 시각 — `YYYY-MM-DD HH:mm`(브라우저 시간대). **날짜와 시각은 각각 끊지 않는다** — 좁은 칸에서도 꺾이는 자리는 둘 사이 하나뿐이다
- * («2026-11-01» 의 붙임표 뒤에서 Chrome 이 끊는다 — `docs/guides/testing-browser.md` «표 칸의 글은 넘침과 함께 꺾인 줄 수로 잰다»).
- */
-export function When(props: { iso: string }): ReactElement {
-  const date = new Date(props.iso)
-  if (Number.isNaN(date.getTime())) return <>{props.iso}</>
-  return (
-    <time dateTime={props.iso}>
-      <span className="wb-nowrap">{`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`}</span>{' '}
-      <span className="wb-nowrap">{`${pad(date.getHours())}:${pad(date.getMinutes())}`}</span>
-    </time>
-  )
-}
-
 /** 이름 · 이메일 등 글 칸 여럿에서 `text` 를 찾는다 — 대소문자를 가리지 않는 부분 일치(프로젝트 목록 `projects/project-filter.ts` 와 같은 뜻). */
 export function matchesText(text: string, fields: readonly string[]): boolean {
   const needle = text.trim().toLocaleLowerCase()

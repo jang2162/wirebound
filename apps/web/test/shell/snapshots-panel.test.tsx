@@ -90,7 +90,7 @@ function rowOrder(): string[] {
   const parts = {
     태그: row.tag,
     '만든 사람': row.createdByName,
-    시각: '2026. 8. 12. 오후 6:00',
+    시각: '2026-08-12 18:00',
     크기: `${row.payloadBytes.toLocaleString()}B`,
     설명: row.description!,
   }
@@ -186,7 +186,7 @@ describe('목록', () => {
     // 같은 값이다 — 화면 전체에서 찾으면 둘이 잡혀 `getByText`가 던진다. 여기서 재려는
     // 것은 **목록의 한 줄이 만든 사람을 그리는가**이므로 범위가 상자인 편이 맞다.
     expect(within(panel()).getByText('홍길동')).toBeTruthy()
-    expect(screen.getByText('2026. 8. 12. 오후 6:00')).toBeTruthy()
+    expect(screen.getByText('2026-08-12 18:00')).toBeTruthy()
     // **자릿수 구분만 하고 단위를 바꾸지 않는다** — KB로 접으면 작은 스냅샷이 전부 `0KB`가
     // 되어 설계서 「열린 질문 (구현 중 결정)」의 스냅샷 보관 정책을 닫을 관측이 사라진다.
     expect(screen.getByText('8,123B')).toBeTruthy()

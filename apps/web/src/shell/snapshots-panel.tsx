@@ -114,7 +114,7 @@
  */
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { Alert, Button, EmptyState, Field, List, ListItem, Text, TextInput } from '@develma/ui'
-import { formatWhen } from '../account/tokens-section'
+import { formatWhen } from './when'
 import { AskDialog } from './ask-dialog'
 import { Loading } from './page-parts'
 import { useApi } from '../api/context'

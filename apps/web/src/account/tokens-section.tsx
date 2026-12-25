@@ -33,18 +33,11 @@ import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { MyApiToken } from '../api/types'
 import { AskDialog } from '../shell/ask-dialog'
 import { LoadFailed, Loading, PageSection } from '../shell/page-parts'
+import { formatWhen } from '../shell/when'
 
 const LOAD_FAILURE = '토큰 목록을 불러오지 못했습니다'
 const REVOKE_FAILURE = '토큰을 폐기하지 못했습니다'
 const EMPTY_NOTICE = 'API 토큰이 없습니다'
-
-/** 만든 때 · 마지막 사용을 그리는 꼴. 브라우저의 시간대로 그린다 — 서버는 UTC ISO 문자열을 준다. */
-const WHEN = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
-
-export function formatWhen(iso: string): string {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? iso : WHEN.format(date)
-}
 
 type ListState = { status: 'loading' } | { status: 'failed'; failure: Failure } | { status: 'ready'; tokens: MyApiToken[] }
 
