@@ -16,14 +16,12 @@ const EMPTY_EMAIL = '이메일을 입력하세요'
 const EMPTY_PASSWORD = '비밀번호를 입력하세요'
 /** 서버가 이유를 주지 않은 실패(네트워크 단절 등)에 쓸 문장. */
 const UNKNOWN_FAILURE = '로그인하지 못했습니다'
-/** 무엇을 하는 화면인가 — 제목 밑 한 줄. */
-const LEAD = '화면 설계서 작업 공간에 로그인합니다'
 /**
  * 비밀번호를 잊었을 때의 길. **그 길이 실제로 있다** — 인스턴스 관리자가 «관리자 › 사용자» 의 줄 «…» «재설정 링크 만들기» 로 링크를 짓고
  * (`admin/users-section.tsx`), 받은 사람이 `/reset/<원문>` 에서 바꾼다(`routes/reset.tsx`). 서버 명령(`apps/api/src/db/reset-password.ts`)은
  * 관리자가 없을 때의 길이라 이 문장이 가리키지 않는다.
  */
-const RESET_HINT = '비밀번호를 잊었으면 관리자에게 재설정 링크를 요청하세요'
+const RESET_HINT = '비밀번호를 잊었으면 관리자에게 재설정 링크를 요청하세요.'
 
 /** 다른 화면이 로그인 화면으로 보내며 들려 보내는 한 줄(주소 상태) — 재설정을 마친 화면(`routes/reset.tsx`)이 쓴다. */
 export interface LoginNotice {
@@ -99,9 +97,6 @@ export function LoginRoute(): ReactElement {
 
   return (
     <Gate>
-      <Text as="p" color="muted">
-        {LEAD}
-      </Text>
       {[farewell, notice].map(
         (line, index) =>
           line !== null && (

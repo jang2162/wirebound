@@ -425,7 +425,7 @@ describe.skipIf(!전제.ok)('시스템 테마 — 캔버스 · 번들 · PPTX', 
       try {
         await page.goto(`/projects/${fixture.id}/settings?section=theme`)
         const form = page.getByRole('group', { name: '토큰' })
-        const tabs = form.getByRole('tablist', { name: '토큰 무리' })
+        const tabs = form.getByRole('tablist', { name: '토큰 분류' })
         await tabs.getByRole('tab').first().waitFor()
         // 칸은 무리마다 탭이고 고른 탭의 칸만 보인다 — 칸을 고치기 전에 그 무리의 탭을 고른다(«기타» 는 무리 없는 키 · 선언에 없는 무리).
         const groups = new Map<string, string>((manifest.tokens.groups ?? []).map((g: { id: string; label: string }) => [g.id, g.label]))

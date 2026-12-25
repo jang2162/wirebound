@@ -30,7 +30,7 @@ import type { ProjectDetail } from '../api/types'
 import { AskDialog } from '../shell/ask-dialog'
 
 /** 무엇이 함께 사라지는지. **수를 적지 않고 부류로 적는다**(위 머리말). */
-const CASCADE_NOTICE = '메뉴·페이지·편집 이력과 멤버가 함께 사라집니다. 되돌릴 수 없습니다.'
+const CASCADE_NOTICE = '메뉴, 페이지, 편집 이력, 멤버도 삭제되며 되돌릴 수 없습니다.'
 
 export function DeleteConfirm(props: {
   project: ProjectDetail
@@ -54,8 +54,8 @@ export function DeleteConfirm(props: {
       tone="danger"
       title="프로젝트를 삭제할까요?"
       description={CASCADE_NOTICE}
-      confirmLabel="삭제 확정"
-      cancelLabel="삭제 취소"
+      confirmLabel="삭제"
+      cancelLabel="취소"
       // **정확히 일치할 때만 활성이다**(NFC 로 편 뒤). 여기서 `trim`하지 않는 근거 · NFC 로 펴는 근거는 머리말에 있다.
       isConfirmDisabled={typed.normalize('NFC') !== props.project.name.normalize('NFC')}
       onConfirm={props.onConfirm}

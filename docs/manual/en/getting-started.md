@@ -70,7 +70,7 @@ There is no public sign-up page. People join through invite links that the insta
 1. In the left sidebar, open **초대 링크** (Invite links). Only the instance admin sees it.
 2. Select **초대 링크 만들기** (Create invite link) and send the link to the person.
 3. After they sign up, open the project's **설정** (Settings) and go to **멤버** (Members).
-   Enter their email, choose a role (`owner`, `editor`, or `viewer`), and select **초대** (Invite).
+   Enter their email, choose a role (**소유자** (owner), **편집자** (editor), or **열람자** (viewer)), and select **초대** (Invite).
 
 **Result:** the new member sees the project in their project list.
 

@@ -16,7 +16,7 @@ import { projectAbilities } from '../projects/project-actions'
 import { PageSection } from '../shell/page-parts'
 import { DeleteConfirm } from './delete-confirm'
 
-const DELETE_FAILURE = '프로젝트를 지우지 못했습니다'
+const DELETE_FAILURE = '프로젝트를 삭제하지 못했습니다'
 
 /**
  * 이 절이 서는가 — 설정 페이지의 절 목차가 «위험 구역» 탭을 둘지 이것으로 정한다(`routes/settings.tsx`). 판정은 아래 절과 같은
@@ -48,7 +48,7 @@ export function DangerSection(props: { project: ProjectView }): ReactElement | n
   }
 
   return (
-    <PageSection title="위험 구역">
+    <PageSection title="위험 구역" titleHidden>
       <div className="wb-page-actions">
         <Button color="danger" onClick={() => setConfirming(true)}>
           프로젝트 삭제

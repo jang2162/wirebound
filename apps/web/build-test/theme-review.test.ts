@@ -86,7 +86,7 @@ describe.skipIf(!전제.ok)('A4 리뷰', () => {
       const primary = page.getByRole('group', { name: '토큰' }).getByLabel('주색', { exact: true })
       await primary.fill('#ff5500')
       await section.getByLabel('버전', { exact: true }).selectOption('1.0.1')
-      await section.getByRole('group', { name: '테마 바꾸기 확인' }).getByRole('button', { name: '바꾸기' }).click()
+      await section.getByRole('group', { name: '테마 변경 확인' }).getByRole('button', { name: '변경' }).click()
       await section.getByText('샘플 sample@1.0.1').waitFor()
       // 판이 섰다 — 서버가 새 판이다.
       expect((await project.call('GET', `/projects/${project.id}/theme`)).body.version).toBe('1.0.1')
@@ -108,9 +108,9 @@ describe.skipIf(!전제.ok)('A4 리뷰', () => {
       await primary.fill('#ff5500')
       await putTheme(project.call, project.id, { themeId: 'sample', version: '1.0.0', tokens: { 'color.primary': '#000000' } })
       await section.getByLabel('버전', { exact: true }).selectOption('1.0.1')
-      await section.getByRole('group', { name: '테마 바꾸기 확인' }).getByRole('button', { name: '바꾸기' }).click()
+      await section.getByRole('group', { name: '테마 변경 확인' }).getByRole('button', { name: '변경' }).click()
       // 판이 섰다 — 고르개가 409 를 받아 절이 다시 읽었다.
-      await page.getByText('다른 사람이 먼저 바꿨습니다 — 지금 값을 다시 읽었습니다').waitFor()
+      await page.getByText('다른 곳에서 테마를 변경했습니다. 현재 테마를 확인하세요.').waitFor()
       await sleep(300)
       expect(await primary.inputValue()).toBe('#ff5500')
     } finally {
@@ -140,7 +140,7 @@ describe.skipIf(!전제.ok)('A4 리뷰', () => {
       await page.goto(`/projects/${project.id}/pages/${project.first}`)
       await canvasFrame(page).locator('body', { hasText: '원문' }).waitFor()
       // 판이 섰다 — 미룬 등록은 그 `load` 에 없어 실패로 알린다.
-      await alert.filter({ hasText: '테마 번들이 등록하지 않았습니다(late@1.0.0)' }).waitFor()
+      await alert.filter({ hasText: '테마 파일이 올바르지 않습니다(late@1.0.0)' }).waitFor()
 
       await putTheme(project.call, project.id, { themeId: 'silent', version: '1.0.0', tokens: {} })
       const read = async () => ({
@@ -150,7 +150,7 @@ describe.skipIf(!전제.ok)('A4 리뷰', () => {
       await poll('silent 가 끝난다', read, (s) => s.alert?.includes('silent@1.0.0') === true || s.note !== null)
       // 알림이 걷히는 한 커밋을 넘겨 선 값으로 읽는다.
       await sleep(300)
-      expect(await read()).toEqual({ alert: expect.stringContaining('테마 번들이 등록하지 않았습니다(silent@1.0.0)'), note: null })
+      expect(await read()).toEqual({ alert: expect.stringContaining('테마 파일이 올바르지 않습니다(silent@1.0.0)'), note: null })
     } finally {
       await context.close()
     }

@@ -49,7 +49,7 @@ There is no self-service reset. Use one of these:
   ```
 
   The command signs the person out everywhere. It keeps API tokens created with `wireb login`.
-  If the old password leaked, also revoke the tokens: sign in, open **계정** (Account), and select **전부 폐기** (Revoke all) in **API 토큰** (API tokens).
+  If the old password leaked, also revoke the tokens: sign in, open **계정** (Account), and select **모두 폐기** (Revoke all) in **API 토큰** (API tokens).
 
 ## The PPTX has slides without screen images
 

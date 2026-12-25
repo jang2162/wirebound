@@ -18,6 +18,6 @@ export function ThemeBundleProvider(props: { loader?: ThemeBundleLoader; childre
 
 export function useThemeBundleLoader(): ThemeBundleLoader {
   const loader = useContext(BundleLoaderContext)
-  if (loader === null) throw new Error('ThemeBundleProvider 가 없습니다 — 번들 로더를 세우는 자리는 main.tsx 다')
+  if (loader === null) throw new Error('ThemeBundleProvider가 없습니다. 번들 로더를 세우는 자리는 main.tsx 다.')
   return loader
 }

@@ -17,9 +17,9 @@ import { isolate } from '../shell/isolate'
 import type { LoginNotice } from './login'
 import { checkNewPassword, PasswordFields } from '../account/new-password-fields'
 
-export const PASSWORD_RESET_DONE = '비밀번호를 바꿨습니다 — 새 비밀번호로 로그인하세요'
-const CHECK_FAILED = '재설정 링크를 확인하지 못했습니다 — 잠시 뒤 다시 열어 보세요'
-const RESET_FAILED = '비밀번호를 바꾸지 못했습니다'
+export const PASSWORD_RESET_DONE = '비밀번호를 변경했습니다. 새 비밀번호로 로그인하세요.'
+const CHECK_FAILED = '재설정 링크를 확인하지 못했습니다. 잠시 뒤 다시 여세요.'
+const RESET_FAILED = '비밀번호를 변경하지 못했습니다'
 
 type LinkState =
   | { kind: 'checking' }
@@ -71,7 +71,7 @@ export function ResetRoute(): ReactElement {
 
   return (
     <Gate>
-      {link.kind === 'checking' && <Loading>재설정 링크를 확인하는 중…</Loading>}
+      {link.kind === 'checking' && <Loading>재설정 링크를 확인하는 중</Loading>}
       {link.kind === 'unusable' && (
         <Alert color="danger" live="assertive">
           {link.message}
@@ -85,7 +85,7 @@ export function ResetRoute(): ReactElement {
       {link.kind === 'usable' && (
         <>
           <Text as="p" color="muted">
-            {isolate(link.name)}({isolate(link.email)})의 새 비밀번호를 정합니다
+            {isolate(link.name)}({isolate(link.email)})의 새 비밀번호를 입력하세요
           </Text>
           <form
             className="wb-page-stack"
@@ -95,7 +95,7 @@ export function ResetRoute(): ReactElement {
           >
             <PasswordFields password={password} confirm={confirm} onPassword={setPassword} onConfirm={setConfirm} />
             <Button type="submit" disabled={submitting}>
-              비밀번호 바꾸기
+              비밀번호 변경
             </Button>
           </form>
           <GateFailure message={error} />

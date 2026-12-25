@@ -36,7 +36,7 @@ import { LoadFailed, Loading, PageSection } from '../shell/page-parts'
 
 const LOAD_FAILURE = '토큰 목록을 불러오지 못했습니다'
 const REVOKE_FAILURE = '토큰을 폐기하지 못했습니다'
-const EMPTY_NOTICE = '만든 API 토큰이 없습니다'
+const EMPTY_NOTICE = 'API 토큰이 없습니다'
 
 /** 만든 때 · 마지막 사용을 그리는 꼴. 브라우저의 시간대로 그린다 — 서버는 UTC ISO 문자열을 준다. */
 const WHEN = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -108,13 +108,12 @@ export function TokensSection(): ReactElement {
   return (
     <PageSection title="API 토큰">
       <Text as="p" color="muted">
-        이 계정으로 만든 토큰(<Code>wireb login</Code>) 전부입니다 — 멤버에서 빠진 프로젝트의 것도 보입니다. 비밀번호가 새었으면 전부
-        폐기하세요. 폐기한 토큰을 쓰던 CLI · 에이전트는 곧바로 로그인이 풀립니다.
+        <Code>wireb login</Code>으로 발급한 토큰입니다. 비밀번호가 유출됐으면 모두 폐기하세요.
       </Text>
       {tokens.length > 0 && (
         <div className="wb-page-actions">
           <Button color="danger" disabled={busy} onClick={() => setConfirming({ kind: 'all' })}>
-            전부 폐기
+            모두 폐기
           </Button>
         </div>
       )}
@@ -144,9 +143,9 @@ export function TokensSection(): ReactElement {
           if (!open) setConfirming(null)
         }}
         tone="danger"
-        title={asked === undefined ? '토큰을 전부 폐기할까요?' : `«${asked.name}» 토큰을 폐기할까요?`}
-        description="이 토큰을 쓰던 CLI · 에이전트의 로그인이 곧바로 풀리고 되돌릴 수 없습니다."
-        confirmLabel={asked === undefined ? '토큰 전부 폐기 확정' : `${asked.name} 폐기 확정`}
+        title={asked === undefined ? '토큰을 모두 폐기할까요?' : `‘${asked.name}’ 토큰을 폐기할까요?`}
+        description="토큰을 쓰는 CLI와 에이전트가 바로 로그아웃되며 되돌릴 수 없습니다."
+        confirmLabel={asked === undefined ? '모두 폐기' : '폐기'}
         onConfirm={() => {
           if (confirming !== null) void revoke(confirming)
         }}
@@ -165,14 +164,14 @@ function TokenRow(props: { token: MyApiToken; busy: boolean; onAsk: () => void }
     <ListItem
       title={token.name}
       action={
-        <Button size="sm" color="danger" disabled={busy} onClick={props.onAsk}>
-          {`${token.name} 폐기`}
+        <Button size="sm" color="danger" disabled={busy} aria-label={`${token.name} 폐기`} onClick={props.onAsk}>
+          폐기
         </Button>
       }
     >
       {token.member && token.projectName !== null ? token.projectName : `멤버가 아닌 프로젝트 (${token.projectId})`}
       <br />
-      {`만든 때 ${formatWhen(token.createdAt)} · 마지막 사용 ${token.lastUsedAt === null ? '없음' : formatWhen(token.lastUsedAt)}`}
+      {`생성일 ${formatWhen(token.createdAt)} · ${token.lastUsedAt === null ? '사용 기록 없음' : `마지막 사용 ${formatWhen(token.lastUsedAt)}`}`}
     </ListItem>
   )
 }

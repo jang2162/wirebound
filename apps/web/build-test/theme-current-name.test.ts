@@ -50,7 +50,7 @@ describe.skipIf(!전제.ok)('설정 «테마» — 지금 테마 요약의 이�
     const { context, page } = await stack.openTab(stack.users.alice)
     try {
       await page.goto(`/projects/${projectId}/settings?section=theme`)
-      const group = page.getByRole('group', { name: '지금 테마', exact: true })
+      const group = page.getByRole('group', { name: '현재 테마', exact: true })
       await group.waitFor()
       const newer = group.getByText(/^새 버전 /)
       return {

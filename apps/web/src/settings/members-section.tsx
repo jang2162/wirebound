@@ -26,12 +26,13 @@ import { SignedOut, toFailure, type Failure } from '../api/failure'
 import type { ProjectMember, ProjectRole, ProjectView } from '../api/types'
 import { projectAbilities } from '../projects/project-actions'
 import { useSessionUser } from '../session/session-context'
+import { roleName } from '../projects/role-name'
 import { isolate } from '../shell/isolate'
 import { AskDialog } from '../shell/ask-dialog'
 import { LoadFailed, Loading, PageSection } from '../shell/page-parts'
 
 const LOAD_FAILURE = '멤버 목록을 불러오지 못했습니다'
-const WRITE_FAILURE = '멤버를 바꾸지 못했습니다'
+const WRITE_FAILURE = '멤버를 변경하지 못했습니다'
 const ROLES: readonly ProjectRole[] = ['owner', 'editor', 'viewer']
 
 type ListState = { status: 'loading' } | { status: 'failed'; failure: Failure } | { status: 'ready'; members: ProjectMember[] }
@@ -86,7 +87,7 @@ export function MembersSection(props: { project: ProjectView; onSelfChanged: () 
   if (failure !== null && failure.kind === 'signed-out') return <SignedOut />
 
   return (
-    <PageSection title="멤버">
+    <PageSection title="멤버" titleHidden>
       {manage && (
         <form
           className="wb-page-bar"
@@ -135,12 +136,18 @@ export function MembersSection(props: { project: ProjectView; onSelfChanged: () 
                         busy={busy}
                         onChange={(next) => void write(() => api.updateMemberRole(project.id, userId, next), self)}
                       />
-                      <Button size="sm" color="danger" disabled={busy} onClick={() => setConfirming(member)}>
-                        {`${isolate(name)} 제외`}
+                      <Button
+                        size="sm"
+                        color="danger"
+                        disabled={busy}
+                        aria-label={`${isolate(name)} 내보내기`}
+                        onClick={() => setConfirming(member)}
+                      >
+                        내보내기
                       </Button>
                     </>
                   ) : (
-                    <Text color="muted">{member.role}</Text>
+                    <Text color="muted">{roleName(member.role)}</Text>
                   )
                 }
               >
@@ -156,9 +163,9 @@ export function MembersSection(props: { project: ProjectView; onSelfChanged: () 
           if (!open) setConfirming(null)
         }}
         tone="danger"
-        title={`${isolate(confirming?.name ?? '')} 님을 제외할까요?`}
-        description="이 프로젝트를 더 볼 수 없고, 그 사람이 만든 이 프로젝트의 API 토큰도 함께 지워집니다."
-        confirmLabel={`${isolate(confirming?.name ?? '')} 제외 확정`}
+        title={`${isolate(confirming?.name ?? '')} 님을 내보낼까요?`}
+        description="이 프로젝트를 볼 수 없게 되고, 이 프로젝트에서 발급한 API 토큰도 삭제됩니다."
+        confirmLabel="내보내기"
         onConfirm={() => {
           if (confirming === null) return
           const { userId } = confirming
@@ -186,7 +193,7 @@ function RoleSelect(props: {
     >
       {ROLES.map((role) => (
         <option key={role} value={role}>
-          {role}
+          {roleName(role)}
         </option>
       ))}
     </NativeSelect>

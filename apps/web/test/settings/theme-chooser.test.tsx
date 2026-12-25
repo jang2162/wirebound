@@ -122,8 +122,8 @@ async function chooseAcme(api: ReturnType<typeof renderTheme>): Promise<HTMLElem
   await ready()
   await waitFor(() => expect(options('테마')).toContain('Acme'))
   fireEvent.change(select('테마'), { target: { value: 'acme' } })
-  const confirm = await within(section()).findByRole('group', { name: '테마 바꾸기 확인' })
-  await waitFor(() => expect(within(confirm).getByText('이어짐 3 · 버려짐 1 · 기본값 2')).toBeDefined())
+  const confirm = await within(section()).findByRole('group', { name: '테마 변경 확인' })
+  await waitFor(() => expect(within(confirm).getByText('토큰 유지 3 · 삭제 1 · 기본값 2')).toBeDefined())
   expect(api.getThemeManifest).toHaveBeenCalledWith({ themeId: 'acme', version: '1.0.0' }, expect.anything())
   expect(api.getThemeImpact).toHaveBeenCalledWith('p-1', { themeId: 'acme', version: '1.0.0' }, expect.anything())
   return confirm
@@ -166,13 +166,13 @@ describe('«테마» 절 — 목록', () => {
     await ready()
     await waitFor(() => expect(options('테마')).toEqual(['Acme', '기본테마']))
     expect(select('테마').value).toBe('system-admin')
-    expect(options('버전')).toEqual(['0.2.0', '0.1.0 (지금)'])
+    expect(options('버전')).toEqual(['0.2.0', '0.1.0 (현재)'])
   })
 
   it('관리자 응답의 숨긴 판은 «숨김» 으로 고를 수 없다 — 지금 고정한 판은 숨겼어도 그대로 선다', async () => {
     renderTheme('owner', { listThemePackages: async () => ADMIN_PACKAGES })
     await ready()
-    await waitFor(() => expect(options('버전')).toEqual(['0.2.0', '0.1.0 (지금 · 숨김)']))
+    await waitFor(() => expect(options('버전')).toEqual(['0.2.0', '0.1.0 (현재 · 숨김)']))
     fireEvent.change(select('테마'), { target: { value: 'acme' } })
     expect(options('버전')).toEqual(['1.1.0 (숨김) [off]', '1.0.0'])
     expect(select('버전').value).toBe('1.0.0')
@@ -188,7 +188,7 @@ describe('«테마» 절 — 목록', () => {
     }
     renderTheme('owner', { listThemePackages: async () => [...ADMIN_PACKAGES, ghost] })
     await ready()
-    await waitFor(() => expect(options('버전')).toEqual(['0.2.0', '0.1.0 (지금 · 숨김)']))
+    await waitFor(() => expect(options('버전')).toEqual(['0.2.0', '0.1.0 (현재 · 숨김)']))
     expect(options('테마')).toEqual(['Acme', '기본테마'])
   })
 
@@ -200,7 +200,7 @@ describe('«테마» 절 — 목록', () => {
     }
     renderTheme('owner', { listThemePackages: async () => [ADMIN_PACKAGES[0]!, hiddenOnly] })
     await ready()
-    await waitFor(() => expect(options('버전')).toEqual(['0.2.0 (숨김) [off]', '0.1.0 (지금 · 숨김)']))
+    await waitFor(() => expect(options('버전')).toEqual(['0.2.0 (숨김) [off]', '0.1.0 (현재 · 숨김)']))
     expect(options('테마')).toEqual(['Acme', '기본테마'])
     expect(select('테마').value).toBe('system-admin')
   })
@@ -209,7 +209,7 @@ describe('«테마» 절 — 목록', () => {
     renderTheme('owner', { listThemePackages: async () => [PACKAGES[0]!] })
     await ready()
     await waitFor(() => expect(options('테마')).toEqual(['Acme', '기본테마']))
-    expect(options('버전')).toEqual(['0.1.0 (지금)'])
+    expect(options('버전')).toEqual(['0.1.0 (현재)'])
   })
 })
 
@@ -217,27 +217,27 @@ describe('«테마» 절 — 바꾸기 확인', () => {
   it('다른 판을 고르면 인라인 확인에 토큰 수와 페이지별 variant 수가 선다', async () => {
     const api = renderTheme()
     const confirm = await chooseAcme(api)
-    expect(within(confirm).getByText('회원 목록 — 없는 variant 2개')).toBeDefined()
+    expect(within(confirm).getByText('회원 목록: 없는 variant 2개')).toBeDefined()
     expect(api.putProjectTheme).not.toHaveBeenCalled()
   })
 
-  it('«바꾸기» — 본문의 토큰은 migrateTokens 의 결과 · rev 는 지금 값', async () => {
+  it('«변경» — 본문의 토큰은 migrateTokens 의 결과 · rev 는 지금 값', async () => {
     const api = renderTheme()
     const confirm = await chooseAcme(api)
-    fireEvent.click(within(confirm).getByRole('button', { name: '바꾸기' }))
+    fireEvent.click(within(confirm).getByRole('button', { name: '변경' }))
     await waitFor(() => expect(api.putProjectTheme).toHaveBeenCalledTimes(1))
     const expected = migrateTokens(ADMIN_FIXTURE.manifest, ACME, CURRENT.tokens).tokens
     expect(expected).toEqual({ 'semantic.primary': '#ff0000' })
     expect(vi.mocked(api.putProjectTheme).mock.calls[0]).toEqual(['p-1', { themeId: 'acme', version: '1.0.0', tokens: expected, rev: 4 }])
     await waitFor(() => expect(within(section()).getByText('Acme acme@1.0.0')).toBeDefined())
-    expect(within(section()).queryByRole('group', { name: '테마 바꾸기 확인' })).toBeNull()
+    expect(within(section()).queryByRole('group', { name: '테마 변경 확인' })).toBeNull()
   })
 
   it('«취소» — 요청이 없고 고르개가 지금 값으로 돌아간다', async () => {
     const api = renderTheme()
     const confirm = await chooseAcme(api)
     fireEvent.click(within(confirm).getByRole('button', { name: '취소' }))
-    expect(within(section()).queryByRole('group', { name: '테마 바꾸기 확인' })).toBeNull()
+    expect(within(section()).queryByRole('group', { name: '테마 변경 확인' })).toBeNull()
     expect(select('테마').value).toBe('system-admin')
     expect(select('버전').value).toBe('0.1.0')
     expect(api.putProjectTheme).not.toHaveBeenCalled()
@@ -250,12 +250,12 @@ describe('«테마» 절 — 바꾸기 확인', () => {
       }),
     })
     const confirm = await chooseAcme(api)
-    fireEvent.click(within(confirm).getByRole('button', { name: '바꾸기' }))
-    await within(section()).findByText('다른 사람이 먼저 바꿨습니다 — 지금 값을 다시 읽었습니다')
+    fireEvent.click(within(confirm).getByRole('button', { name: '변경' }))
+    await within(section()).findByText('다른 곳에서 테마를 변경했습니다. 현재 테마를 확인하세요.')
     await waitFor(() => expect(api.getProjectTheme).toHaveBeenCalledTimes(2))
   })
 
-  it('422 hidden-version — «이 판은 숨겨져 고를 수 없습니다»', async () => {
+  it('422 hidden-version — «숨긴 버전이라 선택할 수 없습니다»', async () => {
     const api = renderTheme('owner', {
       putProjectTheme: vi.fn(async () => {
         throw new ApiError(422, 'validation-failed', '테마를 저장하지 않았습니다', [
@@ -264,8 +264,8 @@ describe('«테마» 절 — 바꾸기 확인', () => {
       }),
     })
     const confirm = await chooseAcme(api)
-    fireEvent.click(within(confirm).getByRole('button', { name: '바꾸기' }))
-    await within(section()).findByText('이 판은 숨겨져 고를 수 없습니다')
+    fireEvent.click(within(confirm).getByRole('button', { name: '변경' }))
+    await within(section()).findByText('숨긴 버전이라 선택할 수 없습니다')
   })
 })
 
@@ -286,12 +286,12 @@ describe('«테마» 절 — 고르개와 토큰 초안', () => {
     fireEvent.change(draft('위험'), { target: { value: '#bbbbbb' } })
     fireEvent.change(draft('모서리(작게)'), { target: { value: '6' } })
     const confirm = await chooseAcme(api)
-    fireEvent.click(within(confirm).getByRole('button', { name: '바꾸기' }))
+    fireEvent.click(within(confirm).getByRole('button', { name: '변경' }))
     await waitFor(() => expect(within(section()).getByText('Acme acme@1.0.0')).toBeDefined())
     expect(draft('주색').value).toBe('#123456')
     expect(draft('새것').value).toBe('#ffffff')
     expect(
-      within(screen.getByRole('group', { name: '토큰' })).getByText('바꾼 판으로 옮기지 못한 토큰 2 개의 초안을 버렸습니다'),
+      within(screen.getByRole('group', { name: '토큰' })).getByText('새 버전에 없는 토큰 2개의 변경 사항은 사라졌습니다'),
     ).toBeDefined()
   })
 
@@ -307,10 +307,10 @@ describe('«테마» 절 — 고르개와 토큰 초안', () => {
     // 검사에 걸리는 값 — 판이 같으면 옮기지 않고 그대로 둔다(`migrateTokens` 는 이런 값을 버린다).
     fireEvent.change(draft('주색'), { target: { value: '#12' } })
     const confirm = await chooseAcme(api)
-    fireEvent.click(within(confirm).getByRole('button', { name: '바꾸기' }))
-    await within(section()).findByText('다른 사람이 먼저 바꿨습니다 — 지금 값을 다시 읽었습니다')
+    fireEvent.click(within(confirm).getByRole('button', { name: '변경' }))
+    await within(section()).findByText('다른 곳에서 테마를 변경했습니다. 현재 테마를 확인하세요.')
     await waitFor(() => expect(draft('위험').value).toBe('#00aa00'))
     expect(draft('주색').value).toBe('#12')
-    expect(within(screen.getByRole('group', { name: '토큰' })).queryByText(/옮기지 못한/)).toBeNull()
+    expect(within(screen.getByRole('group', { name: '토큰' })).queryByText(/변경 사항은 사라졌습니다/)).toBeNull()
   })
 })

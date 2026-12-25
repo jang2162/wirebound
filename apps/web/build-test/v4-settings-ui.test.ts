@@ -66,7 +66,7 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
       ['설정', `/projects/${projectId}/settings`, (page) => page.getByRole('region', { name: '일반' }).waitFor()],
       ['설정 «테마»', `/projects/${projectId}/settings?section=theme`, (page) => page.locator('iframe[title="캔버스 문서"]').waitFor()],
       ['테마 관리', '/admin/themes', (page) => page.locator('iframe[title="캔버스 문서"]').waitFor()],
-      ['빈 캔버스', `/projects/${projectId}`, (page) => page.getByText('왼쪽 트리에서 페이지를 고르세요').waitFor()],
+      ['빈 캔버스', `/projects/${projectId}`, (page) => page.getByText('페이지를 선택하세요').waitFor()],
     ]
     const measured: string[] = []
     for (const width of WIDTHS) {
@@ -152,7 +152,7 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
         .getByRole('list', { name: '테마 목록' })
         .getByRole('button', { name: /^기본테마/ })
         .click()
-      await page.getByRole('heading', { name: /^미리보기 — system-admin@/ }).waitFor()
+      await page.getByRole('heading', { name: /^system-admin@ 미리보기/ }).waitFor()
       await expect
         .poll(() => preview.locator('head link[data-wb-style="theme"]').getAttribute('href'), { timeout: 10_000 })
         .toMatch(/^\/api\/theme-packages\/system-admin\/[^/]+\/files\/theme\.css$/)
@@ -194,7 +194,7 @@ describe.skipIf(!전제.ok)('V4 — 셸 밖 화면 · 빈 캔버스의 배치', 
       const tab = await stack.openTab(stack.users.alice, { viewport: { width, height: HEIGHT } })
       try {
         await tab.page.goto(`/projects/${projectId}`)
-        const title = tab.page.getByText('왼쪽 트리에서 페이지를 고르세요', { exact: true })
+        const title = tab.page.getByText('페이지를 선택하세요', { exact: true })
         await title.waitFor()
         const m = await title.evaluate((el) => {
           const canvas = document.querySelector('main[aria-label="캔버스"]') as HTMLElement

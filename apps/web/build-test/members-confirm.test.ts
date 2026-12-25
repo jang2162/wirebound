@@ -80,7 +80,7 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
           if (added.status !== 201) throw new Error(`픽스처 member ${added.status}`)
         }
         await page.goto(`/projects/${projectId}/settings?section=members`)
-        await page.getByRole('button', { name: `${isolate(name)} 제외`, exact: true }).waitFor()
+        await page.getByRole('button', { name: `${isolate(name)} 내보내기`, exact: true }).waitFor()
         await page.getByRole('region', { name: '멤버' }).evaluate((section) => section.scrollIntoView({ block: 'start' }))
         deletes = []
         return deletes
@@ -108,11 +108,11 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
     try {
       for (const [key, name] of Object.entries(NAMES)) {
         await load(name)
-        const ask = page.getByRole('button', { name: `${isolate(name)} 제외`, exact: true })
+        const ask = page.getByRole('button', { name: `${isolate(name)} 내보내기`, exact: true })
         const asked = await ask.boundingBox()
         if (asked === null) throw new Error(`${isolate(name)} 제외 단추가 안 보인다`)
         await ask.click()
-        const confirm = await page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true }).boundingBox()
+        const confirm = await page.getByRole('button', { name: `내보내기`, exact: true }).boundingBox()
         if (confirm === null) throw new Error(`${key} 확정이 안 보인다`)
         // 확인 창은 가운데에 서서 줄에 따라 묻던 자리와 가깝다 — 그 판의 둘째 누름은 창이 거른다(아래 «연타 · 따로 두 번» 이 잰다).
         const modal = await page.getByRole('alertdialog').isVisible()
@@ -139,13 +139,16 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
       for (const [key, name] of Object.entries(NAMES)) {
         for (const point of POINTS) {
           await load(name)
-          const [x, y] = (await points(page, `${isolate(name)} 제외`))[point]
-          await page.getByRole('button', { name: `${isolate(name)} 제외`, exact: true }).click()
-          await page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true }).waitFor()
+          const [x, y] = (await points(page, `${isolate(name)} 내보내기`))[point]
+          await page.getByRole('button', { name: `${isolate(name)} 내보내기`, exact: true }).click()
+          await page.getByRole('button', { name: `내보내기`, exact: true }).waitFor()
           const under = await page.evaluate(
             ([px, py]) => {
               const el = document.elementFromPoint(px!, py!)
-              return el === null ? '없음' : (el.closest('button')?.innerText ?? el.tagName)
+              const button = el?.closest('button') ?? null
+              // 줄의 단추와 확정은 보이는 글이 같다 — 확인 창 안의 것만 확정이다.
+              if (button?.closest('[role="alertdialog"]') && button.innerText === '내보내기') return '확정'
+              return el === null ? '없음' : (button?.innerText ?? el.tagName)
             },
             [x, y],
           )
@@ -169,8 +172,8 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
     try {
       const name = Object.values(NAMES)[0]!
       const deletes = await load(name)
-      await page.getByRole('button', { name: `${isolate(name)} 제외`, exact: true }).click()
-      const confirm = page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true })
+      await page.getByRole('button', { name: `${isolate(name)} 내보내기`, exact: true }).click()
+      const confirm = page.getByRole('button', { name: `내보내기`, exact: true })
       const box = (await confirm.boundingBox())!
       await page.mouse.click(box.x + 8, box.y + 8)
       await settle(page)
@@ -191,17 +194,17 @@ describe.skipIf(!전제.ok)('멤버 제외 확인', () => {
         // 카나리아 — 따로 누른 확정은 뺀다.
         {
           const deletes = await load(name)
-          await page.getByRole('button', { name: `${isolate(name)} 제외`, exact: true }).click()
-          await page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true }).waitFor()
+          await page.getByRole('button', { name: `${isolate(name)} 내보내기`, exact: true }).click()
+          await page.getByRole('button', { name: `내보내기`, exact: true }).waitFor()
           await page.waitForTimeout(400) // 창이 선 직후의 누름은 버린다(`SETTLE_MS`).
-          await page.getByRole('button', { name: `${isolate(name)} 제외 확정`, exact: true }).click()
+          await page.getByRole('button', { name: `내보내기`, exact: true }).click()
           await settle(page)
           expect({ 이름: key, DELETE: deletes.length, 멤버: await isMember() }).toEqual({ 이름: key, DELETE: 1, 멤버: false })
         }
         for (const point of POINTS) {
           for (const how of ['연타', '따로 두 번'] as const) {
             const deletes = await load(name)
-            const [x, y] = (await points(page, `${isolate(name)} 제외`))[point]
+            const [x, y] = (await points(page, `${isolate(name)} 내보내기`))[point]
             if (how === '연타') {
               await page.mouse.dblclick(x, y)
             } else {

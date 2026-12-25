@@ -17,10 +17,10 @@ import { SignedOut, toFailure } from '../api/failure'
 import { PageSection } from '../shell/page-parts'
 import { PasswordField } from './password-input'
 
-const CHANGED = '비밀번호를 바꿨습니다. 다른 기기의 로그인은 끊겼습니다.'
-const MISMATCH = '새 비밀번호 두 칸이 다릅니다'
-const WRONG = '지금 비밀번호가 맞지 않습니다'
-const CHANGE_FAILURE = '비밀번호를 바꾸지 못했습니다'
+const CHANGED = '비밀번호를 변경했습니다. 다른 기기에서는 로그아웃됩니다.'
+const MISMATCH = '새 비밀번호가 서로 다릅니다'
+const WRONG = '현재 비밀번호가 올바르지 않습니다'
+const CHANGE_FAILURE = '비밀번호를 변경하지 못했습니다'
 
 type Outcome =
   | { kind: 'idle' }
@@ -72,7 +72,7 @@ export function PasswordSection(): ReactElement {
   if (outcome.kind === 'signed-out') return <SignedOut />
 
   return (
-    <PageSection title="비밀번호 바꾸기">
+    <PageSection title="비밀번호 변경">
       <form
         className="wb-page-stack wb-page-form"
         onSubmit={(event) => {
@@ -81,7 +81,7 @@ export function PasswordSection(): ReactElement {
         }}
       >
         <PasswordField
-          label="지금 비밀번호"
+          label="현재 비밀번호"
           autoComplete="current-password"
           value={current}
           disabled={busy}
@@ -99,7 +99,7 @@ export function PasswordSection(): ReactElement {
         />
         <div className="wb-page-actions">
           <Button type="submit" disabled={busy || current === '' || next === ''}>
-            비밀번호 바꾸기
+            비밀번호 변경
           </Button>
         </div>
         {outcome.kind === 'failed' && (

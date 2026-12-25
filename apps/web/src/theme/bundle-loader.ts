@@ -103,13 +103,11 @@ export function createScriptBundleLoader(host: Document = document, deadlineMs: 
       script.addEventListener('load', () => {
         // 늦게 돈 스크립트여도 등록은 비운다(머리말 «등록은 load 이벤트 안에서 곧바로» · «그 load 를 낸 스크립트의 등록만»).
         const definition = runtime.take(script)
-        settle(
-          definition === null ? { status: 'failed', reason: `테마 번들이 등록하지 않았습니다(${name})` } : { status: 'ok', definition },
-        )
+        settle(definition === null ? { status: 'failed', reason: `테마 파일이 올바르지 않습니다(${name})` } : { status: 'ok', definition })
       })
-      script.addEventListener('error', () => settle({ status: 'failed', reason: `테마 번들을 받지 못했습니다(${name})` }))
+      script.addEventListener('error', () => settle({ status: 'failed', reason: `테마 파일을 불러오지 못했습니다(${name})` }))
       const timer = setTimeout(
-        () => settle({ status: 'failed', reason: `테마 번들이 ${Math.round(deadlineMs / 1000)}초 안에 오지 않았습니다(${name})` }),
+        () => settle({ status: 'failed', reason: `테마 파일을 ${Math.round(deadlineMs / 1000)}초 안에 불러오지 못했습니다(${name})` }),
         deadlineMs,
       )
       // realm 은 about:blank 이라 상대 주소를 호스트 문서 기준의 절대 주소로 바꿔 싣는다.

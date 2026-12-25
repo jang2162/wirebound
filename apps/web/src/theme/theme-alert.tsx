@@ -22,7 +22,7 @@ export function ThemeAlert(): ReactElement | null {
         </Button>
       }
     >
-      테마를 불러오지 못해 기본 모양으로 그립니다 — {theme.failure}
+      테마를 불러오지 못해 기본 모양으로 표시합니다. {theme.failure}
     </Alert>
   )
 }

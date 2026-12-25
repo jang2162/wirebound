@@ -62,7 +62,7 @@ const currentPage = (): string[] =>
 
 async function examplesOpen(): Promise<void> {
   await waitFor(() => expect(frameDoc().querySelectorAll('[data-wb-gallery-item]').length).toBeGreaterThan(10))
-  fireEvent.click(within(screen.getByRole('radiogroup', { name: '미리보기 보기' })).getByRole('radio', { name: '예제 페이지' }))
+  fireEvent.click(within(screen.getByRole('radiogroup', { name: '미리보기 종류' })).getByRole('radio', { name: '예제 페이지' }))
   await waitFor(() => expect(shownPage()).toBe('dashboard'))
 }
 
@@ -70,7 +70,7 @@ describe('미리보기 — 보기 둘', () => {
   it('처음은 «컴포넌트»(그룹 격자) · 장 이름 줄이 없다', async () => {
     renderSettings()
     await waitFor(() => expect(frameDoc().querySelectorAll('[data-wb-gallery-group]').length).toBe(5))
-    const radios = within(screen.getByRole('radiogroup', { name: '미리보기 보기' })).getAllByRole('radio')
+    const radios = within(screen.getByRole('radiogroup', { name: '미리보기 종류' })).getAllByRole('radio')
     expect(radios.map((radio) => [labelOf(radio), isPicked(radio)])).toEqual([
       ['컴포넌트', true],
       ['예제 페이지', false],

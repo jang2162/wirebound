@@ -154,7 +154,7 @@ describe('에디터의 프로젝트 테마', () => {
   it('번들이 실패하면 기본 뷰로 그리고 머리에 알린다 — «다시 불러오기» 가 다시 싣고 서면 알림이 걷힌다', async () => {
     const loader = staticBundleLoader({ 'system-admin@0.1.0': 'fail' })
     await openPage(DOC, { bundleLoader: loader, apiOverrides: { getProjectTheme: async () => adminThemeView() } })
-    const alert = await screen.findByText(/테마를 불러오지 못해 기본 모양으로 그립니다 — 테마 번들을 받지 못했습니다/)
+    const alert = await screen.findByText(/테마를 불러오지 못해 기본 모양으로 표시합니다. 테마 파일을 불러오지 못했습니다/)
     expect(alert.closest(noticeSelector('theme'))).not.toBeNull()
     expect(themeMarker()).toBeNull()
     await waitForNode('t1')
@@ -172,11 +172,11 @@ describe('에디터의 프로젝트 테마', () => {
     const loader = staticBundleLoader({ 'system-admin@0.1.0': 'hang' })
     renderEditor({ bundleLoader: loader, docs: { [PAGE_ID]: DOC }, apiOverrides: { getProjectTheme: async () => adminThemeView() } })
     // 기다리는 동안은 «여는 중» 꼴이다 — 로더의 한도(`BUNDLE_DEADLINE_MS`)가 끝낸다(한도 자체는 `bundle-loader.test.ts`).
-    await screen.findByText('테마를 불러오는 중…')
+    await screen.findByText('테마를 불러오는 중')
     await act(async () =>
-      loader.release('system-admin@0.1.0', { status: 'failed', reason: '테마 번들이 10초 안에 오지 않았습니다(system-admin@0.1.0)' }),
+      loader.release('system-admin@0.1.0', { status: 'failed', reason: '테마 파일을 10초 안에 불러오지 못했습니다(system-admin@0.1.0)' }),
     )
-    await screen.findByText(/테마를 불러오지 못해 기본 모양으로 그립니다 — 테마 번들이 10초 안에/)
+    await screen.findByText(/테마를 불러오지 못해 기본 모양으로 표시합니다. 테마 파일을 10초 안에/)
     await waitForNode('t1')
   })
 
@@ -190,7 +190,7 @@ describe('에디터의 프로젝트 테마', () => {
         },
       },
     })
-    await screen.findByText(/테마를 불러오지 못해 기본 모양으로 그립니다 — 서버 오류/)
+    await screen.findByText(/테마를 불러오지 못해 기본 모양으로 표시합니다. 서버 오류/)
     expect(themeMarker()).toBeNull()
     expect(loader.calls).toEqual([])
     expect(sheets()).toEqual(['style:base', 'style:tokens'])

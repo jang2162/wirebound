@@ -63,8 +63,8 @@ const INITIAL: ProjectThemeState = {
   failure: null,
 }
 
-const UNBOUND = '프로젝트에 고정된 테마가 없습니다 — 서버가 다음 기동에 시스템 테마로 채웁니다'
-const UNREAD = '테마를 읽지 못했습니다'
+const UNBOUND = '프로젝트에 테마가 없습니다. 서버를 다시 시작하면 기본테마가 적용됩니다.'
+const UNREAD = '테마를 불러오지 못했습니다'
 
 const ProjectThemeContext = createContext<ProjectTheme | null>(null)
 
@@ -202,7 +202,7 @@ export function ProjectThemeProvider(props: { projectId: string; children: React
 
 export function useProjectTheme(): ProjectTheme {
   const theme = useContext(ProjectThemeContext)
-  if (theme === null) throw new Error('ProjectThemeProvider 밖에서 useProjectTheme 을 불렀습니다 — 셸(routes/editor.tsx)이 감싼다')
+  if (theme === null) throw new Error('ProjectThemeProvider 밖에서 useProjectTheme을 불렀습니다. 셸(routes/editor.tsx)이 감싼다.')
   return theme
 }
 

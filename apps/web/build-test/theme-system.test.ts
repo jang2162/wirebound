@@ -64,7 +64,7 @@ async function project(
   const call: Call = (method, path, body) => stack.request(owner, method, path, body)
   const made = ok(
     await call('POST', '/projects', {
-      name: '테마 고르기',
+      name: '테마 선택',
       slug: `sys-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     }),
     '프로젝트',
@@ -100,12 +100,12 @@ const MARK = `(scope) => {
 
 /** 설정 페이지의 확인 상자 — 확인 줄과 «없는 variant» 목록. 준비(manifest · impact 읽기)가 끝난 뒤에 읽는다. */
 async function confirmBox(page: Page): Promise<{ tokens: { kept: number; dropped: number; defaulted: number }; variants: string[] }> {
-  const box = page.getByRole('group', { name: '테마 바꾸기 확인' })
-  const line = box.getByText(/^이어짐 /)
+  const box = page.getByRole('group', { name: '테마 변경 확인' })
+  const line = box.getByText(/^토큰 유지 /)
   await line.waitFor()
-  const m = /^이어짐 (\d+) · 버려짐 (\d+) · 기본값 (\d+)$/.exec((await line.textContent()) ?? '')
+  const m = /^토큰 유지 (\d+) · 삭제 (\d+) · 기본값 (\d+)$/.exec((await line.textContent()) ?? '')
   if (m === null) throw new Error(`확인 줄의 꼴이 다르다: ${await line.textContent()}`)
-  const items = box.getByRole('list', { name: '없는 variant 를 쓰는 페이지' }).getByRole('listitem')
+  const items = box.getByRole('list', { name: '없는 variant를 쓰는 페이지' }).getByRole('listitem')
   return { tokens: { kept: Number(m[1]), dropped: Number(m[2]), defaulted: Number(m[3]) }, variants: await items.allTextContents() }
 }
 
@@ -114,13 +114,13 @@ function impactAsBox(impact: {
   tokens: { kept: number; dropped: number; defaulted: number }
   variants: { title: string; count: number }[]
 }) {
-  return { tokens: impact.tokens, variants: impact.variants.map((v) => `${v.title} — 없는 variant ${v.count}개`) }
+  return { tokens: impact.tokens, variants: impact.variants.map((v) => `${v.title}: 없는 variant ${v.count}개`) }
 }
 
 /** «바꾸기» 를 누르고 저장을 기다린다. */
 async function apply(page: Page): Promise<void> {
-  await page.getByRole('group', { name: '테마 바꾸기 확인' }).getByRole('button', { name: '바꾸기' }).click()
-  await page.getByRole('status').filter({ hasText: '테마를 바꿨습니다' }).waitFor()
+  await page.getByRole('group', { name: '테마 변경 확인' }).getByRole('button', { name: '변경' }).click()
+  await page.getByRole('status').filter({ hasText: '테마를 변경했습니다' }).waitFor()
 }
 
 /** 에디터에서 그 페이지를 열고 캔버스 문서를 낸다 — 테마 시트가 실린 뒤. */
@@ -296,7 +296,7 @@ describe.skipIf(!전제.ok)('테마 — 설정 페이지에서 고르기', () =>
       expect(box).toEqual(impactAsBox(impact))
       // 카나리아 — 고친 토큰 둘이 이어지고, 심은 없는 variant 하나가 목록 페이지에만 선다.
       expect(box.tokens.kept).toBe(2)
-      expect(box.variants).toEqual(['목록 — 없는 variant 1개'])
+      expect(box.variants).toEqual(['목록: 없는 variant 1개'])
       await apply(page)
     } finally {
       await context.close()

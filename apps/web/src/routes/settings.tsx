@@ -33,7 +33,6 @@ import { GeneralSection } from '../settings/general-section'
 import { DangerSection, dangerShown } from '../settings/danger-section'
 import { MembersSection } from '../settings/members-section'
 import { ThemeSection } from '../settings/theme-section'
-import { uiIcon, type IconName } from '../shell/icons'
 import { WorkspaceLayout } from '../shell/workspace-layout'
 import { LoadFailed, Loading } from '../shell/page-parts'
 
@@ -41,11 +40,11 @@ const LOAD_FAILURE = '프로젝트를 불러오지 못했습니다'
 
 /** 절 넷 — 탭의 차례 · 주소의 값 · 글 · 그림. */
 const SECTIONS = [
-  { key: 'general', label: '일반', icon: 'projectSettings' },
-  { key: 'theme', label: '테마', icon: 'themes' },
-  { key: 'members', label: '멤버', icon: 'members' },
-  { key: 'danger', label: '위험 구역', icon: 'warning' },
-] as const satisfies readonly { key: string; label: string; icon: IconName }[]
+  { key: 'general', label: '일반' },
+  { key: 'theme', label: '테마' },
+  { key: 'members', label: '멤버' },
+  { key: 'danger', label: '위험 구역' },
+] as const satisfies readonly { key: string; label: string }[]
 
 type SectionKey = (typeof SECTIONS)[number]['key']
 
@@ -154,10 +153,9 @@ function SettingsTabs(props: { danger: boolean; children: Record<SectionKey, Rea
   }
   return (
     <Tabs selectedKey={selected} onSelectionChange={(key) => choose(key as SectionKey)}>
-      <TabList aria-label="설정 절">
+      <TabList aria-label="설정 메뉴">
         {sections.map((section) => (
           <Tab key={section.key} id={section.key}>
-            {uiIcon(section.icon)}
             {section.label}
           </Tab>
         ))}

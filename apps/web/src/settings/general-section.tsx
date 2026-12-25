@@ -18,8 +18,8 @@ import { projectAbilities } from '../projects/project-actions'
 import { PageSection } from '../shell/page-parts'
 
 const SAVE_FAILURE = '설정을 저장하지 못했습니다'
-const SLUG_TAKEN = '이미 쓰는 슬러그입니다'
-const REQUIRED = '이름과 슬러그는 비울 수 없습니다'
+const SLUG_TAKEN = '이미 사용 중인 슬러그입니다'
+const REQUIRED = '이름과 슬러그를 입력하세요'
 
 export function GeneralSection(props: { project: ProjectView; onSaved: (project: ProjectDetail) => void }): ReactElement {
   const api = useApi()
@@ -72,7 +72,7 @@ export function GeneralSection(props: { project: ProjectView; onSaved: (project:
   }
 
   return (
-    <PageSection title="일반">
+    <PageSection title="일반" titleHidden>
       <form
         className="wb-page-stack wb-page-form"
         onSubmit={(event) => {

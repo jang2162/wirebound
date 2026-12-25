@@ -20,7 +20,7 @@ if (!전제.ok) {
 /** 줄 둘 — 첫 줄은 이름이 짧아 «CI 폐기»가 «취소»와 폭이 비슷하고, 둘째 줄은 길어 묻는 단추가 «취소»보다 훨씬 넓다. */
 const ROWS = ['CI', '배포 파이프라인 야간 빌드'] as const
 const TARGETS = [
-  { key: '전부', ask: '전부 폐기', revokes: 2 },
+  { key: '전부', ask: '모두 폐기', revokes: 2 },
   { key: '짧은 줄', ask: `${ROWS[0]} 폐기`, revokes: 1 },
   { key: '긴 줄', ask: `${ROWS[1]} 폐기`, revokes: 1 },
 ] as const
@@ -107,7 +107,10 @@ describe.skipIf(!전제.ok)('토큰 폐기 확인', () => {
         const asked = await ask.boundingBox()
         if (asked === null) throw new Error(`${target.ask} 단추가 안 보인다`)
         await ask.click()
-        const confirm = await page.getByRole('button', { name: /폐기 확정$/ }).boundingBox()
+        const confirm = await page
+          .getByRole('alertdialog')
+          .getByRole('button', { name: /폐기$/ })
+          .boundingBox()
         if (confirm === null) throw new Error(`${target.key} 확정이 안 보인다`)
         const dx = Math.max(0, confirm.x - (asked.x + asked.width), asked.x - (confirm.x + confirm.width))
         const dy = Math.max(0, confirm.y - (asked.y + asked.height), asked.y - (confirm.y + confirm.height))
@@ -130,9 +133,15 @@ describe.skipIf(!전제.ok)('토큰 폐기 확인', () => {
         {
           const deletes = await load()
           await page.getByRole('button', { name: target.ask, exact: true }).click()
-          await page.getByRole('button', { name: /폐기 확정$/ }).waitFor()
+          await page
+            .getByRole('alertdialog')
+            .getByRole('button', { name: /폐기$/ })
+            .waitFor()
           await page.waitForTimeout(400) // 창이 선 직후의 누름은 버린다(`SETTLE_MS`).
-          await page.getByRole('button', { name: /폐기 확정$/ }).click()
+          await page
+            .getByRole('alertdialog')
+            .getByRole('button', { name: /폐기$/ })
+            .click()
           await settle(page)
           expect({ 대상: target.key, DELETE: deletes.length, 남은: await count() }).toEqual({
             대상: target.key,

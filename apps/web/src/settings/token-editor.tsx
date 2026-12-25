@@ -40,14 +40,14 @@ import { ThemePreview } from './theme-preview'
 import { TokenField } from './token-field'
 
 const SAVE_FAILURE = '토큰을 저장하지 못했습니다'
-const STALE = '다른 사람이 먼저 저장했습니다 — 지금 값을 다시 읽었습니다'
-const dropNotice = (count: number): string => `바꾼 판으로 옮기지 못한 토큰 ${count} 개의 초안을 버렸습니다`
+const STALE = '다른 곳에서 토큰을 변경했습니다. 현재 값을 확인하세요.'
+const dropNotice = (count: number): string => `새 버전에 없는 토큰 ${count}개의 변경 사항은 사라졌습니다`
 /** 무리 없는 키 · 선언에 없는 무리를 모으는 자리. */
 const OTHER_GROUP = '기타'
 /** 저장의 답(409 나란히 보기 · «고칠 칸이 있습니다» · 알림 문장)에 다는 표지 — 저장이 끝나면 그 자리를 창 안으로 굴린다. */
 const ANSWER = 'data-wb-token-answer'
 /** 사유가 있는 칸이 든 탭의 접근 이름에 붙는 말. */
-const TAB_TROUBLE = '고칠 칸 있음'
+const TAB_TROUBLE = '입력 오류'
 
 type Draft = Record<string, string | number>
 
@@ -214,7 +214,7 @@ export function TokenEditor(props: {
   const actions = canEdit && (
     <div className="wb-page-actions" data-wb-token-actions="">
       <Button size="sm" color="neutral" disabled={busy} onClick={() => setDraft(draftOf(manifest, {}))}>
-        전부 기본값으로
+        모두 기본값으로
       </Button>
       <Button size="sm" disabled={busy || !changed || troubled.length > 0 || conflict !== null} onClick={() => void send(body, view.rev)}>
         토큰 저장
@@ -239,13 +239,13 @@ export function TokenEditor(props: {
             selectedKey={tabKey(shown.id)}
             onSelectionChange={(key) => setTab(groups.find((group) => tabKey(group.id) === key)?.id ?? null)}
           >
-            <TabList aria-label="토큰 무리">
+            <TabList aria-label="토큰 분류">
               {groups.map((group) => (
                 <Tab key={tabKey(group.id)} id={tabKey(group.id)}>
                   {group.label}
                   {group.keys.some((key) => Object.hasOwn(problems, key)) && (
                     <>
-                      <span className="wb-sr">{` — ${TAB_TROUBLE}`}</span>
+                      <span className="wb-sr">{`, ${TAB_TROUBLE}`}</span>
                       <span className="wb-tab-mark" aria-hidden="true" />
                     </>
                   )}
@@ -291,7 +291,7 @@ export function TokenEditor(props: {
 
         {canEdit && troubled.length > 0 && (
           <div {...{ [ANSWER]: '' }}>
-            <Alert color="danger">{`고칠 칸이 있습니다 — ${troubled.map((key) => items[key]!.label).join(', ')}`}</Alert>
+            <Alert color="danger">{`값을 확인하세요: ${troubled.map((key) => items[key]!.label).join(', ')}`}</Alert>
           </div>
         )}
         {message !== null && (
@@ -345,19 +345,19 @@ function Conflict(props: {
     })
     .filter((row) => row.server !== row.mine)
   return (
-    <Card role="group" aria-label="서버 값과 내 값" {...{ [ANSWER]: '' }}>
+    <Card role="group" aria-label="저장된 값과 내 값" {...{ [ANSWER]: '' }}>
       <CardBody className="wb-page-stack">
         <Text as="p" weight="semibold">
           {props.sameRef
-            ? '다른 사람이 먼저 저장했습니다 — 다른 칸만 나란히 봅니다'
-            : `다른 사람이 테마를 ${props.server.themeId}@${props.server.version ?? ''} 으로 바꿨습니다 — 서버 값으로 다시 섭니다`}
+            ? '다른 곳에서 토큰을 변경했습니다. 서로 다른 값만 표시합니다.'
+            : `다른 곳에서 ${props.server.themeId}@${props.server.version ?? ''} 테마로 변경해 저장된 값을 불러옵니다`}
         </Text>
         {props.sameRef && (
           <table className="wb-plain-table">
             <thead>
               <tr>
-                <th scope="col">칸</th>
-                <th scope="col">서버 값</th>
+                <th scope="col">토큰</th>
+                <th scope="col">저장된 값</th>
                 <th scope="col">내 값</th>
               </tr>
             </thead>
@@ -374,11 +374,11 @@ function Conflict(props: {
         )}
         <div className="wb-page-actions">
           <Button color="neutral" disabled={props.busy} onClick={props.onServer}>
-            서버 값으로
+            저장된 값 사용
           </Button>
           {props.sameRef && (
             <Button disabled={props.busy} onClick={props.onMine}>
-              내 값으로 덮기
+              내 값 사용
             </Button>
           )}
         </div>

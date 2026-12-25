@@ -101,7 +101,7 @@ describe('토큰 편집기 — 폼', () => {
   it('무리 차례대로 서고 무리 없는 키는 «기타» 다', async () => {
     renderEditor()
     await ready()
-    const tabs = within(within(editor()).getByRole('tablist', { name: '토큰 무리' })).getAllByRole('tab')
+    const tabs = within(within(editor()).getByRole('tablist', { name: '토큰 분류' })).getAllByRole('tab')
     expect(tabs.map((tab) => tab.textContent)).toEqual(['모양', '색', '기타'])
   })
 
@@ -109,9 +109,9 @@ describe('토큰 편집기 — 폼', () => {
     renderEditor()
     await ready()
     expect(input('주색').value).toBe('#ff0000')
-    expect(within(editor()).getByLabelText<HTMLInputElement>('주색 색 고르기').type).toBe('color')
+    expect(within(editor()).getByLabelText<HTMLInputElement>('주색 색 선택').type).toBe('color')
     expect(input('옅은 색').value).toBe('rgb(1, 2, 3)')
-    expect(within(editor()).queryByLabelText('옅은 색 색 고르기')).toBeNull()
+    expect(within(editor()).queryByLabelText('옅은 색 색 선택')).toBeNull()
     expect(input('모서리').type).toBe('number')
     expect(within(editor()).getByLabelText<HTMLSelectElement>('모서리 단위').value).toBe('px')
     expect(within(editor()).getByLabelText<HTMLSelectElement>('밀도').tagName).toBe('SELECT')
@@ -128,7 +128,7 @@ describe('토큰 편집기 — 폼', () => {
     const field = input('주색').closest('[data-wb-token]')!
     expect(within(field as HTMLElement).getByRole('alert').textContent).toMatch(/색/)
     expect(save().disabled).toBe(true)
-    expect(within(editor()).getByText('고칠 칸이 있습니다 — 주색')).toBeDefined()
+    expect(within(editor()).getByText('값을 확인하세요: 주색')).toBeDefined()
     await waitFor(() => expect(previewTokens()).toContain('--wb-semantic-primary: #2563eb;'))
     // 고치면 사유가 걷힌다.
     type('주색', '#123456')
@@ -146,7 +146,7 @@ describe('토큰 편집기 — 폼', () => {
     expect(save().disabled).toBe(true)
   })
 
-  it('«기본값으로» 는 그 칸을 · «전부 기본값으로» 는 전부를 기본값으로 — 저장 본문에서 빠진다', async () => {
+  it('«기본값으로» 는 그 칸을 · «모두 기본값으로» 는 전부를 기본값으로 — 저장 본문에서 빠진다', async () => {
     const api = renderEditor()
     await ready()
     type('카드 그림자', '0 1px 2px #000')
@@ -160,7 +160,7 @@ describe('토큰 편집기 — 폼', () => {
       { themeId: 'system-admin', version: '0.1.0', tokens: { 'shadow.card': '0 1px 2px #000' }, rev: 3 },
     ])
 
-    fireEvent.click(within(editor()).getByRole('button', { name: '전부 기본값으로' }))
+    fireEvent.click(within(editor()).getByRole('button', { name: '모두 기본값으로' }))
     expect(input('카드 그림자').value).toBe('none')
     fireEvent.click(save())
     await waitFor(() => expect(api.putProjectTheme).toHaveBeenCalledTimes(2))
@@ -183,7 +183,7 @@ describe('토큰 편집기 — 폼', () => {
     expect(input('주색').readOnly).toBe(true)
     expect(within(editor()).getByLabelText<HTMLSelectElement>('밀도').disabled).toBe(true)
     expect(within(editor()).queryByRole('button', { name: '토큰 저장' })).toBeNull()
-    expect(within(editor()).queryByRole('button', { name: '전부 기본값으로' })).toBeNull()
+    expect(within(editor()).queryByRole('button', { name: '모두 기본값으로' })).toBeNull()
   })
 })
 
@@ -215,10 +215,10 @@ describe('토큰 편집기 — 탭', () => {
     type('모서리', '')
     openTab('색')
     expect(isHidden(input('모서리'))).toBe(true)
-    expect(within(editor()).getByRole('tab', { name: '모양 — 고칠 칸 있음' })).toBeDefined()
+    expect(within(editor()).getByRole('tab', { name: '모양 , 입력 오류' })).toBeDefined()
     expect(within(editor()).getByRole('tab', { name: '색' })).toBeDefined()
     expect(save().disabled).toBe(true)
-    expect(within(editor()).getByText('고칠 칸이 있습니다 — 모서리')).toBeDefined()
+    expect(within(editor()).getByText('값을 확인하세요: 모서리')).toBeDefined()
     // 고치면 표지가 걷힌다.
     type('모서리', '6')
     expect(within(editor()).getByRole('tab', { name: '모양' })).toBeDefined()
@@ -230,13 +230,13 @@ describe('토큰 편집기 — 탭', () => {
     for (const name of ['모양', '색', '기타']) {
       openTab(name)
       expect(within(editor()).getByRole('button', { name: '토큰 저장' })).toBeDefined()
-      expect(within(editor()).getByRole('button', { name: '전부 기본값으로' })).toBeDefined()
+      expect(within(editor()).getByRole('button', { name: '모두 기본값으로' })).toBeDefined()
     }
   })
 })
 
 describe('토큰 편집기 — 저장의 실패', () => {
-  it('409 — 다른 칸만 «서버 값 · 내 값» 나란히, «서버 값으로» 는 초안을 서버 값으로 · rev 를 갱신', async () => {
+  it('409 — 다른 칸만 «서버 값 · 내 값» 나란히, «저장된 값 사용» 는 초안을 서버 값으로 · rev 를 갱신', async () => {
     const current = view({ 'semantic.primary': '#00ff00', 'radius.sm': '8px' }, 7)
     const put = vi.fn(async (_id: string, body: { tokens: Record<string, string | number>; rev: number }) => {
       if (put.mock.calls.length === 1) throw new ApiError(409, 'conflict', '다른 곳에서 테마를 먼저 저장했습니다', [], true, current)
@@ -246,23 +246,23 @@ describe('토큰 편집기 — 저장의 실패', () => {
     await ready()
     type('주색', '#0000ff')
     fireEvent.click(save())
-    const conflict = await within(editor()).findByRole('group', { name: '서버 값과 내 값' })
+    const conflict = await within(editor()).findByRole('group', { name: '저장된 값과 내 값' })
     const rows = within(conflict)
       .getAllByRole('row')
       .slice(1)
       .map((row) => row.textContent)
     expect(rows).toEqual(['주색#00ff00#0000ff', '모서리8px4px'])
 
-    fireEvent.click(within(conflict).getByRole('button', { name: '서버 값으로' }))
+    fireEvent.click(within(conflict).getByRole('button', { name: '저장된 값 사용' }))
     expect(input('주색').value).toBe('#00ff00')
-    expect(within(editor()).queryByRole('group', { name: '서버 값과 내 값' })).toBeNull()
+    expect(within(editor()).queryByRole('group', { name: '저장된 값과 내 값' })).toBeNull()
     type('본문 글꼴', 'Pretendard')
     fireEvent.click(save())
     await waitFor(() => expect(put).toHaveBeenCalledTimes(2))
     expect(put.mock.calls[1]![1].rev).toBe(7)
   })
 
-  it('409 — «내 값으로 덮기» 는 서버 rev 로 다시 보낸다', async () => {
+  it('409 — «내 값 사용» 는 서버 rev 로 다시 보낸다', async () => {
     const current = view({ 'semantic.primary': '#00ff00' }, 7)
     const put = vi.fn(async (_id: string, body: { tokens: Record<string, string | number>; rev: number }) => {
       if (put.mock.calls.length === 1) throw new ApiError(409, 'conflict', '다른 곳에서 테마를 먼저 저장했습니다', [], true, current)
@@ -272,11 +272,11 @@ describe('토큰 편집기 — 저장의 실패', () => {
     await ready()
     type('주색', '#0000ff')
     fireEvent.click(save())
-    const conflict = await within(editor()).findByRole('group', { name: '서버 값과 내 값' })
-    fireEvent.click(within(conflict).getByRole('button', { name: '내 값으로 덮기' }))
+    const conflict = await within(editor()).findByRole('group', { name: '저장된 값과 내 값' })
+    fireEvent.click(within(conflict).getByRole('button', { name: '내 값 사용' }))
     await waitFor(() => expect(put).toHaveBeenCalledTimes(2))
     expect(put.mock.calls[1]![1]).toEqual({ themeId: 'system-admin', version: '0.1.0', tokens: { 'semantic.primary': '#0000ff' }, rev: 7 })
-    await waitFor(() => expect(within(editor()).queryByRole('group', { name: '서버 값과 내 값' })).toBeNull())
+    await waitFor(() => expect(within(editor()).queryByRole('group', { name: '저장된 값과 내 값' })).toBeNull())
   })
 
   it('422 — tokens.<키> 사유가 그 칸에 선다', async () => {

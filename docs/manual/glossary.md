@@ -19,6 +19,8 @@ English terms used in the manual and their Korean translations. The Korean colum
 | module | 모듈 | A reusable block of nodes |
 | layout | 레이아웃 | |
 | view state | 화면 상태 | |
+| per-state visibility | 상태별 표시 | Which view states show a node |
+| connect / disconnect (code table) | 연결 / 연결 해제 | Links a node to a code group or item |
 | theme | 테마 | |
 | default theme | 기본테마 | The built-in theme |
 | design token | 토큰 | |
@@ -28,7 +30,10 @@ English terms used in the manual and their Korean translations. The Korean colum
 | invite link | 초대 링크 | |
 | reset link | 재설정 링크 | |
 | member | 멤버 | |
-| role | 역할 | `owner`, `editor`, `viewer` |
+| role | 역할 | |
+| owner | 소유자 | API and CLI value `owner` |
+| editor (role) | 편집자 | API and CLI value `editor` |
+| viewer | 열람자 | API and CLI value `viewer` |
 | export | 내보내기 | |
 | static HTML bundle | 정적 HTML 번들 | |
 | screen image | 화면 이미지 | The screenshot on a PPTX slide |

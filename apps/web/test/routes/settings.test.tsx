@@ -64,7 +64,7 @@ describe('설정 페이지 — 뼈대', () => {
     expect(field('이름').value).toBe('관리자 콘솔')
     expect(field('슬러그').value).toBe('admin')
     expect(field('설명').value).toBe('운영 도구')
-    expect(document.querySelector('main [role="tablist"][aria-label="설정 절"]')).not.toBeNull()
+    expect(document.querySelector('main [role="tablist"][aria-label="설정 메뉴"]')).not.toBeNull()
   })
 
   it('«에디터 열기» 와 빵부스러기의 이름은 프로젝트를 받은 뒤에 선다', async () => {
@@ -127,7 +127,7 @@ describe('설정 페이지 — «일반»', () => {
     await screen.findByRole('heading', { name: '관리자 콘솔 설정' })
     type('이름', '')
     fireEvent.click(screen.getByRole('button', { name: '저장' }))
-    await screen.findByText('이름과 슬러그는 비울 수 없습니다')
+    await screen.findByText('이름과 슬러그를 입력하세요')
     expect(updateProject).not.toHaveBeenCalled()
   })
 
@@ -139,7 +139,7 @@ describe('설정 페이지 — «일반»', () => {
     expect((screen.getByRole('button', { name: '저장' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('슬러그 409 는 슬러그 칸 옆에 «이미 쓰는 슬러그입니다»', async () => {
+  it('슬러그 409 는 슬러그 칸 옆에 «이미 사용 중인 슬러그입니다»', async () => {
     renderSettings({
       updateProject: async () => {
         throw new ApiError(409, 'conflict', '이미 사용 중인 슬러그입니다')
@@ -148,7 +148,7 @@ describe('설정 페이지 — «일반»', () => {
     await screen.findByRole('heading', { name: '관리자 콘솔 설정' })
     type('슬러그', 'taken')
     fireEvent.click(screen.getByRole('button', { name: '저장' }))
-    const alert = await screen.findByText('이미 쓰는 슬러그입니다')
+    const alert = await screen.findByText('이미 사용 중인 슬러그입니다')
     expect(inputBeside(alert)).toBe(field('슬러그'))
     // 친 값은 남는다 — 고칠 자리를 잃지 않는다.
     expect(field('슬러그').value).toBe('taken')

@@ -43,7 +43,7 @@ export function staticBundleLoader(map: Record<string, StaticBundle> = { [refKey
       calls.push(key)
       const bundle = bundles.get(key)
       if (bundle === undefined) return Promise.resolve({ status: 'failed', reason: `시험용 로더에 ${key} 가 없습니다` })
-      if (bundle === 'fail') return Promise.resolve({ status: 'failed', reason: `테마 번들을 받지 못했습니다(${key})` })
+      if (bundle === 'fail') return Promise.resolve({ status: 'failed', reason: `테마 파일을 불러오지 못했습니다(${key})` })
       if (bundle === 'hang') {
         return new Promise((resolve) => hanging.set(key, [...(hanging.get(key) ?? []), resolve]))
       }

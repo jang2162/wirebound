@@ -18,7 +18,7 @@ import { Loading, fieldError } from '../shell/page-parts'
 import { useConfirmSession } from '../session/session-context'
 import { checkNewPassword, PasswordFields } from '../account/new-password-fields'
 
-const CHECK_FAILED = '초대 링크를 확인하지 못했습니다 — 잠시 뒤 다시 열어 보세요'
+const CHECK_FAILED = '초대 링크를 확인하지 못했습니다. 잠시 뒤 다시 여세요.'
 const SIGNUP_FAILED = '가입하지 못했습니다'
 const EMPTY_EMAIL = '이메일을 입력하세요'
 const EMPTY_NAME = '이름을 입력하세요'
@@ -73,7 +73,7 @@ export function InviteRoute(): ReactElement {
 
   return (
     <Gate>
-      {link.kind === 'checking' && <Loading>초대 링크를 확인하는 중…</Loading>}
+      {link.kind === 'checking' && <Loading>초대 링크를 확인하는 중</Loading>}
       {link.kind === 'unusable' && (
         <Alert color="danger" live="assertive">
           {link.message}
@@ -87,7 +87,7 @@ export function InviteRoute(): ReactElement {
       {link.kind === 'usable' && (
         <>
           <Text as="p" color="muted">
-            초대받은 계정을 만듭니다
+            가입할 계정 정보를 입력하세요
           </Text>
           <form
             className="wb-page-stack"

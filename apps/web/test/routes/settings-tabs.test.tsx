@@ -30,7 +30,7 @@ async function renderSettings(options: { role?: ProjectRole; query?: string } = 
     }),
     route: `/projects/p-1/settings${options.query ?? ''}`,
   })
-  await screen.findByRole('tablist', { name: '설정 절' })
+  await screen.findByRole('tablist', { name: '설정 메뉴' })
 }
 
 const tabNames = (): string[] => screen.getAllByRole('tab').map((tab) => tab.textContent ?? '')
@@ -50,9 +50,9 @@ const sectionIn = (panel: HTMLElement): string =>
   document.getElementById(panel.querySelector('section')?.getAttribute('aria-labelledby') ?? '')?.textContent ?? ''
 
 describe('설정 절 목차 — 접근 이름과 이음', () => {
-  it('가로 탭 목록 «설정 절» 에 탭 넷 · 탭은 제 판을 가리키고 판은 탭을 이름으로 갖는다 · 고른 판 하나만 보인다', async () => {
+  it('가로 탭 목록 «설정 메뉴» 에 탭 넷 · 탭은 제 판을 가리키고 판은 탭을 이름으로 갖는다 · 고른 판 하나만 보인다', async () => {
     await renderSettings()
-    const list = screen.getByRole('tablist', { name: '설정 절' })
+    const list = screen.getByRole('tablist', { name: '설정 메뉴' })
     expect(list.getAttribute('aria-orientation')).toBe('horizontal')
     expect(tabNames()).toEqual(OWNER_TABS)
     for (const tab of screen.getAllByRole('tab')) {
@@ -135,7 +135,7 @@ describe('설정 절 목차 — 키보드', () => {
 
   it('다른 키는 고른 탭을 안 바꾼다', async () => {
     await renderSettings()
-    fireEvent.keyDown(screen.getByRole('tablist', { name: '설정 절' }), { key: 'a' })
+    fireEvent.keyDown(screen.getByRole('tablist', { name: '설정 메뉴' }), { key: 'a' })
     expect(selectedTab()).toBe('일반')
   })
 })

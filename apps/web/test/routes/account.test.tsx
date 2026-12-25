@@ -15,16 +15,16 @@ import { currentPath, fakeApi, renderWithProviders, unauthenticatedError } from 
 const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터' }
 
 /** 화면 문안은 구현에서 import 하지 않는다 — 문안이 바뀌어도 테스트가 따라가 버린다. */
-const CHANGED = '비밀번호를 바꿨습니다. 다른 기기의 로그인은 끊겼습니다.'
-const MISMATCH = '새 비밀번호 두 칸이 다릅니다'
-const WRONG = '지금 비밀번호가 맞지 않습니다'
+const CHANGED = '비밀번호를 변경했습니다. 다른 기기에서는 로그아웃됩니다.'
+const MISMATCH = '새 비밀번호가 서로 다릅니다'
+const WRONG = '현재 비밀번호가 올바르지 않습니다'
 
 function wrongPasswordError(): ApiError {
   return new ApiError(
     401,
     'unauthenticated',
     '이메일 또는 비밀번호가 올바르지 않습니다',
-    [{ path: 'currentPassword', code: 'wrong-password', message: '지금 비밀번호가 맞지 않습니다' }],
+    [{ path: 'currentPassword', code: 'wrong-password', message: '현재 비밀번호가 올바르지 않습니다' }],
     true,
   )
 }
@@ -46,18 +46,18 @@ function server(overrides: Partial<ApiClient> = {}) {
 }
 
 function passwordSection(): HTMLElement {
-  return screen.getByRole('region', { name: '비밀번호 바꾸기', hidden: true })
+  return screen.getByRole('region', { name: '비밀번호 변경', hidden: true })
 }
 
 function fill(current: string, next: string, again: string): void {
   const section = passwordSection()
-  fireEvent.change(within(section).getByLabelText('지금 비밀번호'), { target: { value: current } })
+  fireEvent.change(within(section).getByLabelText('현재 비밀번호'), { target: { value: current } })
   fireEvent.change(within(section).getByLabelText('새 비밀번호'), { target: { value: next } })
   fireEvent.change(within(section).getByLabelText('새 비밀번호 확인'), { target: { value: again } })
 }
 
 function submit(): void {
-  fireEvent.click(within(passwordSection()).getByRole('button', { name: '비밀번호 바꾸기' }))
+  fireEvent.click(within(passwordSection()).getByRole('button', { name: '비밀번호 변경' }))
 }
 
 async function openAccount(client: ApiClient): Promise<void> {
@@ -75,7 +75,7 @@ describe('계정 설정 화면', () => {
     within(profile).getByText('me@example.com')
     passwordSection()
     screen.getByRole('region', { name: 'API 토큰', hidden: true })
-    await screen.findByText('만든 API 토큰이 없습니다')
+    await screen.findByText('API 토큰이 없습니다')
   })
 
   it('옛 주소 `/tokens` 는 `/account` 로 넘어간다', async () => {
@@ -103,7 +103,7 @@ describe('비밀번호 바꾸기', () => {
     submit()
     await within(passwordSection()).findByText(CHANGED)
     expect(calls.change).toEqual([['password1234', 'newpassword5678']])
-    for (const label of ['지금 비밀번호', '새 비밀번호', '새 비밀번호 확인']) {
+    for (const label of ['현재 비밀번호', '새 비밀번호', '새 비밀번호 확인']) {
       expect((within(passwordSection()).getByLabelText(label) as HTMLInputElement).value, label).toBe('')
     }
   })

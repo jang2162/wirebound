@@ -85,7 +85,7 @@ function Control(props: {
             <input
               className="wb-token-color"
               type="color"
-              aria-label={`${decl.label} 색 고르기`}
+              aria-label={`${decl.label} 색 선택`}
               value={text.toLowerCase()}
               disabled={readOnly}
               onChange={(e) => onChange(e.target.value)}

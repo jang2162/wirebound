@@ -11,7 +11,7 @@ export const PASSWORD_MIN = 8
 export const PASSWORD_MAX = 200
 export const PASSWORD_TOO_SHORT = `비밀번호는 ${PASSWORD_MIN}자 이상이어야 합니다`
 export const PASSWORD_TOO_LONG = `비밀번호는 ${PASSWORD_MAX}자 이하여야 합니다`
-export const PASSWORD_MISMATCH = '두 비밀번호가 다릅니다'
+export const PASSWORD_MISMATCH = '비밀번호가 서로 다릅니다'
 
 /** 보내기 전 판정 — 문제가 없으면 `null`. */
 export function checkNewPassword(password: string, confirm: string): string | null {

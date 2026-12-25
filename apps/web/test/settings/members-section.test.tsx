@@ -91,7 +91,7 @@ describe('멤버 절 — 목록', () => {
       const section = await open(client)
       const bob = row(section, '밥')
       within(bob).getByText(isolate('u-2@example.com'))
-      expect(bob.textContent).toContain('editor')
+      expect(bob.textContent).toContain('편집자')
       expect(calls.list).toBe(1)
     })
   }
@@ -164,9 +164,9 @@ describe('멤버 절 — owner', () => {
   it('제외는 확인을 한 번 더 받는다 — 첫 누름은 요청 0, 확정하면 `removeMember` 한 번 · 줄이 빠진다', async () => {
     const { client, calls } = server('owner')
     const section = await open(client)
-    fireEvent.click(within(row(section, '밥')).getByRole('button', { name: `${isolate('밥')} 제외` }))
+    fireEvent.click(within(row(section, '밥')).getByRole('button', { name: `${isolate('밥')} 내보내기` }))
     expect(calls.remove).toEqual([])
-    fireEvent.click(screen.getByRole('button', { name: `${isolate('밥')} 제외 확정` }))
+    fireEvent.click(screen.getByRole('button', { name: `내보내기` }))
     await waitFor(() => expect(within(section).queryByText(isolate('u-2@example.com'))).toBeNull())
     expect(calls.remove).toEqual([['p-1', 'u-2']])
   })
@@ -174,16 +174,16 @@ describe('멤버 절 — owner', () => {
   it('제외 확정은 연타의 둘째 누름(`detail > 1`)을 버린다', async () => {
     const { client, calls } = server('owner')
     const section = await open(client)
-    fireEvent.click(within(row(section, '밥')).getByRole('button', { name: `${isolate('밥')} 제외` }))
-    press(screen.getByRole('button', { name: `${isolate('밥')} 제외 확정` }), 2)
+    fireEvent.click(within(row(section, '밥')).getByRole('button', { name: `${isolate('밥')} 내보내기` }))
+    press(screen.getByRole('button', { name: `내보내기` }), 2)
     expect(calls.remove).toEqual([])
   })
 
   it('마지막 owner 제외(409)는 서버 문장을 보이고 줄은 남는다', async () => {
     const { client, calls } = server('owner')
     const section = await open(client)
-    fireEvent.click(within(row(section, '테스터')).getByRole('button', { name: `${isolate('테스터')} 제외` }))
-    fireEvent.click(screen.getByRole('button', { name: `${isolate('테스터')} 제외 확정` }))
+    fireEvent.click(within(row(section, '테스터')).getByRole('button', { name: `${isolate('테스터')} 내보내기` }))
+    fireEvent.click(screen.getByRole('button', { name: `내보내기` }))
     await within(section).findByText(LAST_OWNER)
     expect(calls.remove).toHaveLength(1)
     row(section, '테스터')
@@ -208,8 +208,8 @@ describe('멤버 절 — 나를 바꾸면 설정 페이지가 권한을 다시 �
   it('owner 가 둘일 때 나를 빼면 프로젝트를 다시 받고 — 이제 비멤버라 «찾을 수 없음» 이다', async () => {
     const { client, calls } = server('owner', [member('u-2', '밥', 'owner')])
     const section = await open(client)
-    fireEvent.click(within(row(section, '테스터')).getByRole('button', { name: `${isolate('테스터')} 제외` }))
-    fireEvent.click(screen.getByRole('button', { name: `${isolate('테스터')} 제외 확정` }))
+    fireEvent.click(within(row(section, '테스터')).getByRole('button', { name: `${isolate('테스터')} 내보내기` }))
+    fireEvent.click(screen.getByRole('button', { name: `내보내기` }))
     await screen.findByText('프로젝트를 찾을 수 없습니다')
     expect(calls.getProject).toBe(2)
     expect(screen.queryByRole('region', { name: '멤버', hidden: true })).toBeNull()

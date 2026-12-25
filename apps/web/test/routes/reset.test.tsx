@@ -30,13 +30,13 @@ function fill(password: string, confirm = password): void {
 }
 
 const submit = (): void => {
-  fireEvent.click(screen.getByRole('button', { name: '비밀번호 바꾸기' }))
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 변경' }))
 }
 
 describe('비밀번호 재설정 화면', () => {
   it('누구의 비밀번호인지 말하고 두 칸을 그린다', async () => {
     open(client())
-    await screen.findByText(`${isolate('대상')}(${isolate('target@example.com')})의 새 비밀번호를 정합니다`)
+    await screen.findByText(`${isolate('대상')}(${isolate('target@example.com')})의 새 비밀번호를 입력하세요`)
     expect(screen.getByLabelText('비밀번호(8자 이상)')).toBeTruthy()
     expect(screen.getByLabelText('비밀번호 확인')).toBeTruthy()
   })

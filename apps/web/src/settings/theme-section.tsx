@@ -64,7 +64,7 @@ export function ThemeSection(props: { project: ProjectView }): ReactElement {
   }, [])
 
   return (
-    <PageSection title="테마">
+    <PageSection title="테마" titleHidden>
       {state.status === 'loading' && <Loading />}
       {state.status === 'failed' && <LoadFailed onRetry={() => void reload()}>{state.message}</LoadFailed>}
       {state.status === 'ready' && (
@@ -73,7 +73,7 @@ export function ThemeSection(props: { project: ProjectView }): ReactElement {
           {canChoose && state.view.themeId !== null && state.view.version !== null && (
             <div className="wb-page-stack">
               <Heading level={3} size="title">
-                테마 바꾸기
+                테마 변경
               </Heading>
               <ThemeChooser projectId={projectId} view={state.view} onSaved={saved} onStale={() => void reload()} />
             </div>
@@ -99,7 +99,7 @@ function CurrentTheme(props: { view: ProjectThemeView }): ReactElement {
   if (view.themeId === null || view.version === null) {
     return (
       <Text as="p" color="muted">
-        고정된 테마가 없습니다 — 서버가 다음 기동에 시스템 테마로 채웁니다
+        테마가 없습니다. 서버를 다시 시작하면 기본테마가 적용됩니다.
       </Text>
     )
   }
@@ -107,14 +107,14 @@ function CurrentTheme(props: { view: ProjectThemeView }): ReactElement {
   const total = view.manifest === null ? null : Object.keys(view.manifest.tokens.items).length
   const changed = Object.keys(view.tokens).length
   return (
-    <div className="wb-summary" role="group" aria-label="지금 테마">
+    <div className="wb-summary" role="group" aria-label="현재 테마">
       {uiIcon('themes', 'sm')}
       <div>
         <Text as="p" weight="semibold">
           {`${view.latestName ?? view.manifest?.name ?? view.themeId} ${view.themeId}@${view.version}`}
         </Text>
         <Text as="p" size="sm" color="muted">
-          {total === null ? `바꾼 토큰 ${changed}개` : `바꾼 토큰 ${changed} / ${total}개`}
+          {total === null ? `변경한 토큰 ${changed}개` : `변경한 토큰 ${changed} / ${total}개`}
           {newer && <Badge color="info" className="wb-badge">{`새 버전 ${view.latest}`}</Badge>}
         </Text>
       </div>

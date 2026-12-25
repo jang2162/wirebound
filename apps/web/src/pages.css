@@ -254,13 +254,6 @@
   align-items: center;
   gap: 8px;
 }
-.wb-card-slug {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 /* 늘인 이름 링크 위에 선다. */
 .wb-card-action {
   position: relative;

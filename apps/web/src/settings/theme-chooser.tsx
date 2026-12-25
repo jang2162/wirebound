@@ -21,10 +21,10 @@ import type { ProjectThemeView, ThemeImpact, ThemePackageSummary, ThemeRef } fro
 import { Loading } from '../shell/page-parts'
 
 const LIST_FAILURE = '테마 목록을 불러오지 못했습니다'
-const PREPARE_FAILURE = '바꿀 판을 읽지 못했습니다'
-const SAVE_FAILURE = '테마를 바꾸지 못했습니다'
-const STALE = '다른 사람이 먼저 바꿨습니다 — 지금 값을 다시 읽었습니다'
-const HIDDEN = '이 판은 숨겨져 고를 수 없습니다'
+const PREPARE_FAILURE = '변경할 버전을 불러오지 못했습니다'
+const SAVE_FAILURE = '테마를 변경하지 못했습니다'
+const STALE = '다른 곳에서 테마를 변경했습니다. 현재 테마를 확인하세요.'
+const HIDDEN = '숨긴 버전이라 선택할 수 없습니다'
 
 interface VersionOption {
   version: string
@@ -48,7 +48,7 @@ function themeOptions(packages: readonly ThemePackageSummary[], current: ThemeRe
     name: pkg.name,
     versions: pkg.versions.map((v) => {
       const pinned = pkg.themeId === current.themeId && v.version === current.version
-      const tags = [...(pinned ? ['지금'] : []), ...(v.hidden ? ['숨김'] : [])]
+      const tags = [...(pinned ? ['현재'] : []), ...(v.hidden ? ['숨김'] : [])]
       return {
         version: v.version,
         label: tags.length === 0 ? v.version : `${v.version} (${tags.join(' · ')})`,
@@ -63,7 +63,7 @@ function themeOptions(packages: readonly ThemePackageSummary[], current: ThemeRe
     themes.push(mine)
   }
   if (!mine.versions.some((v) => v.version === current.version)) {
-    mine.versions.push({ version: current.version, label: `${current.version} (지금)`, disabled: false })
+    mine.versions.push({ version: current.version, label: `${current.version} (현재)`, disabled: false })
   }
   return themes
 }
@@ -169,7 +169,7 @@ export function ThemeChooser(props: {
       const { tokens } = migrateTokens(props.view.manifest, manifest, props.view.tokens)
       const saved = await api.putProjectTheme(props.projectId, { ...picked, tokens, rev: props.view.rev })
       props.onSaved(saved)
-      setMessage('테마를 바꿨습니다')
+      setMessage('테마를 변경했습니다')
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'conflict') {
         setMessage(STALE)
@@ -193,7 +193,7 @@ export function ThemeChooser(props: {
     )
   }
   if (packages === null) {
-    return <Loading>테마 목록을 불러오는 중…</Loading>
+    return <Loading>테마 목록을 불러오는 중</Loading>
   }
 
   const pickedTheme = themes.find((t) => t.themeId === picked.themeId)
@@ -227,10 +227,10 @@ export function ThemeChooser(props: {
         </Field>
       </div>
       {changing && (
-        <Card role="group" aria-label="테마 바꾸기 확인">
+        <Card role="group" aria-label="테마 변경 확인">
           <CardBody className="wb-page-stack">
-            <Text as="p" weight="semibold">{`${picked.themeId}@${picked.version} 으로 바꿉니다`}</Text>
-            {prepared.status === 'loading' && <Loading>바꾸면 무엇이 달라지는지 읽는 중…</Loading>}
+            <Text as="p" weight="semibold">{`${picked.themeId}@${picked.version} 테마로 변경할까요?`}</Text>
+            {prepared.status === 'loading' && <Loading>변경 내용을 확인하는 중</Loading>}
             {prepared.status === 'failed' && (
               <Alert color="danger" live="assertive">
                 {prepared.message}
@@ -238,11 +238,11 @@ export function ThemeChooser(props: {
             )}
             {prepared.status === 'ready' && (
               <>
-                <Text as="p">{`이어짐 ${prepared.impact.tokens.kept} · 버려짐 ${prepared.impact.tokens.dropped} · 기본값 ${prepared.impact.tokens.defaulted}`}</Text>
+                <Text as="p">{`토큰 유지 ${prepared.impact.tokens.kept} · 삭제 ${prepared.impact.tokens.dropped} · 기본값 ${prepared.impact.tokens.defaulted}`}</Text>
                 {prepared.impact.variants.length > 0 && (
-                  <ul className="wb-lines" aria-label="없는 variant 를 쓰는 페이지">
+                  <ul className="wb-lines" aria-label="없는 variant를 쓰는 페이지">
                     {prepared.impact.variants.map((page) => (
-                      <li key={page.pageId}>{`${page.title} — 없는 variant ${page.count}개`}</li>
+                      <li key={page.pageId}>{`${page.title}: 없는 variant ${page.count}개`}</li>
                     ))}
                   </ul>
                 )}
@@ -258,7 +258,7 @@ export function ThemeChooser(props: {
                   if (prepared.status === 'ready') void apply(prepared.manifest)
                 }}
               >
-                바꾸기
+                변경
               </Button>
             </div>
           </CardBody>

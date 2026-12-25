@@ -92,14 +92,14 @@ describe('createScriptBundleLoader', () => {
     scripts()[0]!.dispatchEvent(new Event('error'))
     const result = await pending
     expect(result.status).toBe('failed')
-    expect(result.status === 'failed' && result.reason).toBe('테마 번들을 받지 못했습니다(system-admin@0.1.0)')
+    expect(result.status === 'failed' && result.reason).toBe('테마 파일을 불러오지 못했습니다(system-admin@0.1.0)')
   })
 
   it('load 뒤에 등록한 정의가 없으면 failed', async () => {
     const loader = createScriptBundleLoader(document)
     const pending = loader.load(REF)
     runScript(scripts()[0]!, null)
-    expect(await pending).toEqual({ status: 'failed', reason: '테마 번들이 등록하지 않았습니다(system-admin@0.1.0)' })
+    expect(await pending).toEqual({ status: 'failed', reason: '테마 파일이 올바르지 않습니다(system-admin@0.1.0)' })
   })
 
   it('한도를 넘기면 failed — 늦게 온 등록은 다음 적재에 새지 않는다', async () => {
@@ -107,7 +107,7 @@ describe('createScriptBundleLoader', () => {
     const loader = createScriptBundleLoader(document)
     const pending = loader.load(REF)
     vi.advanceTimersByTime(BUNDLE_DEADLINE_MS)
-    expect(await pending).toEqual({ status: 'failed', reason: '테마 번들이 10초 안에 오지 않았습니다(system-admin@0.1.0)' })
+    expect(await pending).toEqual({ status: 'failed', reason: '테마 파일을 10초 안에 불러오지 못했습니다(system-admin@0.1.0)' })
     // 늦게 돈 스크립트가 등록하고 load 를 쏜다 — 그 정의는 버려져야 한다.
     runScript(scripts()[0]!, definition('late'))
     const next = loader.load(OTHER)
@@ -125,7 +125,7 @@ describe('createScriptBundleLoader', () => {
     runtime().register(definition('late'))
     const silent = loader.load(OTHER)
     runScript(scripts()[1]!, null)
-    expect(await silent).toEqual({ status: 'failed', reason: '테마 번들이 등록하지 않았습니다(acme@1.0.0)' })
+    expect(await silent).toEqual({ status: 'failed', reason: '테마 파일이 올바르지 않습니다(acme@1.0.0)' })
     expect(warn.mock.calls).toEqual([['테마 번들 스크립트 밖에서 온 등록을 버렸습니다']])
     warn.mockRestore()
   })
@@ -198,7 +198,7 @@ describe('withServerManifest', () => {
   })
 
   it('실패는 그대로 넘긴다', () => {
-    const failed = { status: 'failed', reason: '테마 번들을 받지 못했습니다(acme@1.0.0)' } as const
+    const failed = { status: 'failed', reason: '테마 파일을 불러오지 못했습니다(acme@1.0.0)' } as const
     expect(withServerManifest(failed, server)).toBe(failed)
   })
 })

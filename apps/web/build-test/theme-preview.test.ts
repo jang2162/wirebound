@@ -26,7 +26,7 @@ async function shownExample(page: Page): Promise<string | null> {
 }
 
 async function openExamples(page: Page): Promise<void> {
-  await page.getByRole('radiogroup', { name: '미리보기 보기' }).getByText('예제 페이지', { exact: true }).click()
+  await page.getByRole('radiogroup', { name: '미리보기 종류' }).getByText('예제 페이지', { exact: true }).click()
   await poll(
     '예제 첫 장',
     () => shownExample(page),
@@ -79,11 +79,11 @@ describe.skipIf(!전제.ok)('테마 미리보기 — 실브라우저', () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     try {
       await page.goto(settings())
-      const colorTab = page.getByRole('tablist', { name: '토큰 무리' }).getByRole('tab', { name: '색', exact: true })
+      const colorTab = page.getByRole('tablist', { name: '토큰 분류' }).getByRole('tab', { name: '색', exact: true })
       await colorTab.waitFor()
       // 판 카나리아 — 첫 탭이 «색» 이고 그 탭이 가장 긴 무리다(기본테마 manifest).
       expect(await colorTab.getAttribute('aria-selected')).toBe('true')
-      const tabs = page.getByRole('tablist', { name: '토큰 무리' }).getByRole('tab')
+      const tabs = page.getByRole('tablist', { name: '토큰 분류' }).getByRole('tab')
       expect(await tabs.count()).toBeGreaterThanOrEqual(4)
       const fields = await page.locator('[role="tabpanel"] [role="tabpanel"]:not([hidden]) [data-wb-token]').count()
       expect(fields).toBeGreaterThanOrEqual(8)

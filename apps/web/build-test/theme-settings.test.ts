@@ -114,7 +114,7 @@ describe.skipIf(!전제.ok)('설정 페이지의 토큰 편집', () => {
         (value) => value === COLOR.value,
       )
       await primary.fill('#12')
-      await page.getByText(`고칠 칸이 있습니다 — ${COLOR.label}`).waitFor()
+      await page.getByText(`값을 확인하세요: ${COLOR.label}`).waitFor()
       expect(await page.getByRole('button', { name: '토큰 저장' }).isDisabled()).toBe(true)
       await page.waitForTimeout(200)
       expect(await previewVar(page, COLOR.cssVar)).toBe(COLOR.value)

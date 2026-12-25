@@ -48,7 +48,7 @@ async function openDanger(): Promise<HTMLElement> {
   return section
 }
 
-const confirmButton = (): HTMLButtonElement => screen.getByRole('button', { name: '삭제 확정' }) as HTMLButtonElement
+const confirmButton = (): HTMLButtonElement => screen.getByRole('button', { name: '삭제' }) as HTMLButtonElement
 const type = (value: string): void => {
   fireEvent.change(screen.getByLabelText(TYPE_NAME), { target: { value } })
 }
@@ -116,7 +116,7 @@ describe('위험 구역 — 삭제 확인', () => {
   it('무엇이 함께 사라지는지 알린다', async () => {
     renderSettings()
     await openDanger()
-    screen.getByText(/메뉴·페이지·편집 이력.*함께 사라집니다/)
+    screen.getByText(/메뉴, 페이지, 편집 이력.*삭제되며/)
   })
 
   it('Esc 로 닫힌다 · 요청 0', async () => {
@@ -130,7 +130,7 @@ describe('위험 구역 — 삭제 확인', () => {
   it('취소로 닫힌다', async () => {
     renderSettings()
     await openDanger()
-    fireEvent.click(screen.getByRole('button', { name: '삭제 취소' }))
+    fireEvent.click(screen.getByRole('button', { name: '취소' }))
     await waitFor(() => expect(screen.queryByLabelText(TYPE_NAME)).toBeNull())
   })
 })

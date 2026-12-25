@@ -27,8 +27,8 @@ const SERVER_MESSAGE = '프로젝트 저장소가 응답하지 않습니다 [T5-
  * 화면의 문안을 여기 한 번 더 적어 둔다. 구현에서 상수를 import하면 문안이 엉뚱하게
  * 바뀌어도 테스트가 따라가 버려서, 사용자가 보는 문장을 아무도 지키지 않게 된다.
  */
-const EMPTY_NOTICE = '참여 중인 프로젝트가 없습니다'
-const LOADING_NOTICE = '불러오는 중…'
+const EMPTY_NOTICE = '프로젝트가 없습니다'
+const LOADING_NOTICE = '불러오는 중'
 const UNKNOWN_FAILURE = '프로젝트 목록을 불러오지 못했습니다'
 
 function project(overrides: Partial<ProjectListItem> = {}): ProjectListItem {
@@ -257,12 +257,12 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     renderList(async () => ROWS)
     await screen.findByText('관리자 콘솔')
     const a = card('관리자 콘솔')
-    expect(a.querySelector('[data-role]')?.textContent).toBe('owner')
+    expect(a.querySelector('[data-role]')?.textContent).toBe('소유자')
     expect(a.textContent).toContain('멤버 3명')
     expect(a.querySelector('time')?.textContent).toBe('1시간 전')
     expect(within(a).getByRole('link', { name: '관리자 콘솔 설정' }).getAttribute('href')).toBe('/projects/p-a/settings')
     expect(card('고객 포털').querySelector('time')?.textContent).toBe('5분 전')
-    expect(card('가나 보고서').querySelector('[data-role]')?.textContent).toBe('viewer')
+    expect(card('가나 보고서').querySelector('[data-role]')?.textContent).toBe('열람자')
     expect(card('가나 보고서').querySelector('time')?.textContent).toBe('2일 전')
   })
 
@@ -273,20 +273,16 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     expect((screen.getByLabelText('정렬') as HTMLSelectElement).value).toBe('updated')
   })
 
-  /** 수는 제목 곁 · 슬러그는 카드 바닥 줄(보조 단추 앞) — 이름 밑에는 설명만(없으면 비운다). */
-  it('프로젝트 수는 제목 곁에 서고, 슬러그는 이름 밑이 아니라 카드 바닥 줄에 선다', async () => {
+  /** 수는 제목 곁 · 이름 밑에는 설명만(없으면 비운다). */
+  it('프로젝트 수는 제목 곁에 서고, 슬러그는 카드에 없다(설정에서 본다)', async () => {
     renderList(async () => ROWS)
     await screen.findByText('관리자 콘솔')
     const heading = screen.getByRole('heading', { level: 1, name: '프로젝트' })
     const card = within(content()).getByRole('link', { name: '고객 포털 열기' }).closest('li')!
     expect({
       note: heading.parentElement?.querySelector('[data-wb-count]')?.textContent ?? null,
-      slugRow: card
-        .querySelector('[data-wb-slug]')
-        ?.closest('[data-wb-foot]')
-        ?.contains(within(card).getByRole('link', { name: '고객 포털 설정' })),
-      slugText: card.querySelector('[data-wb-slug]')?.textContent ?? null,
-    }).toEqual({ note: '3개', slugRow: true, slugText: 'portal' })
+      slug: card.textContent?.includes('portal'),
+    }).toEqual({ note: '3개', slug: false })
   })
 
   it('검색 결과가 없으면 «검색 결과가 없습니다» — 빈 목록의 안내와 다른 문장이다', async () => {
@@ -299,7 +295,7 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     expect(content().querySelector('[data-wb-count]')?.textContent).toBe('3개 중 0개')
   })
 
-  it('검색 칸의 «지우기» 가 글과 거름을 함께 비운다', async () => {
+  it('검색 칸의 «삭제» 가 글과 거름을 함께 비운다', async () => {
     renderList(async () => ROWS)
     await screen.findByText('관리자 콘솔')
     fireEvent.change(screen.getByLabelText('검색'), { target: { value: '없는 글자' } })
@@ -351,7 +347,7 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
     expect(box.value).toBe('')
   })
 
-  it('조합 중에 «지우기» 를 누르면 주소의 검색 글도 비운다 — 부품이 포커스를 칸에 남겨 조합의 끝이 안 온다', async () => {
+  it('조합 중에 «삭제» 를 누르면 주소의 검색 글도 비운다 — 부품이 포커스를 칸에 남겨 조합의 끝이 안 온다', async () => {
     renderList(async () => ROWS)
     await screen.findByText('관리자 콘솔')
     const box = screen.getByLabelText('검색') as HTMLInputElement
@@ -381,8 +377,6 @@ describe('카드 격자 · 검색 · 거름 · 정렬', () => {
 describe('추가 카드 · 열기 · 톱니 설정', () => {
   const ROWS = [project({ id: 'p-a', name: '관리자 콘솔' }), project({ id: 'p-b', name: '고객 포털', slug: 'portal' })]
   const ADD = { name: '프로젝트 추가' }
-  /** 빈 목록의 보조 글 — 화면 문안이라 여기 한 번 더 적는다(`EMPTY_NOTICE` 위 주석과 같은 까닭). */
-  const EMPTY_HINT = '«프로젝트 추가» 카드로 첫 프로젝트를 만드세요'
 
   function grid(): HTMLElement {
     return within(content()).getByRole('list', { name: '프로젝트' })
@@ -418,8 +412,7 @@ describe('추가 카드 · 열기 · 톱니 설정', () => {
     await screen.findByText(EMPTY_NOTICE)
     expect(within(grid()).getAllByRole('listitem')).toHaveLength(1)
     expect(within(grid()).getByRole('button', ADD)).toBeTruthy()
-    const hint = within(content()).getByText(EMPTY_HINT).textContent ?? ''
-    expect(hint).not.toMatch(/새 프로젝트/)
+    expect(content().textContent).not.toMatch(/새 프로젝트/)
   })
 
   it('조회에 실패해도 추가 카드로 만든다 — 만들면 그 프로젝트로 간다', async () => {

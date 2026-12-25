@@ -88,7 +88,7 @@ export function ThemePreview(props: {
     // 틀이 높이를 창에 묶고 안쪽 상자가 스크롤한다(`pages.css` 의 `.wb-preview-frame`).
     <div ref={frameBox} className="wb-preview-frame" data-wb-preview-frame="">
       <div className="wb-page-bar">
-        <SegmentedControl aria-label="미리보기 보기" size="sm" value={view} onChange={(next) => setView(next as PreviewView)}>
+        <SegmentedControl aria-label="미리보기 종류" size="sm" value={view} onChange={(next) => setView(next as PreviewView)}>
           {VIEWS.map((one) => (
             <Segment key={one.id} value={one.id}>
               {one.label}
@@ -113,10 +113,10 @@ export function ThemePreview(props: {
         )}
       </div>
       <div ref={box} className="wb-preview" role="region" aria-label="미리보기">
-        {!ready && <Loading>미리보기를 불러오는 중…</Loading>}
+        {!ready && <Loading>미리보기를 불러오는 중</Loading>}
         {ready && bundle.failure !== null && (
           <Alert color="warn" live="polite">
-            {`테마를 불러오지 못해 기본 모양으로 보입니다 — ${bundle.failure}`}
+            {`테마를 불러오지 못해 기본 모양으로 표시합니다. ${bundle.failure}`}
           </Alert>
         )}
         {ready && (

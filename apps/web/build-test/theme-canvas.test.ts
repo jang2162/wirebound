@@ -208,7 +208,7 @@ describe.skipIf(!전제.ok)('캔버스의 프로젝트 테마', () => {
     })
     try {
       await page.goto(`/projects/${project.id}/pages/${project.first}`)
-      await page.getByText(/테마를 불러오지 못해 기본 모양으로 그립니다/).waitFor()
+      await page.getByText(/테마를 불러오지 못해 기본 모양으로 표시합니다/).waitFor()
       await canvasFrame(page).locator('body', { hasText: '원문' }).waitFor()
       expect(await sampleCard(page)).toBe(false)
       expect(await canvasSheets(page)).toEqual(['style:base', 'style:tokens'])

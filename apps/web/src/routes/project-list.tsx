@@ -23,11 +23,12 @@
  * 그리기만 한다 — 판정이 컴포넌트 안에 흩어지면 케이스가 화면을 지나야만 재진다.
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { Badge, Button, Card, CardBody, EmptyState, Field, Link, NativeSelect, SearchInput, Text } from '@develma/ui'
+import { Button, Card, CardBody, EmptyState, Field, Link, NativeSelect, SearchInput, Text } from '@develma/ui'
 import { createPortal } from 'react-dom'
 import { useLocation, useSearchParams } from 'react-router'
 import { SignedOut } from '../api/failure'
 import type { ProjectListItem, ProjectRole } from '../api/types'
+import { ROLE_NAMES, roleName } from '../projects/role-name'
 import { filterProjects, queryOf, relativeTime, roleBadge, searchOf, type ProjectQuery, type ProjectSort } from '../projects/project-filter'
 import { ProjectForm } from '../projects/project-form'
 import { useProjectCommands, type ProjectFormValues } from '../projects/use-project-commands'
@@ -36,18 +37,16 @@ import { WorkspaceLayout } from '../shell/workspace-layout'
 import { LoadFailed, Loading } from '../shell/page-parts'
 
 /** 조회가 성공했는데 결과가 비어 있을 때의 안내 — 빈 상태 상자의 제목. */
-const EMPTY_NOTICE = '참여 중인 프로젝트가 없습니다'
-/** 그 밑의 보조 글. */
-const EMPTY_HINT = '«프로젝트 추가» 카드로 첫 프로젝트를 만드세요'
+const EMPTY_NOTICE = '프로젝트가 없습니다'
 /** 목록은 있는데 거른 결과가 없을 때. */
 const NO_MATCH = '검색 결과가 없습니다'
-const NO_MATCH_HINT = '검색어나 역할 거름을 바꿔 보세요'
+const NO_MATCH_HINT = '검색어나 역할을 변경하세요'
 
 const ROLE_OPTIONS: readonly { value: ProjectRole | 'all'; label: string }[] = [
   { value: 'all', label: '전체' },
-  { value: 'owner', label: 'owner' },
-  { value: 'editor', label: 'editor' },
-  { value: 'viewer', label: 'viewer' },
+  { value: 'owner', label: ROLE_NAMES.owner },
+  { value: 'editor', label: ROLE_NAMES.editor },
+  { value: 'viewer', label: ROLE_NAMES.viewer },
 ]
 const SORT_OPTIONS: readonly { value: ProjectSort; label: string }[] = [
   { value: 'updated', label: '최근 수정' },
@@ -198,11 +197,7 @@ function ProjectCards(props: { projects: ProjectListItem[] | null; add: ReactEle
         ))}
       </ul>
 
-      {props.projects !== null && all.length === 0 && (
-        <EmptyState title={EMPTY_NOTICE} icon={uiIcon('noProjects')}>
-          {EMPTY_HINT}
-        </EmptyState>
-      )}
+      {props.projects !== null && all.length === 0 && <EmptyState title={EMPTY_NOTICE} icon={uiIcon('noProjects')} />}
       {all.length > 0 && shown.length === 0 && <EmptyState title={NO_MATCH}>{NO_MATCH_HINT}</EmptyState>}
     </>
   )
@@ -276,11 +271,6 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
             >
               {project.name}
             </Link>
-            {badge !== '' && (
-              <Badge color={badge === 'owner' ? 'primary' : 'default'} data-role={badge}>
-                {badge}
-              </Badge>
-            )}
           </div>
           {/* 설명이 없으면 자리째 없다 — 빈 상태 문구를 넣지 않는다(카드마다 같은 문장이 서면 훑을 때 덮는다). 카드 안의 `<p>` 는 이것 하나다
           (`test/routes/project-list.test.tsx` «설명이 없는 프로젝트도»). 슬러그는 이름 밑이 아니라 카드 바닥의 작은 글이다(아래) — 사람이 프로젝트를
@@ -292,15 +282,18 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
           )}
 
           <Text size="sm" color="muted" className="wb-card-meta">
+            {badge !== '' && (
+              <>
+                <span data-role={badge}>{roleName(badge)}</span>
+                {' · '}
+              </>
+            )}
             {`멤버 ${project.memberCount}명 · `}
             <time className="wb-nowrap" dateTime={project.updatedAt} title={project.updatedAt}>
               {relativeTime(project.updatedAt, props.now)}
             </time>
           </Text>
           <div className="wb-card-foot" data-wb-foot="">
-            <Text size="sm" color="muted" className="wb-card-slug" data-wb-slug="" title={project.slug}>
-              <span className="wb-mono">{project.slug}</span>
-            </Text>
             {/* **보조 단추 둘 — 아이콘 + 글.** 아이콘만으로는 «공통코드» 를 못 읽고 `title` 은 터치 기기에서 안 보인다. 보이는 글은 «공통코드» · «설정»
             이고 카드마다 갈리는 이름(«<이름> 공통코드» · «<이름> 설정» — 보이는 글을 품는다)은 `aria-label` 과 `title` 이 든다. 둘 다 모든 멤버에게
             있다 — owner 가 아니면 그 화면이 읽기로만 보인다. */}
@@ -310,7 +303,6 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
               href={`/projects/${project.id}/codes`}
               aria-label={`${project.name} 공통코드`}
               title={`${project.name} 공통코드`}
-              startIcon={uiIcon('codes')}
             >
               공통코드
             </Button>
@@ -320,7 +312,6 @@ function ProjectRow(props: { project: ProjectListItem; now: number }): ReactElem
               href={`/projects/${project.id}/settings`}
               aria-label={`${project.name} 설정`}
               title={`${project.name} 설정`}
-              startIcon={uiIcon('projectSettings')}
             >
               설정
             </Button>
