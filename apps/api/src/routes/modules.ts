@@ -61,7 +61,6 @@ import { z } from 'zod'
 import { MODULE_NAME_MAX, WbNodeSchema, countModuleNodes, moduleNodesForSave, nestedPagesUnderRoot, type WbNode } from '@wirebound/schema'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
 import { containsLoneSurrogate, containsNulByte } from '../db/nul-guard'
-import { withTransaction } from '../db/tx'
 import { badRequest, notFound, unauthenticated, validationFailed } from '../errors'
 import { parseBody, parseParams } from '../http/parse'
 import {
@@ -134,14 +133,14 @@ export function moduleRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/:projectId/modules', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
-      const records = await listModules(app.db, projectId)
+      const records = await request.tenant.run((trx) => listModules(trx, projectId))
       return { modules: records.map(toResponse) }
     })
 
     /** 모듈 하나 — 넣기 직전의 다시 읽기(머리말 «목록이 `nodes`를 함께 내는데도 상세가 있는 까닭»). */
     app.get('/:projectId/modules/:moduleId', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId, moduleId } = parseParams(ModuleParams, request.params)
-      const record = await findModuleById(app.db, projectId, moduleId)
+      const record = await request.tenant.run((trx) => findModuleById(trx, projectId, moduleId))
       if (record === null) throw notFound('모듈을 찾을 수 없습니다')
       return { module: toResponse(record) }
     })
@@ -164,7 +163,7 @@ export function moduleRoutes() {
 
       let record: ModuleRecord
       try {
-        record = await withTransaction(app.db, async (trx) => {
+        record = await request.tenant.run(async (trx) => {
           // **프로젝트 행이 먼저다**(`repos/projects.ts`의 `lockProjectShared`). 삽입의 FK 도 같은 `KEY SHARE`를 걸지만 그것은 프로젝트 삭제
           // 뒤에 섰다가 깨면 23503 — 봉투 없는 500 이다. 먼저 잡으면 0 행 → 404.
           await lockProjectShared(trx, projectId)
@@ -197,7 +196,7 @@ export function moduleRoutes() {
       rejectUnstorable(body.name, null)
       let renamed: ModuleRecord | null
       try {
-        renamed = await withTransaction(app.db, async (trx) => {
+        renamed = await request.tenant.run(async (trx) => {
           const record = await renameModule(trx, projectId, moduleId, body.name)
           // **커밋 순간의 권한.** 행을 잡은 **뒤**에 본다 — 멤버 행 `FOR SHARE`가 그 뒤의 역할 변경을 이 커밋 뒤로 세운다. «이미 없다»(404)도
           // 지난다 — 행을 기다린 사이 지워졌다는 사실이다.
@@ -217,7 +216,7 @@ export function moduleRoutes() {
     /** 모듈 하나를 지운다. «모듈 행(`DELETE`) → 재확인» 순이다(머리말 «잠금 순서»). */
     app.delete('/:projectId/modules/:moduleId', { preHandler: projectGuard('editor') }, async (request, reply) => {
       const { projectId, moduleId } = parseParams(ModuleParams, request.params)
-      const deleted = await withTransaction(app.db, async (trx) => {
+      const deleted = await request.tenant.run(async (trx) => {
         const gone = await deleteModule(trx, projectId, moduleId)
         // **커밋 순간의 권한** — 가드와 `DELETE` 사이에 viewer 로 내려가거나 빠졌으면 가드와 같은 403 · 404 로 되돌린다(`test/guard-in-lock.test.ts`의
         // «모듈 삭제 — 가드와 커밋 사이»). 이름 바꾸기와 같은 까닭으로 행을 잡은 뒤에 본다.

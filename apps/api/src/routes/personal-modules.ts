@@ -102,13 +102,13 @@ export function personalModuleRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/modules', { preHandler: app.requireAuth }, async (request) => {
       const currentUser = requireSessionUser(request)
-      return { modules: (await listPersonalModules(app.db, currentUser.id)).map(toResponse) }
+      return { modules: (await request.tenant.run((trx) => listPersonalModules(trx, currentUser.id))).map(toResponse) }
     })
 
     app.get('/modules/:moduleId', { preHandler: app.requireAuth }, async (request) => {
       const { moduleId } = parseParams(ModuleParams, request.params)
       const currentUser = requireSessionUser(request)
-      const record = await findPersonalModule(app.db, currentUser.id, moduleId)
+      const record = await request.tenant.run((trx) => findPersonalModule(trx, currentUser.id, moduleId))
       if (record === null) throw notFound(NOT_FOUND)
       return { module: toResponse(record) }
     })
@@ -119,7 +119,9 @@ export function personalModuleRoutes() {
       rejectUnstorable(body.name, body.nodes)
       rejectNestedPages(body.nodes)
       const record = await storing(() =>
-        insertPersonalModule(app.db, { ownerId: currentUser.id, name: body.name, nodes: moduleNodesForSave(body.nodes).nodes }),
+        request.tenant.run((trx) =>
+          insertPersonalModule(trx, { ownerId: currentUser.id, name: body.name, nodes: moduleNodesForSave(body.nodes).nodes }),
+        ),
       )
       return reply.status(201).send({ module: toResponse(record) })
     })
@@ -129,7 +131,7 @@ export function personalModuleRoutes() {
       const currentUser = requireSessionUser(request)
       const body = parseBody(RenameBody, request.body)
       rejectUnstorable(body.name, null)
-      const renamed = await storing(() => renamePersonalModule(app.db, currentUser.id, moduleId, body.name))
+      const renamed = await storing(() => request.tenant.run((trx) => renamePersonalModule(trx, currentUser.id, moduleId, body.name)))
       if (renamed === null) throw notFound(NOT_FOUND)
       return { module: toResponse(renamed) }
     })
@@ -137,7 +139,7 @@ export function personalModuleRoutes() {
     app.delete('/modules/:moduleId', { preHandler: app.requireAuth }, async (request, reply) => {
       const { moduleId } = parseParams(ModuleParams, request.params)
       const currentUser = requireSessionUser(request)
-      if (!(await deletePersonalModule(app.db, currentUser.id, moduleId))) throw notFound(NOT_FOUND)
+      if (!(await request.tenant.run((trx) => deletePersonalModule(trx, currentUser.id, moduleId)))) throw notFound(NOT_FOUND)
       return reply.status(204).send()
     })
   }

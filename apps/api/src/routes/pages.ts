@@ -270,7 +270,7 @@ export function pageRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/:projectId/pages/:pageId', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId, pageId } = parseParams(PageParams, request.params)
-      const page = await findPageById(app.db, projectId, pageId)
+      const page = await request.tenant.run((trx) => findPageById(trx, projectId, pageId))
       if (!page) {
         throw notFound()
       }
@@ -315,7 +315,7 @@ export function pageRoutes() {
 
       let written
       try {
-        written = await runTreeTransaction(app, projectId, async (trx) => {
+        written = await runTreeTransaction(app, request.tenant, projectId, async (trx) => {
           let inserted
           try {
             inserted = await insertPage(trx, projectId, {
@@ -386,7 +386,7 @@ export function pageRoutes() {
       }
 
       let rev = 0
-      const outcome = await runTreeTransaction(app, projectId, async (trx) => {
+      const outcome = await runTreeTransaction(app, request.tenant, projectId, async (trx) => {
         const imported = await importPage(trx, {
           projectId,
           menuNodeId: body.menuNodeId,
@@ -449,7 +449,7 @@ export function pageRoutes() {
      * 규칙 — 400) — 한 본문에 실으면 이 행을 먼저 잡고 형제를 잡아 순서가 거꾸로 선다.
      *
      * **트리에 보이는 칸(제목 · 소속 메뉴 · 순서)을 쓰면 `menu-changed`를 방송한다**(`ws/notify.ts`의 `notifyMenuChanged`). 설명만 바꾸면
-     * 안 보낸다 — 트리 응답에 설명이 없다(`listPageRows`). 설명은 다른 창에 실시간으로 안 간다(`notifyPageChanged`는 문서의 `seq`를
+     * 안 보낸다 — 트리 응답에 설명이 없다(`readTreeRows`). 설명은 다른 창에 실시간으로 안 간다(`notifyPageChanged`는 문서의 `seq`를
      * 나른다) — 남이 바꾼 것은 저장할 때 409 로 안다.
      */
     app.patch('/:projectId/pages/:pageId', { preHandler: projectGuard('editor') }, async (request) => {
@@ -460,7 +460,7 @@ export function pageRoutes() {
       const touchesTree = patch.title !== undefined || patch.menuNodeId !== undefined || patch.sortOrder !== undefined
       let written
       try {
-        written = await runTreeTransaction(app, projectId, async (trx) => {
+        written = await runTreeTransaction(app, request.tenant, projectId, async (trx) => {
           const bump = async (updated: PageRecord | null) =>
             updated === null ? null : { page: updated, rev: touchesTree ? await bumpMenuRev(trx, projectId) : null }
           if (base !== undefined) {
@@ -584,7 +584,7 @@ export function pageRoutes() {
       // `editOutcomeToApiError`). 재시도 루프를 넣지 않는다: 창이 매우 좁고, 409를 받은
       // 호출자(가져오기 도구)가 다시 시도하면 된다. `stale`을 조용히 삼켜 덮어쓰면
       // "덮어썼는데 무엇을 덮어썼는지 모르는" 상황이 된다.
-      const before = await findPageById(app.db, projectId, pageId)
+      const before = await request.tenant.run((trx) => findPageById(trx, projectId, pageId))
       if (!before) {
         throw notFound()
       }
@@ -618,7 +618,7 @@ export function pageRoutes() {
       // *"잠금을 안 본다"*고 판정한다. 여기 근거로 적으면 그 인구조사와 어긋난다.
       // **COMMIT 답을 잃으면 그 자리에서 확인한다** — `PATCH .../ops`와 같다(`services/lost-commit.ts`).
       const settled = await runEditTransaction(
-        app.db,
+        request.tenant,
         pageId,
         async (trx) => {
           // **판정은 이 트랜잭션 안에서 페이지 행을 잡고 한다**(`lock/check.ts`의 «판정은 페이지 행 안에서»). 막히면
@@ -716,7 +716,7 @@ export function pageRoutes() {
       // **COMMIT 답을 잃으면 그 자리에서 확인한다**(`services/lost-commit.ts`) — 커밋됐으면 성공으로 답하고, 그 revision 이
       // 아직 머리일 때만 방송한다.
       const settled = await runEditTransaction(
-        app.db,
+        request.tenant,
         pageId,
         async (trx) => {
           // 판정은 이 트랜잭션 안 — `PUT .../schema`와 같은 자리 · 같은 까닭이다.
@@ -792,6 +792,7 @@ export function pageRoutes() {
       let rev = 0
       const result = await runTreeTransaction(
         app,
+        request.tenant,
         projectId,
         async (trx) => {
           const deleted = await deletePage(trx, projectId, pageId)

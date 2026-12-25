@@ -8,7 +8,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
-import { withTransaction } from '../db/tx'
 import { lockProjectTokens } from '../repos/api-tokens'
 import { lockOwnerIds } from '../repos/members'
 import { lockProjectMenuNodes } from '../repos/menu'
@@ -65,11 +64,13 @@ export function projectRoutes() {
 
       let project
       try {
-        project = await insertProject(app.db, user.id, {
-          name: body.name,
-          slug: body.slug,
-          description: body.description ?? null,
-        })
+        project = await request.tenant.run((trx) =>
+          insertProject(trx, user.id, {
+            name: body.name,
+            slug: body.slug,
+            description: body.description ?? null,
+          }),
+        )
       } catch (error) {
         if (error instanceof DuplicateSlugError) {
           throw conflict(error.message)
@@ -86,13 +87,15 @@ export function projectRoutes() {
       if (!user) {
         throw unauthenticated()
       }
-      return listProjectsForUser(app.db, user.id)
+      return request.tenant.run((trx) => listProjectsForUser(trx, user.id))
     })
 
     app.get('/:projectId', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
-      const project = await findProjectById(app.db, projectId)
-      const theme = await findProjectTheme(app.db, projectId)
+      const { project, theme } = await request.tenant.run(async (trx) => ({
+        project: await findProjectById(trx, projectId),
+        theme: await findProjectTheme(trx, projectId),
+      }))
       const role = request.projectRole
       if (!project || !theme || !role) {
         // projectGuard를 통과했다면 항상 채워져 있다(가드 통과 직후 동시 삭제되는
@@ -113,7 +116,7 @@ export function projectRoutes() {
 
       let project
       try {
-        project = await withTransaction(app.db, async (trx) => {
+        project = await request.tenant.run(async (trx) => {
           const updated = await updateProject(trx, projectId, body)
           // **커밋 순간의 권한**(`auth/roles.ts`의 `recheckProjectRole`). `UPDATE projects`가 복원 · 프로젝트 삭제의
           // `FOR UPDATE`와 트리 쓰기의 첫 잠금(`FOR NO KEY UPDATE`) 뒤에 섰을 수 있다 — 그 대기 뒤의 역할로 판정한다.
@@ -138,7 +141,7 @@ export function projectRoutes() {
 
     app.delete('/:projectId', { preHandler: projectGuard('owner') }, async (request, reply) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
-      await withTransaction(app.db, async (trx) => {
+      await request.tenant.run(async (trx) => {
         // **커밋 순간의 권한**(`auth/roles.ts`의 `recheckProjectRole`). 삭제는 CASCADE 로 페이지 행
         // 잠금에 서는데, 재확인을 **삭제 뒤에** 두면 CASCADE 가 이 사람의 멤버 행까지 지운 뒤라 404 가 된다.
         // 그래서 기다릴 것을 **먼저** 다 잡고 → 권한을 보고 → 지운다. 잡는 순서는 **프로젝트 행 → 페이지**다.

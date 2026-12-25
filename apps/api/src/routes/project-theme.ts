@@ -19,7 +19,6 @@ import { z } from 'zod'
 import type { ThemeManifest } from '@wirebound/themes'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
 import type { DbHandle } from '../db/tx'
-import { withTransaction } from '../db/tx'
 import { notFound, validationFailed, type ApiErrorIssue } from '../errors'
 import { parseBody, parseParams, parseQuery } from '../http/parse'
 import { findProjectTheme, updateProjectTheme, type ProjectThemeBinding } from '../repos/projects'
@@ -84,24 +83,26 @@ export function projectThemeRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/:projectId/theme', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
-      const binding = await findProjectTheme(app.db, projectId)
-      if (binding === null) throw notFound('프로젝트를 찾을 수 없습니다')
-      return themeView(app.db, binding)
+      return request.tenant.run(async (trx) => {
+        const binding = await findProjectTheme(trx, projectId)
+        if (binding === null) throw notFound('프로젝트를 찾을 수 없습니다')
+        return themeView(trx, binding)
+      })
     })
 
     app.put('/:projectId/theme', { preHandler: projectGuard('owner') }, async (request, reply) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
       const body = parseBody(ThemeBody, request.body)
 
-      const target = await findThemePackage(app.db, body.themeId, body.version)
+      const target = await request.tenant.run((trx) => findThemePackage(trx, body.themeId, body.version))
       if (target === null) throw notFound('테마 패키지를 찾을 수 없습니다')
-      const current = await findProjectTheme(app.db, projectId)
+      const current = await request.tenant.run((trx) => findProjectTheme(trx, projectId))
       if (current === null) throw notFound('프로젝트를 찾을 수 없습니다')
       // 아래 판정(숨긴 판)의 바탕은 트랜잭션 밖에서 읽은 `current` 다. «바탕을 읽은 뒤 안 바뀌었다» 를 두 겹이 함께 선다 — 여기서
       // 요청의 `rev` 가 읽은 바탕의 `rev` 와 같은지 보고, 갱신 문장이 같은 `rev` 로 거른다(읽은 뒤 · 갱신 전에 남이 저장한 판).
       // 여기를 떼면 옮긴 뒤의 `rev` 를 짐작해 실은 요청이 옛 바탕으로 숨김 판정을 지나 숨긴 판을 새로 고른다(`project-theme-review.test.ts`
       // «숨긴 판을 다시 고르는 경주»). 행을 잠가 다시 읽는 길은 잠금 순서 인구조사를 넓혀 고르지 않았다.
-      if (current.rev !== body.rev) return sendConflict(reply, await themeView(app.db, current))
+      if (current.rev !== body.rev) return sendConflict(reply, await request.tenant.run((trx) => themeView(trx, current)))
       const pinned = current.themeId === body.themeId && current.version === body.version
       if (target.hiddenAt !== null && !pinned) {
         throw validationFailed(REJECTED, [
@@ -110,7 +111,7 @@ export function projectThemeRoutes() {
       }
       const tokens = cleanTokens(target.manifest, body.tokens)
 
-      const saved = await withTransaction(app.db, async (trx) => {
+      const saved = await request.tenant.run(async (trx) => {
         const updated = await updateProjectTheme(trx, projectId, { themeId: body.themeId, version: body.version, tokens }, body.rev)
         // **커밋 순간의 권한 — 0 행(남이 먼저 저장했다)도 재확인한다.** 갱신이 행 잠금을 기다린 사이 빠지거나 내려간 사람이 아래 409 의
         // `current`(지금 테마 · 판 · 토큰 · rev)를 받으면 처음부터 그 자리였던 사람의 가드 응답과 갈린다. 던지면 이 트랜잭션째 되돌아간다.
@@ -118,9 +119,9 @@ export function projectThemeRoutes() {
         return updated
       })
       if (saved === null) {
-        const now = await findProjectTheme(app.db, projectId)
+        const now = await request.tenant.run((trx) => findProjectTheme(trx, projectId))
         if (now === null) throw notFound('프로젝트를 찾을 수 없습니다')
-        return sendConflict(reply, await themeView(app.db, now))
+        return sendConflict(reply, await request.tenant.run((trx) => themeView(trx, now)))
       }
 
       notifyThemeChanged(app, {
@@ -130,21 +131,23 @@ export function projectThemeRoutes() {
         tokens: saved.tokens,
         rev: saved.rev,
       })
-      return themeView(app.db, saved, target.manifest)
+      return request.tenant.run((trx) => themeView(trx, saved, target.manifest))
     })
 
     app.get('/:projectId/theme/impact', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
       const query = parseQuery(ImpactQuery, request.query)
-      const target = await findThemePackage(app.db, query.themeId, query.version)
-      if (target === null) throw notFound('테마 패키지를 찾을 수 없습니다')
-      const binding = await findProjectTheme(app.db, projectId)
-      if (binding === null) throw notFound('프로젝트를 찾을 수 없습니다')
-      const manifest =
-        binding.themeId === null || binding.version === null
-          ? null
-          : ((await findThemePackage(app.db, binding.themeId, binding.version))?.manifest ?? null)
-      return computeThemeImpact(app.db, projectId, { binding, manifest }, target.manifest)
+      return request.tenant.run(async (trx) => {
+        const target = await findThemePackage(trx, query.themeId, query.version)
+        if (target === null) throw notFound('테마 패키지를 찾을 수 없습니다')
+        const binding = await findProjectTheme(trx, projectId)
+        if (binding === null) throw notFound('프로젝트를 찾을 수 없습니다')
+        const manifest =
+          binding.themeId === null || binding.version === null
+            ? null
+            : ((await findThemePackage(trx, binding.themeId, binding.version))?.manifest ?? null)
+        return computeThemeImpact(trx, projectId, { binding, manifest }, target.manifest)
+      })
     })
   }
 }

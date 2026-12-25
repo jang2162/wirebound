@@ -29,7 +29,7 @@ import { projectGuard, recheckProjectRole } from '../auth/roles'
 import { requireSessionUser } from '../auth/session-only'
 import type { AssetLimits } from '../config'
 import { assertLocking } from '../db/locking'
-import { withTransaction, type DbHandle } from '../db/tx'
+import type { DbHandle } from '../db/tx'
 import { assetQuota, notFound, tooLarge, unauthenticated, unsupportedMedia, validationFailed } from '../errors'
 import { parseBody, parseParams } from '../http/parse'
 import {
@@ -174,7 +174,7 @@ export function assetRoutes(limits: AssetLimits) {
           const { format } = detected
           const sha256 = createHash('sha256').update(bytes).digest('hex')
           const name = assetName(request.headers['x-asset-name'], format.ext)
-          const outcome = await withTransaction(app.db, async (trx) => {
+          const outcome = await request.tenant.run(async (trx) => {
             await lockProjectShared(trx, projectId)
             await holdBlob(trx, sha256, bytes, format)
             const added = await addProjectAsset(trx, {
@@ -198,18 +198,16 @@ export function assetRoutes(limits: AssetLimits) {
 
     app.get('/:projectId/assets', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectParams, request.params)
-      const assets = await listProjectAssets(app.db, projectId)
-      return {
-        assets: assets.map(view),
-        usedBytes: await projectAssetBytes(app.db, projectId),
-        limitBytes: limits.projectBytes,
-        fileLimitBytes: limits.fileBytes,
-      }
+      const { assets, usedBytes } = await request.tenant.run(async (trx) => ({
+        assets: await listProjectAssets(trx, projectId),
+        usedBytes: await projectAssetBytes(trx, projectId),
+      }))
+      return { assets: assets.map(view), usedBytes, limitBytes: limits.projectBytes, fileLimitBytes: limits.fileBytes }
     })
 
     app.get('/:projectId/assets/:id', { preHandler: projectGuard('viewer') }, async (request, reply) => {
       const { projectId, id } = parseParams(AssetParams, request.params)
-      const asset = await readProjectAsset(app.db, projectId, id)
+      const asset = await request.tenant.run((trx) => readProjectAsset(trx, projectId, id))
       if (asset === null) throw notFound(NOT_FOUND)
       return sendAsset(reply, asset)
     })
@@ -218,7 +216,7 @@ export function assetRoutes(limits: AssetLimits) {
       const { projectId } = parseParams(ProjectParams, request.params)
       const currentUser = requireSessionUser(request, TOKEN_REFUSAL)
       const body = parseBody(ProjectClaimBody, request.body)
-      return withTransaction(app.db, async (trx) => {
+      return request.tenant.run(async (trx) => {
         await lockProjectShared(trx, projectId)
         const from = body.from
         const readable =
@@ -250,7 +248,7 @@ export function meAssetRoutes(limits: AssetLimits) {
     app.post('/assets/claim', { preHandler: app.requireAuth }, async (request) => {
       const currentUser = requireSessionUser(request, TOKEN_REFUSAL)
       const body = parseBody(MeClaimBody, request.body)
-      return withTransaction(app.db, async (trx) => {
+      return request.tenant.run(async (trx) => {
         const readable = (await holdSourceProject(trx, body.from.projectId))
           ? await readableFromProject(trx, currentUser.id, body.from.projectId, body.ids)
           : new Map()
@@ -263,7 +261,7 @@ export function meAssetRoutes(limits: AssetLimits) {
     app.get('/assets/:id', { preHandler: app.requireAuth }, async (request, reply) => {
       const { id } = parseParams(MeAssetParams, request.params)
       const currentUser = requireSessionUser(request, TOKEN_REFUSAL)
-      const asset = await readPersonalAsset(app.db, currentUser.id, id)
+      const asset = await request.tenant.run((trx) => readPersonalAsset(trx, currentUser.id, id))
       if (asset === null) throw notFound(NOT_FOUND)
       return sendAsset(reply, asset)
     })

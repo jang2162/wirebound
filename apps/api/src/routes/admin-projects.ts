@@ -19,7 +19,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { recheckInstanceAdmin, requireInstanceAdmin } from '../auth/admin'
-import { withTransaction } from '../db/tx'
 import { badRequest, conflict, notFound } from '../errors'
 import { parseBody, parseParams } from '../http/parse'
 import { recordAdminAction } from '../repos/admin-audit'
@@ -39,14 +38,14 @@ export function adminProjectRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/projects', { preHandler: app.requireAuth }, async (request) => {
       await requireInstanceAdmin(app.db, request)
-      return listAdminProjects(app.db)
+      return request.tenant.run((trx) => listAdminProjects(trx))
     })
 
     app.post('/projects/:id/owner', { preHandler: app.requireAuth }, async (request) => {
       const actorId = await requireInstanceAdmin(app.db, request)
       const { id: projectId } = parseParams(ProjectParams, request.params)
       const { userId } = parseBody(OwnerBody, request.body)
-      const project = await withTransaction(app.db, async (trx) => {
+      const project = await request.tenant.run(async (trx) => {
         const locked = await lockUserRows(trx, [
           { id: actorId, mode: 'share' },
           { id: userId, mode: 'share' },

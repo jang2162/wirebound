@@ -34,7 +34,7 @@ import {
   type CodeGroup,
 } from '@wirebound/schema'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
-import { withTransaction, type DbHandle } from '../db/tx'
+import type { DbHandle } from '../db/tx'
 import { badRequest, conflict, notFound } from '../errors'
 import { parseBody, parseParams, parseQuery } from '../http/parse'
 import {
@@ -79,7 +79,7 @@ async function write<T>(
   run: (trx: DbHandle) => Promise<T>,
   wrote: (result: T) => boolean = (result) => !isRefusal(result),
 ): Promise<T> {
-  const result = await withTransaction(app.db, async (trx) => {
+  const result = await request.tenant.run(async (trx) => {
     await lockProjectTree(trx, projectId)
     const out = await run(trx)
     // 거절은 아무것도 안 썼다 — 그래도 재확인은 돈다(권한을 잃은 사람에게 «없다» · «겹친다»를 말하지 않는다).
@@ -120,7 +120,7 @@ export function codeRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/:projectId/codes', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectParams, request.params)
-      const groups: CodeGroup[] = await readCodeTable(app.db, projectId)
+      const groups: CodeGroup[] = await request.tenant.run((trx) => readCodeTable(trx, projectId))
       return { groups }
     })
 
@@ -128,13 +128,16 @@ export function codeRoutes() {
       const { projectId } = parseParams(ProjectParams, request.params)
       const query = parseQuery(UsageQuery, request.query)
       // 노드 이름은 표의 이름으로 낸다 — 화면 · CLI · MCP 가 이 응답의 이름을 그대로 보인다(캔버스와 같은 이름).
-      const codes = indexCodes(await readCodeTable(app.db, projectId))
-      return { usage: codeUsage(await codeUsageSources(app.db, projectId), query.group, query.item, codes) }
+      const { table, sources } = await request.tenant.run(async (trx) => ({
+        table: await readCodeTable(trx, projectId),
+        sources: await codeUsageSources(trx, projectId),
+      }))
+      return { usage: codeUsage(sources, query.group, query.item, indexCodes(table)) }
     })
 
     app.get('/:projectId/codes/usage-counts', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectParams, request.params)
-      return { counts: countsResponse(codeUsageCounts(await codeUsageSources(app.db, projectId))) }
+      return { counts: countsResponse(codeUsageCounts(await request.tenant.run((trx) => codeUsageSources(trx, projectId)))) }
     })
 
     app.post('/:projectId/codes', { preHandler: projectGuard('editor') }, async (request, reply) => {

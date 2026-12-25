@@ -19,7 +19,6 @@ import { SDK_VERSION } from '@wirebound/theme-sdk/version'
 import { readWbtheme, satisfiesSdk, WBTHEME_LIMITS } from '@wirebound/themes'
 import { recheckInstanceAdmin, requireInstanceAdmin } from '../auth/admin'
 import type { ApiConfig } from '../config'
-import { withTransaction } from '../db/tx'
 import { badRequest, conflict, notFound, validationFailed, type ApiErrorIssue } from '../errors'
 import { parseBody, parseParams } from '../http/parse'
 import { recordAdminAction } from '../repos/admin-audit'
@@ -89,7 +88,7 @@ export function adminThemeRoutes(config: ApiConfig) {
         }
 
         const sha256 = createHash('sha256').update(bytes).digest('hex')
-        const row = await withTransaction(app.db, async (trx) => {
+        const row = await request.tenant.run(async (trx) => {
           let inserted
           try {
             inserted = await insertThemePackage(trx, { manifest, bytes, sha256, uploadedBy: userId })
@@ -114,7 +113,7 @@ export function adminThemeRoutes(config: ApiConfig) {
       const userId = await requireInstanceAdmin(app.db, request)
       const { themeId, version } = parseParams(PackageParams, request.params)
       const body = parseBody(HideBody, request.body)
-      const row = await withTransaction(app.db, async (trx) => {
+      const row = await request.tenant.run(async (trx) => {
         const updated = await setThemePackageHidden(trx, themeId, version, body.hidden)
         if (updated === null) throw notFound('테마 패키지를 찾을 수 없습니다')
         await recordAdminAction(trx, { action: body.hidden ? 'theme.hide' : 'theme.unhide', actorId: userId, detail: { themeId, version } })

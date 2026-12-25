@@ -27,7 +27,6 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
 import { requireSessionUser } from '../auth/session-only'
-import { withTransaction } from '../db/tx'
 import { parseBody, parseParams } from '../http/parse'
 import { lockProjectShared } from '../repos/projects'
 import { findHiddenRegions, upsertHiddenRegions } from '../repos/view-prefs'
@@ -55,14 +54,14 @@ export function viewPrefRoutes() {
     app.get('/:projectId/view-prefs', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
       const user = requireSessionUser(request, SESSION_ONLY)
-      return { hiddenRegions: await findHiddenRegions(app.db, user.id, projectId) }
+      return { hiddenRegions: await request.tenant.run((trx) => findHiddenRegions(trx, user.id, projectId)) }
     })
 
     app.put('/:projectId/view-prefs', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
       const user = requireSessionUser(request, SESSION_ONLY)
       const body = parseBody(ViewPrefsBody, request.body)
-      const hiddenRegions = await withTransaction(app.db, async (trx) => {
+      const hiddenRegions = await request.tenant.run(async (trx) => {
         // **프로젝트 행이 먼저다**(`routes/tokens.ts` 의 발급과 같은 차례). 404 꾸밈이 아니다 — **행이 이미 있으면 upsert 가 FK 검사를
         // 안 돌아, 이 잠금만이 프로젝트 삭제와 차례를 정한다.** 떼면 삭제가 CASCADE 에서 이 행에 서고 재확인이 삭제가 지운 멤버 행에
         // 서서 교착이다(삭제 500 · `view-prefs-delete-order.test.ts`). 처음 쓰는 판은 FK 가 같은 `KEY SHARE` 를 걸지만 삭제 뒤에

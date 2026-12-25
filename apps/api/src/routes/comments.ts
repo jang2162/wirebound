@@ -141,7 +141,7 @@ import {
 import { requestActor, requestClientKind } from '../auth/actor'
 import { outOfTokenScope, projectGuard, recheckProjectRole, requireProjectRole } from '../auth/roles'
 import { containsNulByte } from '../db/nul-guard'
-import { withTransaction, type DbHandle } from '../db/tx'
+import type { DbHandle } from '../db/tx'
 import type { ProjectRole } from '../db/types'
 import { ApiError, badRequest, conflict, forbidden, notFound, unauthenticated } from '../errors'
 import { editOutcomeToApiError } from '../http/edit-outcome'
@@ -166,6 +166,7 @@ import { readCommentIndex } from '../services/comment-index'
 import { applyEdit, type EditOutcome } from '../services/edit-pipeline'
 import { NO_REVISION, runRevisionTransaction, type Settled, type WrittenRevision } from '../services/lost-commit'
 import { broadcastOrigin, notifyCommentsChanged, notifyPageChanged, pageStaleOnLateCommit } from '../ws/notify'
+import type { Tenant } from '../tenant'
 
 /**
  * 파이프라인 실패를 **트랜잭션 밖으로 던져** 그 구간을 되돌린다(머리말의 규칙 1).
@@ -245,7 +246,7 @@ const POST_MIN_ROLE: ProjectRole = 'editor'
  */
 async function passesPostGuardNow(request: FastifyRequest, projectId: string, userId: string): Promise<boolean> {
   try {
-    await requireProjectRole(request.server.db, projectId, userId, POST_MIN_ROLE, request.tokenProjectId)
+    await request.tenant.run((trx) => requireProjectRole(trx, projectId, userId, POST_MIN_ROLE, request.tokenProjectId))
     return true
   } catch (error) {
     if (!(error instanceof ApiError)) request.log.error({ err: error, projectId }, '재생의 재방송 전에 권한을 재지 못했습니다')
@@ -274,10 +275,16 @@ async function passesPostGuardNow(request: FastifyRequest, projectId: string, us
  *
  * **던지지 않는다** — 재생은 이미 판정됐다. 조회가 실패하면 로그만 남긴다(`ws/notify.ts` 머리말 «던지지 않는다»와 같다).
  */
-async function rebroadcastPostRevision(app: FastifyInstance, projectId: string, pageId: string, commentId: string): Promise<void> {
+async function rebroadcastPostRevision(
+  app: FastifyInstance,
+  tenant: Tenant,
+  projectId: string,
+  pageId: string,
+  commentId: string,
+): Promise<void> {
   let revision
   try {
-    revision = await findPostRevision(app.db, pageId, commentId)
+    revision = await tenant.run((trx) => findPostRevision(trx, pageId, commentId))
   } catch (error) {
     app.log.error({ err: error, projectId, pageId, commentId }, '재생의 번호 프레임을 읽지 못했습니다')
     return
@@ -302,6 +309,7 @@ async function rebroadcastPostRevision(app: FastifyInstance, projectId: string, 
  */
 async function runWrite<T>(
   app: FastifyInstance,
+  tenant: Tenant,
   projectId: string,
   pageId: string,
   fn: (trx: DbHandle) => Promise<T>,
@@ -310,7 +318,7 @@ async function runWrite<T>(
   try {
     // **한도 뒤에 커밋된 쓰기는 번호 없는 `page-stale`을 낸다**(`services/lost-commit.ts`의 «늦게 커밋된 편집 · 게시») — 쓰기 셋 모두다.
     // 게시는 `revisionOf`를 안 줘 확인이 «모름»이므로 한도 안에 커밋돼도 번호 프레임을 못 낸다(웹의 같은 키 재전송이 재생으로 낸다).
-    return await runRevisionTransaction(app.db, pageId, fn, revisionOf, pageStaleOnLateCommit(app, projectId, pageId))
+    return await runRevisionTransaction(tenant, pageId, fn, revisionOf, pageStaleOnLateCommit(app, projectId, pageId))
   } catch (error) {
     if (error instanceof EditRollback) throw editOutcomeToApiError(error.outcome, error.baseSeq)
     throw error
@@ -476,8 +484,7 @@ export async function replayBeforeGuard(request: FastifyRequest, reply: FastifyR
   if (key === undefined || containsNulByte(body.data.body)) return undefined
   if (outOfTokenScope(request.tokenProjectId, projectId)) return undefined
 
-  const db = request.server.db
-  const existing = await findCommentByIdempotencyKey(db, pageId, currentUser.id, key)
+  const existing = await request.tenant.run((trx) => findCommentByIdempotencyKey(trx, pageId, currentUser.id, key))
   if (existing === null) {
     // **달렸다가 지워졌으면 그것도 여기서 말한다** — 재생과 같은 자리, 같은 순서다(행을 먼저 찾고
     // 페이지를 나중에). 가드 뒤에서만 보면 그 사이 권한을 잃은 사람은 403·404 를 받고, 웹은 그것을 «안 달림»으로
@@ -486,11 +493,11 @@ export async function replayBeforeGuard(request: FastifyRequest, reply: FastifyR
     // 두 조회 사이에 행이 지워지고 묘비가 서면(삭제가 커밋되면) 그 묘비를 본다 — 한 문장으로 지우고 묻으므로
     // «행도 묘비도 없는» 틈은 삭제 쪽에 없다. 첫 게시가 아직 커밋 중이면 둘 다 없어 핸들러로 가고, 거기서 잠근 뒤
     // 다시 본다.
-    if (!(await hasCommentTombstone(db, pageId, currentUser.id, key))) return undefined
-    if (!(await findPageById(db, projectId, pageId))) return undefined
+    if (!(await request.tenant.run((trx) => hasCommentTombstone(trx, pageId, currentUser.id, key)))) return undefined
+    if (!(await request.tenant.run((trx) => findPageById(trx, projectId, pageId)))) return undefined
     throw deletedKey()
   }
-  const page = await findPageById(db, projectId, pageId)
+  const page = await request.tenant.run((trx) => findPageById(trx, projectId, pageId))
   if (!page) return undefined
   let document: PageDocument
   try {
@@ -500,7 +507,7 @@ export async function replayBeforeGuard(request: FastifyRequest, reply: FastifyR
   }
   const replay = replayOf(existing, body.data, document, page.headSeq)
   if (await passesPostGuardNow(request, projectId, currentUser.id)) {
-    await rebroadcastPostRevision(request.server, projectId, pageId, existing.id)
+    await rebroadcastPostRevision(request.server, request.tenant, projectId, pageId, existing.id)
     notifyCommentsChanged(request.server, { projectId, pageId })
   }
   return reply.code(200).send(replay)
@@ -595,7 +602,7 @@ export function commentRoutes() {
      */
     app.get('/:projectId/comments/index', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectParams, request.params)
-      return readCommentIndex(app.db, projectId)
+      return request.tenant.run((trx) => readCommentIndex(trx, projectId))
     })
 
     /**
@@ -609,13 +616,12 @@ export function commentRoutes() {
       // **페이지 존재를 먼저 확인한다.** `comments`에는 `project_id`가 없어 `page_id`만으로
       // 좁히므로, 이 확인이 없으면 남의 프로젝트 페이지 id로 그 페이지의 코멘트가 그대로
       // 나간다 — `routes/revisions.ts`가 같은 이유로 같은 확인을 한다(설계서 「권한 모델」).
-      const page = await findPageById(app.db, projectId, pageId)
-      if (!page) {
-        throw notFound()
-      }
 
       // 배열을 그대로 낸다 — `/members`·`/menu`·`/revisions`가 전부 그렇다.
-      return (await listComments(app.db, pageId)).map(toResponse)
+      return request.tenant.run(async (trx) => {
+        if ((await findPageById(trx, projectId, pageId)) === null) throw notFound()
+        return (await listComments(trx, pageId)).map(toResponse)
+      })
     })
 
     /**
@@ -657,7 +663,7 @@ export function commentRoutes() {
           throw unauthenticated()
         }
 
-        const { document } = await loadDocument(app, projectId, pageId)
+        const { document } = await loadDocument(request.tenant, projectId, pageId)
         const key = body.idempotencyKey
 
         // **이미 커밋된 같은 키는 여기 오지 않는다** — `replayBeforeGuard`가 가드 앞에서 재생했다(그것이
@@ -670,7 +676,7 @@ export function commentRoutes() {
         // 트랜잭션 안이면 SAVEPOINT로 감싸므로(`db/tx.ts`), 안쪽의 `applyEdit`이 여는
         // 트랜잭션은 이 구간의 세이브포인트가 된다. 나누면 *"번호는 붙었는데 코멘트가
         // 없다"*(머리말 「번호는 있는데 코멘트 행이 없는 노드」의 상태)가 실패 경로에서 실제로 만들어진다.
-        const { result } = await runWrite(app, projectId, pageId, async (trx) => {
+        const { result } = await runWrite(app, request.tenant, projectId, pageId, async (trx) => {
           // **잠근다.** 그리고 같은 키를 한 번 더 본다 — 같은 키가 동시에 왔으면 앞 요청이 방금 커밋했다.
           // 안 보면 이 요청이 같은 키로 둘째 행을 넣으려다 유일 색인에 걸려 **500** 이다(같은 게시를 두 번
           // 보낸 사람이 «모름»을 듣는다). 페이지 행을 잠갔으므로 같은 페이지의 게시는 여기서 한 줄로 선다.
@@ -744,7 +750,7 @@ export function commentRoutes() {
 
         // 잠금 안에서 같은 키를 찾았다 — 이 요청은 아무것도 안 바꿨다. 앞 요청의 번호 프레임은 다시 보낸다(`rebroadcastPostRevision`).
         if ('replay' in result && result.replay !== undefined) {
-          await rebroadcastPostRevision(app, projectId, pageId, result.replay.comment.id)
+          await rebroadcastPostRevision(app, request.tenant, projectId, pageId, result.replay.comment.id)
           notifyCommentsChanged(app, { projectId, pageId })
           reply.code(200)
           return result.replay
@@ -784,12 +790,12 @@ export function commentRoutes() {
         throw unauthenticated()
       }
 
-      const page = await findPageById(app.db, projectId, pageId)
+      const page = await request.tenant.run((trx) => findPageById(trx, projectId, pageId))
       if (!page) {
         throw notFound()
       }
 
-      const existing = await findCommentById(app.db, pageId, commentId)
+      const existing = await request.tenant.run((trx) => findCommentById(trx, pageId, commentId))
       if (!existing) {
         throw notFound()
       }
@@ -801,7 +807,7 @@ export function commentRoutes() {
       // 날 500이 되지 않도록 여기서 400으로 옮긴다.
       let updated
       try {
-        updated = await withTransaction(app.db, async (trx) => {
+        updated = await request.tenant.run(async (trx) => {
           // **잠금 순서: 프로젝트 행 → 페이지 행 → 멤버 행(재확인) → 코멘트 행.** 프로젝트 행이 먼저인 것은 아래 재확인이
           // 멤버 행을 잡으므로 코멘트 행부터 잡으면 프로젝트 삭제의 CASCADE 와 고리가 되어서다(`repos/projects.ts`의
           // `lockProjectShared`). 페이지 행이 그다음인 것은 코멘트 행을 지우는 두 쓰기(코멘트 · 페이지 삭제)와 같은 줄에 서기
@@ -848,10 +854,11 @@ export function commentRoutes() {
       }
 
       // 트랜잭션을 열기 전에 끊는다 — 없는 페이지 404 · 못 올리는 문서 400. 지울 번호는 잠근 뒤의 문서로 센다.
-      await loadDocument(app, projectId, pageId)
+      await loadDocument(request.tenant, projectId, pageId)
 
       const { result, broadcast } = await runWrite(
         app,
+        request.tenant,
         projectId,
         pageId,
         async (trx) => {
@@ -931,13 +938,14 @@ export function commentRoutes() {
       // 트랜잭션을 열기 전에 끊는다 — 없는 페이지 404 · 못 올리는 문서 400. **바꿀 것이 없으면 여기서 끝낸다** — 아무것도
       // 안 쓰는 요청이 페이지 행을 잠그면 복원 · 남의 쓰기를 까닭 없이 기다린다(`test/restore-lock-census.test.ts`의 «바꿀
       // 번호가 없다»). 바꿀 것이 있으면 다시 매길 번호는 잠근 뒤의 문서로 센다.
-      const { document, page } = await loadDocument(app, projectId, pageId)
+      const { document, page } = await loadDocument(request.tenant, projectId, pageId)
       if (renumberOps(document).length === 0) {
         return { seq: page.headSeq, markerOps: [] as PatchOp[] }
       }
 
       const { result, broadcast } = await runWrite(
         app,
+        request.tenant,
         projectId,
         pageId,
         async (trx) => {
@@ -989,11 +997,11 @@ export function commentRoutes() {
  * 읽고, 문서에 낼 변화는 잠근 뒤의 문서로 센다(머리말 「번호는 잠근 뒤의 문서로 센다」).
  */
 async function loadDocument(
-  app: FastifyInstance,
+  tenant: Tenant,
   projectId: string,
   pageId: string,
 ): Promise<{ document: PageDocument; page: { headSeq: number } }> {
-  const page = await findPageById(app.db, projectId, pageId)
+  const page = await tenant.run((trx) => findPageById(trx, projectId, pageId))
   if (!page) {
     throw notFound()
   }

@@ -12,9 +12,9 @@
  * 전담한다 — `repos/pages.ts`와 같은 관례다.
  */
 import type { PatchOp } from '@wirebound/schema'
-import { readWithin } from '../db/client'
 import { withTransaction, type DbHandle } from '../db/tx'
 import type { RevisionActorType } from '../db/types'
+import type { Tenant } from '../tenant'
 
 export interface RevisionActor {
   type: RevisionActorType
@@ -179,18 +179,22 @@ export interface RevisionCommit {
  * 멈추면 그 연결이 풀 칸을 쥔 채 남는다.
  */
 export async function findRevisionCommitWithin(
-  db: DbHandle,
+  tenant: Tenant,
   pageId: string,
   revisionId: string,
   ms: number,
 ): Promise<RevisionCommit | null> {
-  const query = db
-    .selectNoFrom((eb) => [
-      eb.exists(eb.selectFrom('revisions').select('id').where('id', '=', revisionId).where('page_id', '=', pageId)).as('committed'),
-      eb.selectFrom('pages').select('head_seq').where('id', '=', pageId).as('head_seq'),
-    ])
-    .compile()
-  const row = (await readWithin(db, query, ms))?.[0]
+  const rows = await tenant.readWithin(
+    (db) =>
+      db
+        .selectNoFrom((eb) => [
+          eb.exists(eb.selectFrom('revisions').select('id').where('id', '=', revisionId).where('page_id', '=', pageId)).as('committed'),
+          eb.selectFrom('pages').select('head_seq').where('id', '=', pageId).as('head_seq'),
+        ])
+        .compile(),
+    ms,
+  )
+  const row = rows?.[0]
   if (row === undefined) return null
   return { committed: Boolean(row.committed), headSeq: row.head_seq === null ? null : Number(row.head_seq) }
 }

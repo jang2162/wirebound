@@ -16,7 +16,7 @@
  *
  * **안 세는 것**(L-141 — 이 자의 사각이다. 있다고 읽지 마라): 날 SQL(`sql` 템플릿)로 쓰는 `menu_nodes` · `pages` 쓰기 · `apps/api/src` 밖의 쓰기(`packages/mcp` 는 `…/ops` · 코멘트만 · `packages/cli` 는 트리 REST 0 —
  * 읽은 값) · FK CASCADE 로 지워지는 행(프로젝트 삭제는 룸이 사라진다) · **실패 · 유실 갈래의 방송**(COMMIT 답을 잃은 판) · **번호 문장이 맨 끝인가**(잠금 순서 — `menu-changed.test.ts` 의 교착 판이 둘을 잴 뿐이다) ·
- * `PATCH …/pages` 의 `touchesTree`(제목 · 소속 메뉴 · 순서)가 트리 응답의 칸(`listPageRows`)과 같은가 — 트리에 칸이 늘면 그 칸만 바꾼 쓰기가 번호를 안 올려도 이 자는 모른다.
+ * `PATCH …/pages` 의 `touchesTree`(제목 · 소속 메뉴 · 순서)가 트리 응답의 칸(`readTreeRows`)과 같은가 — 트리에 칸이 늘면 그 칸만 바꾼 쓰기가 번호를 안 올려도 이 자는 모른다.
  *
  * **세는 단위** — 1 은 함수 하나당 한 줄, 2 는 호출 자리 하나당 한 줄이다(선언은 호출이 아니다). 트리에 안 보이는 칸만 쓰는 함수도
  * 1 의 표에 있다(`not-tree` — 판정이지 누락이 아니다).
@@ -55,7 +55,7 @@ afterEach(() => {
  * |---|---|
  * | `entry` | 트리를 바꾼다 — 부르는 자리가 전부 `CALL_SITES`에 있어야 한다 |
  * | `helper` | 같은 파일의 `entry`만 부르는 내부 함수(형제 재번호) — 부른 `entry`가 방송한다 |
- * | `not-tree` | 트리 응답에 없는 칸만 쓴다(`listPageRows`가 고르는 것: id · 소속 메뉴 · 제목 · 순서) |
+ * | `not-tree` | 트리 응답에 없는 칸만 쓴다(`readTreeRows`가 고르는 것: id · 소속 메뉴 · 제목 · 순서) |
  */
 const WRITERS: Record<string, 'entry' | 'helper' | 'not-tree'> = {
   'repos/menu.ts:closeGap': 'helper',

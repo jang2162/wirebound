@@ -68,7 +68,7 @@ export function themePackageRoutes() {
      */
     app.get('/', { preHandler: app.requireAuth }, async (request) => {
       const admin = request.currentUser !== null && (await isInstanceAdmin(app.db, request.currentUser.id))
-      const rows = await listThemePackages(app.db, { includeHidden: admin })
+      const rows = await request.tenant.run((trx) => listThemePackages(trx, { includeHidden: admin }))
       const themes = new Map<string, ThemePackageRow[]>()
       for (const row of rows) themes.set(row.themeId, [...(themes.get(row.themeId) ?? []), row])
       return [...themes.entries()].map(([themeId, versions]) => {
@@ -86,7 +86,7 @@ export function themePackageRoutes() {
 
     app.get('/:themeId/:version/manifest', { preHandler: app.requireAuth }, async (request) => {
       const { themeId, version } = parseParams(PackageParams, request.params)
-      const row = await findThemePackage(app.db, themeId, version)
+      const row = await request.tenant.run((trx) => findThemePackage(trx, themeId, version))
       if (row === null) throw notFound('테마 패키지를 찾을 수 없습니다')
       return row.manifest
     })
@@ -97,7 +97,7 @@ export function themePackageRoutes() {
      */
     app.get('/:themeId/:version/files/*', { preHandler: app.requireAuth }, async (request, reply) => {
       const { themeId, version, '*': path } = parseParams(FileParams, request.params)
-      const bytes = await readThemePackageFiles(app.db, themeId, version)
+      const bytes = await request.tenant.run((trx) => readThemePackageFiles(trx, themeId, version))
       if (bytes === null) throw notFound('테마 패키지를 찾을 수 없습니다')
       const found = path === '' || path.endsWith('/') ? undefined : unzipSync(bytes, { filter: (file) => file.name === path })[path]
       const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase()

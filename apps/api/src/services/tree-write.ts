@@ -32,12 +32,14 @@
 import type { FastifyInstance } from 'fastify'
 import type { DbHandle } from '../db/tx'
 import { readMenuRevWithin } from '../repos/menu'
+import type { Tenant } from '../tenant'
 import { releaseLocksOnPages } from '../ws/lock'
 import { notifyMenuChanged } from '../ws/notify'
 import { LOST_COMMIT_PROBE_MS, runConfirmedTransaction } from './lost-commit'
 
 export async function runTreeTransaction<T>(
   app: FastifyInstance,
+  tenant: Tenant,
   projectId: string,
   fn: (trx: DbHandle) => Promise<T>,
   /** 이 쓰기가 지운 페이지 id — 커밋이 확인된 뒤(제때든 늦게든) 그 잠금을 놓는다. 안 지웠으면 빈 목록. 안 주면 놓을 것이 없는 쓰기다. */
@@ -48,11 +50,11 @@ export async function runTreeTransaction<T>(
     if (gone.length > 0) releaseLocksOnPages(app, projectId, gone)
   }
   const signal = async (ms: number): Promise<void> => {
-    const rev = await readMenuRevWithin(app.db, projectId, ms)
+    const rev = await readMenuRevWithin(tenant, projectId, ms)
     if (rev !== null) notifyMenuChanged(app, { projectId, rev })
   }
   const { result } = await runConfirmedTransaction(
-    app.db,
+    tenant,
     fn,
     async (_result, deadline) => {
       await signal(deadline - Date.now())

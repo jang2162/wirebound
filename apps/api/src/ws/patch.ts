@@ -72,7 +72,7 @@ export async function handlePatchFrame(app: FastifyInstance, connection: RoomCon
   try {
     // **COMMIT 답을 잃으면 그 자리에서 확인한다** — REST 와 같은 함수다(`services/lost-commit.ts`).
     settled = await runEditTransaction(
-      app.db,
+      connection.tenant,
       frame.pageId,
       async (trx) => {
         // **설계서 「정방향 흐름」의 순서다** — 권한 확인(`ws/routes.ts`)이 이미 지났고, 적용 전에 잠금을 본다. **판정은 이 트랜잭션 안에서

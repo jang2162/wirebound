@@ -159,7 +159,7 @@ describe('GET /api/projects/:projectId/tree', () => {
       const res = await ctx.app.inject({ method: 'GET', url: `/api/projects/${project.id}/tree`, cookies: owner.cookie })
 
       expect(res.statusCode).toBe(200)
-      // 트리를 아무도 안 바꿨다 — 판 번호 0(`repos/menu.ts`의 `readMenuRev`).
+      // 트리를 아무도 안 바꿨다 — 판 번호 0(`repos/menu.ts`의 `readTreeRows`).
       expect(res.json()).toEqual({ menu: [], rev: 0 })
     })
   })

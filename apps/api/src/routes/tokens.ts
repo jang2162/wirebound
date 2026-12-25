@@ -73,7 +73,6 @@ import { z } from 'zod'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
 import { requireSessionUser as requireSession } from '../auth/session-only'
 import { containsNulByte } from '../db/nul-guard'
-import { withTransaction } from '../db/tx'
 import { badRequest, notFound } from '../errors'
 import { parseBody, parseParams } from '../http/parse'
 import {
@@ -138,7 +137,7 @@ export function tokenRoutes() {
       }
 
       const currentUser = requireSessionUser(request)
-      const issued = await withTransaction(app.db, async (trx) => {
+      const issued = await request.tenant.run(async (trx) => {
         // **프로젝트 행이 먼저다**(`repos/projects.ts`의 `lockProjectShared`). 삽입의 FK 도 같은 `KEY SHARE`를 걸지만
         // 그것은 프로젝트 삭제 뒤에 섰다가 깨면 23503 — 봉투 없는 500 이다. 먼저 잡으면 0 행 → 404.
         await lockProjectShared(trx, projectId)
@@ -158,7 +157,7 @@ export function tokenRoutes() {
     app.get('/:projectId/tokens', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
       const currentUser = requireSessionUser(request)
-      const records = await listApiTokens(app.db, projectId, currentUser.id)
+      const records = await request.tenant.run((trx) => listApiTokens(trx, projectId, currentUser.id))
       return records.map(toResponse)
     })
 
@@ -167,7 +166,7 @@ export function tokenRoutes() {
       const { projectId, tokenId } = parseParams(TokenParams, request.params)
       const currentUser = requireSessionUser(request)
 
-      const deleted = await deleteApiToken(app.db, projectId, currentUser.id, tokenId)
+      const deleted = await request.tenant.run((trx) => deleteApiToken(trx, projectId, currentUser.id, tokenId))
       if (!deleted) {
         throw notFound('토큰을 찾을 수 없습니다')
       }
@@ -185,7 +184,7 @@ export function myTokenRoutes() {
     /** 목록. **원문이 없다.** 비멤버 프로젝트의 줄은 `projectName: null`이다. */
     app.get('/tokens', { preHandler: app.requireAuth }, async (request) => {
       const currentUser = requireSessionUser(request)
-      const records = await listUserTokens(app.db, currentUser.id)
+      const records = await request.tenant.run((trx) => listUserTokens(trx, currentUser.id))
       return records.map(toMyResponse)
     })
 
@@ -193,7 +192,7 @@ export function myTokenRoutes() {
     app.delete('/tokens/:tokenId', { preHandler: app.requireAuth }, async (request, reply) => {
       const { tokenId } = parseParams(MyTokenParams, request.params)
       const currentUser = requireSessionUser(request)
-      if (!(await deleteUserToken(app.db, currentUser.id, tokenId))) {
+      if (!(await request.tenant.run((trx) => deleteUserToken(trx, currentUser.id, tokenId)))) {
         throw notFound('토큰을 찾을 수 없습니다')
       }
       return reply.status(204).send()
@@ -202,7 +201,7 @@ export function myTokenRoutes() {
     /** 전부 폐기. 지운 수를 낸다(0 이어도 200 — «남은 토큰이 없다»가 이루려던 상태다). */
     app.delete('/tokens', { preHandler: app.requireAuth }, async (request) => {
       const currentUser = requireSessionUser(request)
-      return { revoked: await deleteAllUserTokens(app.db, currentUser.id) }
+      return { revoked: await request.tenant.run((trx) => deleteAllUserTokens(trx, currentUser.id)) }
     })
   }
 }

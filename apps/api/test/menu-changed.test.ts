@@ -233,24 +233,35 @@ describe('번호', () => {
   }, 30_000)
 
   /**
-   * **트리 응답의 번호와 행은 한 스냅숏이다.** 번호를 읽은 뒤 메뉴 행을 읽는 질의를 붙잡고, 그 사이 메뉴를 하나 만들어 커밋한다. 놓은
-   * 응답은 옛 번호와 **옛 행**이어야 한다 — 새 행이 실리면 그 번호의 신호(이미 지났다)를 화면이 넘겨 새 메뉴를 영영 안 그린다는 판의
-   * 반대(옛 번호 + 새 행)는 무해하지만, 행과 번호가 갈린다는 것 자체가 그 갈래를 연다.
+   * **트리 응답의 번호와 행은 한 시점이다.** 이름을 잇달아 바꾸는 동안 트리를 읽는다. 바꾸기마다 번호가 1 오르므로, 응답의 이름은 언제나 그
+   * 번호를 만든 이름이어야 한다. 번호와 행을 따로 읽으면 사이에 끼어든 커밋이 어긋난 짝을 낸다.
    */
-  it('트리 응답의 번호와 행은 한 시점이다 — 번호를 읽은 뒤 커밋된 쓰기는 그 응답에 안 실린다', async () => {
-    await withProxiedRealApi(async (ctx) => {
+  it('트리 응답의 번호와 행은 한 시점이다 — 이름을 잇달아 바꾸는 동안 읽은 응답마다 번호와 이름이 짝이 맞는다', async () => {
+    await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
       const from = await treeRev(ctx, fx)
-      const hold = ctx.proxy.holdQuery('from "menu_nodes"')
-      const read = inject(ctx, fx.viewer, 'GET', `/api/projects/${fx.projectId}/tree`)
-      await hold.held
-      // 붙잡힌 조회의 연결 말고 다른 연결로 쓴다 — 앱 풀의 다른 칸이다.
-      const wrote = await inject(ctx, fx.owner, 'POST', `/api/projects/${fx.projectId}/menu`, { parentId: null, title: '사이에 만든 메뉴' })
-      hold.release()
-      expect(wrote.statusCode).toBe(201)
-      const body = (await read).json()
-      expect({ rev: body.rev, titles: body.menu.map((m: { title: string }) => m.title) }).toEqual({ rev: from, titles: ['회원관리'] })
-      expect(await treeRev(ctx, fx)).toBe(from + 1)
+      const WRITES = 60
+      let writing = true
+      const seen: { rev: number; title: string }[] = []
+      const read = async () => {
+        while (writing) {
+          const body = (await inject(ctx, fx.viewer, 'GET', `/api/projects/${fx.projectId}/tree`)).json()
+          seen.push({ rev: body.rev - from, title: body.menu[0].title })
+        }
+      }
+      const readers = [read(), read(), read()]
+      try {
+        for (let n = 1; n <= WRITES; n += 1) {
+          const res = await inject(ctx, fx.owner, 'PATCH', `/api/projects/${fx.projectId}/menu/${fx.menuId}`, { title: `이름 ${n}` })
+          expect(res.statusCode).toBe(200)
+        }
+      } finally {
+        writing = false
+        await Promise.all(readers)
+      }
+      expect(seen.filter(({ rev, title }) => title !== (rev === 0 ? '회원관리' : `이름 ${rev}`))).toEqual([])
+      // 쓰기 사이에서 실제로 읽었다.
+      expect(new Set(seen.map(({ rev }) => rev)).size).toBeGreaterThan(5)
     })
   }, 30_000)
 })

@@ -19,7 +19,7 @@ import { LoginPassword, NewPassword, NormalizedEmail } from '../auth/credentials
 import { DEFAULT_SCRYPT_PARAMS, hashPassword, verifyPassword } from '../auth/password'
 import { sessionCookieOptions } from '../auth/plugin'
 import { requestAddressKey, type LoginLimiter } from '../auth/login-limit'
-import { recheckCredential, requestCredential } from '../auth/roles'
+import { recheckCredential, sessionCredential } from '../auth/roles'
 import { createLoginSession, destroyOtherSessions, destroySession, hashSessionToken } from '../auth/session'
 import { requireSessionUser } from '../auth/session-only'
 import type { ApiConfig } from '../config'
@@ -179,7 +179,7 @@ export function authRoutes(config: ApiConfig, limiter: LoginLimiter) {
      */
     app.post('/password', { preHandler: app.requireAuth }, async (request, reply) => {
       const user = requireSessionUser(request, 'API 토큰으로는 비밀번호를 바꿀 수 없습니다. 로그인 후 다시 시도하세요')
-      const credential = requestCredential(request)
+      const credential = sessionCredential(request)
       const body = parseBody(PasswordBody, request.body)
       const admission = limiter.begin(user.email, requestAddressKey(request.ip, request.socket.remoteAddress))
       if (admission.kind === 'limited') {

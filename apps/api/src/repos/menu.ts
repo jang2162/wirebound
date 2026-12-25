@@ -15,7 +15,6 @@
  */
 import { DatabaseError } from 'pg'
 import { sql } from 'kysely'
-import { readWithin } from '../db/client'
 import { assertNoNulBytes } from '../db/nul-guard'
 import { withTransaction, type DbHandle } from '../db/tx'
 import { assertLocking } from '../db/locking'
@@ -23,6 +22,7 @@ import type { MenuRow } from '../services/menu-tree'
 import { lockProjectTree } from './projects'
 import { deletePageRow } from './pages'
 import { deletePageComments } from './comments'
+import type { Tenant } from '../tenant'
 
 export interface MenuNodeRecord {
   id: string
@@ -728,20 +728,40 @@ export async function bumpMenuRev(trx: DbHandle, projectId: string): Promise<num
   return Number(row.rev)
 }
 
-/** 지금 메뉴 트리 판 번호. 아직 아무도 트리를 안 바꿨으면 0 이다. 트리 응답이 행과 같은 시점에서 읽는다(`routes/tree.ts`). */
-export async function readMenuRev(db: DbHandle, projectId: string): Promise<number> {
-  const row = await db.selectFrom('project_menu_revs').select('rev').where('project_id', '=', projectId).executeTakeFirst()
-  return row === undefined ? 0 : Number(row.rev)
-}
-
 /**
  * 지금 메뉴 트리 판 번호를 **풀에서 새로 빌린 연결로** `ms` 안에 읽는다(`db/client.ts`의 `readWithin` — 한도를 넘기면 그 연결째 버린다).
  * 못 읽었으면 `null`. COMMIT 답을 잃은 트리 쓰기가 신호에 실을 번호를 읽는다(`services/tree-write.ts`).
  */
-export async function readMenuRevWithin(db: DbHandle, projectId: string, ms: number): Promise<number | null> {
+export async function readMenuRevWithin(tenant: Tenant, projectId: string, ms: number): Promise<number | null> {
   if (ms <= 0) return null
-  const query = db.selectFrom('project_menu_revs').select('rev').where('project_id', '=', projectId).compile()
-  const rows = await readWithin(db, query, ms)
+  const rows = await tenant.readWithin(
+    (db) => db.selectFrom('project_menu_revs').select('rev').where('project_id', '=', projectId).compile(),
+    ms,
+  )
   if (rows === null) return null
   return rows[0] === undefined ? 0 : Number(rows[0].rev)
+}
+
+export interface TreeRows {
+  rev: number
+  nodes: MenuRow[]
+  pages: Array<{ id: string; menu_node_id: string; title: string; sort_order: number; view_states: unknown; layout: string | null }>
+}
+
+/**
+ * 판 번호 · 메뉴 · 페이지를 **문장 하나**로 읽는다. 문장 하나는 한 시점을 본다 — 메뉴를 고치는 커밋이 사이에 끼면 판 번호와 내용이 어긋난다.
+ * 조직의 트랜잭션은 첫 질의가 이미 나가 격리 수준을 바꿀 수 없다.
+ */
+export async function readTreeRows(db: DbHandle, projectId: string): Promise<TreeRows> {
+  const { rows } = await sql<{ rev: string | null; nodes: TreeRows['nodes'] | null; pages: TreeRows['pages'] | null }>`
+    select
+      (select rev from project_menu_revs where project_id = ${projectId}) as rev,
+      (select json_agg(json_build_object('id', id, 'parent_id', parent_id, 'title', title, 'sort_order', sort_order))
+         from menu_nodes where project_id = ${projectId}) as nodes,
+      (select json_agg(json_build_object('id', id, 'menu_node_id', menu_node_id, 'title', title, 'sort_order', sort_order,
+                                         'view_states', schema -> 'viewStates', 'layout', schema ->> 'layout'))
+         from pages where project_id = ${projectId}) as pages
+  `.execute(db)
+  const row = rows[0]!
+  return { rev: Number(row.rev ?? 0), nodes: row.nodes ?? [], pages: row.pages ?? [] }
 }

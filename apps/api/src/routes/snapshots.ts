@@ -75,7 +75,6 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { projectGuard, recheckProjectRole } from '../auth/roles'
 import { containsNulByte } from '../db/nul-guard'
-import { withTransaction } from '../db/tx'
 import { ApiError, badRequest, conflict, notFound, snapshotGone, unauthenticated, validationFailed } from '../errors'
 import { editOutcomeToApiError } from '../http/edit-outcome'
 import { parseBody, parseParams } from '../http/parse'
@@ -176,11 +175,11 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
         throw unauthenticated()
       }
 
-      const outcome = await captureSnapshot(app.db, projectId, options?.captureHooks)
+      const outcome = await request.tenant.run((trx) => captureSnapshot(trx, projectId, options?.captureHooks))
       if (outcome.kind === 'fingerprint-mismatch') {
         // **«뜨는 동안 프로젝트가 바뀌었다»(409)도 재확인한다** — 캡처(프로젝트 전부를 읽는다 — 길이는 크기에 비례한다)가 도는 사이 빠지거나
         // 내려간 사람이 «누가 고쳤다»를 받으면 가드 응답과 갈린다. 캡처는 트랜잭션 밖이라 읽기뿐인 트랜잭션 하나로 본다(쓴 것이 없다).
-        await withTransaction(app.db, (trx) => recheckProjectRole(trx, request))
+        await request.tenant.run((trx) => recheckProjectRole(trx, request))
         // **재시도 루프를 넣지 않는다** — `PUT .../schema`가 같은 자리에서 같은 판단을
         // 한다. 문장이 태그 중복과 달라야 화면이 *"다시 시도한다"*와 *"이름을 바꾼다"*를
         // 가를 수 있다(위 오류 표).
@@ -189,7 +188,7 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
 
       let record: SnapshotDetail
       try {
-        record = await withTransaction(app.db, async (trx) => {
+        record = await request.tenant.run(async (trx) => {
           // **프로젝트 행이 먼저다**(`repos/projects.ts`의 `lockProjectShared`). 삽입의 FK 도 같은 `KEY SHARE`를 걸지만
           // 그것은 프로젝트 삭제 뒤에 섰다가 깨면 23503 — 봉투 없는 500 이다. 먼저 잡으면 0 행 → 404.
           await lockProjectShared(trx, projectId)
@@ -263,7 +262,7 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
     app.get('/:projectId/snapshot', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
 
-      const outcome = await captureSnapshot(app.db, projectId, options?.captureHooks)
+      const outcome = await request.tenant.run((trx) => captureSnapshot(trx, projectId, options?.captureHooks))
       if (outcome.kind === 'fingerprint-mismatch') {
         throw conflict('스냅샷을 뜨는 동안 프로젝트가 바뀌었습니다. 다시 시도해 주세요')
       }
@@ -273,7 +272,7 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
     /** 목록. **payload 본문을 싣지 않는다** — 크기만 낸다. */
     app.get('/:projectId/snapshots', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
-      const records = await listSnapshots(app.db, projectId)
+      const records = await request.tenant.run((trx) => listSnapshots(trx, projectId))
       return records.map(toSummaryResponse)
     })
 
@@ -286,7 +285,7 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
      */
     app.get('/:projectId/snapshots/:snapshotId', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId, snapshotId } = parseParams(SnapshotParams, request.params)
-      const record = await findSnapshotById(app.db, projectId, snapshotId)
+      const record = await request.tenant.run((trx) => findSnapshotById(trx, projectId, snapshotId))
       if (!record) {
         // 남의 프로젝트의 스냅샷 id도 같은 404다 — 존재를 숨긴다(설계서 「권한 모델」).
         throw notFound('스냅샷을 찾을 수 없습니다')
@@ -320,7 +319,7 @@ export function snapshotRoutes(options?: { captureHooks?: CaptureHooks }) {
       // `restored`는 페이지의 `seq`를 싣지 않고 받는 쪽이 다시 읽게 하는 프레임이라 머리를 보지 않고 보낸다. 한도 안에 결말을 모르면
       // 503 «모름»을 내되 응답 뒤에도 지켜보다 커밋되면 **같은 꼬리를 늦게 낸다**(`late` — 아래 `announceRestore`).
       const { result: outcome } = await runConfirmedTransaction(
-        app.db,
+        request.tenant,
         async (trx): Promise<RestoreBody> => {
           const restored = await restoreSnapshot(trx, { projectId, snapshotId, actorId: currentUser.id })
           // **커밋 순간의 권한**(`auth/roles.ts`의 `recheckProjectRole`). 복원은 프로젝트의 페이지를

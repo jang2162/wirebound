@@ -15,7 +15,7 @@ import { PAGE_LAYOUTS, type PageLayout } from '@wirebound/schema'
  * 통합 트리(`routes/tree.ts`, 설계서 「설계서 화면 구조」)의 페이지 노드. `repos/pages.ts`의
  * 전체 `PageRecord`와 달리 `id`·`title`·`sortOrder` · `viewStates` · `layout` · `kind` 여섯만 담는다 — 트리 응답에
  * `schema`가 실리면 프로젝트가 커질수록 응답이 무거워진다. `repos/pages.ts`의
- * `listPageRows` 는 문서에서 상태 목록(`schema->'viewStates'`)과 레이아웃(`schema->>'layout'`)만 고른다.
+ * `readTreeRows` 는 문서에서 상태 목록(`schema->'viewStates'`)과 레이아웃(`schema->>'layout'`)만 고른다.
  *
  * `layout` 은 페이지 레이아웃(`@wirebound/schema` 의 `PageLayout`) — 서브페이지 틀의 내비(`buildLayoutNav`)가 팝업을 거른다. `kind` 는 그것에서
  * 짓는다(팝업 레이아웃이면 `popup`, 그 밖은 `page`) — 메뉴 트리 줄의 «팝업» 표지 · 상호작용 탭의 대상 고르개가 닫힌 페이지에서 쓴다(열린 페이지는
@@ -66,7 +66,7 @@ export interface MenuRow {
 /**
  * `buildMenuTree`가 받는 페이지 행. `repos/pages.ts`의 `PageRecord`와
  * 달리 트리 조립에 필요한 네 필드만 담는다 — `schema`는 여기 없다(`repos/pages.ts`의
- * `listPageRows`가 애초에 그 컬럼을 고르지 않는다).
+ * `readTreeRows`가 애초에 그 컬럼을 고르지 않는다).
  */
 export interface PageRow {
   id: string

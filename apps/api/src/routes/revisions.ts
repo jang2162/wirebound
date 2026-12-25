@@ -120,10 +120,6 @@ export function revisionRoutes() {
       // 이 응답은 revision마다 jsonb(`ops`·`inverse`, `fields=inverse`면 `inverse`만)를 싣기 때문에 문서 한 벌이
       // 지배적인 비용이 아니다. 가벼운 존재 확인 전용 조회를 새로 만드는 것보다
       // 페이지 조회 경로가 하나인 편이 낫다.
-      const page = await findPageById(app.db, projectId, pageId)
-      if (!page) {
-        throw notFound()
-      }
 
       const options = {
         ...(query.mine === 'true' ? { actorId: currentUser.id } : {}),
@@ -133,8 +129,11 @@ export function revisionRoutes() {
 
       // 배열을 그대로 낸다 — `/projects`·`/members`·`/menu`가 전부 그렇다.
       // `{ revisions: [...] }` 같은 두 번째 관용구를 늘리지 않는다.
-      if (query.fields === 'inverse') return (await listRevisionsInverse(app.db, pageId, options)).map(toInverseResponse)
-      return (await listRevisions(app.db, pageId, options)).map(toResponse)
+      return request.tenant.run(async (trx) => {
+        if ((await findPageById(trx, projectId, pageId)) === null) throw notFound()
+        if (query.fields === 'inverse') return (await listRevisionsInverse(trx, pageId, options)).map(toInverseResponse)
+        return (await listRevisions(trx, pageId, options)).map(toResponse)
+      })
     })
   }
 }

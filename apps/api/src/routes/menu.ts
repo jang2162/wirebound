@@ -130,7 +130,7 @@ export function menuRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/:projectId/menu', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
-      return listMenuTree(app.db, projectId)
+      return request.tenant.run((trx) => listMenuTree(trx, projectId))
     })
 
     app.post('/:projectId/menu', { preHandler: projectGuard('editor') }, async (request, reply) => {
@@ -139,7 +139,7 @@ export function menuRoutes() {
 
       let written
       try {
-        written = await runTreeTransaction(app, projectId, async (trx) => {
+        written = await runTreeTransaction(app, request.tenant, projectId, async (trx) => {
           let inserted
           try {
             inserted = await insertMenuNode(trx, projectId, { parentId: body.parentId ?? null, title: body.title })
@@ -189,7 +189,7 @@ export function menuRoutes() {
 
       let written
       try {
-        written = await runTreeTransaction(app, projectId, async (trx) => {
+        written = await runTreeTransaction(app, request.tenant, projectId, async (trx) => {
           if (base !== undefined) {
             const current = await lockMenuTitle(trx, projectId, nodeId)
             // **커밋 순간의 권한** — 비교보다 먼저다(위 머리말). **«메뉴가 없다»(404)보다도 먼저다** — 행을 기다린 사이 빠지거나 내려간
@@ -262,6 +262,7 @@ export function menuRoutes() {
         try {
           outcome = await runTreeTransaction(
             app,
+            request.tenant,
             projectId,
             async (trx) => {
               const settled = await deleteMenuCascade(trx, {
@@ -298,7 +299,7 @@ export function menuRoutes() {
       let result
       let rev = 0
       try {
-        result = await runTreeTransaction(app, projectId, async (trx) => {
+        result = await runTreeTransaction(app, request.tenant, projectId, async (trx) => {
           let deleted
           try {
             deleted = await deleteMenuNode(trx, projectId, nodeId)

@@ -100,6 +100,7 @@ import { ExportAbortedError, ExportWorkerPool, type ExportAdmission } from '../s
 import type { HtmlJobResult, PptxJobResult } from '../services/export-worker-protocol'
 import type { ScreenRenderer } from '../services/screen-render'
 import { PPTX_CONTENT_TYPE, bundleFileName, bundleRootDirectory, pptxFileName } from '../services/export-zip'
+import type { Tenant } from '../tenant'
 
 const ProjectIdParams = z.object({ projectId: z.uuid() })
 
@@ -157,7 +158,6 @@ async function orFail<T>(build: () => Promise<T>): Promise<T> {
  * `zipRoot`가 `null`이면 압축하지 않는다(미리보기).
  */
 function buildHtmlOrFail(
-  app: FastifyInstance,
   workers: ExportWorkerPool,
   request: FastifyRequest,
   projectId: string,
@@ -166,7 +166,7 @@ function buildHtmlOrFail(
 ): Promise<HtmlJobResult> {
   return orFail(() =>
     admitted(workers, request, signal, async (admission) => {
-      const rows = await readExportRows(app.db, projectId)
+      const rows = await request.tenant.run((trx) => readExportRows(trx, projectId))
       return workers.runHtml(rows, { kind: 'html', zipRoot }, { signal, admission })
     }),
   )
@@ -177,7 +177,6 @@ function buildHtmlOrFail(
  * (`services/export-pptx.ts`의 «그리는 것은 이음매 뒤다»).
  */
 function buildPptxOrFail(
-  app: FastifyInstance,
   workers: ExportWorkerPool,
   request: FastifyRequest,
   projectId: string,
@@ -187,7 +186,7 @@ function buildPptxOrFail(
 ): Promise<PptxJobResult> {
   return orFail(() =>
     admitted(workers, request, signal, async (admission) => {
-      const rows = await readExportRows(app.db, projectId)
+      const rows = await request.tenant.run((trx) => readExportRows(trx, projectId))
       return workers.runPptx(
         rows,
         { kind: 'pptx', screens: renderer !== undefined, zip },
@@ -270,8 +269,8 @@ function quietWhenGone<R>(
  * 프로젝트의 슬러그. `projectGuard`가 이미 멤버십을 확인했으므로 여기서 `null`이 되는
  * 것은 **그 사이에 프로젝트가 지워진** 경우뿐이다.
  */
-async function projectSlug(app: FastifyInstance, projectId: string): Promise<string> {
-  const project = await findProjectById(app.db, projectId)
+async function projectSlug(tenant: Tenant, projectId: string): Promise<string> {
+  const project = await tenant.run((trx) => findProjectById(trx, projectId))
   if (!project) throw notFound('프로젝트를 찾을 수 없습니다')
   return project.slug
 }
@@ -316,7 +315,7 @@ export function exportRoutes(options?: { screenRenderer?: ScreenRenderer; render
         const signal = abortOnClientGone(request, reply)
 
         if (format === 'pptx') {
-          const pptx = await buildPptxOrFail(app, workers, request, projectId, screenRenderer, false, signal)
+          const pptx = await buildPptxOrFail(workers, request, projectId, screenRenderer, false, signal)
           return {
             format,
             pages: pptx.pages,
@@ -330,11 +329,11 @@ export function exportRoutes(options?: { screenRenderer?: ScreenRenderer; render
             screenFailures: pptx.screenFailures,
             /** 그린 기계에 한글 글꼴이 없었다. 없으면 `null`이다. */
             fontWarning: pptx.fontWarning,
-            fileName: pptxFileName(await projectSlug(app, projectId)),
+            fileName: pptxFileName(await projectSlug(request.tenant, projectId)),
           }
         }
 
-        const bundle = await buildHtmlOrFail(app, workers, request, projectId, null, signal)
+        const bundle = await buildHtmlOrFail(workers, request, projectId, null, signal)
 
         return {
           format,
@@ -349,7 +348,7 @@ export function exportRoutes(options?: { screenRenderer?: ScreenRenderer; render
           /** 바인딩은 있는데 패키지를 못 읽은 까닭. 정상이면 `null`. */
           themeWarning: bundle.themeWarning,
           /** 내려받을 때 붙을 이름. **화면이 이것을 지어내지 않는다** — 두 벌이면 갈린다. */
-          fileName: bundleFileName(await projectSlug(app, projectId)),
+          fileName: bundleFileName(await projectSlug(request.tenant, projectId)),
         }
       }),
     )
@@ -371,19 +370,19 @@ export function exportRoutes(options?: { screenRenderer?: ScreenRenderer; render
       quietWhenGone(async (request, reply) => {
         const { projectId } = parseParams(ProjectIdParams, request.params)
         const { format } = parseQuery(FormatQuery, request.query)
-        const slug = await projectSlug(app, projectId)
+        const slug = await projectSlug(request.tenant, projectId)
         const signal = abortOnClientGone(request, reply)
 
         if (format === 'pptx') {
           // **뿌리 폴더가 없다** — 워커가 `zipParts`로 묶는다(`services/export-job.ts`). `[Content_Types].xml`이 패키지
           // 뿌리에 있어야 하고, 폴더 하나를 씌우면 받는 쪽이 그것을 못 찾아 **파일이 통째로 안 열린다.**
-          const pptx = await buildPptxOrFail(app, workers, request, projectId, screenRenderer, true, signal)
+          const pptx = await buildPptxOrFail(workers, request, projectId, screenRenderer, true, signal)
           reply.header(SCREEN_FAILURES_HEADER, String(pptx.screenFailures.length))
           reply.header(SCREENLESS_HEADER, String(pptx.screenless.length))
           return sendFile(reply, pptx.zip!, PPTX_CONTENT_TYPE, pptxFileName(slug))
         }
 
-        const bundle = await buildHtmlOrFail(app, workers, request, projectId, bundleRootDirectory(slug), signal)
+        const bundle = await buildHtmlOrFail(workers, request, projectId, bundleRootDirectory(slug), signal)
         return sendFile(reply, bundle.zip!, 'application/zip', bundleFileName(slug))
       }),
     )

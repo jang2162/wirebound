@@ -63,9 +63,10 @@
 import { sql } from 'kysely'
 import { readWithin } from '../db/client'
 import { DbConnectionLostError } from '../db/connection-loss'
-import { withTransaction, type DbHandle } from '../db/tx'
+import type { DbHandle, LoginDb } from '../db/tx'
 import { internal } from '../errors'
 import { findRevisionCommitWithin } from '../repos/revisions'
+import type { Tenant } from '../tenant'
 import type { EditOutcome } from './edit-pipeline'
 
 /**
@@ -103,7 +104,7 @@ export const DB_WRITE_NOT_APPLIED_MESSAGE = '데이터베이스와의 연결이 
  * 그 xid 의 결말 — 마감(`deadline`, `Date.now()`의 값) 안에서, `in progress`면 `LOST_COMMIT_POLL_MS`부터 늘려 가며 다시
  * 묻는다. 결말이 안 났거나 묻지 못했으면 `null`이다. 묻는 연결은 풀에서 새로 빌린다(`readWithin` — 한도를 넘기면 그 연결째 버린다).
  */
-export async function settleTransaction(db: DbHandle, xid: string, deadline: number): Promise<'committed' | 'aborted' | null> {
+export async function settleTransaction(db: LoginDb, xid: string, deadline: number): Promise<'committed' | 'aborted' | null> {
   const query = sql<{ status: string | null }>`select pg_xact_status(${xid}::xid8) as status`.compile(db)
   let pause = LOST_COMMIT_POLL_MS
   for (;;) {
@@ -151,7 +152,7 @@ export interface Settled<T> {
  * 프레임이 없다»는 같은 판이다. 안 주면 그 쓰기는 방송이 빠진다.
  */
 export async function runConfirmedTransaction<T>(
-  db: DbHandle,
+  tenant: Tenant,
   fn: (trx: DbHandle) => Promise<T>,
   confirm: (result: T, deadline: number) => Promise<boolean | null>,
   late?: { watch: LateCommitWatch; onCommit: (result: T) => Promise<void> | void },
@@ -159,7 +160,7 @@ export async function runConfirmedTransaction<T>(
   // 본문이 끝까지 돌았으면 그 결과와 xid 를 든다 — 그 뒤에 난 `DbConnectionLostError`는 COMMIT(과 뒤따른 ROLLBACK)의 것이다.
   const finished: { body?: { result: T; xid: string | null } } = {}
   try {
-    const result = await withTransaction(db, async (trx) => {
+    const result = await tenant.run(async (trx) => {
       const value = await fn(trx)
       finished.body = { result: value, xid: await currentXid(trx) }
       return value
@@ -171,7 +172,7 @@ export async function runConfirmedTransaction<T>(
     if (body.xid === null) return { result: body.result, broadcast: false, confirmedAfterLoss: true }
     // 결말과 `confirm`이 한 마감을 나눠 쓴다 — 머리말 «확인의 시간 한도».
     const deadline = Date.now() + LOST_COMMIT_PROBE_MS
-    const settled = await settleTransaction(db, body.xid, deadline)
+    const settled = await settleTransaction(tenant.login, body.xid, deadline)
     if (settled === 'aborted') throw internal(DB_WRITE_NOT_APPLIED_MESSAGE)
     if (settled === null) {
       if (late !== undefined) late.watch.add(body.xid, () => late.onCommit(body.result))
@@ -216,7 +217,7 @@ export interface LateCommitWatch {
   stop(): void
 }
 
-export function createLateCommitWatch(db: DbHandle): LateCommitWatch {
+export function createLateCommitWatch(db: LoginDb): LateCommitWatch {
   const pending = new Map<string, { deadline: number; then: () => Promise<void> | void }>()
   const stopped = new AbortController()
   let running = false
@@ -291,7 +292,7 @@ export interface WrittenRevision {
  * 커밋이 확인돼도 알릴 것이 없다(머리말의 표).
  */
 export async function runRevisionTransaction<T>(
-  db: DbHandle,
+  tenant: Tenant,
   pageId: string,
   fn: (trx: DbHandle) => Promise<T>,
   revisionOf: (result: T) => WrittenRevision | typeof NO_REVISION | null,
@@ -302,7 +303,7 @@ export async function runRevisionTransaction<T>(
   late: LateCommitSignal | null,
 ): Promise<Settled<T>> {
   return runConfirmedTransaction(
-    db,
+    tenant,
     fn,
     async (result, deadline) => {
       const revision = revisionOf(result)
@@ -310,7 +311,7 @@ export async function runRevisionTransaction<T>(
       if (revision === null || revision === NO_REVISION) return null
       const left = deadline - Date.now()
       if (left <= 0) return null
-      const seen = await findRevisionCommitWithin(db, pageId, revision.revisionId, left)
+      const seen = await findRevisionCommitWithin(tenant, pageId, revision.revisionId, left)
       if (seen === null || !seen.committed) return null
       return seen.headSeq === revision.seq
     },
@@ -344,14 +345,14 @@ export interface LateCommitSignal {
  * 재확인을 함께 든다). COMMIT 답을 잃었으면 머리말의 표대로 확인한다.
  */
 export async function runEditTransaction(
-  db: DbHandle,
+  tenant: Tenant,
   pageId: string,
   fn: (trx: DbHandle) => Promise<EditOutcome>,
   /** 한도 뒤에 커밋되면 부른다 — 필수다(`runRevisionTransaction`의 `late`). 입구마다 넘기는지는 `test/late-commit-stale.test.ts`가 잰다. */
   late: LateCommitSignal | null,
 ): Promise<SettledEdit> {
   const settled = await runRevisionTransaction(
-    db,
+    tenant,
     pageId,
     fn,
     (outcome) => (outcome.ok ? { revisionId: outcome.revisionId, seq: outcome.seq } : null),

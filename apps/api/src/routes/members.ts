@@ -15,7 +15,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { memberWriteRecheck, projectGuard, recheckProjectRole } from '../auth/roles'
-import { withTransaction } from '../db/tx'
 import { badRequest, conflict, notFound } from '../errors'
 import { parseBody, parseParams } from '../http/parse'
 import { DuplicateMemberError, LastOwnerError, insertMember, listMembers, removeMember, updateMemberRole } from '../repos/members'
@@ -53,7 +52,7 @@ export function memberRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {
     app.get('/:projectId/members', { preHandler: projectGuard('viewer') }, async (request) => {
       const { projectId } = parseParams(ProjectIdParams, request.params)
-      return listMembers(app.db, projectId)
+      return request.tenant.run((trx) => listMembers(trx, projectId))
     })
 
     app.post('/:projectId/members', { preHandler: projectGuard('owner') }, async (request, reply) => {
@@ -72,7 +71,7 @@ export function memberRoutes() {
 
       let member
       try {
-        member = await withTransaction(app.db, async (trx) => {
+        member = await request.tenant.run(async (trx) => {
           // **프로젝트 행이 먼저다**(`repos/projects.ts`의 `lockProjectShared`). 삽입의 FK 도 같은 `KEY SHARE`를 걸지만
           // 그것은 프로젝트 삭제 뒤에 섰다가 깨면 23503 — 봉투 없는 500 이다. 먼저 잡으면 0 행 → 404.
           await lockProjectShared(trx, projectId)
@@ -109,7 +108,7 @@ export function memberRoutes() {
       try {
         // **자격은 owner 행 앞 · 역할은 owner 행 뒤 · 쓰기 전에 다시 본다**(`repos/members.ts`의 `OwnerRecheck` — 쓰기 뒤면 자기
         // 강등이 막히고, 자격을 owner 행 뒤에 보면 토큰으로 낸 쓰기가 멤버 제거와 고리를 만든다).
-        member = await updateMemberRole(app.db, projectId, userId, body.role, memberWriteRecheck(request))
+        member = await request.tenant.run((trx) => updateMemberRole(trx, projectId, userId, body.role, memberWriteRecheck(request)))
       } catch (error) {
         if (error instanceof LastOwnerError) {
           throw conflict(error.message)
@@ -130,7 +129,7 @@ export function memberRoutes() {
 
       let result
       try {
-        result = await removeMember(app.db, projectId, userId, memberWriteRecheck(request))
+        result = await request.tenant.run((trx) => removeMember(trx, projectId, userId, memberWriteRecheck(request)))
       } catch (error) {
         if (error instanceof LastOwnerError) {
           throw conflict(error.message)

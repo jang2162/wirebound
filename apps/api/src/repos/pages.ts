@@ -294,35 +294,6 @@ export async function findPageById(db: DbHandle, projectId: string, pageId: stri
 }
 
 /**
- * `services/menu-tree.ts`의 `buildMenuTree`가 받을 페이지 행을 조회한다.
- * 프로젝트의 `pages`에서 `id`·`menu_node_id`·`title`·`sort_order` 와 문서의 상태 목록(`schema -> 'viewStates'`) · 레이아웃(`schema ->> 'layout'`)만 고른다 —
- * `schema` 전체는 고르지 않는다(통합 트리 응답에 스키마가 실리면 프로젝트가 커질수록 무거워진다). 상태 목록은 많아야 20개다. 반환 타입은 `services/menu-tree.ts`의 `PageRow`와
- * 구조적으로 같다 — 이 파일 안의 (비공개) `PageRow`(전체 컬럼을 담는 타입)와
- * 이름이 겹치므로 그 타입을 직접 import하지 않고 인라인으로 선언한다.
- *
- * `routes/tree.ts`가 이 함수를 부른다 — routes는 SQL을 직접 쓰지 않는다는
- * 계층 규칙(`apps/api/README.md` 「계층 규칙」 절)을 지킨다.
- */
-export async function listPageRows(
-  db: DbHandle,
-  projectId: string,
-): Promise<Array<{ id: string; menu_node_id: string; title: string; sort_order: number; view_states: unknown; layout: string | null }>> {
-  return db
-    .selectFrom('pages')
-    .select([
-      'id',
-      'menu_node_id',
-      'title',
-      'sort_order',
-      sql<unknown>`schema -> 'viewStates'`.as('view_states'),
-      // 페이지 레이아웃 — 문서 전체를 고르지 않고 그 글자만(«종류» 는 `services/menu-tree.ts` 가 이것에서 짓는다).
-      sql<string | null>`schema ->> 'layout'`.as('layout'),
-    ])
-    .where('project_id', '=', projectId)
-    .execute()
-}
-
-/**
  * 프로젝트의 페이지 전부를 **`schema`까지 담아** 낸다(스냅샷 캡처가 부른다).
  *
  * **`listPageRows`와 갈리는 지점이 `schema` 하나다.** 그쪽은 트리 응답용이라 스키마를

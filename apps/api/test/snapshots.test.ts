@@ -8,6 +8,8 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { CURRENT_DOCUMENT_VERSION, newPageDocument } from '@wirebound/schema'
+import { insertPage } from '../src/repos/pages'
 import { replyWithEnvelope } from '../src/http/error-handler'
 import { stripComments } from '@wirebound/test-support'
 import { listSnapshots } from '../src/repos/snapshots'
@@ -114,7 +116,14 @@ describe('POST /:projectId/snapshots', () => {
 
       const fx = await fixture(ctx)
       interrupt = async () => {
-        await createPage(ctx, fx.owner.cookie, fx.project.id, fx.menu.id, { title: '끼어든 페이지' })
+        // 요청으로 만들지 않는다 — 이 하네스는 트랜잭션 하나를 나눠 써서, 수집이 도는 동안 온 요청은 그 끝을 기다린다.
+        await insertPage(ctx.db, fx.project.id, {
+          menuNodeId: fx.menu.id,
+          title: '끼어든 페이지',
+          description: null,
+          schema: newPageDocument('blank', '끼어든 페이지'),
+          schemaVersion: CURRENT_DOCUMENT_VERSION,
+        })
       }
 
       const res = await ctx.app.inject({
