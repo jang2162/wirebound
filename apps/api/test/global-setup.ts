@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { buildTheme, CONFIG_FILE } from '@wirebound/theme-kit'
 import { DEFAULT_SYSTEM_THEMES_DIR } from '../src/config'
 import { createDb, createPool } from '../src/db/client'
-import { migrateAll, migrateToLatest, migrateToNone } from '../src/db/migrate'
+import { migrateAll, migrateTo, NO_MIGRATIONS } from '../src/db/migrate'
 import { seedSystemThemes } from '../src/services/system-themes'
 import { TEST_DATABASE_URL } from './helpers'
 import { missingDatabaseHint } from './missing-database-hint'
@@ -42,29 +42,28 @@ function buildExportRuntime(): void {
 }
 
 /**
- * **왕복 전에 테스트 DB 의 프로젝트를 비운다** — `0025-state-visibility` 의 `down` 은 페이지 · 모듈 · 레이아웃이 남은 DB 에서 «되돌릴 수 없다»로
- * 멈춘다(그 머리말). 앞 실행이 남긴 행(중간에 죽은 실행)이 있어도 왕복이 돌게 프로젝트째 지운다 — 페이지 · 모듈 · 레이아웃은 CASCADE 로 함께 간다.
+ * **왕복 전에 테스트 DB 를 비운다** — 앞 실행이 어디까지 올렸든 빈 DB 에서 시작한다. sillplate 의 `core` 스키마는 남긴다.
  *
  * **지우는 DB 가 테스트 DB 임을 값으로 확인한다** — 연결한 DB 의 이름이 `TEST_DATABASE_URL` 의 것이고 `_test` 로 끝나야 한다. 아니면 던진다
  * (설정이 갈려 사람의 DB 를 가리키는 판에서 설계서를 지우지 않는다).
  */
-async function clearTestProjects(pool: ReturnType<typeof createPool>): Promise<void> {
+async function emptyTestDatabase(pool: ReturnType<typeof createPool>): Promise<void> {
   const expected = decodeURIComponent(new URL(TEST_DATABASE_URL).pathname.replace(/^\//, ''))
   // 풀로 묻는다 — 이 파일은 api 프로젝트 밖(루트)에서 적재돼 `kysely` 의 `sql` 을 못 푼다.
   const { rows } = await pool.query<{ name: string }>('select current_database() as name')
   const actual = rows[0]?.name
   if (actual !== expected || !actual.endsWith('_test')) {
     throw new Error(
-      `테스트 DB 가 아닌 곳의 프로젝트를 지우려 했습니다: 연결 ${String(actual)} · TEST_DATABASE_URL ${expected} — 이름이 같고 _test 로 끝나야 합니다`,
+      `테스트 DB 가 아닌 곳를 비우려 했습니다: 연결 ${String(actual)} · TEST_DATABASE_URL ${expected} — 이름이 같고 _test 로 끝나야 합니다`,
     )
   }
-  await pool.query('delete from projects')
+  await pool.query('drop schema public cascade; create schema public; grant usage on schema public to public')
 }
 
 /**
  * vitest가 api 프로젝트 전체 실행 전 딱 한 번 부른다.
  *
- * latest → none → latest 한 사이클을 돈다. 단순히 최신까지 올리기만 하면
+ * 빈 DB 에서 0039 → none → latest 한 사이클을 돈다(0040 부터는 `down` 이 없다). 단순히 최신까지 올리기만 하면
  * `down`이 있다는 것(타입 체크)만 확인될 뿐, 그 `down`이 실제로 첫 문장에서
  * 죽지 않고 끝까지 실행되는지는 아무도 확인하지 않는다. 마이그레이션이 늘어날수록
  * 그 공백이 커지므로, 매 실행마다 전체 다운을 한 번 왕복시켜
@@ -77,10 +76,10 @@ export default async function setup(): Promise<void> {
   const pool = createPool(TEST_DATABASE_URL)
   const db = createDb(pool)
   try {
+    await emptyTestDatabase(pool)
+    await migrateTo(db, '0039-view-prefs')
+    await migrateTo(db, NO_MIGRATIONS)
     await migrateAll(db, pool, () => {})
-    await clearTestProjects(pool)
-    await migrateToNone(db)
-    await migrateToLatest(db)
     // **시딩을 여기서 한 번 커밋해 둔다.** 안 해 두면 첫 `withApi` 앱이 제 트랜잭션 안에서 system-admin 을 넣고, 그 트랜잭션이 열린
     // 동안 풀 위에 선 다른 앱의 시딩이 같은 키에서 줄을 서 — 한 케이스가 두 앱을 세우면 스스로를 기다린다.
     await seedSystemThemes(db, DEFAULT_SYSTEM_THEMES_DIR)

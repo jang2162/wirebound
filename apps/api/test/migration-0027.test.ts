@@ -208,7 +208,7 @@ describe('0027 — 걷은 시스템 테마', () => {
 
     await migrateTo('0027-retire-system-themes')
     expect((await bindingOf(projectId)).theme_id).toBe('system-admin')
-    const latest = await new Migrator({ db, provider: migrationProvider }).migrateToLatest()
+    const latest = await new Migrator({ db, provider: migrationProvider }).migrateTo('0039-view-prefs')
     if (latest.error !== undefined) throw latest.error
 
     const outcome = await restoreSnapshot(db, { projectId, snapshotId: snapshot.id, actorId })

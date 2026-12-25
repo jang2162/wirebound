@@ -6,6 +6,7 @@ import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { Pool } from 'pg'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MIGRATIONS } from '../src/db/migrations/index'
 import { TEST_DATABASE_URL } from './helpers'
 
 const BIN = fileURLToPath(new URL('../bin/wirebound-server', import.meta.url))
@@ -95,14 +96,14 @@ describe('wirebound-server', () => {
     expect((await server.done).code).toBe(0)
   }, 90_000)
 
-  it('core 만 밀렸으면 뜨지 않는다 — 0.1.2 의 DB 를 그대로 물린 판', async () => {
+  it('0.1.2 의 DB 를 그대로 물리면 뜨지 않고, MIGRATE_ON_START 면 올리고 뜬다', async () => {
     await onServer(name, readFileSync(DUMP, 'utf8'))
     const before = await onServer(
       name,
       'select (select count(*) from public.pages) pages, (select count(*) from public.revisions) revisions',
     )
     const refused = await cli(['serve'])
-    expect([refused.code, refused.err]).toEqual([1, expect.stringContaining('core 마이그레이션이 안 올라갔습니다')])
+    expect([refused.code, refused.err]).toEqual([1, expect.stringContaining('안 올라간 것: 0040-org-id')])
 
     const server = start(['serve'], { MIGRATE_ON_START: 'true' })
     await vi.waitFor(async () => expect(await health()).toBe(200), WAIT)
@@ -112,7 +113,7 @@ describe('wirebound-server', () => {
       await onServer(name, 'select (select count(*) from public.pages) pages, (select count(*) from public.revisions) revisions'),
     ).toEqual(before)
     // 0001 부터 다시 돌지 않았다.
-    expect(await onServer(name, 'select count(*)::int as n from public.kysely_migration')).toEqual([{ n: 39 }])
+    expect(await onServer(name, 'select count(*)::int as n from public.kysely_migration')).toEqual([{ n: Object.keys(MIGRATIONS).length }])
   }, 90_000)
 
   it('config check 는 비밀 값을 가리고, 틀린 설정과 모르는 명령은 0 이 아니다', async () => {

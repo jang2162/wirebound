@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url'
 import { coreDbSource, runMigrations, type MigrationSource, type ServiceMigrator } from '@sillplate/db'
+import { sql } from 'kysely'
 import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely/migration'
 import type { Pool } from 'pg'
 import { loadConfig, loadSeedEnv, type ApiConfig } from '../config'
@@ -10,6 +11,9 @@ import type { DbHandle } from './tx'
 import { migrationProvider } from './migrations/index'
 
 /** CLI 가 받는 방향. `migrate latest` 와 `migrate:down` 둘뿐이다. */
+// `test/global-setup.ts` 는 저장소 루트에서 적재돼 `kysely` 를 못 푼다.
+export { NO_MIGRATIONS }
+
 export type MigrateDirection = 'latest' | 'down'
 
 function buildMigrator(db: DbHandle): Migrator {
@@ -76,6 +80,22 @@ export async function migrateAll(db: DbHandle, pool: Pool, log: (line: string) =
   await runMigrations({ pool, sources: CORE_SOURCES, service: serviceMigrator(db), log })
 }
 
+/**
+ * 앱(`serve`) 전용 DB 로그인에 필요한 권한을 모두 준다. `migrate` 를 돌린 로그인으로 부르고, 로그인은 미리 만들어 둔다.
+ * 조직의 표는 주지 않는다 — `withTenant` 를 빠뜨린 질의가 권한 오류로 드러나야 한다.
+ */
+export async function grantAppLogin(db: DbHandle, login: string): Promise<void> {
+  const role = sql.id(login)
+  await db.transaction().execute(async (trx) => {
+    await sql`select core.grant_app_login(${sql.lit(`"${login.replaceAll('"', '""')}"`)}::regrole)`.execute(trx)
+    // 서버가 밀린 마이그레이션이 있는지 볼 때 읽는다.
+    await sql`grant select on public.kysely_migration to ${role}`.execute(trx)
+    await sql`grant select, insert, update on public.users, public.invites, public.password_resets to ${role}`.execute(trx)
+    await sql`grant select, insert, update, delete on public.sessions to ${role}`.execute(trx)
+    await sql`grant select, insert on public.admin_audit to ${role}`.execute(trx)
+  })
+}
+
 /** `MIGRATE_ON_START`. 요청이 쓰는 풀은 연결이 하나일 수 있어 따로 연다. */
 export async function migrateOnStart(config: ApiConfig): Promise<void> {
   const pool = createPool(config.databaseUrl, undefined, config.dbTimeLimits)
@@ -100,19 +120,19 @@ export async function countExecutedMigrations(db: DbHandle): Promise<number | un
 
 /** 가장 최근에 실행된 마이그레이션 하나를 내린다. */
 export async function migrateDown(db: DbHandle): Promise<void> {
+  const last = (await buildMigrator(db).getMigrations()).filter((migration) => migration.executedAt !== undefined).at(-1)
+  // kysely 는 `down` 이 없으면 아무 말 없이 지나간다.
+  if (last !== undefined && last.migration.down === undefined) {
+    throw new Error(
+      `${last.name} 은 내릴 수 없습니다. 앞 버전의 서버는 이 스키마에서 그대로 돕니다. 스키마까지 되돌리려면 백업에서 되돌립니다`,
+    )
+  }
   report(await buildMigrator(db).migrateDown())
 }
 
-/**
- * 실행된 마이그레이션을 전부 내린다(빈 스키마까지).
- *
- * `test/global-setup.ts`가 전체 실행 전에 latest→none→latest 한 사이클을 돌려
- * **모든** 마이그레이션의 `down`이 실제로 동작하는지 매번 검증하는 데 쓴다.
- * `down`이 있다는 것(`typeof migration.down === 'function'`)과 그 `down`이
- * 첫 문장에서 죽지 않고 끝까지 도는 것은 다른 성질이다 — 후자를 이 함수로 확인한다.
- */
-export async function migrateToNone(db: DbHandle): Promise<void> {
-  report(await buildMigrator(db).migrateTo(NO_MIGRATIONS))
+/** 그 판까지 올리거나 내린다. 시험이 쓴다 — `test/global-setup.ts` 가 실행마다 0039 까지의 `down` 을 모두 돌려 본다. */
+export async function migrateTo(db: DbHandle, target: string | typeof NO_MIGRATIONS): Promise<void> {
+  report(await buildMigrator(db).migrateTo(target))
 }
 
 /**

@@ -14,7 +14,7 @@ Fastify 5 기반 REST + WebSocket 서버. 설계서 편집을 지원하는 백�
 ```bash
 pnpm --filter @wirebound/api dev            # tsx watch 로 띄운다
 pnpm --filter @wirebound/api migrate        # 마이그레이션 최신화 + 계정 시딩 (아래)
-pnpm --filter @wirebound/api migrate:down   # 가장 최근 것 하나만 내린다 (반복하면 0까지)
+pnpm --filter @wirebound/api migrate:down   # 가장 최근 것 하나만 내린다 (0040 부터는 내릴 수 없다)
 pnpm --filter @wirebound/api reset-password <이메일>   # 비밀번호를 바꾼다 — 터미널에서 숨겨 묻는다 (docs/guides/development.md 「비밀번호를 잊었다」)
 pnpm --filter @wirebound/api unlock-login <이메일>     # 로그인 막힘을 푼다 — 떠 있는 api 에 보낸다 (docs/guides/development.md 「에디터가 뜨는데 로그인이 안 된다」의 ⓓ)
 pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # 인스턴스 관리자를 주고 거둔다 (아래 «인스턴스 관리자»)
@@ -22,7 +22,7 @@ pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # �
 
 ### `migrate` 가 첫 계정을 만든다 — **링크 없는 가입 라우트가 없기 때문이다**
 
-서버의 명령은 `bin/wirebound-server` 하나에 모여 있다(`serve` · `migrate` · `migrate status` · `config check` · `admin` · `reset-password` ·
+서버의 명령은 `bin/wirebound-server` 하나에 모여 있다(`serve` · `migrate` · `migrate status` · `config check` · `grant-app-login` · `admin` · `reset-password` ·
 `unlock-login`). 개발에서는 `.env` 를 함께 읽는 `pnpm --filter @wirebound/api server <명령>` 으로 부른다. `migrate` 는 sillplate 의
 core 마이그레이션을 먼저 올리고 이 앱의 것을 올린다. `serve` 는 둘 중 하나라도 밀렸으면 뜨지 않는다. `MIGRATE_ON_START=true` 면 뜨기 전에
 `migrate` 와 같은 일을 한다.
@@ -1813,7 +1813,7 @@ id 를 실으면 **아무도 안 빠진다.** 쿠키 없이 토큰만 든 요청
 - `src/db/migrations/` — 정적 마이그레이션 레지스트리. `index.ts`가 각 마이그레이션
   파일을 static import로 모은다(동적 `import()` 기반 `FileMigrationProvider`를
   쓰지 않는 이유는 `index.ts`의 주석 참고).
-- `src/db/migrate.ts` — `migrate`/`migrate:down` CLI이자 `migrateToLatest` export.
+- `src/db/migrate.ts` — `migrate`/`migrate:down` CLI이자 `migrateAll`(core 까지) · `migrateToLatest` export.
 - `src/db/reset-password.ts` — `reset-password` CLI. 서버와 같은 규칙 · 해시 · 세션 삭제를 부른다.
 
 ## 계층 규칙
@@ -1876,7 +1876,7 @@ id 를 실으면 **아무도 안 빠진다.** 쿠키 없이 토큰만 든 요청
 pnpm --filter @wirebound/api dev                   # 개발 서버 (tsx watch)
 pnpm --filter @wirebound/api start                 # 개발 서버 없이 한 번 띄운다
 pnpm --filter @wirebound/api migrate               # 마이그레이션 최신화
-pnpm --filter @wirebound/api migrate:down          # 마이그레이션 하나 내리기(반복 시 0까지)
+pnpm --filter @wirebound/api migrate:down          # 마이그레이션 하나 내리기(0040 부터는 내릴 수 없다)
 pnpm --filter @wirebound/api reset-password <이메일>  # 비밀번호 바꾸기(터미널에서 숨겨 묻는다)
 pnpm --filter @wirebound/api unlock-login <이메일>    # 로그인 막힘 풀기(떠 있는 api 에 보낸다 · --address <주소>)
 pnpm --filter @wirebound/api admin grant <이메일>     # 인스턴스 관리자 주기(revoke · list — 위 «인스턴스 관리자»)

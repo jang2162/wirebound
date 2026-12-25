@@ -38,6 +38,7 @@ import { migration as m0036 } from './0036-common-codes'
 import { migration as m0037 } from './0037-page-layout'
 import { migration as m0038 } from './0038-drop-layouts'
 import { migration as m0039 } from './0039-view-prefs'
+import { migration as m0040 } from './0040-org-id'
 
 /**
  * 정적 마이그레이션 레지스트리.
@@ -91,6 +92,7 @@ export const MIGRATIONS: Record<string, Migration> = {
   '0037-page-layout': m0037,
   '0038-drop-layouts': m0038,
   '0039-view-prefs': m0039,
+  '0040-org-id': m0040,
 }
 
 export const migrationProvider: MigrationProvider = {

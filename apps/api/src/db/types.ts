@@ -2,6 +2,11 @@ import type { ColumnType, Generated, JSONColumnType } from 'kysely'
 import type { PageDocument, PatchOp, WbNode } from '@wirebound/schema'
 import type { SnapshotPayload, ThemeManifest } from '@wirebound/themes'
 
+/** 조직 데이터의 표. 표마다 주인 조직이 있다. */
+interface OrgOwned {
+  org_id: ColumnType<string, string | undefined, never>
+}
+
 /**
  * `Database` 스키마 인터페이스. 테이블을 만드는 마이그레이션은 대응하는 인터페이스를
  * 여기에 함께 더한다 — 아래 선언 순서가 `db/migrations/`의 번호 순서다.
@@ -34,7 +39,7 @@ export interface SessionsTable {
 /** 프로젝트 멤버의 역할. 순위는 `auth/roles.ts`의 `ROLE_RANK`가 정의한다(viewer < editor < owner). */
 export type ProjectRole = 'owner' | 'editor' | 'viewer'
 
-export interface ProjectsTable {
+export interface ProjectsTable extends OrgOwned {
   id: Generated<string>
   name: string
   slug: string
@@ -53,7 +58,7 @@ export interface ProjectsTable {
   theme_rev: ColumnType<number, number | undefined, number>
 }
 
-export interface ProjectMembersTable {
+export interface ProjectMembersTable extends OrgOwned {
   project_id: string
   user_id: string
   role: ProjectRole
@@ -65,7 +70,7 @@ export interface ProjectMembersTable {
  * `sort_order`는 형제(같은 `project_id`·`parent_id`) 안에서 0부터 시작하는
  * 연속 정수다 — 불변식은 `repos/menu.ts`가 지킨다(`db/types.ts`는 컬럼 타입만 안다).
  */
-export interface MenuNodesTable {
+export interface MenuNodesTable extends OrgOwned {
   id: Generated<string>
   project_id: string
   parent_id: string | null
@@ -85,7 +90,7 @@ export interface MenuNodesTable {
  * 온다(`pg`가 jsonb OID를 기본으로 파싱한다). 이 비대칭은 실수를 유도하는 함정이
  * 아니라 명시적인 설계다 — `repos/pages.ts`의 모든 삽입·갱신 경로가 이 사실을 안다.
  */
-export interface PagesTable {
+export interface PagesTable extends OrgOwned {
   id: Generated<string>
   project_id: string
   menu_node_id: string
@@ -124,7 +129,7 @@ export type RevisionActorType = 'user' | 'mcp' | 'cli'
  * `PagesTable.schema`와 같은 비대칭이다: 삽입 시엔 `JSON.stringify`한 문자열,
  * 조회 시엔 파싱된 배열.
  */
-export interface RevisionsTable {
+export interface RevisionsTable extends OrgOwned {
   id: Generated<string>
   page_id: string
   seq: ColumnType<string, number, never>
@@ -153,7 +158,7 @@ export interface RevisionsTable {
  * 스레드 순서를 정하는 것이 시각뿐이라 한 트랜잭션 안에서
  * 만든 행이 같은 값을 가지면 안 되기 때문이다(0008의 주석에 고장 조건이 있다).
  */
-export interface CommentsTable {
+export interface CommentsTable extends OrgOwned {
   id: Generated<string>
   page_id: string
   node_id: string
@@ -180,7 +185,7 @@ export interface CommentsTable {
  * `insertCommentWithId`가 그 줄을 지우며 키를 되붙인다. 읽는 자리는 게시의 키 판정뿐이다. 페이지를 지우면
  * CASCADE 전에 그 페이지의 키 있는 행도 같은 문장으로 묻는다(`deletePageComments` — `0014`).
  */
-export interface CommentTombstonesTable {
+export interface CommentTombstonesTable extends OrgOwned {
   /** 지운 코멘트의 id. FK 가 아니다 — 가리키는 행이 이미 없다. */
   comment_id: string
   /**
@@ -199,7 +204,7 @@ export interface CommentTombstonesTable {
  * 지운 페이지 id 가 쓴 마지막 번호(`0017-page-seq-floors`). 페이지를 지우는 두 길(`repos/pages.ts`의 `deletePage` ·
  * `deletePageRow`)이 `recordPageSeqFloor`로 남기고, 복원이 같은 id 로 되살릴 때 `insertPageWithId`가 그 다음부터 센다.
  */
-export interface PageSeqFloorsTable {
+export interface PageSeqFloorsTable extends OrgOwned {
   /** 지운 페이지의 id. FK 가 아니다 — 가리키는 행이 지금 없다. */
   page_id: string
   /** 수명(`ON DELETE CASCADE`). */
@@ -211,7 +216,7 @@ export interface PageSeqFloorsTable {
 /**
  * 프로젝트 메뉴 트리의 판 번호(`0020-project-menu-revs`). 올리는 자리는 `repos/menu.ts`의 `bumpMenuRev` 하나다.
  */
-export interface ProjectMenuRevsTable {
+export interface ProjectMenuRevsTable extends OrgOwned {
   /** 프로젝트. FK 가 아니다(마이그레이션 머리말 «잠금»). */
   project_id: string
   /** `bigint`라 `pg`가 글자로 준다 — `head_seq`와 같다. */
@@ -228,7 +233,7 @@ export interface ProjectMenuRevsTable {
  * `tag`는 `(project_id, tag)`가 유일하다. `description`은 `NULL`이면 적지 않은 것이다.
  * `created_by`는 `ON DELETE RESTRICT`이고 이유는 0009의 주석에 있다.
  */
-export interface SnapshotsTable {
+export interface SnapshotsTable extends OrgOwned {
   id: Generated<string>
   project_id: string
   tag: string
@@ -249,7 +254,7 @@ export type SnapshotKind = 'tag' | 'restore-safety' | 'cascade-safety'
  * `nodes`는 `JSONColumnType<WbNode[]>` — `PagesTable.schema`와 **같은 비대칭**이다: 삽입 시엔 `JSON.stringify`한 문자열, 조회 시엔 파싱된 배열.
  * **`name`에 유일 제약이 없다**(근거는 0024 머리말). `updated_at`은 이름 바꾸기가 고친다.
  */
-export interface ModulesTable {
+export interface ModulesTable extends OrgOwned {
   id: Generated<string>
   project_id: string
   name: string
@@ -260,7 +265,7 @@ export interface ModulesTable {
 }
 
 /** 공통코드 그룹(`0036-common-codes`). `key` 는 만든 뒤 안 바뀐다 — 노드가 그 값으로 가리킨다. */
-export interface CodeGroupsTable {
+export interface CodeGroupsTable extends OrgOwned {
   id: Generated<string>
   project_id: string
   key: string
@@ -271,7 +276,7 @@ export interface CodeGroupsTable {
 }
 
 /** 공통코드 항목(`0036-common-codes`). `value` 는 만든 뒤 안 바뀐다. */
-export interface CodeItemsTable {
+export interface CodeItemsTable extends OrgOwned {
   id: Generated<string>
   group_id: string
   value: string
@@ -286,7 +291,7 @@ export interface CodeItemsTable {
  * 개인 모듈(`0026-personal-modules`). 설계 spec `2026-10-20-personal-modules-design.md` — 사람 하나가 소유하는 노드 묶음이다. 칸의 뜻은
  * `ModulesTable` 과 같고, 프로젝트 칸 · 만든 사람 칸 대신 소유자(`owner_id`)가 있다.
  */
-export interface PersonalModulesTable {
+export interface PersonalModulesTable extends OrgOwned {
   id: Generated<string>
   owner_id: string
   name: string
@@ -298,7 +303,7 @@ export interface PersonalModulesTable {
 /**
  * 사람 × 프로젝트의 표시 옵션(`0039-view-prefs`). 행이 없으면 다 켠 것이다. `hidden_regions` 는 끈 영역의 열쇠 목록이다.
  */
-export interface ProjectViewPrefsTable {
+export interface ProjectViewPrefsTable extends OrgOwned {
   user_id: string
   project_id: string
   hidden_regions: JSONColumnType<string[]>
@@ -315,7 +320,7 @@ export interface ProjectViewPrefsTable {
  * **역할 컬럼이 없다.** 토큰은 *"누가"*와 *"어느 프로젝트"*만 들고, 역할은 요청
  * 시점의 `project_members` 행이 정한다 — 얼리면 판정이 두 벌이 된다.
  */
-export interface ApiTokensTable {
+export interface ApiTokensTable extends OrgOwned {
   id: Generated<string>
   project_id: string
   user_id: string
@@ -331,7 +336,7 @@ export interface ApiTokensTable {
  *
  * `files` 는 `.wbtheme` zip 원본이다. 읽을 때 `pg` 가 `Buffer` 로 준다. `manifest` 는 `json`(키 순서를 지킨다)이고 쓸 때 문자열이다.
  */
-export interface ThemePackagesTable {
+export interface ThemePackagesTable extends OrgOwned {
   theme_id: string
   version: string
   name: string
@@ -351,7 +356,7 @@ export interface ThemePackagesTable {
  * 그림 바이트 한 벌(`0030-assets`) — 이름이 내용의 sha256 이다. 마지막 소유 행이 지워지면 트리거가 함께 지운다(그 마이그레이션의 머리말).
  * `bytes` 는 읽을 때 `pg` 가 `Buffer` 로 준다.
  */
-export interface AssetBlobsTable {
+export interface AssetBlobsTable extends OrgOwned {
   sha256: string
   bytes: ColumnType<Buffer, Buffer | Uint8Array, never>
   mime: string
@@ -362,7 +367,7 @@ export interface AssetBlobsTable {
 }
 
 /** 프로젝트가 가진 그림(`0030-assets`). 행이 있어야 그 프로젝트에서 그 그림을 읽는다. */
-export interface ProjectAssetsTable {
+export interface ProjectAssetsTable extends OrgOwned {
   project_id: string
   sha256: string
   /** 올린 파일 이름(`X-Asset-Name`) — 화면의 «올린 그림에서» 목록이 보인다. 가져온 그림(`claim`)은 출처의 이름이다. */
@@ -372,7 +377,7 @@ export interface ProjectAssetsTable {
 }
 
 /** 사람이 가진 그림(`0030-assets`) — 개인 모듈이 든 그림. 프로젝트에 매이지 않는다. */
-export interface PersonalAssetsTable {
+export interface PersonalAssetsTable extends OrgOwned {
   owner_id: string
   sha256: string
   name: string

@@ -10,10 +10,11 @@ describe('마이그레이션 레지스트리', () => {
     expect(keys).toEqual([...keys].sort())
   })
 
-  it('모든 마이그레이션이 up과 down을 갖는다', () => {
+  it('모든 마이그레이션이 up 을 갖고, 0039 까지는 down 도 갖는다', () => {
     for (const [name, migration] of Object.entries(MIGRATIONS)) {
       expect(typeof migration.up, `${name}의 up`).toBe('function')
-      expect(typeof migration.down, `${name}의 down`).toBe('function')
+      // 0040 부터는 앞 버전의 서버가 새 스키마에서 돌아 내릴 까닭이 없다.
+      expect(typeof migration.down, `${name}의 down`).toBe(name < '0040' ? 'function' : 'undefined')
     }
   })
 })

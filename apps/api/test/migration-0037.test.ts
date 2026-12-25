@@ -49,7 +49,7 @@ async function must(name: string | typeof NO_MIGRATIONS): Promise<void> {
 }
 
 async function latest(): Promise<void> {
-  const result = await new Migrator({ db, provider: migrationProvider }).migrateToLatest()
+  const result = await new Migrator({ db, provider: migrationProvider }).migrateTo('0039-view-prefs')
   if (result.error !== undefined) throw result.error as Error
 }
 
