@@ -24,6 +24,9 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 - App: Escape closes only the top dialog, even when the key is held or pressed while a confirm dialog is closing.
 - App: clearing a search while composing Korean text also clears the filter.
 - App: dragging a card in Safari no longer selects text on the page.
+- App: on phones, the editor opens with both side panels folded, so the right panel no longer covers the canvas. Only one panel opens at a time.
+- App: on phones, a table row's **…** menu sits at the top right of its card.
+- App: dates and times use one format (`2026-12-25 09:30`) on every screen.
 
 ## [0.1.2] - 2026-12-21
 
