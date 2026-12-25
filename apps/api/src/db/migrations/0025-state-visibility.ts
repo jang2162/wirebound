@@ -1,4 +1,5 @@
-import type { Kysely, Migration } from 'kysely'
+import type { Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 import { sql } from 'kysely'
 import { liftStateRegions, MigrationError, type PageDocument } from '@wirebound/schema'
 import { presetToModuleNodes } from './0024-modules'

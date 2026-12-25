@@ -1,4 +1,5 @@
-import type { Kysely, Migration } from 'kysely'
+import type { Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 
 /**
  * **지운 페이지가 쓴 마지막 번호를 남긴다** — 복원이 같은 id 로 되살리면 그 다음부터 센다(`repos/pages.ts`의 `insertPageWithId`).

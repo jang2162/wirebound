@@ -1,4 +1,5 @@
-import { sql, type Kysely, type Migration } from 'kysely'
+import { sql, type Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 
 /**
  * **옛 JSON 테마를 걷는다** — 테마는 코드 패키지가 된다(spec `docs/superpowers/specs/2026-09-27-code-themes-design.md`).

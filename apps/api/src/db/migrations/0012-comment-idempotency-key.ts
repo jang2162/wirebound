@@ -1,4 +1,5 @@
-import type { Kysely, Migration } from 'kysely'
+import type { Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 
 /**
  * `comments.idempotency_key` — **같은 게시를 두 번 커밋하지 않는다**.

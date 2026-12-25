@@ -2,6 +2,9 @@
   "name": "@wirebound/api",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": ">=24"
+  },
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
@@ -21,15 +24,15 @@
     "@wirebound/themes": "workspace:*",
     "fastify": "^5.2.0",
     "fflate": "^0.8.3",
-    "kysely": "^0.28.0",
-    "pg": "^8.13.0",
+    "kysely": "^0.29.9",
+    "pg": "^8.23.1",
     "pino": "^10.3.1",
     "playwright-core": "^1.62.1",
-    "zod": "^4.0.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.1.2",
-    "@types/pg": "^8.11.0",
+    "@types/pg": "^8.23.1",
     "@wirebound/mcp": "workspace:*",
     "@wirebound/test-support": "workspace:*",
     "@wirebound/theme-kit": "workspace:*",

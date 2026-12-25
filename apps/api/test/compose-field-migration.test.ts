@@ -20,7 +20,8 @@ import {
   type WbNode,
 } from '@wirebound/schema'
 import { SnapshotPayloadSchema } from '@wirebound/themes'
-import { Migrator, NO_MIGRATIONS, sql } from 'kysely'
+import { sql } from 'kysely'
+import { Migrator, NO_MIGRATIONS } from 'kysely/migration'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'
 import { liftDocument, liftNodes, migration } from '../src/db/migrations/0029-compose-field'

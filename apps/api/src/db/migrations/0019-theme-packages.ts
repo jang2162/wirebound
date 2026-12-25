@@ -1,4 +1,5 @@
-import { sql, type Kysely, type Migration } from 'kysely'
+import { sql, type Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 
 /**
  * **코드 테마 패키지를 저장하고 프로젝트가 그 하나에 고정된다**(spec `docs/superpowers/specs/2026-09-27-code-themes-design.md`

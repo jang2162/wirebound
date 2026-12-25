@@ -40,7 +40,11 @@ export const DisplayName = z
  * 문자열이 해시 함수로 그대로 들어간다. 정하는 자리는 이것을 NFC 판에(`NewPassword`), 받는 자리는 받은 글자나 NFC 판에
  * (`LoginPassword`) 댄다.
  */
-export const RawPassword = z.string().min(8).max(200)
+export const RawPassword = z.string().superRefine((value, ctx) => {
+  // `.min(8)` 을 쓰지 않는다 — zod 는 코드 포인트로 세어 이모지가 든 이미 정한 비밀번호를 짧다고 거절한다. 여기는 UTF-16 단위다.
+  if (value.length < 8) ctx.addIssue({ code: 'too_small', origin: 'string', minimum: 8, inclusive: true, input: value })
+  if (value.length > 200) ctx.addIssue({ code: 'too_big', origin: 'string', maximum: 200, inclusive: true, input: value })
+})
 
 /**
  * **정하는 비밀번호 — NFC 로 세고 NFC 를 낸다**(`auth/password.ts` 머리말 «NFC»). 시딩 · 재설정 명령이 쓴다. NFC 로 세는 까닭:

@@ -1,4 +1,4 @@
-import type { Migration, MigrationProvider } from 'kysely'
+import type { Migration, MigrationProvider } from 'kysely/migration'
 import { migration as m0001 } from './0001-users-sessions'
 import { migration as m0002 } from './0002-projects-members'
 import { migration as m0003 } from './0003-menu-nodes'

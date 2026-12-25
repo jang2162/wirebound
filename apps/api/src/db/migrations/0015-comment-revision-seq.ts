@@ -1,4 +1,5 @@
-import type { Kysely, Migration } from 'kysely'
+import type { Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 
 /**
  * `comments.revision_seq` — **그 게시가 노드에 번호를 붙이며 만든 revision 의 `seq`.** 번호를 새로 붙이지 않은 게시

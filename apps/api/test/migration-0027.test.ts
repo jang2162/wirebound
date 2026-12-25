@@ -5,7 +5,8 @@
  * 에서 `0025` 까지 올리고 판을 세운다.
  */
 import { createHash, randomUUID } from 'node:crypto'
-import { Migrator, NO_MIGRATIONS, sql } from 'kysely'
+import { sql } from 'kysely'
+import { Migrator, NO_MIGRATIONS } from 'kysely/migration'
 import { readWbtheme, type SnapshotPayload, type ThemeManifest } from '@wirebound/themes'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'

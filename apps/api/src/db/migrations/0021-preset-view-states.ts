@@ -1,4 +1,5 @@
-import type { Kysely, Migration } from 'kysely'
+import type { Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 
 /**
  * **프리셋의 화면 상태 목록.** 프리셋은 노드 배열(`schema` — 뿌리의 `children`)만 들었는데, 상태 가지(`StateCase`)는 상태 id 로 목록을

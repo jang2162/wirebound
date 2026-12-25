@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
-import type { Kysely, Migration } from 'kysely'
+import type { Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 import { sql } from 'kysely'
 import { liftDocument as liftToV3 } from './0028-node-zones'
 

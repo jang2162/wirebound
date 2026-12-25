@@ -6,7 +6,8 @@
  * 판이 깨진다. 같은 서버에 일회용 DB 를 만들고 끝에 지운다.
  */
 import { randomUUID } from 'node:crypto'
-import { Migrator, NO_MIGRATIONS, sql } from 'kysely'
+import { sql } from 'kysely'
+import { Migrator, NO_MIGRATIONS } from 'kysely/migration'
 import { SnapshotPayloadSchema } from '@wirebound/themes'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/app'

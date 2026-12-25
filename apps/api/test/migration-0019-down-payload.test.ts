@@ -9,7 +9,8 @@
  * **이 파일은 제 DB 를 만든다** — `migration-0019.test.ts` 와 같은 까닭.
  */
 import { randomUUID } from 'node:crypto'
-import { Migrator, sql } from 'kysely'
+import { sql } from 'kysely'
+import { Migrator } from 'kysely/migration'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'
 import { migrationProvider } from '../src/db/migrations/index'

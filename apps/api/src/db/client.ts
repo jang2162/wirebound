@@ -322,6 +322,7 @@ function classifyingPool(pool: Pool): PostgresPool {
       }
     },
     end: () => pool.end(),
+    options: pool.options,
   }
 }
 

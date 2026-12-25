@@ -1,4 +1,5 @@
-import type { Kysely, Migration } from 'kysely'
+import type { Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 
 /**
  * `api_tokens (user_id, created_at)` 색인 — **프로젝트를 가로지르는 «내 토큰»이 사람으로 거른다.**

@@ -4,7 +4,8 @@
  * **이 파일은 제 DB 를 만든다** — `migration-0018.test.ts` 와 같은 까닭(마이그레이션을 오르내리면 다른 파일의 판이 깨진다).
  */
 import { randomUUID } from 'node:crypto'
-import { Migrator, NO_MIGRATIONS, sql } from 'kysely'
+import { sql } from 'kysely'
+import { Migrator, NO_MIGRATIONS } from 'kysely/migration'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'
 import { migrationProvider } from '../src/db/migrations/index'

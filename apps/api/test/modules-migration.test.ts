@@ -8,7 +8,8 @@
  * `presets` 표가 없다 · `down` 은 빈 `presets`(0021 판의 칸)를 짓고 `modules` 를 지운다.
  */
 import { randomUUID } from 'node:crypto'
-import { Migrator, NO_MIGRATIONS, sql } from 'kysely'
+import { sql } from 'kysely'
+import { Migrator, NO_MIGRATIONS } from 'kysely/migration'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'
 import { migrationProvider } from '../src/db/migrations/index'

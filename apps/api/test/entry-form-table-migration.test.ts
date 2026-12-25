@@ -10,7 +10,8 @@
  */
 import { randomUUID } from 'node:crypto'
 import { installCatalog, partitionIssues, validatePage, walkNodes, type PageDocument, type WbNode } from '@wirebound/schema'
-import { Migrator, NO_MIGRATIONS, sql } from 'kysely'
+import { sql } from 'kysely'
+import { Migrator, NO_MIGRATIONS } from 'kysely/migration'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'
 import { unwrapNodes, wrapNodes } from '../src/db/migrations/0031-entry-form-table'

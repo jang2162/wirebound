@@ -11,7 +11,8 @@
  */
 import { randomUUID } from 'node:crypto'
 import { installCatalog, partitionIssues, validatePage, type PageDocument } from '@wirebound/schema'
-import { Migrator, NO_MIGRATIONS, sql } from 'kysely'
+import { sql } from 'kysely'
+import { Migrator, NO_MIGRATIONS } from 'kysely/migration'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'
 import { migrationProvider } from '../src/db/migrations/index'

@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url'
-import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely'
+import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely/migration'
 import { loadConfig } from '../config'
 import { createDb, createPool, verifyDbTimeLimits } from './client'
 import { describeDatabaseTarget } from './describe-target'

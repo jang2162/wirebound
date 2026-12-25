@@ -1,4 +1,5 @@
-import type { Kysely, Migration } from 'kysely'
+import type { Kysely } from 'kysely'
+import type { Migration } from 'kysely/migration'
 
 /**
  * **프로젝트 메뉴 트리의 판 번호.** 메뉴 · 페이지 트리를 바꾸는 쓰기가 커밋마다 1 올리고(`repos/menu.ts`의 `bumpMenuRev`), 그 값을
