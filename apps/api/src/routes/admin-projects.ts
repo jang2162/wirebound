@@ -31,8 +31,8 @@ const ProjectParams = z.object({ id: z.uuid() })
 const OwnerBody = z.strictObject({ userId: z.uuid() })
 
 export const PROJECT_NOT_FOUND = '프로젝트를 찾을 수 없습니다'
-export const ACTIVE_OWNER_EXISTS = '이 프로젝트에는 이미 활성 owner 가 있습니다'
-export const OWNER_TARGET_INACTIVE = '활성 사용자만 owner 로 만들 수 있습니다'
+export const ACTIVE_OWNER_EXISTS = '이 프로젝트에는 이미 활성 소유자가 있습니다'
+export const OWNER_TARGET_INACTIVE = '활성 사용자만 소유자로 지정할 수 있습니다'
 
 export function adminProjectRoutes(base = '/projects') {
   return async function plugin(app: FastifyInstance): Promise<void> {

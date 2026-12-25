@@ -40,7 +40,7 @@ describe('admin grant · revoke · list', () => {
 
       const again = terminal()
       expect(await runAdmin(['grant', 'a@example.com'], target(ctx), again.io)).toBe(1)
-      expect(again.err).toEqual(['이미 관리자입니다 — 아무것도 바꾸지 않았습니다.'])
+      expect(again.err).toEqual(['이미 관리자입니다. 변경한 것은 없습니다.'])
     })
   })
 
@@ -55,7 +55,7 @@ describe('admin grant · revoke · list', () => {
 
       const again = terminal()
       expect(await runAdmin(['revoke', 'a@example.com'], target(ctx), again.io)).toBe(1)
-      expect(again.err).toEqual(['관리자가 아닙니다 — 아무것도 바꾸지 않았습니다.'])
+      expect(again.err).toEqual(['관리자가 아닙니다. 변경한 것은 없습니다.'])
     })
   })
 
@@ -64,7 +64,7 @@ describe('admin grant · revoke · list', () => {
       for (const verb of ['grant', 'revoke']) {
         const t = terminal()
         expect(await runAdmin([verb, 'nobody@example.com'], target(ctx), t.io)).toBe(1)
-        expect(t.err).toEqual(['그 이메일의 계정이 없습니다(nobody@example.com) — 아무것도 바꾸지 않았습니다.'])
+        expect(t.err).toEqual(['이 이메일의 계정이 없습니다(nobody@example.com). 변경한 것은 없습니다.'])
       }
     })
   })
@@ -128,7 +128,7 @@ describe('admin grant · revoke · list', () => {
     await withApi(async (ctx) => {
       const t = terminal()
       expect(await runAdmin(['grant', 'not-an-email'], target(ctx), t.io)).toBe(1)
-      expect(t.err).toEqual(['이메일 형식이 아닙니다: not-an-email — 아무것도 바꾸지 않았습니다.'])
+      expect(t.err).toEqual(['이메일 형식이 아닙니다: not-an-email. 변경한 것은 없습니다.'])
     })
   })
 })
@@ -159,7 +159,7 @@ describe('시딩의 WIREBOUND_SEED_USER_ADMIN', () => {
       const outcome = await seedUserFromEnv(ctx.db, { ...BASE, WIREBOUND_SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)
       expect(outcome).toEqual({ kind: 'created', email: 'seed@example.com', admin: true })
       expect(await adminFlag(ctx, 'seed@example.com')).toBe(true)
-      expect(describeSeedOutcome(outcome)).toBe('계정 시딩: 만들었습니다 — seed@example.com (인스턴스 관리자)')
+      expect(describeSeedOutcome(outcome)).toBe('최초 계정을 만들었습니다: seed@example.com (인스턴스 관리자)')
     })
   })
 
@@ -176,14 +176,14 @@ describe('시딩의 WIREBOUND_SEED_USER_ADMIN', () => {
       const outcome = await seedUserFromEnv(ctx.db, { ...BASE, WIREBOUND_SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)
       expect(outcome).toEqual({ kind: 'already-exists', email: 'seed@example.com', adminNotChanged: true })
       expect(await adminFlag(ctx, 'seed@example.com')).toBe(false)
-      expect(describeSeedOutcome(outcome)).toContain('관리자로 만들려면 `pnpm --filter @wirebound/api admin grant seed@example.com`')
+      expect(describeSeedOutcome(outcome)).toContain('관리자로 지정하려면: `pnpm --filter @wirebound/api admin grant seed@example.com`')
     })
   })
 
   it('1 도 빈 값도 아니면 던진다 — 계정도 안 만든다', async () => {
     await withApi(async (ctx) => {
       await expect(seedUserFromEnv(ctx.db, { ...BASE, WIREBOUND_SEED_USER_ADMIN: 'yes' }, TEST_SCRYPT_N)).rejects.toThrow(
-        'WIREBOUND_SEED_USER_ADMIN 은 1 이거나 비워 둡니다',
+        'WIREBOUND_SEED_USER_ADMIN에는 1만 쓸 수 있습니다. 아니면 비워 두세요',
       )
       expect(await ctx.db.selectFrom('users').select('id').execute()).toEqual([])
     })
@@ -192,7 +192,7 @@ describe('시딩의 WIREBOUND_SEED_USER_ADMIN', () => {
   it('WIREBOUND_SEED_USER_ADMIN 만 주면 이메일 · 비밀번호가 없다고 죽는다 — 시딩할 뜻이다', async () => {
     await withApi(async (ctx) => {
       await expect(seedUserFromEnv(ctx.db, { WIREBOUND_SEED_USER_ADMIN: '1' }, TEST_SCRYPT_N)).rejects.toThrow(
-        '계정 시딩에 필요한 환경변수가 없습니다',
+        '최초 계정을 만드는 데 필요한 환경 변수가 없습니다',
       )
     })
   })

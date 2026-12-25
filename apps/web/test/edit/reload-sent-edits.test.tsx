@@ -98,7 +98,7 @@ const withHeading = (): PageDocument =>
     ],
   })
 
-const CONFLICT = { status: 409, code: 'conflict', message: '페이지가 이미 변경되었습니다' }
+const CONFLICT = { status: 409, code: 'conflict', message: '다른 곳에서 페이지를 변경했습니다' }
 /** 서버 판이 그대로인 거절 — 수습이 판을 다시 읽어도 바탕은 서버 것 그대로다. */
 const LOCKED = { status: 423, code: 'locked', message: '밥님이 편집 중인 노드입니다' }
 
@@ -360,7 +360,7 @@ describe('편집은 큐의 주인 페이지로 나간다', () => {
     await act(async () => {})
 
     expect(alertText()).toBe(
-      '페이지가 이미 변경되었습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
+      '다른 곳에서 페이지를 변경했습니다. 이전 페이지에서 편집 1개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
     )
     expect(view.getPage).toHaveBeenCalledTimes(2)
     expect(view.patches().map((patch) => patch.pageId)).toEqual([PAGE_ID, OTHER_PAGE_ID])
@@ -406,7 +406,7 @@ describe('떠나며 버린 편집의 수', () => {
     await act(async () => {})
 
     expect(alertText()).toBe(
-      '페이지가 이미 변경되었습니다. 이전 페이지에서 편집 2개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
+      '다른 곳에서 페이지를 변경했습니다. 이전 페이지에서 편집 2개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
     )
   })
 
@@ -444,7 +444,7 @@ describe('떠나며 버린 편집의 수', () => {
     await act(async () => {})
 
     expect(alertText()).toBe(
-      '페이지가 이미 변경되었습니다. 이전 페이지 2곳에서 편집 3개를 저장하지 못했습니다. ' + '그 페이지들을 다시 열어 확인하세요.',
+      '다른 곳에서 페이지를 변경했습니다. 이전 페이지 2곳에서 편집 3개를 저장하지 못했습니다. ' + '그 페이지들을 다시 열어 확인하세요.',
     )
   })
 
@@ -653,7 +653,7 @@ describe('편집 실패 수습보다 뒤에 시작한 조회가 먼저 실으면
     expect(structureTypes()).toEqual(['Page', 'Text', 'Divider'])
     expect(view.patches()).toHaveLength(2)
     expect(view.patches()[1]?.baseSeq).toBe(HEAD_SEQ + 2)
-    expect(alertText()).toContain('페이지가 이미 변경되었습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.')
+    expect(alertText()).toContain('다른 곳에서 페이지를 변경했습니다. 페이지를 다시 불러왔고 편집 1개가 취소되었습니다.')
   })
 })
 

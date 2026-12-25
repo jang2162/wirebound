@@ -28,7 +28,7 @@ import { liftStateRegions, MigrationError, type PageDocument } from '@wirebound/
  * 단추의 id 는 그 문서(묶음)의 id 와 안 겹치게 새로 짓는다(`n_` + 소문자 hex 12자 — `createNodeId` 와 같은 꼴).
  *
  * **`down` 은 거절한다 — 되돌릴 수 없다**(`0025` 와 같다). 옛 코드는 판 3 문서를 `unsupported-version` 으로 막는다. 페이지 · 모듈 · 레이아웃 ·
- * 스냅샷이 하나라도 있으면 «백업에서 되돌린다»로 멈추고, 다 비었으면 할 일이 없어 내려간다.
+ * 스냅샷이 하나라도 있으면 «백업에서 복원하세요»로 멈추고, 다 비었으면 할 일이 없어 내려간다.
  */
 export const migration: Migration = {
   async up(db: Kysely<unknown>): Promise<void> {
@@ -75,8 +75,8 @@ export const migration: Migration = {
     const total = [counts.pages, counts.modules, counts.personal, counts.layouts, counts.snapshots].reduce((sum, n) => sum + Number(n), 0)
     if (total === 0) return
     throw new Error(
-      `0028-node-zones 은 되돌릴 수 없습니다 — 문서를 판 3(노드 구역 · 탭 패널)으로 옮겼고 옛 코드는 판 3 을 읽지 못합니다 ` +
-        `(페이지 ${counts.pages} · 모듈 ${counts.modules} · 개인 모듈 ${counts.personal} · 레이아웃 ${counts.layouts} · 스냅샷 ${counts.snapshots}). 백업에서 되돌린다.`,
+      `되돌릴 수 없는 마이그레이션입니다: 0028-node-zones. 문서를 버전 3(노드 구역 · 탭 패널)으로 변환했고 이전 코드는 버전 3 문서를 읽지 못합니다 ` +
+        `(페이지 ${counts.pages} · 모듈 ${counts.modules} · 개인 모듈 ${counts.personal} · 레이아웃 ${counts.layouts} · 스냅샷 ${counts.snapshots}). 백업에서 복원하세요.`,
     )
   },
 }

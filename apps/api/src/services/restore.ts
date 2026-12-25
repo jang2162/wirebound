@@ -315,7 +315,7 @@ async function runRestore(trx: DbHandle, input: RestoreInput): Promise<RestoreRe
     safety = await insertSnapshot(trx, {
       projectId: input.projectId,
       tag: safetyTag,
-      description: `"${target.tag}"(으)로 복원하기 직전 상태 — 스냅샷 ${target.id}`,
+      description: `‘${target.tag}’ 스냅샷을 복원하기 전 상태(스냅샷 ${target.id})`,
       payload: now,
       createdBy: input.actorId,
       kind: 'restore-safety',

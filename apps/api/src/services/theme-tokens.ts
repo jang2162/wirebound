@@ -40,7 +40,7 @@ export function checkBindingTokens(
         code: 'token-too-long',
         path: `tokens.${key}`,
         key,
-        message: `토큰 값은 ${TOKEN_VALUE_MAX} 글자까지입니다(${value.length})`,
+        message: `토큰 값은 ${TOKEN_VALUE_MAX}자까지입니다(${value.length})`,
       })
     } else {
       withinLength[key] = value
@@ -62,7 +62,7 @@ export function checkBindingTokens(
       code: 'token-too-large',
       path: 'tokens',
       key: null,
-      message: `토큰 전체는 ${TOKENS_JSON_MAX} 바이트까지입니다(${bytes})`,
+      message: `토큰 전체는 ${TOKENS_JSON_MAX}바이트까지입니다(${bytes})`,
     })
     return { tokens: {}, issues }
   }

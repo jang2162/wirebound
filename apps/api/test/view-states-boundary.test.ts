@@ -319,7 +319,7 @@ describe('스냅샷 복원이 상태 목록을 되돌린다', () => {
 
   /**
    * 저장된 스냅샷은 DB 마이그레이션(`0028` · `0029`)이 지금 판으로 옮겼다 — 옮기기를 지나지 않은 판 1 문서는 복원이 올리지 못해 그대로 두고(`currentVersionPages`)
-   * 검증이 거절한다. 판 1 의 상태 영역은 `unknown-type`, 판 2 문서면 `bad-document`(«version은 편집으로 바꿀 수 없습니다») 로 같은 422 다.
+   * 검증이 거절한다. 판 1 의 상태 영역은 `unknown-type`, 판 2 문서면 `bad-document`(«version은 편집으로 변경할 수 없습니다») 로 같은 422 다.
    */
   it('판 1 문서를 얼린 스냅샷을 복원하면 422 이고 문서가 그대로다', async () => {
     await withRealApi(async (ctx) => {

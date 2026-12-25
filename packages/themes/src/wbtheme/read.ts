@@ -70,13 +70,13 @@ export function readWbtheme(
   options: { stored?: boolean } = {},
 ): { files: WbthemeFiles | null; issues: WbthemeIssue[] } {
   if (bytes.length > WBTHEME_LIMITS.zipBytes) {
-    return fail({ code: 'too-large', path: '', message: `zip 이 ${WBTHEME_LIMITS.zipBytes} 바이트를 넘습니다(${bytes.length})` })
+    return fail({ code: 'too-large', path: '', message: `zip이 ${WBTHEME_LIMITS.zipBytes}바이트를 넘습니다(${bytes.length})` })
   }
 
   const entries = readCentralDirectory(bytes)
   if (typeof entries === 'string') return fail({ code: 'bad-zip', path: '', message: entries })
   if (entries.length > WBTHEME_LIMITS.entries) {
-    return fail({ code: 'too-many-entries', path: '', message: `항목이 ${WBTHEME_LIMITS.entries} 개를 넘습니다(${entries.length})` })
+    return fail({ code: 'too-many-entries', path: '', message: `항목이 ${WBTHEME_LIMITS.entries}개를 넘습니다(${entries.length})` })
   }
   const listed = listEntries(bytes)
   if (typeof listed === 'string') return fail({ code: 'bad-zip', path: '', message: listed })
@@ -100,7 +100,7 @@ export function readWbtheme(
     }
     if (seen.has(name)) {
       // 같은 이름이 둘이면 푸는 도구마다 다른 쪽을 고른다 — 검사한 쪽과 쓰이는 쪽이 갈린다.
-      issues.push({ code: 'bad-path', path: name, message: '같은 경로의 항목이 둘입니다' })
+      issues.push({ code: 'bad-path', path: name, message: '경로가 중복됩니다' })
       return
     }
     seen.add(name)
@@ -121,7 +121,7 @@ export function readWbtheme(
       issues.push({
         code: 'not-allowed',
         path: name,
-        message: 'manifest.json · theme.js · theme.css · assets/**(글꼴 · 이미지) 밖의 파일입니다',
+        message: '넣을 수 없는 파일입니다. manifest.json, theme.js, theme.css, assets/**(글꼴, 이미지)만 넣을 수 있습니다.',
       })
     }
   })
@@ -129,11 +129,11 @@ export function readWbtheme(
     issues.push({
       code: 'unzipped-too-large',
       path: '',
-      message: `풀었을 때 ${WBTHEME_LIMITS.unzippedBytes} 바이트를 넘습니다(${unzipped})`,
+      message: `압축을 풀면 ${WBTHEME_LIMITS.unzippedBytes}바이트를 넘습니다(${unzipped})`,
     })
   }
-  if (!seen.has('manifest.json')) issues.push({ code: 'missing-manifest', path: 'manifest.json', message: 'manifest.json 이 없습니다' })
-  if (!seen.has('theme.js')) issues.push({ code: 'missing-theme-js', path: 'theme.js', message: 'theme.js 가 없습니다' })
+  if (!seen.has('manifest.json')) issues.push({ code: 'missing-manifest', path: 'manifest.json', message: 'manifest.json이 없습니다' })
+  if (!seen.has('theme.js')) issues.push({ code: 'missing-theme-js', path: 'theme.js', message: 'theme.js가 없습니다' })
   if (issues.length > 0) return { files: null, issues }
 
   // stored 항목은 fflate 가 자른다. deflate 항목은 스스로 푼다(`inflateBounded`) — fflate 의 `unzipSync` 는 적힌 원래 크기를 넘은
@@ -142,11 +142,12 @@ export function readWbtheme(
   try {
     raw = unzipSync(bytes, { filter: (file) => !file.name.endsWith('/') && file.compression === 0 })
   } catch (error) {
-    return fail({ code: 'bad-zip', path: '', message: `zip 을 풀 수 없습니다: ${(error as Error).message}` })
+    return fail({ code: 'bad-zip', path: '', message: `zip의 압축을 풀 수 없습니다: ${(error as Error).message}` })
   }
   for (const [index, file] of listed.entries()) {
     if (file.name.endsWith('/') || file.compression === 0) continue
-    if (file.compression !== 8) return fail({ code: 'bad-zip', path: file.name, message: `모르는 압축 방식입니다(${file.compression})` })
+    if (file.compression !== 8)
+      return fail({ code: 'bad-zip', path: file.name, message: `지원하지 않는 압축 방식입니다(${file.compression})` })
     const data = inflateBounded(bytes, entries[index]!.offset, file.size, file.originalSize)
     if (typeof data === 'string') return fail({ code: 'bad-zip', path: file.name, message: data })
     raw[file.name] = data
@@ -156,7 +157,7 @@ export function readWbtheme(
   try {
     json = JSON.parse(strFromU8(raw['manifest.json']!))
   } catch (error) {
-    return fail({ code: 'bad-json', path: 'manifest.json', message: `manifest.json 이 JSON 이 아닙니다: ${(error as Error).message}` })
+    return fail({ code: 'bad-json', path: 'manifest.json', message: `manifest.json이 JSON 형식이 아닙니다: ${(error as Error).message}` })
   }
   const { manifest, issues: manifestIssues } = validateManifest(json, options)
   if (manifest === null) {
@@ -183,11 +184,11 @@ function fail(issue: WbthemeIssue): { files: null; issues: WbthemeIssue[] } {
 function pathProblem(path: string): string | null {
   if (path === '') return '빈 경로입니다'
   if (path.startsWith('/') || /^[a-zA-Z]:/.test(path)) return '절대 경로입니다'
-  if (path.includes('\\')) return '역슬래시가 든 경로입니다'
-  if (path.includes('\0')) return 'NUL 이 든 경로입니다'
+  if (path.includes('\\')) return '경로에 역슬래시가 있습니다'
+  if (path.includes('\0')) return '경로에 NUL 문자가 있습니다'
   const segments = path.split('/')
-  if (segments.includes('..')) return '.. 이 든 경로입니다'
-  if (segments.some((s) => s === '' || s === '.')) return '빈 조각이나 . 이 든 경로입니다'
+  if (segments.includes('..')) return '경로에 ..이 있습니다'
+  if (segments.some((s) => s === '' || s === '.')) return '경로에 빈 부분이나 .이 있습니다'
   return null
 }
 
@@ -226,21 +227,21 @@ function readCentralDirectory(bytes: Uint8Array): CentralEntry[] | string {
   const size = view.getUint32(eocd + 12, true)
   const offset = view.getUint32(eocd + 16, true)
   if (diskCount !== count) return `끝 레코드의 두 항목 수가 다릅니다(이 디스크 ${diskCount} · 전체 ${count})`
-  if (eocd >= 20 && view.getUint32(eocd - 20, true) === ZIP64_LOCATOR_SIGNATURE) return 'zip64 는 받지 않습니다(로케이터가 있습니다)'
-  if (count === 0xffff || size === 0xffffffff || offset === 0xffffffff) return 'zip64 는 받지 않습니다(표지가 있습니다)'
+  if (eocd >= 20 && view.getUint32(eocd - 20, true) === ZIP64_LOCATOR_SIGNATURE) return 'zip64는 지원하지 않습니다(로케이터가 있습니다)'
+  if (count === 0xffff || size === 0xffffffff || offset === 0xffffffff) return 'zip64는 지원하지 않습니다(표지가 있습니다)'
   if (offset + size > eocd) return '중앙 디렉터리가 끝 레코드를 넘습니다'
 
   const entries: CentralEntry[] = []
   let at = offset
   for (let i = 0; i < count; i++) {
-    if (at + 46 > eocd || view.getUint32(at, true) !== CENTRAL_SIGNATURE) return '중앙 디렉터리의 항목 머리가 어긋납니다'
+    if (at + 46 > eocd || view.getUint32(at, true) !== CENTRAL_SIGNATURE) return '중앙 디렉터리의 항목 헤더가 올바르지 않습니다'
     const flags = view.getUint16(at + 8, true)
     const nameLength = view.getUint16(at + 28, true)
     const extraLength = view.getUint16(at + 30, true)
     const commentLength = view.getUint16(at + 32, true)
     const external = view.getUint32(at + 38, true)
     if (view.getUint32(at + 20, true) === 0xffffffff || view.getUint32(at + 24, true) === 0xffffffff) {
-      return 'zip64 는 받지 않습니다(항목 크기 표지)'
+      return 'zip64는 지원하지 않습니다(항목 크기 표지)'
     }
     if (at + 46 + nameLength > eocd) return '중앙 디렉터리의 항목 이름이 끝 레코드를 넘습니다'
     // fflate 와 같은 규칙으로 이름을 읽는다 — 비트 11 이 서면 UTF-8, 아니면 latin1. 어긋나면 `listingDivergence` 가 잡는다.
@@ -265,7 +266,7 @@ function listEntries(bytes: Uint8Array): UnzipFileInfo[] | string {
       },
     })
   } catch (error) {
-    return `zip 을 읽을 수 없습니다: ${(error as Error).message}`
+    return `zip을 읽을 수 없습니다: ${(error as Error).message}`
   }
   return listed
 }
@@ -274,7 +275,7 @@ function listEntries(bytes: Uint8Array): UnzipFileInfo[] | string {
 function listingDivergence(entries: readonly CentralEntry[], listed: readonly UnzipFileInfo[]): string | null {
   if (entries.length !== listed.length) return `중앙 디렉터리의 항목 수(${entries.length})와 푸는 항목 수(${listed.length})가 다릅니다`
   const at = entries.findIndex((entry, index) => entry.name !== listed[index]!.name)
-  return at < 0 ? null : `${at} 번째 항목의 이름이 중앙 디렉터리(${entries[at]!.name})와 푸는 쪽(${listed[at]!.name})에서 다릅니다`
+  return at < 0 ? null : `${at}번째 항목의 이름이 중앙 디렉터리(${entries[at]!.name})와 압축을 푼 결과(${listed[at]!.name})에서 다릅니다`
 }
 
 /** 한 번에 넣는 압축 바이트 — deflate 의 최대 비율(≈ 1032 배)로도 한 번의 출력이 몇 MB 안에 든다. */
@@ -287,7 +288,7 @@ class InflateOverrun extends Error {}
  * 데이터 시작은 fflate 와 같게 로컬 머리의 이름 · 확장 길이로 찾는다(로컬 머리의 나머지 칸은 안 본다).
  */
 function inflateBounded(bytes: Uint8Array, offset: number, size: number, originalSize: number): Uint8Array | string {
-  if (offset + 30 > bytes.length) return '로컬 머리가 파일 밖입니다'
+  if (offset + 30 > bytes.length) return '로컬 헤더가 파일 범위를 벗어났습니다'
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const start = offset + 30 + view.getUint16(offset + 26, true) + view.getUint16(offset + 28, true)
   const input = bytes.subarray(start, start + size)
@@ -306,8 +307,8 @@ function inflateBounded(bytes: Uint8Array, offset: number, size: number, origina
       at = next
     } while (at < input.length)
   } catch (error) {
-    if (error instanceof InflateOverrun) return `풀린 바이트가 적힌 원래 크기(${originalSize})를 넘습니다`
-    return `zip 을 풀 수 없습니다: ${(error as Error).message}`
+    if (error instanceof InflateOverrun) return `압축을 푼 크기가 기록된 원래 크기(${originalSize})를 넘습니다`
+    return `zip의 압축을 풀 수 없습니다: ${(error as Error).message}`
   }
   return written === originalSize ? out : out.subarray(0, written)
 }

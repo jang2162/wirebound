@@ -35,7 +35,7 @@ import type { ProjectRole } from '../../src/api/types'
  * **값의 근거는 실측이다**(api 하네스로 잰다 — `apps/api/test/`에 임시 파일을 두고 재고 지운다):
  *
  * ```
- * editor  PATCH → 403 {"code":"forbidden","message":"이 작업을 수행할 권한이 없습니다"}
+ * editor  PATCH → 403 {"code":"forbidden","message":"이 작업을 할 권한이 없습니다"}
  * editor  DELETE→ 403 (코드·문장 같음)
  * viewer  PATCH → 403 (코드·문장 같음)
  * viewer  DELETE→ 403 (코드·문장 같음)

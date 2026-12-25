@@ -110,7 +110,7 @@ describe('업로드 — 받는 것', () => {
       expect((await upload(ctx, admin.cookie, await builtSample())).statusCode).toBe(201)
       const again = await upload(ctx, admin.cookie, packed(manifestOf('sample', '1.0.0')))
       expect(again.statusCode).toBe(409)
-      expect(again.json().error.message).toBe('이미 올린 버전입니다: sample@1.0.0')
+      expect(again.json().error.message).toBe('이미 업로드한 버전입니다: sample@1.0.0')
     })
   })
 
@@ -147,7 +147,7 @@ describe('업로드 — 받는 것', () => {
       expect(res.statusCode, res.body).toBe(422)
       const issues = res.json().error.issues as { code: string; path: string; message: string; manifestCode?: string }[]
       expect(issues.map((issue) => [issue.code, issue.manifestCode, issue.path])).toEqual([['manifest', 'shape', 'manifest.json:patterns']])
-      expect(issues[0]!.message).toContain('patterns 는 더 지원하지 않습니다')
+      expect(issues[0]!.message).toContain('patterns는 더 이상 지원하지 않습니다')
       const rows = await ctx.db.selectFrom('theme_packages').select('theme_id').where('theme_id', '=', 'patterned').execute()
       expect(rows).toEqual([])
       const plain = await upload(ctx, admin.cookie, packed(manifestOf('patterned', '1.0.0')))
@@ -303,7 +303,7 @@ describe('템플릿', () => {
         const admin = await adminOf(ctx)
         const missing = await ctx.app.inject({ method: 'GET', url: '/api/admin/theme-template.zip', cookies: admin.cookie })
         expect(missing.statusCode).toBe(404)
-        expect(missing.json().error.message).toBe('템플릿이 빌드되지 않았습니다 — `pnpm build:template`')
+        expect(missing.json().error.message).toBe('템플릿이 빌드되지 않았습니다. `pnpm build:template`을 실행하세요.')
         const plain = await signup(ctx)
         expect((await ctx.app.inject({ method: 'GET', url: '/api/admin/theme-template.zip', cookies: plain.cookie })).statusCode).toBe(403)
       },

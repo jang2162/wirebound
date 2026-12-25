@@ -100,7 +100,7 @@ describe('wireb page get — 터미널로 나가는 바이트', () => {
     const { stdout, stderr, code } = await pageGet(['page', 'get', `없는\u001b[2J\u009b31m경로`])
     expect(code).toBe(1)
     expect(stdout).toBe('')
-    expect(stderr).toContain('그 경로의 페이지가 없습니다: 없는\\u001b[2J\\u009b31m경로')
+    expect(stderr).toContain('이 경로의 페이지가 없습니다: 없는\\u001b[2J\\u009b31m경로')
     expect(DANGEROUS.test(stderr.replace(/\n/g, '')), JSON.stringify(stderr)).toBe(false)
   })
 

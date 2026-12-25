@@ -233,7 +233,7 @@ export async function applyEdit(db: DbHandle, input: ApplyEditInput): Promise<Ed
             severity: ISSUE_SEVERITY['bad-document'],
             nodeId: null,
             path: '/version',
-            message: 'version은 편집으로 바꿀 수 없습니다',
+            message: 'version은 편집으로 변경할 수 없습니다',
           },
         ],
       }

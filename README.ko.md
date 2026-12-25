@@ -78,7 +78,7 @@ wireb --help
 ```
 
 ```text
-wireb — wirebound 설계서를 리포에서 다룬다
+wireb: 저장소에서 wirebound 설계서를 읽고 검사합니다
 
 사용법: wireb <명령> [옵션]
 ...

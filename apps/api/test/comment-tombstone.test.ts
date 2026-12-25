@@ -90,7 +90,7 @@ async function bodies(ctx: TestContext, fx: Fixture): Promise<string[]> {
 
 const DELETED_ISSUE = {
   path: 'idempotencyKey',
-  message: '같은 멱등 키로 달린 코멘트가 그 뒤 지워졌습니다',
+  message: '같은 멱등 키로 등록한 코멘트가 삭제되었습니다',
   code: 'idempotency-key-deleted',
 }
 

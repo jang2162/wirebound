@@ -95,7 +95,7 @@ export function checkPassword(password: string): string {
   const parsed = NewPassword.safeParse(password, { error: getKoreanErrorMap() })
   if (!parsed.success) {
     // `NewPassword` 가 세는 단위(NFC 판의 UTF-16 — 이모지 하나가 2자)로 센다. 코드 포인트로 세면 규칙이 받는 값에 «8자 미만»이라 말한다.
-    throw new ResetPasswordError(`비밀번호는 8–200자여야 합니다(친 값은 ${password.normalize('NFC').length}자)`)
+    throw new ResetPasswordError(`비밀번호는 8–200자여야 합니다(입력한 값은 ${password.normalize('NFC').length}자)`)
   }
   return parsed.data
 }
@@ -322,7 +322,7 @@ export interface ResetPasswordIo {
   drainMs: number
 }
 
-const NOTHING_CHANGED = '아무것도 바꾸지 않았습니다.'
+const NOTHING_CHANGED = '변경한 것은 없습니다.'
 
 /**
  * **명령 한 번 — 종료 코드를 돌려준다.** 0 바꿨다 · 1 바꾸지 않았다 · 130 Ctrl-C.
@@ -344,8 +344,8 @@ export async function runResetPassword(
       const emails = args.filter((arg) => NormalizedEmail.safeParse(arg.trim()).success).length
       io.error(
         emails === args.length
-          ? `이메일은 한 번에 하나만 받습니다(받은 이메일 ${emails}개) — ${NOTHING_CHANGED}`
-          : `인자는 이메일 하나만 받습니다(받은 인자 ${args.length}개). 비밀번호는 인자로 받지 않습니다 — 셸 기록에 남습니다. 명령이 물을 때 친다.`,
+          ? `이메일은 한 번에 하나만 받습니다(받은 이메일 ${emails}개). ${NOTHING_CHANGED}`
+          : `인수는 이메일 하나만 받습니다(받은 인수 ${args.length}개). 비밀번호는 셸 기록에 남으므로 인수로 받지 않습니다. 명령이 물을 때 입력하세요.`,
       )
     }
     return 1
@@ -355,14 +355,14 @@ export async function runResetPassword(
   try {
     email = normalizeEmail(args[0])
   } catch (error) {
-    io.error(`${(error as Error).message} — ${NOTHING_CHANGED}`)
+    io.error(`${(error as Error).message}. ${NOTHING_CHANGED}`)
     return 1
   }
 
   io.log(`비밀번호 재설정 대상 DB: ${describeDatabaseTarget(target.databaseUrl)}`)
 
   if (io.input.isTTY !== true) {
-    io.error(`비밀번호는 터미널에서만 받습니다(표준입력이 터미널이 아닙니다) — ${NOTHING_CHANGED}`)
+    io.error(`비밀번호는 터미널에서만 입력할 수 있습니다(표준 입력이 터미널이 아닙니다). ${NOTHING_CHANGED}`)
     return 1
   }
 
@@ -370,18 +370,18 @@ export async function runResetPassword(
   try {
     found = await target.db.selectFrom('users').select('id').where('email', '=', email).executeTakeFirst()
   } catch (error) {
-    io.error(`DB 에서 계정을 찾지 못했습니다(${dbErrorText(error)}) — ${NOTHING_CHANGED}`)
+    io.error(`DB에서 계정을 조회하지 못했습니다(${dbErrorText(error)}). ${NOTHING_CHANGED}`)
     return 1
   }
   if (found === undefined) {
-    io.error(`대상 0 — ${email} 계정이 이 DB 에 없습니다. ${NOTHING_CHANGED}`)
+    io.error(`이 DB에 없는 계정입니다: ${email}. ${NOTHING_CHANGED}`)
     return 1
   }
 
   const discarded = (count: number): void => {
-    io.error(`(묻기 전에 들어온 입력 ${count}글자를 버렸습니다)`)
+    io.error(`(묻기 전에 입력한 ${count}자는 무시했습니다)`)
   }
-  const first = await readHiddenLine(io.input, io.prompt, `${email} 의 새 비밀번호(8–200자, 친 글자는 안 보인다): `, {
+  const first = await readHiddenLine(io.input, io.prompt, `${email}의 새 비밀번호(8–200자, 입력한 글자는 보이지 않습니다): `, {
     drainMs: io.drainMs,
     discarded,
   })
@@ -390,15 +390,15 @@ export async function runResetPassword(
   try {
     checkPassword(firstValue)
   } catch (error) {
-    io.error(`${(error as Error).message} — ${NOTHING_CHANGED}`)
+    io.error(`${(error as Error).message}. ${NOTHING_CHANGED}`)
     return 1
   }
 
-  const second = await readHiddenLine(io.input, io.prompt, '한 번 더: ', { drainMs: io.drainMs, discarded })
+  const second = await readHiddenLine(io.input, io.prompt, '새 비밀번호 확인: ', { drainMs: io.drainMs, discarded })
   const secondValue = ended(second, io)
   if (secondValue === undefined) return second.kind === 'cancelled' ? 130 : 1
   if (secondValue !== firstValue) {
-    io.error(`두 번 친 값이 다릅니다 — ${NOTHING_CHANGED}`)
+    io.error(`새 비밀번호가 서로 다릅니다. ${NOTHING_CHANGED}`)
     return 1
   }
 
@@ -409,45 +409,47 @@ export async function runResetPassword(
     if (!(error instanceof ResetPasswordWriteError)) throw error
     io.error(
       error.outcomeUnknown
-        ? `DB 가 커밋에 답하지 못했습니다(${error.message}) — 반영됐는지 모릅니다. 새 비밀번호로 로그인해 보고, 안 되면 다시 친다.`
-        : `DB 에 쓰지 못했습니다(${error.message}) — ${NOTHING_CHANGED}`,
+        ? `DB가 응답하지 않아 변경됐는지 확인하지 못했습니다(${error.message}). 새 비밀번호로 로그인해 보고, 안 되면 다시 실행하세요.`
+        : `DB에 저장하지 못했습니다(${error.message}). ${NOTHING_CHANGED}`,
     )
     return 1
   }
   if (outcome.kind === 'no-user') {
     // 묻는 사이에 계정이 지워졌다.
-    io.error(`대상 0 — ${email} 계정이 이 DB 에 없습니다. ${NOTHING_CHANGED}`)
+    io.error(`이 DB에 없는 계정입니다: ${email}. ${NOTHING_CHANGED}`)
     return 1
   }
-  io.log(`바꿨습니다 — ${outcome.email} · 로그인해 둔 세션 ${outcome.sessionsDeleted}개를 지웠습니다`)
+  io.log(`비밀번호를 변경했습니다: ${outcome.email}. 로그인 세션 ${outcome.sessionsDeleted}개를 삭제했습니다.`)
   if (outcome.tokens === null) {
-    io.log('남은 API 토큰(wireb login)은 읽지 못했습니다 — 옛 비밀번호가 새어서 바꾼 것이면 에디터의 «API 토큰» 화면(/tokens)에서 거둔다')
+    io.log(
+      '남은 API 토큰(wireb login)은 불러오지 못했습니다. 이전 비밀번호가 유출됐으면 ‘계정 설정’ 화면(/account)의 API 토큰에서 폐기하세요.',
+    )
     return 0
   }
   const tokenCount = outcome.tokens.reduce((sum, group) => sum + group.tokenNames.length, 0)
   if (tokenCount === 0) {
-    io.log('API 토큰(wireb login)은 0개입니다')
+    io.log('API 토큰(wireb login)이 없습니다')
     return 0
   }
-  io.log(`API 토큰(wireb login)은 그대로입니다 — ${tokenCount}개:`)
+  io.log(`API 토큰(wireb login) ${tokenCount}개는 그대로 유지됩니다:`)
   for (const group of outcome.tokens) {
     io.log(
-      `  ${shown(group.projectName)} (${group.projectId}) ${group.tokenNames.length}개 — ${group.tokenNames.map(shown).join(', ')}` +
-        (group.member ? '' : ' — 멤버가 아니어서 지금은 404, 다시 멤버가 되면 산다'),
+      `  ${shown(group.projectName)} (${group.projectId}) ${group.tokenNames.length}개: ${group.tokenNames.map(shown).join(', ')}` +
+        (group.member ? '' : ' (지금은 멤버가 아니라 쓸 수 없지만, 다시 멤버가 되면 쓸 수 있습니다)'),
     )
   }
-  io.log('옛 비밀번호가 새어서 바꾼 것이면 이 토큰들도 거둔다 — 새 비밀번호로 에디터에 로그인해 «API 토큰» 화면(/tokens)에서')
+  io.log('이전 비밀번호가 유출됐으면 이 토큰도 폐기하세요. 새 비밀번호로 로그인해 ‘계정 설정’ 화면(/account)의 API 토큰에서 폐기합니다.')
   return 0
 }
 
 /** 받은 줄이 쓸 값이면 그 값, 아니면 그렇다고 말하고 `undefined`. */
 function ended(line: HiddenLine, io: ResetPasswordIo): string | undefined {
   if (line.kind === 'cancelled') {
-    io.error(`취소했습니다 — ${NOTHING_CHANGED}`)
+    io.error(`취소했습니다. ${NOTHING_CHANGED}`)
     return undefined
   }
   if (line.kind === 'eof' || line.value === '') {
-    io.error(`비밀번호가 비었습니다 — ${NOTHING_CHANGED}`)
+    io.error(`비밀번호를 입력하지 않았습니다. ${NOTHING_CHANGED}`)
     return undefined
   }
   return line.value

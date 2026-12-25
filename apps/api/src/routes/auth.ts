@@ -38,7 +38,7 @@ const LOGIN_FAILURE_MESSAGE = '이메일 또는 비밀번호가 올바르지 않
 
 /** 로그인 시도 제한의 문장. 막힌 키가 계정인지 주소인지 말하지 않는다 — 사람이 할 일(기다림)이 같다. */
 function loginLimitedMessage(retryAfterSeconds: number): string {
-  return `로그인 시도가 너무 많습니다 — ${Math.ceil(retryAfterSeconds / 60)}분 뒤 다시 시도하세요`
+  return `로그인 시도가 너무 많습니다. ${Math.ceil(retryAfterSeconds / 60)}분 뒤 다시 시도하세요.`
 }
 
 /**
@@ -178,7 +178,7 @@ export function authRoutes(config: ApiConfig, limiter: LoginLimiter) {
      * 안 세면 훔친 세션이 한도 없이 비밀번호를 맞혀 보는 창구가 된다. 자리를 잡는 자리 · 걷는 자리는 `/login` 과 같다.
      */
     app.post('/password', { preHandler: app.requireAuth }, async (request, reply) => {
-      const user = requireSessionUser(request, 'API 토큰으로는 비밀번호를 바꿀 수 없습니다. 로그인 후 다시 시도하세요')
+      const user = requireSessionUser(request, 'API 토큰으로는 비밀번호를 변경할 수 없습니다. 로그인한 뒤 다시 시도하세요.')
       const credential = sessionCredential(request)
       const body = parseBody(PasswordBody, request.body)
       const admission = limiter.begin(user.email, requestAddressKey(request.ip, request.socket.remoteAddress))
@@ -200,7 +200,7 @@ export function authRoutes(config: ApiConfig, limiter: LoginLimiter) {
       }
       if (!(await verifyPassword(body.currentPassword, found.passwordHash))) {
         throw unauthenticated(LOGIN_FAILURE_MESSAGE, [
-          { path: 'currentPassword', code: WRONG_PASSWORD, message: '지금 비밀번호가 맞지 않습니다' },
+          { path: 'currentPassword', code: WRONG_PASSWORD, message: '현재 비밀번호가 올바르지 않습니다' },
         ])
       }
       admission.succeeded()

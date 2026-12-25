@@ -38,7 +38,7 @@ function setup() {
   const recovery: { cancel: AbortSignal | undefined; resolve: (page: PageDetail) => void } = { cancel: undefined, resolve: () => {} }
   const client = {
     patchOps: async () => {
-      throw new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다')
+      throw new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다')
     },
     getPage: (_projectId: string, pageId: string, options?: ReadOptions) =>
       new Promise<PageDetail>((resolve) => {

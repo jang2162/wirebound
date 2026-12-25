@@ -417,7 +417,7 @@ describe('GET /api/projects/:projectId/pages/:pageId', () => {
         url: `/api/projects/${project.id}/pages/${page.id}`,
         cookies: owner.cookie,
       })
-      // GET이 migrateDocument를 try/catch 없이 부르면 이 경로가 처리되지 않은 예외로
+      // GET이 migrateDocument를 try/catch 없이 부르면 이 경로가 처리하지 못한 예외가 발생했습니다로
       // 500이 된다 — PUT의 동일 조건(위 '지원하지 않는 버전(현재보다 큼)이면 400')과
       // 다르게 취급되는 불일치다.
       expect(res.statusCode).toBe(400)

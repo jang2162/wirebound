@@ -15,7 +15,7 @@ import { currentOrg } from '../tenant'
 /** 모듈 어딘가에 NUL(U+0000)이나 jsonb 가 못 담는 짝 없는 서로게이트가 있을 때 던진다. 호출자가 400으로 매핑한다. */
 export class ModuleNulByteError extends Error {
   constructor(reason: 'nul' | 'lone-surrogate' = 'nul') {
-    super(reason === 'nul' ? '모듈에 NUL 문자(U+0000)를 포함할 수 없습니다' : '모듈에 짝 없는 서로게이트 글자를 포함할 수 없습니다')
+    super(reason === 'nul' ? '모듈에 NUL 문자(U+0000)를 포함할 수 없습니다' : '모듈에 저장할 수 없는 문자가 있습니다')
     this.name = 'ModuleNulByteError'
   }
 }

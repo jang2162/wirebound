@@ -183,7 +183,7 @@ interface DrawnScreens {
  * **한 덩어리로 감싼다 — 자리마다 나누지 않는다.** 나누면 갈래마다 이유가 달라져 보기에
  * 좋지만 **그 갈래를 재는 자를 못 만든다**(이 저장소에서 `job()`을
  * 던지게 만드는 길이 라우트 밖에 없다). **재지 못하는 갈래를 늘리지 않는 것이 이 저장소의
- * 결이다** — 대신 둘 다 *"화면을 그리지 못했습니다"* 하나로 모이고, 그 하나를
+ * 결이다** — 대신 둘 다 *"화면 이미지를 만들지 못했습니다"* 하나로 모이고, 그 하나를
  * `export-pptx-screens.test.ts`가 죽인다.
  *
  * **대가를 적는다:** 그릴 것을 모으다 죽으면 **그 배치의 화면이 전부 빠진다.**
@@ -209,7 +209,7 @@ async function drawScreens(pages: readonly PptxPage[], source: PptxScreenSource 
   for (const [index, page] of pages.entries()) {
     const result = batch.results[index]
     if (result === undefined) {
-      failures.push({ title: page.title, reason: '그리는 자가 이 페이지의 결과를 내지 않았습니다' })
+      failures.push({ title: page.title, reason: '이 페이지의 화면 이미지를 받지 못했습니다' })
       screens.push(null)
       continue
     }
@@ -219,7 +219,7 @@ async function drawScreens(pages: readonly PptxPage[], source: PptxScreenSource 
       continue
     }
     if (!(result.width > 0) || !(result.height > 0)) {
-      failures.push({ title: page.title, reason: '그린 이미지의 화소를 읽지 못했습니다' })
+      failures.push({ title: page.title, reason: '만든 이미지를 읽지 못했습니다' })
       screens.push(null)
       continue
     }
@@ -239,7 +239,7 @@ async function drawScreens(pages: readonly PptxPage[], source: PptxScreenSource 
  *
  * **글자를 한 자리에만 둔다** — 케이스와 이유 문자열이 이것을 나눠 쓴다.
  */
-export const SCREEN_PATH_FAILED = '화면을 그리지 못했습니다'
+export const SCREEN_PATH_FAILED = '화면 이미지를 만들지 못했습니다'
 
 /** 페이지 전부를 같은 이유로 실패시킨다. **pptx 는 그래도 나온다**. */
 function allFailed(pages: readonly PptxPage[], reason: string): DrawnScreens {

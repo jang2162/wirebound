@@ -74,7 +74,7 @@ describe('요청이 끊기면 (진짜 포트)', () => {
         controller.abort()
         expect(await request).toBeInstanceOf(Error)
 
-        await vi.waitFor(() => expect(lines.join('')).toContain('요청이 끊겨 내보내기를 멈췄다'), { timeout: 20_000 })
+        await vi.waitFor(() => expect(lines.join('')).toContain('요청이 끊겨 내보내기를 중지했습니다'), { timeout: 20_000 })
       },
       {
         ...options,
@@ -90,7 +90,7 @@ describe('요청이 끊기면 (진짜 포트)', () => {
     )
   }, 60_000)
 
-  it('일을 버리고 답하지 않는다 — «처리되지 않은 예외»로 적지 않는다', async () => {
+  it('일을 버리고 답하지 않는다 — «처리하지 못한 예외가 발생했습니다»로 적지 않는다', async () => {
     const { lines, options } = captureLogs()
     await withRealApi(async (ctx) => {
       const { port } = ctx
@@ -111,8 +111,8 @@ describe('요청이 끊기면 (진짜 포트)', () => {
       controller.abort()
       expect(await request).toBeInstanceOf(Error)
 
-      await vi.waitFor(() => expect(lines.join('')).toContain('요청이 끊겨 내보내기를 멈췄다'), { timeout: 20_000 })
-      expect(lines.join('')).not.toContain('처리되지 않은 예외')
+      await vi.waitFor(() => expect(lines.join('')).toContain('요청이 끊겨 내보내기를 중지했습니다'), { timeout: 20_000 })
+      expect(lines.join('')).not.toContain('처리하지 못한 예외가 발생했습니다')
     }, options)
   }, 60_000)
 })

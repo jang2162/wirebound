@@ -130,7 +130,7 @@ export async function requireProjectRole(
     throw notFound('프로젝트를 찾을 수 없습니다')
   }
   if (!roleAtLeast(role, min)) {
-    throw forbidden('이 작업을 수행할 권한이 없습니다')
+    throw forbidden('이 작업을 할 권한이 없습니다')
   }
   return role
 }

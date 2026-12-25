@@ -90,7 +90,7 @@ export interface ScreenRenderer {
  * **글자를 한 자리에만 둔다** — 미리보기가 말하는 것과 실패 이유가 갈리면 화면과 파일이
  * 다른 말을 한다.
  */
-export const NO_KOREAN_FONT = '이 서버에 한글 글꼴이 없어 화면 이미지를 그리지 않았습니다'
+export const NO_KOREAN_FONT = '이 서버에 한글 글꼴이 없어 화면 이미지를 만들지 않았습니다'
 
 /**
  * 두부 물음이 **브라우저에서 걷어 온 날 값**.

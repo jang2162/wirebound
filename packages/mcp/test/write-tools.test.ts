@@ -147,7 +147,7 @@ describe('patch_page — 423 은 넷째 갈래다', () => {
     expect(said.reason).toBe('stale')
     expect(said.status).toBe(409)
     expect(said.next).toContain('get_page')
-    expect(said.next).toContain('재시도하지 않습니다')
+    expect(said.next).toContain('자동으로 다시 시도하지 않습니다')
   })
 
   it('423 은 `locked` 이고 **기다리라고** 말한다 — 다시 읽으라고 하지 않는다', async () => {

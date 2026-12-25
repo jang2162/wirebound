@@ -36,7 +36,7 @@ describe('종료 코드는 값으로 나온다', () => {
     const code = await run(['nope'], io)
 
     expect(code).toBe(EXIT.usage)
-    expect(io.stderr.join('\n')).toContain('모르는 명령입니다: nope')
+    expect(io.stderr.join('\n')).toContain('알 수 없는 명령입니다: nope')
   })
 
   it('모르는 옵션은 1이고 쓰임말이 따라온다', async () => {

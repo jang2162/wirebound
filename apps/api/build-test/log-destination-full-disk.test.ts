@@ -108,6 +108,6 @@ describe.skipIf(!전제.ok)('가득 찬 파일시스템(tmpfs)', () => {
     expect(lines.slice(0, 2), out.stderr).toEqual(['zero ok', 'one ENOSPC'])
     expect(lines.slice(2), out.stderr).toEqual([expect.stringMatching(/^끝까지 왔다 flushSync=\d+ms$/), 'exit=0'])
     expect(Number(/flushSync=(\d+)ms/.exec(out.stdout)?.[1])).toBeLessThan(1_000)
-    expect(out.stderr).toMatch(/^로그 목적지\(fd \d+\)에 쓰지 못해\(ENOSPC\) 쓸 수 있을 때까지 로그 줄을 버립니다\n$/)
+    expect(out.stderr).toMatch(/^로그를 쓸 수 없어\(fd \d+, ENOSPC\) 다시 쓸 수 있을 때까지 로그를 남기지 않습니다\n$/)
   }, 60_000)
 })

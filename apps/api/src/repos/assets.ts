@@ -70,7 +70,7 @@ export async function holdBlob(trx: DbHandle, sha256: string, bytes: Uint8Array,
       .execute()
     if (await holdExistingBlob(trx, sha256)) return
   }
-  throw new Error(`그림 덩이를 잡지 못했습니다: ${sha256}`)
+  throw new Error(`이미지 데이터를 잠그지 못했습니다: ${sha256}`)
 }
 
 /** 있는 덩이를 잡는다 — 없으면(지워졌으면) `false`. 가져오기가 쓴다(바이트가 없어 다시 넣을 수 없다). */

@@ -299,7 +299,7 @@ export async function insertComment(
   if (record === null) {
     // 방금 같은 트랜잭션에서 넣은 행이 안 보인다면 그것 자체가 버그다. 조용히
     // `null`을 흘리면 라우트가 그것을 404로 옮겨 "만들었는데 없다"가 된다.
-    throw new Error('방금 만든 코멘트를 다시 읽지 못했습니다')
+    throw new Error('방금 만든 코멘트를 다시 불러오지 못했습니다')
   }
   return record
 }

@@ -76,7 +76,7 @@ describe('wirebound-server', () => {
   it('빈 DB: 뜨지 않고 → migrate → 두 번째는 할 일이 없고 → 뜨고 → 신호에 0 으로 끝난다', async () => {
     const refused = await cli([])
     expect([refused.code, refused.err]).toEqual([1, expect.stringContaining('마이그레이션 0건')])
-    expect((await cli(['migrate', 'status'])).out).toMatch(/정해지지 않음[^]*core 적용: 없음[^]*0001-users-sessions/)
+    expect((await cli(['migrate', 'status'])).out).toMatch(/정해지지 않음[^]*core 적용됨: 없음[^]*0001-users-sessions/)
 
     const migrated = await cli(['migrate'], {
       WIREBOUND_SEED_USER_EMAIL: 'me@example.com',
@@ -87,7 +87,7 @@ describe('wirebound-server', () => {
     expect(migrated.out).toMatch(/DB 모드: roles/)
     const again = await cli(['migrate'])
     expect([again.code, again.out]).toEqual([0, expect.stringContaining('적용할 마이그레이션이 없습니다')])
-    expect((await cli(['migrate', 'status'])).out).toMatch(/DB 모드: roles[^]*core 남음: 없음[^]*wirebound 남음: 없음/)
+    expect((await cli(['migrate', 'status'])).out).toMatch(/DB 모드: roles[^]*core 미적용: 없음[^]*wirebound 미적용: 없음/)
     expect((await cli(['admin', 'list'])).out).toContain('me@example.com')
 
     const server = start([])
@@ -103,7 +103,7 @@ describe('wirebound-server', () => {
       'select (select count(*) from public.pages) pages, (select count(*) from public.revisions) revisions',
     )
     const refused = await cli(['serve'])
-    expect([refused.code, refused.err]).toEqual([1, expect.stringContaining('안 올라간 것: 0040-org-id')])
+    expect([refused.code, refused.err]).toEqual([1, expect.stringContaining('미적용: 0040-org-id')])
 
     const server = start(['serve'], { MIGRATE_ON_START: 'true' })
     await vi.waitFor(async () => expect(await health()).toBe(200), WAIT)

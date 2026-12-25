@@ -273,12 +273,12 @@ function mount(role: ProjectRole, draftStore?: DraftStore): Wire {
     const path = url.split('?')[0] ?? url
     if (method !== 'GET' && path.startsWith('/api/v1/orgs/default/personal-')) {
       wire.personal.push(`${method} ${path}`)
-      return json(403, { code: 'permission_denied', userMessage: '이 작업을 수행할 권한이 없습니다' })
+      return json(403, { code: 'permission_denied', userMessage: '이 작업을 할 권한이 없습니다' })
     }
     if (method !== 'GET') {
       wire.http.push(`${method} ${path}`)
       wire.writes.push({ method, path, keys: bodyKeys(init?.body) })
-      return json(403, { code: 'permission_denied', userMessage: '이 작업을 수행할 권한이 없습니다' })
+      return json(403, { code: 'permission_denied', userMessage: '이 작업을 할 권한이 없습니다' })
     }
     if (path in table) return orgWire(path, method, json(200, table[path]))
     // 내보내기 미리보기 — 갈래가 쿼리(`format`)로 갈린다.

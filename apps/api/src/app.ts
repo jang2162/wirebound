@@ -238,7 +238,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   readExportRuntime(options.exportRuntimePath)
 
   const mode = await readDbMode(db)
-  if (mode === null) throw new Error('DB 모드가 정해지지 않았습니다 — migrate 를 먼저 돌립니다')
+  if (mode === null) throw new Error('DB 모드가 정해지지 않았습니다. migrate를 먼저 실행하세요.')
   const tenants = createTenants(db, mode)
   const system = await createSystem(db)
 

@@ -25,7 +25,7 @@ export function referenceApplyOp<T>(doc: T, op: PatchOp): T {
     case 'move': {
       const value = getByPointer(next, op.from)
       if (value === undefined) {
-        throw new PatchError(`옮길 값을 찾을 수 없습니다: ${op.from}`, op.from)
+        throw new PatchError(`이동할 값을 찾을 수 없습니다: ${op.from}`, op.from)
       }
       const moved = structuredClone(value)
       removeAt(next, op.from)
@@ -113,7 +113,7 @@ function removeAt(doc: unknown, path: string): void {
   }
   const record = parent as Record<string, unknown>
   if (!Object.hasOwn(record, key)) {
-    throw new PatchError(`지울 키가 없습니다: ${path}`, path)
+    throw new PatchError(`삭제할 키가 없습니다: ${path}`, path)
   }
   delete record[key]
 }
@@ -126,7 +126,7 @@ function replaceAt(doc: unknown, path: string, value: unknown): void {
   }
   const record = parent as Record<string, unknown>
   if (!Object.hasOwn(record, key)) {
-    throw new PatchError(`바꿀 키가 없습니다: ${path}`, path)
+    throw new PatchError(`교체할 키가 없습니다: ${path}`, path)
   }
   record[key] = value
 }
@@ -152,14 +152,14 @@ function inverseOf(doc: unknown, op: PatchOp): PatchOp[] {
     case 'remove': {
       const old = getByPointer(doc, op.path)
       if (old === undefined) {
-        throw new PatchError(`지울 값을 찾을 수 없습니다: ${op.path}`, op.path)
+        throw new PatchError(`삭제할 값을 찾을 수 없습니다: ${op.path}`, op.path)
       }
       return [{ op: 'add', path: op.path, value: structuredClone(old) }]
     }
     case 'replace': {
       const old = getByPointer(doc, op.path)
       if (old === undefined) {
-        throw new PatchError(`바꿀 값을 찾을 수 없습니다: ${op.path}`, op.path)
+        throw new PatchError(`교체할 값을 찾을 수 없습니다: ${op.path}`, op.path)
       }
       return [{ op: 'replace', path: op.path, value: structuredClone(old) }]
     }
@@ -177,7 +177,7 @@ function inverseOfMove(doc: unknown, op: { op: 'move'; from: string; path: strin
 
   const moved = getByPointer(doc, op.from)
   if (moved === undefined) {
-    throw new PatchError(`옮길 값을 찾을 수 없습니다: ${op.from}`, op.from)
+    throw new PatchError(`이동할 값을 찾을 수 없습니다: ${op.from}`, op.from)
   }
 
   return [

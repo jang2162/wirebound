@@ -76,17 +76,17 @@ const UpdateMenuBody = z
   .refine(({ base: _base, ...changes }) => Object.keys(changes).length > 0, { message: '변경할 값이 없습니다' })
   .refine(({ base, ...changes }) => Object.keys(base ?? {}).every((field) => field in changes), {
     path: ['base'],
-    message: '바탕(base)은 바꾸는 칸에만 줄 수 있습니다',
+    message: 'base는 변경하는 값에만 지정할 수 있습니다',
     abort: true,
   })
   .refine(({ base, title }) => base === undefined || title === undefined || 'title' in base, {
     path: ['base'],
-    message: '바탕(base)을 주면 바꾸는 제목에 바탕이 있어야 합니다',
+    message: 'base에 변경할 제목이 필요합니다',
     abort: true,
   })
   .refine(({ base, parentId, sortOrder }) => base === undefined || (parentId === undefined && sortOrder === undefined), {
     path: ['base'],
-    message: '순서 · 부모 이동은 바탕(base)과 함께 보낼 수 없습니다 — 따로 보내십시오',
+    message: '순서와 부모 이동은 base와 함께 보낼 수 없습니다. 따로 보내세요.',
   })
 
 /**
@@ -95,7 +95,7 @@ const UpdateMenuBody = z
  * 글자를 `MENU_TITLE_CHANGED`로 든다.
  */
 export const MENU_TITLE_CHANGED = 'menu-title-changed'
-const MENU_TITLE_CHANGED_MESSAGE = '다른 사람이 이 메뉴를 먼저 바꿨습니다'
+const MENU_TITLE_CHANGED_MESSAGE = '다른 곳에서 메뉴를 변경했습니다'
 
 /**
  * 연쇄 삭제가 받는 id 목록 하나의 상한. 프로젝트의 메뉴 · 페이지 수에는 상한이 없어 여기서 정한다 — 두 목록이 다 차도(uuid 한 칸이
@@ -107,7 +107,7 @@ export const CASCADE_ID_LIMIT = 10_000
 const SeenIds = z
   .array(z.uuid())
   .max(CASCADE_ID_LIMIT, `id는 ${CASCADE_ID_LIMIT}개 이하여야 합니다`)
-  .refine((ids) => new Set(ids).size === ids.length, 'id가 겹칩니다')
+  .refine((ids) => new Set(ids).size === ids.length, 'id가 중복됩니다')
 
 /**
  * 연쇄 삭제의 본문 — 화면이 확인 상자에 보인 **id 집합**을 싣는다(아래 `DELETE` 머리말). `cascade`는 `true`만 받는다: `false`를 «연쇄
@@ -120,10 +120,10 @@ const CascadeDeleteBody = z.strictObject({
 
 /** 연쇄 삭제의 목록 불일치 이슈 코드. 웹은 같은 글자를 `MENU_SUBTREE_CHANGED`로 든다. */
 export const MENU_SUBTREE_CHANGED = 'menu-subtree-changed'
-const MENU_SUBTREE_CHANGED_MESSAGE = '그 사이 하위 메뉴나 페이지가 바뀌었습니다 — 지금 목록을 확인하고 다시 지우십시오'
+const MENU_SUBTREE_CHANGED_MESSAGE = '다른 곳에서 하위 메뉴나 페이지를 변경했습니다. 목록을 확인하고 다시 삭제하세요.'
 
 /** 안전망 캡처의 지문이 어긋났다 — 잠금 밖의 조각(코멘트 작성자 이름)이 바뀐 판이다(`services/restore.ts` 머리말 «`fingerprint-mismatch`»). */
-const FINGERPRINT_MISMATCH_MESSAGE = '삭제 직전 상태를 저장하는 동안 프로젝트가 바뀌었습니다 — 다시 시도하십시오'
+const FINGERPRINT_MISMATCH_MESSAGE = '다른 곳에서 프로젝트를 변경해 삭제하지 못했습니다. 다시 시도하세요.'
 
 /** `app.ts`가 `app.register(menuRoutes(), { prefix: '/api/projects' })`로 등록하는 팩토리. */
 export function menuRoutes() {

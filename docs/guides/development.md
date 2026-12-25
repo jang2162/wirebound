@@ -63,7 +63,7 @@ WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-�
 > 없다 — 그 뒤의 사람은 **인스턴스 관리자가 만든 초대 링크**(`/invite/…`)를 열어 스스로 계정을 만든다
 > (`apps/api/README.md` «계정 — 초대 · 비활성화 · 재설정 · 기록»). 그래서 첫 계정은 관리자로 만든다 —
 > `WIREBOUND_SEED_USER_ADMIN=1` 을 함께 준다(이미 있는 계정이면 `pnpm --filter @wirebound/api admin grant <이메일>`). 값을 비우고 돌리면
-> 마이그레이션만 올리고 *"계정 시딩 건너뜀"*을 한 줄 찍는다(그때 로그인할 계정이 없다).
+> 마이그레이션만 올리고 *"최초 계정을 만들지 않았습니다"*을 한 줄 찍는다(그때 로그인할 계정이 없다).
 >
 > **`apps/api/.env` 에 적어도 된다**(그 파일은 gitignore 된다 — `migrate` 가 읽는다).
 > **`.env.example` 에는 적지 마라** — 그 파일은 커밋된다. 그래서 템플릿의 세 줄은
@@ -155,7 +155,7 @@ WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-�
 ```
 # 터미널 1 (API)
 {"level":30,…,"msg":"Server listening at http://127.0.0.1:3001"}
-{"level":30,…,"msg":"이 서버가 보는 DB: 127.0.0.1:5433/wirebound · 마이그레이션 N건"}
+{"level":30,…,"msg":"사용 중인 DB: 127.0.0.1:5433/wirebound · 마이그레이션 N건"}
 
 # 터미널 2 (에디터)
   ➜  Local:   http://localhost:5173/
@@ -177,14 +177,14 @@ WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-�
 > (`apps/api/src/db/schema-version.ts`). 그때 나오는 문장은 이것이다(빈 DB 에 `tsx src/main.ts`, 종료 코드 1):
 >
 > ```
-> 이 DB 는 비어 있습니다(마이그레이션 0건): 127.0.0.1:5433/wirebound
-> 새 볼륨이면 정상입니다 — 마이그레이션을 올리십시오:
+> 이 DB는 비어 있습니다(마이그레이션 0건): 127.0.0.1:5433/wirebound
+> 새 볼륨이면 정상입니다. 마이그레이션을 실행하세요:
 >   pnpm --filter @wirebound/api migrate
-> 데이터가 있어야 하는데 비었다면 지우지 말고 다른 이름의 볼륨을 찾으십시오: docker volume ls
+> 데이터가 있어야 하는데 비어 있으면 삭제하지 말고 다른 이름의 볼륨을 찾으세요: docker volume ls
 > ```
 >
 > **뒤처졌으면(하나라도 안 올렸으면) 역시 안 뜨고** 안 올라간 것의 이름과 같은 `migrate` 를 한 줄로 말한다. 안 올라간 것이
-> 이미 올라간 것보다 **앞 이름**이면(두 갈래가 이름을 엇갈려 올린 DB) `migrate` 로는 안 올라가므로 «순서가 어긋났습니다»와 할 일을
+> 이미 올라간 것보다 **앞 이름**이면(두 갈래가 이름을 엇갈려 올린 DB) `migrate` 로는 안 올라가므로 «마이그레이션 순서가 맞지 않습니다»와 할 일을
 > 한 줄로 말한다(`apps/api/src/db/schema-version.ts`의 표). 이름은 다 맞는데 **올린 시각 순서가 이름 순서와 어긋난** DB(시계가
 > 뒤처진 호스트가 올렸다)는 뜨되 경고 한 줄을 찍는다 — 다음 `migrate` · `migrate:down` 이 `corrupted migrations` 로 죽는다는
 > 말이다(같은 파일 「올린 시각의 순서」). 그리고
@@ -275,11 +275,11 @@ WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-�
 (이 기계에서 쟀다 · 종료 코드 1 · `pnpm start` 도 `migrate` 도 같다):
 
 ```
-Error: POSTGRES_PORT 와 접속 문자열의 포트가 어긋납니다 — 이대로 두면 이 워크트리의 컨테이너가
-아니라 옆 워크트리의 컨테이너에 붙습니다(붙는 데 성공하므로 아무 에러도 안 납니다).
-  POSTGRES_PORT=15433  ← docker compose 가 이 포트를 연다
+Error: POSTGRES_PORT와 접속 문자열의 포트가 다릅니다. 이대로 두면 이 워크트리의 컨테이너가
+아니라 다른 워크트리의 컨테이너에 연결됩니다(연결은 성공하므로 오류가 나지 않습니다).
+  POSTGRES_PORT=15433  ← docker compose가 여는 포트
   DATABASE_URL → 127.0.0.1:15999/wb_fixpwc
-apps/api/.env 에서 포트를 한 수로 맞춘다. 자기 Postgres 를 쓰면 POSTGRES_PORT 줄을 지운다.
+apps/api/.env에서 두 포트를 같게 수정하세요. 직접 설치한 Postgres를 쓰면 POSTGRES_PORT 줄을 삭제하세요.
 ```
 
 **`pnpm test` 는 `TEST_DATABASE_URL` 에 같은 검사를 건다**(그 값은 서버가 안 쓰므로 서버는
@@ -293,7 +293,7 @@ apps/api/.env 에서 포트를 한 수로 맞춘다. 자기 Postgres 를 쓰면 
 
 | 무엇 | 종료 코드 | 무엇을 찍나 |
 |---|---|---|
-| **6번** `pnpm --filter @wirebound/api migrate` | 1 | 첫 줄 `마이그레이션(latest) 대상 DB: 127.0.0.1:<포트>/wb_<이름>` 뒤에 `마이그레이션 실패: error: database "…" does not exist` — **어느 DB 인지는 말하고 만드는 줄은 안 찍는다** |
+| **6번** `pnpm --filter @wirebound/api migrate` | 1 | 첫 줄 `마이그레이션(latest) 대상 DB: 127.0.0.1:<포트>/wb_<이름>` 뒤에 `마이그레이션에 실패했습니다: error: database "…" does not exist` — **어느 DB 인지는 말하고 만드는 줄은 안 찍는다** |
 | `pnpm test` | 1 | 같은 문장에 **위 `CREATE DATABASE` 한 줄을 붙여서** 찍는다 |
 
 **절차대로 가면 6번을 먼저 만나므로 위 5번의 명령을 손에 들고 있어야 한다.** 조치가
@@ -354,11 +354,11 @@ curl -b /tmp/wb.txt -X POST $B/api/projects -H 'content-type: application/json' 
 `wireb`는 설계서를 **구현 리포 쪽에서** 읽고 내보내고 공통코드를 고치는 명령이다.
 
 ```
-wireb init --server <주소> --project <id>    .wirebound.json 생성 (네트워크를 타지 않는다)
+wireb init --server <주소> --project <id>    .wirebound.json 만들기 (서버에 연결하지 않음)
 wireb login --email <메일> [--name <꼬리표>]  토큰 발급 및 저장
 wireb pull [-o <파일>]                       프로젝트 스냅샷을 로컬 JSON으로 (읽기 전용)
 wireb export --format html|pptx -o <dir>    정적 HTML 번들(파일 여럿) 또는 pptx 파일 하나를 그 디렉터리에
-wireb lint [경로] [--fail-on warning]        설계서의 결함 검사 (결함이 있으면 코드 10)
+wireb lint [경로] [--fail-on warning]        설계서의 결함 검사 (결함이 있으면 종료 코드 10)
 wireb page get <경로> [--json]               페이지 하나를 스키마·코멘트·상호작용 문장으로
 wireb codes list|usage|set-group|set-item|delete …    공통코드 표를 읽고 고친다 (인자는 `wireb --help`)
 ```
@@ -440,7 +440,7 @@ wireb login --email me@example.com
 
 - `.wirebound.json`은 **커밋되는 파일이고 토큰이 안 담긴다.** 자격은 `~/.wirebound/credentials.json`(퍼미션 `600`)에 따로 저장된다. `WIREB_TOKEN`·`WIREB_CREDENTIALS`가 그것을 덮는다.
 - 토큰은 **프로젝트 하나에만** 쓴다. 다른 프로젝트에 쓰면 404 다.
-- **tty 가 아니면 비밀번호를 못 읽는다.** CI 에서는 표준입력으로 주거나 `WIREB_PASSWORD`를 쓴다 — 명령이 그렇게 말한다(이 기계에서 쟀다: *"비밀번호를 읽을 수 없습니다. tty가 아니면 표준입력으로 주거나 WIREB_PASSWORD를 설정하세요"*).
+- **tty 가 아니면 비밀번호를 못 읽는다.** CI 에서는 표준입력으로 주거나 `WIREB_PASSWORD`를 쓴다 — 명령이 그렇게 말한다(이 기계에서 쟀다: *"비밀번호를 읽을 수 없습니다. 터미널이 아니면 표준 입력으로 전달하거나 WIREB_PASSWORD를 설정하세요."*).
 
 ```bash
 echo "$비밀번호" | wireb login --email me@example.com
@@ -648,7 +648,7 @@ pnpm db exec postgres psql -U wirebound -d wirebound -tAc \
 - **3번의 `Exited` 줄을 건너뛰지 마라.** 돌고 있는 PGDATA 를 복사해도 새 컨테이너는 healthy 로 뜨고, 수만
   어긋난다.
 - **복사가 들어갔나를 가르는 것은 셋이다** — 3번 끝의 `ls -A`(2번의 0 과 짝), 5번의 수 대조(복사를 건너뛰면
-  `relation "users" does not exist` · 종료 1), 서버가 찍는 `이 서버가 보는 DB: … 마이그레이션 N건`(0건이면 빈 볼륨이라
+  `relation "users" does not exist` · 종료 1), 서버가 찍는 `사용 중인 DB: … 마이그레이션 N건`(0건이면 빈 볼륨이라
   안 뜬다). `PORTS` 칸과 `wirebound_test` 의 목록은 **복사를 건너뛰어도 똑같이 나와** 가르지 못한다 — 테스트 DB 는
   옛 볼륨의 것이 그대로 온다(`docker/dev/postgres-init` 은 PGDATA 가 빌 때만 돈다).
 
@@ -726,7 +726,7 @@ pnpm db exec postgres psql -U wirebound -d postgres -c 'CREATE DATABASE wireboun
 사용자가 0명**인 채로 로그인 화면을 보고 있다.
 
 **가르는 법.** `migrate` 를 돌린 터미널이 그때 무엇을 했는지 한 줄로 말했다:
-*"계정 시딩 건너뜀 — WIREBOUND_SEED_USER_EMAIL·WIREBOUND_SEED_USER_PASSWORD 가 없습니다"*. 그 줄을
+*"최초 계정을 만들지 않았습니다. 만들려면 다음을 설정하세요: WIREBOUND_SEED_USER_EMAIL, WIREBOUND_SEED_USER_PASSWORD"*. 그 줄을
 지나쳤으면 지금 다시 돌려도 된다(**이미 있는 계정은 안 건드린다**):
 
 ```bash
@@ -762,16 +762,16 @@ Error: connect ECONNREFUSED 127.0.0.1:3041
 (*"이메일 또는 비밀번호가 올바르지 않습니다"*)**, **A 의 계정이 200**, `/api/auth/me` 가
 A 의 사용자를 돌려줬고 **B 의 API 는 그 로그인을 0 번 봤다.**
 
-**가르는 법.** API 터미널의 **`이 서버가 보는 DB:`** 줄을 본다 — 워크트리마다 **포트와 DB
+**가르는 법.** API 터미널의 **`사용 중인 DB:`** 줄을 본다 — 워크트리마다 **포트와 DB
 이름이** 다르므로(「워크트리를 여럿 띄울 때」) 그 한 줄이 *"내가 지금 누구의 서버를 보고 있나"*를 답한다. 값을
 가르는 절차는 「워크트리를 여럿 띄울 때」 절이다.
 
 **ⓒ 붙는 것은 다 붙는데 *목록만* 비어 있다.** 워크트리마다 컨테이너를 띄우면 **볼륨이 새것**
 이라 그렇다 — 스키마는 올렸고(그래서 서버가 떴다) 행이 없다. **정상이다.** 옛 설계서는
-사라진 것이 아니라 **다른 이름의 볼륨**에 있다(「컨테이너를 못 찾는다」 절의 ⓒ). **`이 서버가 보는 DB:` 줄의
+사라진 것이 아니라 **다른 이름의 볼륨**에 있다(「컨테이너를 못 찾는다」 절의 ⓒ). **`사용 중인 DB:` 줄의
 `마이그레이션 N건` 이 0 이 아니면 이 갈래다** — 0 이면 서버가 아예 안 떴을 것이다.
 
-**ⓓ *"로그인 시도가 너무 많습니다 — N분 뒤 다시 시도하세요"*.** 로그인은 시도 수를 센다 — 15분 안에 **한 계정이 10 번**, **한
+**ⓓ *"로그인 시도가 너무 많습니다. N분 뒤 다시 시도하세요."*.** 로그인은 시도 수를 센다 — 15분 안에 **한 계정이 10 번**, **한
 주소가 30 번** 넘게 시도하면 그 창이 지날 때까지 옳은 비밀번호도 429 다(규칙은 `apps/api/README.md` 「로그인 시도 제한」 절).
 틀린 비밀번호를 여러 번 친 사람 · 스크립트가 흔한 까닭이고, 남이 내 이메일로 틀리게 보내도 이 갈래다. 비밀번호를 바꾸는
 명령(「비밀번호를 잊었다」 절)은 이 기록을 안 지운다.
@@ -787,33 +787,33 @@ pnpm --filter @wirebound/api unlock-login me@example.com
 ```
 
 ```
-로그인 막힘을 풀 api: HOST 127.0.0.1 · PORT 3001 (/var/folders/…/T/wirebound-501/api-127.0.0.1-3001.sock)
-계정 me@example.com — 창 안의 시도 10건을 지웠습니다 — 막혀 있었습니다(그대로 두면 15분 뒤 풀렸습니다)
-풀었는데도 «로그인 시도가 너무 많습니다»가 뜨면 그 사람의 주소가 막힌 것이다 — --address <주소> 로 푼다
+로그인 제한을 해제할 api: HOST 127.0.0.1 · PORT 3001 (/var/folders/…/T/wirebound-501/api-127.0.0.1-3001.sock)
+계정 me@example.com — 최근 시도 10건을 삭제했습니다. 제한된 상태였습니다(그대로 두면 15분 뒤 해제됩니다)
+해제한 뒤에도 ‘로그인 시도가 너무 많습니다’가 나오면 그 사용자의 주소가 제한된 것입니다. --address <주소>로 해제하세요.
 ```
 
 - **문장은 계정과 주소를 안 가른다.** 계정을 풀었는데 또 이 문장이면 그 사람의 주소(한 사무실이 한 주소로 나오는 판)가 30 번에
   닿은 것이다 — `unlock-login --address 203.0.113.7`. IPv6 는 /64 로 묶어 세므로 그 안의 아무 주소나 주면 된다(출력이 센 키
   `2001:db8:1:2::/64` 를 말한다). 둘을 한 번에 줘도 된다(`unlock-login me@example.com --address 203.0.113.7`).
 - **이메일은 로그인처럼 맞춘다**(대소문자) · **계정이 DB 에 있는지는 안 본다** — 기록의 키가 이메일 글자라서다. 기록이 없으면
-  `창 안의 시도가 없습니다 — 막혀 있지 않았습니다` 다(이메일을 잘못 쳤거나 이미 풀렸다).
+  `최근 시도가 없어 제한되지 않은 상태였습니다` 다(이메일을 잘못 쳤거나 이미 풀렸다).
 - **남이 아직 두드리고 있으면 곧 다시 막힌다** — 푼 것은 그 쪽에게도 한도만큼 다시 댈 자리를 준다. 푼 것이 두드리는 쪽의 답에
   보이는 것(«누가 이 이메일을 풀었다»)도 이 명령의 대가다(`apps/api/src/auth/login-limit.ts` 머리말 «막힘을 푸는 명령»).
 - **여러 번 쳐도 결과가 같다**(두 번째는 0 건) — 끊겼거나 답을 못 받았으면 다시 친다.
 
-**풀지 않고 끝나는 갈래는 «아무것도 바꾸지 않았습니다»를 말하고 종료 1 이다:**
+**풀지 않고 끝나는 갈래는 «변경한 것은 없습니다»를 말하고 종료 1 이다:**
 
 | 갈래 | 무엇이 보이나 |
 |---|---|
-| 이 기계에 그 `HOST` · `PORT` 의 api 가 없다 · 입구를 안 열었다 · api 와 환경이 갈렸다 | `api 의 입구가 없습니다 — …` — api 가 떠 있으면 그 기동 로그의 `로그인 막힘을 푸는 입구를 안 엽니다 — …` 줄이 까닭(남의 디렉터리 · 남에게 열린 디렉터리 · 같은 `HOST` · `PORT` 의 다른 api 가 그 자리에서 듣고 있음 · 경로가 너무 김 · 자리에 디렉터리가 있음)을 말한다. 떠 있는 api 는 `로그인 막힘을 푸는 입구: <경로>` 를 찍는다 — 명령의 첫 줄 경로와 견준다. 경로의 앞이 다르면 api 를 띄운 셸과 `XDG_RUNTIME_DIR` · `TMPDIR` 가 다른 것이다 |
-| 입구의 자리를 믿을 수 없다(공유 `/tmp` 에서 남이 `wirebound-<uid>` 를 먼저 만들었다 · 남에게 열림 · 심볼릭 링크 · 소켓이 아님 · 주인이 남) | `입구의 자리를 믿을 수 없어 보내지 않았습니다 — <까닭>` — 명령은 거기 붙지 않는다(이메일을 안 보낸다). api 도 같은 까닭으로 입구를 안 열었다. 그 디렉터리를 치우거나(남의 것이면 그 주인 · 관리자가) `XDG_RUNTIME_DIR` 가 있는 로그인 세션에서 api 와 명령을 함께 띄운다 |
-| api 가 죽고 소켓 파일만 남았다 | `api 가 떠 있지 않습니다(소켓 파일만 남았다)` — 다시 띄우면 기록은 비어 있고, 뜨는 api 가 그 파일을 지우고 연다 |
-| api 를 띄운 사용자가 아니다 | `입구에 들어갈 권한이 없습니다 — api 를 띄운 사용자로 친다` |
-| 이메일 · 주소 형식이 아니다 | `api 가 거절했습니다(400): …` |
-| api 의 답에 보낸 키의 결과가 없다 | `api 의 답에 보낸 키의 결과가 없습니다 — 풀렸는지 모릅니다` — 그 자리에서 답한 것이 이 명령과 같은 판의 api 가 아니다 |
+| 이 기계에 그 `HOST` · `PORT` 의 api 가 없다 · 입구를 안 열었다 · api 와 환경이 갈렸다 | `api의 제한 해제용 소켓이 없습니다. …` — api 가 떠 있으면 그 기동 로그의 `로그인 제한 해제용 소켓을 열지 않습니다: …` 줄이 까닭(남의 디렉터리 · 남에게 열린 디렉터리 · 같은 `HOST` · `PORT` 의 다른 api 가 그 자리에서 듣고 있음 · 경로가 너무 김 · 자리에 디렉터리가 있음)을 말한다. 떠 있는 api 는 `로그인 제한 해제용 소켓: <경로>` 를 찍는다 — 명령의 첫 줄 경로와 견준다. 경로의 앞이 다르면 api 를 띄운 셸과 `XDG_RUNTIME_DIR` · `TMPDIR` 가 다른 것이다 |
+| 입구의 자리를 믿을 수 없다(공유 `/tmp` 에서 남이 `wirebound-<uid>` 를 먼저 만들었다 · 남에게 열림 · 심볼릭 링크 · 소켓이 아님 · 주인이 남) | `소켓의 위치를 신뢰할 수 없어 보내지 않았습니다. <까닭>` — 명령은 거기 붙지 않는다(이메일을 안 보낸다). api 도 같은 까닭으로 입구를 안 열었다. 그 디렉터리를 치우거나(남의 것이면 그 주인 · 관리자가) `XDG_RUNTIME_DIR` 가 있는 로그인 세션에서 api 와 명령을 함께 띄운다 |
+| api 가 죽고 소켓 파일만 남았다 | `api가 실행 중이 아닙니다(소켓 파일만 남아 있습니다)` — 다시 띄우면 기록은 비어 있고, 뜨는 api 가 그 파일을 지우고 연다 |
+| api 를 띄운 사용자가 아니다 | `소켓에 접근할 권한이 없습니다. api를 실행한 사용자로 다시 실행하세요` |
+| 이메일 · 주소 형식이 아니다 | `api가 거절했습니다(400): …` |
+| api 의 답에 보낸 키의 결과가 없다 | `api의 응답에 요청한 대상의 결과가 없어 제한이 해제됐는지 확인하지 못했습니다` — 그 자리에서 답한 것이 이 명령과 같은 판의 api 가 아니다 |
 | 인자가 어긋난다(대상 없음 · 이메일 둘 · 모르는 옵션) | 사용법 줄과 그 까닭 |
 
-**보낸 뒤 답을 잃으면 종료 1 이고 `풀렸는지 모릅니다` 다** — 다시 친다. **Ctrl-C · 터미널을 닫아도 명령은 터미널을 안
+**보낸 뒤 답을 잃으면 종료 1 이고 `제한이 해제됐는지 확인하지 못했습니다` 다** — 다시 친다. **Ctrl-C · 터미널을 닫아도 명령은 터미널을 안
 건드린다** — 비밀 값을 묻지 않아 표준입력을 안 읽고 원시 모드로 바꾸지 않는다. 명령 뒤에 붙여 넣은 줄은 명령이 끝난 뒤 셸이 다음
 명령으로 돌린다.
 
@@ -845,10 +845,10 @@ pnpm --filter @wirebound/api reset-password me@example.com
 비밀번호 재설정 대상 DB: 127.0.0.1:5433/wirebound
 me@example.com 의 새 비밀번호(8–200자, 친 글자는 안 보인다):
 한 번 더:
-바꿨습니다 — me@example.com · 로그인해 둔 세션 1개를 지웠습니다
-API 토큰(wireb login)은 그대로입니다 — 2개:
-  «설계서» (5e06dfcd-…) 2개 — «CI», «노트북»
-옛 비밀번호가 새어서 바꾼 것이면 이 토큰들도 거둔다 — 새 비밀번호로 에디터에 로그인해 «API 토큰» 화면(/tokens)에서
+비밀번호를 변경했습니다: me@example.com. 로그인 세션 1개를 삭제했습니다.
+API 토큰(wireb login) 2개는 그대로 유지됩니다:
+  «설계서» (5e06dfcd-…) 2개: «CI», «노트북»
+이전 비밀번호가 유출됐으면 이 토큰도 폐기하세요. 새 비밀번호로 로그인해 ‘계정 설정’ 화면(/account)의 API 토큰에서 폐기합니다.
 ```
 
 - **비밀번호는 명령이 터미널에서 숨겨 묻는다** — 인자 · 환경변수 · 파이프로는 안 받는다(셋 다 셸 기록이나 `ps` 에 남는
@@ -859,7 +859,7 @@ API 토큰(wireb login)은 그대로입니다 — 2개:
 - **그 사람의 세션을 함께 지운다** — 옛 비밀번호로 로그인해 둔 브라우저는 다시 로그인해야 한다. 서버는 내리지 않아도 된다.
 - **`wireb login` 으로 받은 API 토큰은 지우지 않고 센다** — 프로젝트마다 이름 · id · 수와 토큰 이름을 찍는다(토큰 원문은
   안 찍는다). **잊어서 바꾼 것이면 그대로 두면 된다** — 그 사람의 CLI 가 계속 돈다. 멤버가 아닌 프로젝트의 토큰은
-  `— 멤버가 아니어서 지금은 404, 다시 멤버가 되면 산다` 가 붙는다. 제거가 그 프로젝트 토큰을 지우므로 이 줄은 그 전에
+  `(지금은 멤버가 아니라 쓸 수 없지만, 다시 멤버가 되면 쓸 수 있습니다)` 가 붙는다. 제거가 그 프로젝트 토큰을 지우므로 이 줄은 그 전에
   빠진 사람의 옛 행 · 경합에 남은 행에만 뜬다.
 
 **옛 비밀번호가 새어서 바꾼 것이면 토큰도 거둔다.** 세션만 지워서는 못 쫓아낸다 — 토큰은 세션으로 만들고 발급자의 역할을
@@ -880,26 +880,26 @@ CLI 의 토큰도 함께 거두므로 끝나면 `wireb login` 을 다시 한다.
 > `만든 API 토큰이 없습니다` 를 본다. 명령 쪽 값은 `apps/api/test/reset-password.test.ts` 가, 화면 · API 의 값은
 > `apps/web/test/routes/tokens.test.tsx` · `apps/api/test/my-tokens.test.ts` 가 함께 잰다.
 
-**바꾸지 않고 끝나는 갈래가 전부 «아무것도 바꾸지 않았습니다»를 말하고 종료 코드가 0 이 아니다:**
+**바꾸지 않고 끝나는 갈래가 전부 «변경한 것은 없습니다»를 말하고 종료 코드가 0 이 아니다:**
 
 | 갈래 | 무엇이 보이나 |
 |---|---|
-| 그 이메일의 계정이 이 DB 에 없다 | `대상 0 — … 계정이 이 DB 에 없습니다` — **비밀번호를 묻지도 않는다.** 다른 체크아웃의 DB 를 보고 있는지 첫 줄로 가른다(「에디터가 뜨는데 로그인이 안 된다」 절의 ⓞ · ⓑ) |
-| 빈 값 · 빈 줄에서 Ctrl-D | `비밀번호가 비었습니다` |
+| 그 이메일의 계정이 이 DB 에 없다 | `이 DB에 없는 계정입니다: …` — **비밀번호를 묻지도 않는다.** 다른 체크아웃의 DB 를 보고 있는지 첫 줄로 가른다(「에디터가 뜨는데 로그인이 안 된다」 절의 ⓞ · ⓑ) |
+| 빈 값 · 빈 줄에서 Ctrl-D | `비밀번호를 입력하지 않았습니다` |
 | Ctrl-C | `취소했습니다` · 종료 코드 130 |
-| 8자 미만 · 200자 초과 | `비밀번호는 8–200자여야 합니다(친 값은 N자)` — 둘째를 묻지 않는다. **글자 수는 완성형(NFC)으로 맞춘 판의 UTF-16 단위다** — 이모지 하나가 2자, 조합형 `ㅎ ㅏ ㄴ` 은 1자다 |
-| 두 번 친 값이 다르다 | `두 번 친 값이 다릅니다` |
-| 인자가 둘 이상 | 이메일 둘이면 `이메일은 한 번에 하나만 받습니다`, 아니면 `비밀번호는 인자로 받지 않습니다 …` — 인자를 되찍지 않는다. 앞의 `--`(`reset-password -- me@example.com`)는 인자로 안 센다 |
-| DB 에 못 닿는다 · 쓰는 도중에 끊긴다 | `DB 에서 계정을 찾지 못했습니다(…)` · `DB 에 쓰지 못했습니다(…)` — 커밋 전이라 아무것도 안 바뀌었다 |
+| 8자 미만 · 200자 초과 | `비밀번호는 8–200자여야 합니다(입력한 값은 N자)` — 둘째를 묻지 않는다. **글자 수는 완성형(NFC)으로 맞춘 판의 UTF-16 단위다** — 이모지 하나가 2자, 조합형 `ㅎ ㅏ ㄴ` 은 1자다 |
+| 두 번 친 값이 다르다 | `새 비밀번호가 서로 다릅니다` |
+| 인자가 둘 이상 | 이메일 둘이면 `이메일은 한 번에 하나만 받습니다`, 아니면 `인수는 이메일 하나만 받습니다 …` — 인자를 되찍지 않는다. 앞의 `--`(`reset-password -- me@example.com`)는 인자로 안 센다 |
+| DB 에 못 닿는다 · 쓰는 도중에 끊긴다 | `DB에서 계정을 조회하지 못했습니다(…)` · `DB에 저장하지 못했습니다(…)` — 커밋 전이라 아무것도 안 바뀌었다 |
 
-**DB 가 커밋에 답하지 못하면 종료 1 이고 `반영됐는지 모릅니다` 다** — 커밋이 DB 에 닿았는지 명령이 모른다. 새 비밀번호로
+**DB 가 커밋에 답하지 못하면 종료 1 이고 `변경됐는지 확인하지 못했습니다` 다** — 커밋이 DB 에 닿았는지 명령이 모른다. 새 비밀번호로
 로그인해 보고, 안 되면 다시 친다.
 
 **통째로 붙여 넣어도 된다 — 물음이 뜨기 전에 다 도착하면.** 명령은 묻기 전에 **입력이 0.3초 동안 조용해질 때까지** 온 것을
-버리고 `(묻기 전에 들어온 입력 N글자를 버렸습니다)` 를 찍는다 — 명령 줄 뒤에 딸려 온 줄(빈 줄 · 주석 · 다음 명령)이 비밀번호로
+버리고 `(묻기 전에 입력한 N자는 무시했습니다)` 를 찍는다 — 명령 줄 뒤에 딸려 온 줄(빈 줄 · 주석 · 다음 명령)이 비밀번호로
 먹히지도, 명령으로 돌지도 않는다. 터미널이 붙여넣기를 조각으로 나눠 천천히 보내도(iTerm2 «Paste Slowly» — 16바이트씩
 125ms) 조각 사이가 0.3초보다 짧으면 통째로 버린다. **물음이 뜬 뒤에 도착한 것은 답이다** — 그때부터 온 줄은 비밀번호로
-읽힌다(두 번 치기 · 8자 하한이 대개 걸러 «아무것도 바꾸지 않았습니다»로 끝난다).
+읽힌다(두 번 치기 · 8자 하한이 대개 걸러 «변경한 것은 없습니다»로 끝난다).
 
 **물음이 뜨기 전에 친 글자는 화면에 보인다.** 명령이 뜨는 동안(`tsx` 기동 — 이 기계에서 Enter 부터 첫 줄까지 약 1.8초)은
 터미널이 아직 되비춤을 켠 채다 — 되비춤을 끄는 것은 명령의 코드이고 그 코드는 그 뒤에 돈다. 그 글자는 셸 기록에는 안 남고
@@ -913,7 +913,7 @@ CLI 의 토큰도 함께 거두므로 끝나면 `wireb login` 을 다시 한다.
 > 갈래의 값은 `apps/api/test/reset-password.test.ts` 가 가짜 터미널로 함께 잰다.
 
 **`migrate` 를 새 비밀번호로 다시 돌려도 안 바뀐다** — 시딩은 이미 있는 이메일을 건너뛰고
-*"이미 있어 그대로 둡니다 … (비밀번호를 덮어쓰지 않습니다)"* 를 찍는다(「세우기」 절 5번).
+*"이미 있어 그대로 둡니다 … (비밀번호는 변경하지 않습니다)"* 를 찍는다(「세우기」 절 5번).
 
 **`users` 행을 지우고 다시 시딩하지 마라.** 그 사람이 코멘트 · 스냅샷 · 모듈을 남겼으면 FK 가
 막아 삭제가 실패하고(`violates foreign key constraint "comments_author_id_fkey"`), 남긴 것이 없어
@@ -937,7 +937,7 @@ CLI 의 토큰도 함께 거두므로 끝나면 `wireb login` 을 다시 한다.
 그 자리에서부터 위로 올라가며 찾는다. 못 찾으면 도구 호출이 이렇게 답한다(이 기계에서 쟀다):
 
 ```
-[wireb 코드 2] .wirebound.json을 찾을 수 없습니다. 리포 뿌리에서 `wireb init`을 먼저 실행하세요
+[wireb 코드 2] .wirebound.json 파일을 찾을 수 없습니다. 저장소의 최상위 폴더에서 `wireb init`을 먼저 실행하세요.
 (MCP 서버가 /private/tmp 에서부터 위로 찾았습니다)
 ```
 
@@ -1001,7 +1001,7 @@ Claude Desktop·Cursor·Zed 등은 **이 문서가 등록해 보지 않았다.**
 | 어디 | 무엇이 보이나 |
 |---|---|
 | `GET .../export?format=pptx` | **HTTP 200 이고 파일은 나온다.** 던지지 않는다. 슬라이드의 화면 자리에 **"화면 이미지가 실리지 않았습니다"**가 있고 `ppt/media/`가 **비어 있다**. 응답 머리 `x-wb-screen-failures`가 못 그린 장 수를 싣는다(이유는 싣지 않는다) |
-| `GET .../export/preview?format=pptx` | **이유는 이 응답에만 있다** — `screenFailures[].reason`:<br>`브라우저를 띄우지 못했습니다: browserType.launch: Executable doesn't exist at <경로>` |
+| `GET .../export/preview?format=pptx` | **이유는 이 응답에만 있다** — `screenFailures[].reason`:<br>`브라우저를 실행하지 못했습니다: browserType.launch: Executable doesn't exist at <경로>` |
 | 에디터 화면 | 내보내기 패널에서 pptx 를 고르면 **위 미리보기의 `fontWarning`·`screenFailures`를 보인다**(`apps/web/src/shell/export-panel.tsx`) |
 | **서버 로그** | **아무것도 안 남는다**(쟀다 — `chromium`·`browser`·`screen`·`화면` 매치 **0** · `warn`·`error` 줄 **0**). 운영자가 지켜보는 자리에도 안 간다 |
 
@@ -1164,13 +1164,13 @@ docker compose up -d --build
 | **devDependencies 까지 설치** | `start` · `migrate` · `reset-password` · `unlock-login` 이 `tsx`(devDependency)로 돈다 — 내보내기 워커 스레드도 tsx 로더로 `.ts` 를 싣는다(`apps/api/src/services/export-worker.ts` 의 `tsxEsmLoader`) | `pnpm install --prod` 뒤 `pnpm --filter @wirebound/api start` → `sh: 1: tsx: not found` |
 | **`pnpm build`** | 「테스트는 통과하는데 서버만 안 뜬다」 절과 같은 까닭 | — |
 | **`HOST=0.0.0.0`** | 기본값이 `127.0.0.1` 이다 | 컨테이너 포트를 열어도 **밖에서 안 닿는다**(호스트 `curl` 000 · 컨테이너 안 200) |
-| **마이그레이션을 먼저** | api 는 뜰 때 마이그레이션을 올리지 않는다 — 코드가 아는 것과 견주기만 한다(`apps/api/src/db/schema-version.ts`) | **뒤처진 DB 면 안 뜬다** — 종료 1 · 한 줄(`이 DB 는 마이그레이션이 뒤처졌습니다(… · 안 올라간 것: 0015-…) — 올린 뒤에 띄우십시오: pnpm --filter @wirebound/api migrate`). 빈 DB 도 안 뜬다(「띄우기」 절). 코드가 모르는 것이 올라간 DB(더 새 코드가 올렸다)면 경고 한 줄을 찍고 뜬다. **순서: `migrate` → 새 api** — compose 의 `migrate` 서비스가 그 순서다 |
+| **마이그레이션을 먼저** | api 는 뜰 때 마이그레이션을 올리지 않는다 — 코드가 아는 것과 견주기만 한다(`apps/api/src/db/schema-version.ts`) | **뒤처진 DB 면 안 뜬다** — 종료 1 · 한 줄(`이 DB에 적용하지 않은 마이그레이션이 있습니다(… · 미적용: 0015-…). 적용한 뒤 서버를 시작하세요: pnpm --filter @wirebound/api migrate`). 빈 DB 도 안 뜬다(「띄우기」 절). 코드가 모르는 것이 올라간 DB(더 새 코드가 올렸다)면 경고 한 줄을 찍고 뜬다. **순서: `migrate` → 새 api** — compose 의 `migrate` 서비스가 그 순서다 |
 | **`NODE_ENV=production` 이면 TLS** — 앞에 선 프록시가 끝낸다 | 세션 쿠키에 `Secure` 가 붙는다(`apps/api/src/auth/plugin.ts`) | http 로 연 화면에서 **로그인 200 인데 바로 다음 `/api/auth/me` 가 401** — 브라우저가 쿠키를 안 받는다(쿠키 0). `http://127.0.0.1` 은 Chrome 이 안전한 출처로 봐 된다 — **그래서 로컬에서는 안 보인다.** 헤드리스 Chrome 에 `--host-resolver-rules=MAP wb.test 127.0.0.1` 로 `http://wb.test` 를 열어 쟀다. `development` 면 둘 다 200 |
 | **PID 1 아래의 node 가 신호를 받는다** — pnpm 을 거치지 않는다 | `pnpm` 을 거치면 `SIGTERM` 이 서버의 정상 종료에 안 닿는다. 이미지는 `node --import tsx src/main.ts` 다 — tsx CLI 가 아니라서 부모 감시(`apps/api/src/shutdown.ts` 의 `launchedByTsxCli`)는 안 돈다 | `docker stop` 에 종료 코드 1(`--init` 이면 143) · «종료합니다» 줄 0 · **도는 요청이 소켓째 끊긴다**(`UND_ERR_SOCKET`) |
 | **init 을 둔다** — 이미지의 PID 1 은 `tini` | chromium 이 남긴 자식을 node 가 안 거둔다 | node 가 PID 1 이면 pptx 그림 한 번마다 `headless_shell` **좀비가 둘씩 쌓인다**(5번 → 10). tini 면 0 |
-| **터미널 밖에서 띄운다**(compose · 서비스 관리자) — `nohup` 으로는 창 닫기에서 못 지킨다 | api 는 `SIGHUP` 을 «닫아라»로 받는다(`apps/api/README.md` 「끄기」 절) — `nohup` 이 건 무시를 그 처리기가 덮는다 | macOS pty 의 bash 에서 `nohup node --import tsx src/main.ts > log 2>&1 &`(`nohup pnpm start` 도) 뒤 창(pty master)을 닫으면 «SIGHUP 수신 — 서버를 종료합니다»로 끝난다 |
+| **터미널 밖에서 띄운다**(compose · 서비스 관리자) — `nohup` 으로는 창 닫기에서 못 지킨다 | api 는 `SIGHUP` 을 «닫아라»로 받는다(`apps/api/README.md` 「끄기」 절) — `nohup` 이 건 무시를 그 처리기가 덮는다 | macOS pty 의 bash 에서 `nohup node --import tsx src/main.ts > log 2>&1 &`(`nohup pnpm start` 도) 뒤 창(pty master)을 닫으면 «SIGHUP 수신. 서버를 종료합니다»로 끝난다 |
 | **끄는 쪽의 한도가 api 의 한도보다 길다** | `SIGTERM` 을 받은 api 는 도는 요청(그리던 pptx 포함)을 끝까지 답하고 끝낸다 — 한도 30s(`apps/api/README.md` 「끄기」 절). 배포 compose 는 api · web 의 `stop_grace_period` 를 40s 로 둔다(기본 10s) | 끄는 쪽의 한도가 먼저 오면 그 뒤는 SIGKILL 이라 도는 응답이 끊긴다. 브라우저는 안 남는다 |
-| **로그인 막힘을 푸는 명령은 api 가 든 그 컨테이너 · 그 사용자로** | 명령은 api 의 유닉스 소켓(`<바탕>/wirebound-<uid>/api-<HOST>-<PORT>.sock` — 바탕은 `XDG_RUNTIME_DIR`, 없으면 `TMPDIR` · `/tmp`)으로 보낸다(`apps/api/src/auth/unlock-socket.ts` 머리말). 이미지에서는 `/tmp/wirebound-1000/api-0.0.0.0-3001.sock` 이다 — `/tmp` 는 `node` 가 쓸 수 있고, `HOST` · `PORT` 는 이미지의 `ENV` 라 `docker compose exec` 셸도 같은 값을 본다. api 기동 로그의 `로그인 막힘을 푸는 입구: <경로>` 줄이 그 자리다 | 다른 사용자(`exec -u root`) · 다른 컨테이너(`run --rm api …`) · 다른 `HOST`(`exec -e HOST=127.0.0.1`)로 치면 `api 의 입구가 없습니다 — …` · 종료 1 · 아무것도 안 바뀐다 |
+| **로그인 막힘을 푸는 명령은 api 가 든 그 컨테이너 · 그 사용자로** | 명령은 api 의 유닉스 소켓(`<바탕>/wirebound-<uid>/api-<HOST>-<PORT>.sock` — 바탕은 `XDG_RUNTIME_DIR`, 없으면 `TMPDIR` · `/tmp`)으로 보낸다(`apps/api/src/auth/unlock-socket.ts` 머리말). 이미지에서는 `/tmp/wirebound-1000/api-0.0.0.0-3001.sock` 이다 — `/tmp` 는 `node` 가 쓸 수 있고, `HOST` · `PORT` 는 이미지의 `ENV` 라 `docker compose exec` 셸도 같은 값을 본다. api 기동 로그의 `로그인 제한 해제용 소켓: <경로>` 줄이 그 자리다 | 다른 사용자(`exec -u root`) · 다른 컨테이너(`run --rm api …`) · 다른 `HOST`(`exec -e HOST=127.0.0.1`)로 치면 `api의 제한 해제용 소켓이 없습니다. …` · 종료 1 · 아무것도 안 바뀐다 |
 | **로그는 표준출력** | api 는 표준출력에 pino JSON 을 쓴다. compose 는 json-file 드라이버에 20MB × 5 로 돌린다 — 안 돌리면 서버 디스크를 다 먹는다. api 는 로그를 못 써도 멈추지 않는다(`apps/api/src/log-destination.ts`) | — |
 
 Node 판을 재는 법 — 저장소 뿌리에서 `git archive HEAD | docker run -i --rm node:<판>-slim sh -c 'mkdir /app && cd /app && tar xf - &&
@@ -1191,7 +1191,7 @@ compose 가 여는 포트 — 있으면 접속 문자열과 포트가 맞는지 
 | 이미지 | 브라우저 | 한글 글리프를 가진 글꼴 | 미리보기 · pptx |
 |---|---|---|---|
 | `install --with-deps --only-shell chromium` | playwright 캐시의 headless shell | **`--with-deps` 가 함께 깐다** — `fonts-wqy-zenhei` · `fonts-unifont`(그리고 한글이 없는 `fonts-ipafont-gothic`) | 그린다(WenQuanYi 로) |
-| 위에서 그 셋을 걷음 | 〃 | 없다 | `fontWarning: 이 서버에 한글 글꼴이 없어 화면 이미지를 그리지 않았습니다` · pptx **200** · `ppt/media` **0** · `x-wb-screen-failures: 1`. 가드 없이 찍으면 한글이 **□** 다 |
+| 위에서 그 셋을 걷음 | 〃 | 없다 | `fontWarning: 이 서버에 한글 글꼴이 없어 화면 이미지를 만들지 않았습니다` · pptx **200** · `ppt/media` **0** · `x-wb-screen-failures: 1`. 가드 없이 찍으면 한글이 **□** 다 |
 | 걷은 뒤 `fonts-noto-cjk` | 〃 | Noto Sans CJK KR | 그린다 |
 | `apt-get install chromium` + `WIREBOUND_SCREEN_CHROMIUM_PATH=/usr/bin/chromium` | 배포판 chromium | 없다 | 위 «없다» 줄과 같다 |
 | 위 + `fonts-noto-cjk` — **`Dockerfile` 의 판** | 〃 | Noto Sans CJK KR | 그린다 |
@@ -1217,7 +1217,7 @@ compose 가 여는 포트 — 있으면 접속 문자열과 포트가 맞는지 
 | 조건 | 왜 | 걸리는 곳 |
 |---|---|---|
 | **에디터와 `/api` 가 같은 출처** | 세션 쿠키가 same-origin 으로 실리고 api 에 CORS 설정이 없다(「띄우기」 절) | 입구가 한 사이트 블록으로 둘을 낸다 — 프록시는 경로를 가르지 않고 통째로 입구에 넘긴다 |
-| **화면이 연 호스트 이름을 `Host` 나 `X-Forwarded-Host` 로 넘긴다** | api 가 변경 요청과 WS 연결이 제 화면에서 왔는지 이 이름으로 견준다(`apps/api/src/auth/request-origin.ts`). 어긋나면 Chromium 의 WS 가 403 이고(편집은 REST 로 저장되지만 실시간이 없다), HTTP 로 연 화면은 저장까지 403 이다. api 로그에 `다른 출처에서 온 요청을 거절했다` 가 받은 머리와 함께 남는다. 포트 · 프로토콜은 안 견준다 | 둘 다. 입구는 Caddy 의 기본값이 그대로 넘긴다. nginx 는 기본이 상류 이름이라 `proxy_set_header Host $host` 를 적는다 |
+| **화면이 연 호스트 이름을 `Host` 나 `X-Forwarded-Host` 로 넘긴다** | api 가 변경 요청과 WS 연결이 제 화면에서 왔는지 이 이름으로 견준다(`apps/api/src/auth/request-origin.ts`). 어긋나면 Chromium 의 WS 가 403 이고(편집은 REST 로 저장되지만 실시간이 없다), HTTP 로 연 화면은 저장까지 403 이다. api 로그에 `다른 출처에서 온 요청을 거절했습니다` 가 받은 머리와 함께 남는다. 포트 · 프로토콜은 안 견준다 | 둘 다. 입구는 Caddy 의 기본값이 그대로 넘긴다. nginx 는 기본이 상류 이름이라 `proxy_set_header Host $host` 를 적는다 |
 | **TLS 를 앞단이 끝낸다** | `NODE_ENV=production` 의 `Secure` 쿠키(「api 가 필요로 하는 것」) | **각자의 프록시.** 입구는 HTTP 만 받는다 |
 | **WS 업그레이드를 넘긴다** — `/api/projects/:id/ws` | 실시간 · 잠금 · 방송이 이 연결이다 | 둘 다. 입구는 `reverse_proxy` 의 기본값이 넘긴다. nginx 는 `proxy_http_version 1.1` 과 `Upgrade` · `Connection` 머리가 있어야 한다(없으면 404) |
 | **WS 유휴 제한이 25초보다 길다** | 에디터가 25초마다 `ping` 한다(`apps/web/src/realtime/connection.ts` 의 `DEFAULT_HEARTBEAT_MS`) | 둘 다. 상류 응답을 기다리는 제한을 두면 가장 긴 내보내기보다 길게 둔다(장 수에 비례한다 — `apps/api/README.md` 「화면 이미지를 그리는 조건」) |
@@ -1235,7 +1235,7 @@ pptx 의 화면은 요청마다 브라우저를 띄워 그린다 — **서버 �
 | 무엇 | 값 | 넘으면 |
 |---|---|---|
 | 동시에 뜨는 브라우저 수 | env **`WIREBOUND_EXPORT_RENDER_LIMIT`**(비우면 **2**) | **줄을 서서 기다린다** — 사람에게 되돌려 보내지 않는다. 줄의 길이는 떠 있는 내보내기 8 · 사람마다 2 가 묶고 그것을 넘은 요청만 503 + `Retry-After` 다(`apps/api/src/services/export-worker.ts` 머리말 «줄은 길이로 묶는다» · «한 사람이 줄을 다 쥐지 않는다»). 되돌려 보내지 않는 까닭: 기다림이 «앞 일 수 × 일 하나»로 묶이고, 거절하면 그 사람이 같은 줄에 다시 서야 한다. 사람이 떠나면 웹이 요청을 끊고 끊긴 일은 줄에서 빠진다 |
-| 한 장의 넓이 | 뷰포트 폭 × **8192 CSS px**(`SCREEN_DEFAULTS.maxArea` — 200행 남짓) | 그 장을 **안 그린다** — 슬라이드에 «화면 이미지가 실리지 않았습니다», 미리보기의 이유에 `페이지가 너무 커 화면을 그리지 않았습니다 — 720×145577px(상한 720×8192px 넓이)`. **자르지 않는다** — 잘린 목업은 멀쩡한 한 장으로 읽힌다. **재는 상태와 찍는 상태가 같다** — 테마의 전이 · 애니메이션을 끄고 글꼴을 기다린 뒤 재고, 잰 크기로 묶어 찍는다. 그래도 찍는 사이에 커진 장은 안 그린다(`페이지가 그리는 동안 커져 화면을 그리지 않았습니다 — …`). **준비(테마 적재 · 글꼴 · 첫 렌더)도 한 장의 한도(`SCREEN_DEFAULTS.timeoutMs`) 안에서 기다린다** — 막힌 원본을 줄줄이 단 테마는 받기가 원본 수만큼 길어진다. 넘은 장은 안 그린다(`한 장의 한도 안에 준비되지 않았습니다 — 10000ms`) |
+| 한 장의 넓이 | 뷰포트 폭 × **8192 CSS px**(`SCREEN_DEFAULTS.maxArea`: 200행 남짓) | 그 장을 **안 그린다** — 슬라이드에 «화면 이미지가 실리지 않았습니다», 미리보기의 이유에 `페이지가 너무 커 화면 이미지를 만들지 않았습니다 — 720×145577px(한도 720×8192px 넓이)`. **자르지 않는다** — 잘린 목업은 멀쩡한 한 장으로 읽힌다. **재는 상태와 찍는 상태가 같다** — 테마의 전이 · 애니메이션을 끄고 글꼴을 기다린 뒤 재고, 잰 크기로 묶어 찍는다. 그래도 찍는 사이에 커진 장은 안 그린다(`이미지를 만드는 동안 페이지가 커져 화면 이미지를 만들지 않았습니다 — …`). **준비(테마 적재 · 글꼴 · 첫 렌더)도 한 장의 한도(`SCREEN_DEFAULTS.timeoutMs`) 안에서 기다린다** — 막힌 원본을 줄줄이 단 테마는 받기가 원본 수만큼 길어진다. 넘은 장은 안 그린다(`제한 시간 안에 화면이 준비되지 않았습니다 — 10000ms`) |
 | 장 수 | **200**(`SCREEN_DEFAULTS.maxPages`) | 넘은 장이 실패가 되고 이유가 분모를 말한다 |
 
 **바이트 상한은 두지 않는다** — 파일 크기는 위 셋의 곱으로 묶인다(상한 바로 밑의 페이지 한 장이 pptx 로 0.85MB · 여덟 장 7.1MB). 바이트로

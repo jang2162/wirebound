@@ -239,7 +239,7 @@ describe('토큰 편집기 — 저장의 실패', () => {
   it('409 — 다른 칸만 «서버 값 · 내 값» 나란히, «저장된 값 사용» 는 초안을 서버 값으로 · rev 를 갱신', async () => {
     const current = view({ 'semantic.primary': '#00ff00', 'radius.sm': '8px' }, 7)
     const put = vi.fn(async (_id: string, body: { tokens: Record<string, string | number>; rev: number }) => {
-      if (put.mock.calls.length === 1) throw new ApiError(409, 'conflict', '다른 곳에서 테마를 먼저 저장했습니다', [], true, current)
+      if (put.mock.calls.length === 1) throw new ApiError(409, 'conflict', '다른 곳에서 테마를 변경했습니다', [], true, current)
       return view(body.tokens, body.rev + 1)
     })
     renderEditor('owner', { putProjectTheme: put })
@@ -265,7 +265,7 @@ describe('토큰 편집기 — 저장의 실패', () => {
   it('409 — «내 값 사용» 는 서버 rev 로 다시 보낸다', async () => {
     const current = view({ 'semantic.primary': '#00ff00' }, 7)
     const put = vi.fn(async (_id: string, body: { tokens: Record<string, string | number>; rev: number }) => {
-      if (put.mock.calls.length === 1) throw new ApiError(409, 'conflict', '다른 곳에서 테마를 먼저 저장했습니다', [], true, current)
+      if (put.mock.calls.length === 1) throw new ApiError(409, 'conflict', '다른 곳에서 테마를 변경했습니다', [], true, current)
       return view(body.tokens, body.rev + 1)
     })
     renderEditor('owner', { putProjectTheme: put })
@@ -282,8 +282,8 @@ describe('토큰 편집기 — 저장의 실패', () => {
   it('422 — tokens.<키> 사유가 그 칸에 선다', async () => {
     renderEditor('owner', {
       putProjectTheme: vi.fn(async () => {
-        throw new ApiError(422, 'validation-failed', '테마를 저장하지 않았습니다', [
-          { code: 'token-too-long', path: 'tokens.font.body', message: '토큰 값은 200 글자까지입니다(201)' },
+        throw new ApiError(422, 'validation-failed', '테마를 저장하지 못했습니다', [
+          { code: 'token-too-long', path: 'tokens.font.body', message: '토큰 값은 200자까지입니다(201)' },
         ])
       }),
     })
@@ -292,7 +292,7 @@ describe('토큰 편집기 — 저장의 실패', () => {
     type('본문 글꼴', 'Pretendard')
     fireEvent.click(save())
     const field = input('본문 글꼴').closest('[data-wb-token]') as HTMLElement
-    await waitFor(() => expect(within(field).getByRole('alert').textContent).toBe('토큰 값은 200 글자까지입니다(201)'))
+    await waitFor(() => expect(within(field).getByRole('alert').textContent).toBe('토큰 값은 200자까지입니다(201)'))
   })
 })
 

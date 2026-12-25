@@ -35,7 +35,7 @@ export class MigrationError extends Error {
     readonly nodeId: string,
     readonly pageId: string | null = null,
   ) {
-    super(`문서를 판 2 로 옮기지 못했습니다${pageId === null ? '' : ` (페이지 ${pageId})`}: 노드 id 가 겹칩니다 — ${nodeId}`)
+    super(`문서를 버전 2로 변환하지 못했습니다${pageId === null ? '' : ` (페이지 ${pageId})`}: 노드 id가 중복됩니다: ${nodeId}`)
     this.name = 'MigrationError'
   }
 }

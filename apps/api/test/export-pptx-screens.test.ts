@@ -327,7 +327,7 @@ describe('화면 이미지 — 일부 실패', () => {
 describe('화면 이미지 — 전부 실패', () => {
   it('한 장도 못 그려도 pptx 는 나오고 이유가 셋 다 실린다', async () => {
     const renderer = new FakeRenderer((requests) => ({
-      results: requests.map(() => fail('브라우저를 띄우지 못했습니다: 실행 파일이 없습니다')),
+      results: requests.map(() => fail('브라우저를 실행하지 못했습니다: 실행 파일이 없습니다')),
       fontWarning: null,
     }))
     await withApi(

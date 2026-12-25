@@ -242,8 +242,8 @@ function layoutRootMismatch(doc: PageDocument): ValidationIssue | null {
     null,
     '/layout',
     wantsPopup
-      ? `팝업 레이아웃의 뿌리는 Popup 입니다 (뿌리: ${doc.root.type})`
-      : `${LAYOUT_NAMES[doc.layout]} 레이아웃의 뿌리는 Page 입니다 (뿌리: ${doc.root.type})`,
+      ? `팝업 레이아웃의 최상위 노드는 Popup이어야 합니다 (현재: ${doc.root.type})`
+      : `${LAYOUT_NAMES[doc.layout]} 레이아웃의 최상위 노드는 Page여야 합니다 (현재: ${doc.root.type})`,
   )
 }
 

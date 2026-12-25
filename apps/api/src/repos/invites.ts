@@ -42,7 +42,7 @@ export interface AdminInvite {
 /** 가입 · 만들기가 못 쓰는 링크를 만났다 — 라우트가 404 한 문장으로 옮긴다(머리말 «쓸 수 있는가»). */
 export class InviteUnusableError extends Error {
   constructor() {
-    super('초대 링크를 쓸 수 없습니다')
+    super('사용할 수 없는 초대 링크입니다')
     this.name = 'InviteUnusableError'
   }
 }

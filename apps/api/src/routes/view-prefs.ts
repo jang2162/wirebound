@@ -42,12 +42,12 @@ const ProjectIdParams = z.object({ projectId: z.uuid() })
 
 const ViewPrefsBody = z.strictObject({
   hiddenRegions: z
-    .array(z.string().regex(VIEW_PREF_KEY, '영역 열쇠는 «<레이아웃>.<영역 id>» 꼴이어야 합니다'))
-    .max(VIEW_PREF_MAX, `끈 영역은 ${VIEW_PREF_MAX}개까지입니다`)
-    .refine((keys) => new Set(keys).size === keys.length, '같은 영역 열쇠가 두 번 있습니다'),
+    .array(z.string().regex(VIEW_PREF_KEY, '영역 키는 ‘<레이아웃>.<영역 id>’ 형식이어야 합니다'))
+    .max(VIEW_PREF_MAX, `숨긴 영역은 ${VIEW_PREF_MAX}개까지 저장할 수 있습니다`)
+    .refine((keys) => new Set(keys).size === keys.length, '영역 키가 중복됩니다'),
 })
 
-const SESSION_ONLY = 'API 토큰으로는 보기 설정을 다룰 수 없습니다. 로그인 후 다시 시도하세요'
+const SESSION_ONLY = 'API 토큰으로는 보기 설정을 변경할 수 없습니다. 로그인한 뒤 다시 시도하세요.'
 
 export function viewPrefRoutes() {
   return async function plugin(app: FastifyInstance): Promise<void> {

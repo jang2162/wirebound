@@ -36,7 +36,7 @@ describe('내보내기 런타임', () => {
   it('파일이 없으면 까닭(`pnpm build`)과 경로를 말하며 던진다', () => {
     const missing = join(tmpdir(), `wb-no-runtime-${process.pid}.js`)
     expect(() => readExportRuntime(missing)).toThrow(
-      `내보내기 런타임이 없습니다(${missing}) — 저장소 뿌리에서 \`pnpm build\` 를 먼저 돌립니다`,
+      `내보내기 런타임이 없습니다(${missing}). 저장소 최상위에서 \`pnpm build\`를 먼저 실행하세요`,
     )
   })
 
@@ -50,7 +50,7 @@ describe('내보내기 런타임', () => {
       },
       (error: unknown) => (error instanceof Error ? error.message : String(error)),
     )
-    expect(outcome).toBe(`내보내기 런타임이 없습니다(${missing}) — 저장소 뿌리에서 \`pnpm build\` 를 먼저 돌립니다`)
+    expect(outcome).toBe(`내보내기 런타임이 없습니다(${missing}). 저장소 최상위에서 \`pnpm build\`를 먼저 실행하세요`)
   })
 
   it('있으면 buildApp 이 선다 — 대조군', async () => {

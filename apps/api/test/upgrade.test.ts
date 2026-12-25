@@ -124,7 +124,7 @@ describe('0.1.2 의 표본', () => {
       expect(again).toContain('적용할 마이그레이션이 없습니다.')
       await expect(assertCoreSchema(one.pool, TEST_DATABASE_URL)).resolves.toBeUndefined()
       await one.pool.query(`delete from core.schema_migrations where version = 2`)
-      await expect(assertCoreSchema(one.pool, TEST_DATABASE_URL)).rejects.toThrow(/core 마이그레이션이 안 올라갔습니다.*0002/)
+      await expect(assertCoreSchema(one.pool, TEST_DATABASE_URL)).rejects.toThrow(/적용하지 않은 core 마이그레이션이 있습니다.*0002/)
     },
     60_000,
   )
@@ -157,7 +157,7 @@ describe('0.1.2 의 표본', () => {
   it('내릴 수 없는 것을 내리라고 하면 조용히 지나가지 않는다', async () => {
     const one = open(await createDatabase('down'))
     await migrateAll(one.db, one.pool, () => {})
-    await expect(migrateDown(one.db)).rejects.toThrow(/0040-org-id 은 내릴 수 없습니다/)
+    await expect(migrateDown(one.db)).rejects.toThrow(/되돌릴 수 없는 마이그레이션입니다: 0040-org-id/)
     await expect(migrateTo(one.db, '0040-org-id')).resolves.toBeUndefined()
   }, 60_000)
 })

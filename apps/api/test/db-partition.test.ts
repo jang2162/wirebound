@@ -316,7 +316,7 @@ describe('설정 — env 값의 범위', () => {
         loadConfig({ ...base, [name]: value })
         return 'ok'
       } catch (error) {
-        return (error as Error).message.includes(`${name}은 0(싣지 않음) 또는`) ? 'refused' : String(error)
+        return (error as Error).message.includes(`${name}은 0(사용 안 함) 또는`) ? 'refused' : String(error)
       }
     }
     const table = Object.fromEntries(
@@ -365,7 +365,9 @@ describe('기동 점검 — 실은 idle 제한이 걸렸는가', () => {
       const { message, cause } = failure as Error & { cause?: { code?: string } }
       // 첫 줄에 — 무엇이(그 인자) · 무엇을 하라(0 · ignore_startup_parameters). 원문(08P01)은 cause 에 둔다.
       expect(message).toMatch(
-        new RegExp(`^DB 앞단.*기동 인자 ${IDLE} 을 거절.*WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=0.*ignore_startup_parameters`),
+        new RegExp(
+          `^DB 앞단.*시작 인수를 거절했습니다: ${IDLE} .*WIREBOUND_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=0.*ignore_startup_parameters`,
+        ),
       )
       expect(cause?.code).toBe('08P01')
       expect(warned).toEqual([])
@@ -397,7 +399,7 @@ describe('기동 점검 — 실은 idle 제한이 걸렸는가', () => {
     try {
       const dropped = await warnedBy(proxy.url, DEFAULT_DB_TIME_LIMITS)
       expect(dropped).toHaveLength(1)
-      expect(dropped[0]).toMatch(new RegExp(`${IDLE} 이 0ms 입니다 — 실은 값은 ${DEFAULT_DB_TIME_LIMITS.idleInTransactionMs}ms`))
+      expect(dropped[0]).toMatch(new RegExp(`${IDLE}이 0ms입니다\\. 설정한 값은 ${DEFAULT_DB_TIME_LIMITS.idleInTransactionMs}ms`))
 
       // 대조 — 앞단이 없으면 걸린다.
       expect(await warnedBy(TEST_DATABASE_URL, DEFAULT_DB_TIME_LIMITS)).toEqual([])
@@ -447,13 +449,13 @@ describe('기동 점검 — 실은 idle 제한이 걸렸는가', () => {
     try {
       const silent = await warnedBy(unreachable.toString())
       expect(silent).toHaveLength(1)
-      expect(silent[0]).toMatch(new RegExp(`^기동 점검을 건너뜁니다 — DB 에 닿지 못해 ${IDLE} 이 실제로 걸렸는지 재지 못했습니다`))
+      expect(silent[0]).toMatch(new RegExp(`^DB에 연결하지 못해 시작 점검을 건너뜁니다\\. ${IDLE}이 적용됐는지 확인하지 못했습니다`))
 
       proxy.dropOnQuery('from pg_settings')
       const cut = await warnedBy(proxy.url)
       expect(proxy.fired).toBe(true)
       expect(cut).toHaveLength(1)
-      expect(cut[0]).toMatch(/^기동 점검을 건너뜁니다/)
+      expect(cut[0]).toMatch(/^DB에 연결하지 못해 시작 점검을 건너뜁니다/)
     } finally {
       await proxy.close()
       for (const socket of accepted) socket.destroy()

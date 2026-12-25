@@ -395,7 +395,7 @@ describe('PATCH /api/projects/:projectId/menu/:nodeId — parentId', () => {
         payload: { parentId: node.id },
       })
       expect(res.statusCode).toBe(400)
-      expect(res.json().error.message).toBe('메뉴를 자기 자신의 하위로 옮길 수 없습니다')
+      expect(res.json().error.message).toBe('메뉴를 자기 하위로 이동할 수 없습니다')
 
       // SelfParentError는 어떤 UPDATE도 시도하기 전에 애플리케이션 검사에서
       // 던져진다 — DB에는 실패한 문장 자체가 없으므로 이 확인은 세이브포인트
@@ -420,7 +420,7 @@ describe('PATCH /api/projects/:projectId/menu/:nodeId — parentId', () => {
         payload: { parentId: child.id },
       })
       expect(res.statusCode).toBe(400)
-      expect(res.json().error.message).toBe('메뉴를 자기 하위 메뉴로 옮길 수 없습니다')
+      expect(res.json().error.message).toBe('메뉴를 자기 하위 메뉴로 이동할 수 없습니다')
 
       const row = await ctx.db.selectFrom('menu_nodes').select('parent_id').where('id', '=', root.id).executeTakeFirstOrThrow()
       expect(row.parent_id).toBeNull()
@@ -445,7 +445,7 @@ describe('PATCH /api/projects/:projectId/menu/:nodeId — parentId', () => {
         payload: { parentId: grandchild.id },
       })
       expect(res.statusCode).toBe(400)
-      expect(res.json().error.message).toBe('메뉴를 자기 하위 메뉴로 옮길 수 없습니다')
+      expect(res.json().error.message).toBe('메뉴를 자기 하위 메뉴로 이동할 수 없습니다')
 
       const row = await ctx.db.selectFrom('menu_nodes').select('parent_id').where('id', '=', root.id).executeTakeFirstOrThrow()
       expect(row.parent_id).toBeNull()

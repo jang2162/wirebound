@@ -85,8 +85,8 @@ export function portAgreementError(sources: PortAgreementSources): string | unde
   }
   if (!/^\d+$/.test(postgresPort)) {
     return [
-      `POSTGRES_PORT 가 숫자가 아닙니다: ${JSON.stringify(postgresPort)}`,
-      'docker compose 도 같은 값을 거부하므로 서버만 뜨게 두지 않는다.',
+      `POSTGRES_PORT가 숫자가 아닙니다: ${JSON.stringify(postgresPort)}`,
+      'docker compose도 이 값을 거절하므로 서버를 시작하지 않습니다.',
     ].join('\n')
   }
 
@@ -101,10 +101,10 @@ export function portAgreementError(sources: PortAgreementSources): string | unde
   }
 
   return [
-    'POSTGRES_PORT 와 접속 문자열의 포트가 어긋납니다 — 이대로 두면 이 워크트리의 컨테이너가',
-    '아니라 옆 워크트리의 컨테이너에 붙습니다(붙는 데 성공하므로 아무 에러도 안 납니다).',
-    `  POSTGRES_PORT=${postgresPort}  ← docker compose 가 이 포트를 연다`,
+    'POSTGRES_PORT와 접속 문자열의 포트가 다릅니다. 이대로 두면 이 워크트리의 컨테이너가',
+    '아니라 다른 워크트리의 컨테이너에 연결됩니다(연결은 성공하므로 오류가 나지 않습니다).',
+    `  POSTGRES_PORT=${postgresPort}  ← docker compose가 여는 포트`,
     ...mismatched.map((entry) => `  ${entry.name} → ${describeDatabaseTarget(entry.url)}`),
-    'apps/api/.env 에서 포트를 한 수로 맞춘다. 자기 Postgres 를 쓰면 POSTGRES_PORT 줄을 지운다.',
+    'apps/api/.env에서 두 포트를 같게 수정하세요. 직접 설치한 Postgres를 쓰면 POSTGRES_PORT 줄을 삭제하세요.',
   ].join('\n')
 }

@@ -102,7 +102,7 @@ export function themePackageRoutes() {
       const found = path === '' || path.endsWith('/') ? undefined : unzipSync(bytes, { filter: (file) => file.name === path })[path]
       const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase()
       const type = CONTENT_TYPES[extension]
-      if (found === undefined || type === undefined) throw notFound('패키지에 그 파일이 없습니다')
+      if (found === undefined || type === undefined) throw notFound('패키지에 없는 파일입니다')
       return reply
         .type(type)
         .header('cache-control', IMMUTABLE)

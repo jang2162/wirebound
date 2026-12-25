@@ -32,8 +32,8 @@ const ERROR_STATUS_DB_UNREACHABLE = 503
  * «내가 무엇을 바꿨나»를 묻는다. 웹은 서버 문장을 그대로 그리므로(쓰기 장부 · 목록 · 조회) 여기 한 자리가 문장을 정한다.
  * 웹이 이 503 을 가르는 값은 숫자다 — 문장은 사람에게만 간다(`README.md` 「에러 형식」).
  */
-export const DB_UNREACHABLE_WRITE_MESSAGE = '데이터베이스와의 연결이 끊겨 요청이 반영됐는지 알 수 없습니다'
-export const DB_UNREACHABLE_READ_MESSAGE = '데이터베이스와의 연결이 끊겨 불러오지 못했습니다 — 잠시 뒤 다시 시도하세요'
+export const DB_UNREACHABLE_WRITE_MESSAGE = '데이터베이스 연결이 끊겨 저장됐는지 확인하지 못했습니다'
+export const DB_UNREACHABLE_READ_MESSAGE = '불러오지 못했습니다. 데이터베이스 연결이 끊겼습니다. 잠시 뒤 다시 시도하세요.'
 
 /**
  * 쓰지 않는 요청인가 — 이 서버의 GET · HEAD 라우트는 사용자의 데이터를 바꾸지 않고, OPTIONS 는 라우트가 없다(그 503 은
@@ -139,7 +139,7 @@ export function failureOf(error: unknown, request: FastifyRequest): Failure {
 
   // **DB 가 답하지 않았다 — 결과를 모른다**(위 상수). 아래 500 보다 먼저다.
   if (error instanceof DbConnectionLostError) {
-    request.log.error(error, 'DB 연결을 잃었다 — 요청의 결과를 모른다')
+    request.log.error(error, 'DB 연결이 끊겨 요청의 결과를 확인하지 못했습니다')
     const reads = READ_METHODS.has(request.method)
     return { ...dbUnreachableFailure(reads), reason: reads ? 'db_unreachable' : 'result_unknown' }
   }
@@ -165,6 +165,6 @@ export function failureOf(error: unknown, request: FastifyRequest): Failure {
     return { status: ERROR_STATUS['not-found'], code: 'not-found', message: error.message }
   }
 
-  request.log.error(error, '처리되지 않은 예외')
+  request.log.error(error, '처리하지 못한 예외가 발생했습니다')
   return { status: ERROR_STATUS.internal, code: 'internal', message: '서버 오류가 발생했습니다' }
 }

@@ -17,9 +17,9 @@ const USER: SessionUser = { id: 'u-1', email: 'me@example.com', name: '테스터
 
 /** 화면이 하드코딩할 리 없는 문자열이어야 서버 문장이 그대로 온 것을 잴 수 있다. */
 const DUPLICATE_SLUG = '이미 사용 중인 슬러그입니다 [T4-DUP]'
-const BAD_SLUG = '슬러그는 소문자·숫자·하이픈만 쓸 수 있고, 하이픈으로 시작하거나 끝날 수 없습니다 [T4-FMT]'
+const BAD_SLUG = '슬러그에는 영문 소문자, 숫자, 하이픈만 쓸 수 있습니다. 하이픈으로 시작하거나 끝날 수 없습니다. [T4-FMT]'
 const ENVELOPE = '요청을 처리할 수 없습니다'
-const FORBIDDEN = '이 작업을 수행할 권한이 없습니다 [T6-403]'
+const FORBIDDEN = '이 작업을 할 권한이 없습니다 [T6-403]'
 
 function project(overrides: Partial<ProjectListItem> = {}): ProjectListItem {
   return { id: 'p-1', name: '관리자 콘솔', slug: 'admin-console', description: null, role: 'owner', ...LIST_ITEM_DEFAULTS, ...overrides }

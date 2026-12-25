@@ -130,7 +130,8 @@ async function issueToken(ctx: TestContext, cookie: { wb_session: string }, proj
   return (res.json() as { value: string }).value
 }
 
-const TOKEN_HINT = '옛 비밀번호가 새어서 바꾼 것이면 이 토큰들도 거둔다 — 새 비밀번호로 에디터에 로그인해 «API 토큰» 화면(/tokens)에서'
+const TOKEN_HINT =
+  '이전 비밀번호가 유출됐으면 이 토큰도 폐기하세요. 새 비밀번호로 로그인해 ‘계정 설정’ 화면(/account)의 API 토큰에서 폐기합니다.'
 
 describe('숨겨 받기', () => {
   it('친 글자를 되비추지 않고 한 줄을 받는다 — 원시 모드는 켰다가 되돌린다', async () => {
@@ -246,9 +247,9 @@ describe('바꾼다', () => {
 
       expect(t.out).toEqual([
         '비밀번호 재설정 대상 DB: 127.0.0.1:5999/wb_reset',
-        '바꿨습니다 — me@example.com · 로그인해 둔 세션 2개를 지웠습니다',
-        'API 토큰(wireb login)은 그대로입니다 — 1개:',
-        `  «설계서» (${project.id}) 1개 — «재설정 전 토큰»`,
+        '비밀번호를 변경했습니다: me@example.com. 로그인 세션 2개를 삭제했습니다.',
+        'API 토큰(wireb login) 1개는 그대로 유지됩니다:',
+        `  «설계서» (${project.id}) 1개: «재설정 전 토큰»`,
         TOKEN_HINT,
       ])
       expect(t.all()).not.toContain(NEW_PASSWORD)
@@ -287,11 +288,11 @@ describe('바꾼다', () => {
       })
       expect(viaToken.statusCode, viaToken.body).toBe(200)
       expect(t.out.slice(1)).toEqual([
-        '바꿨습니다 — me@example.com · 로그인해 둔 세션 1개를 지웠습니다',
-        'API 토큰(wireb login)은 그대로입니다 — 4개:',
-        `  «설계서 가» (${ga.id}) 2개 — «CI», «노트북»`,
-        `  «설계서 나» (${na.id}) 1개 — «옛 세션 토큰»`,
-        `  «설계서 다» (${da.id}) 1개 — «떠난 곳» — 멤버가 아니어서 지금은 404, 다시 멤버가 되면 산다`,
+        '비밀번호를 변경했습니다: me@example.com. 로그인 세션 1개를 삭제했습니다.',
+        'API 토큰(wireb login) 4개는 그대로 유지됩니다:',
+        `  «설계서 가» (${ga.id}) 2개: «CI», «노트북»`,
+        `  «설계서 나» (${na.id}) 1개: «옛 세션 토큰»`,
+        `  «설계서 다» (${da.id}) 1개: «떠난 곳» (지금은 멤버가 아니라 쓸 수 없지만, 다시 멤버가 되면 쓸 수 있습니다)`,
         TOKEN_HINT,
       ])
       for (const value of values) expect(t.all()).not.toContain(value)
@@ -299,7 +300,7 @@ describe('바꾼다', () => {
       await signup(ctx, { email: 'none@example.com' })
       const none = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['none@example.com'], target(ctx), none.io)).toBe(0)
-      expect(none.out.at(-1)).toBe('API 토큰(wireb login)은 0개입니다')
+      expect(none.out.at(-1)).toBe('API 토큰(wireb login)이 없습니다')
     })
   })
 
@@ -310,7 +311,7 @@ describe('바꾼다', () => {
       await issueToken(ctx, me.cookie, project.id, '토큰\u009b31m\u0007')
       const t = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['me@example.com'], target(ctx), t.io)).toBe(0)
-      expect(t.out).toContain(`  «설계서\\u001b[2J» (${project.id}) 1개 — «토큰\\u009b31m\\u0007»`)
+      expect(t.out).toContain(`  «설계서\\u001b[2J» (${project.id}) 1개: «토큰\\u009b31m\\u0007»`)
       expect(t.all()).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/)
     })
   })
@@ -339,13 +340,13 @@ describe('바꾼다', () => {
 
 describe('바꾸지 않는다 — 해시가 그대로이고 그렇다고 말한다', () => {
   const cases: { name: string; answers: string[]; code: number; says: RegExp; asked: number }[] = [
-    { name: '빈 값', answers: ['\r'], code: 1, says: /비었습니다/, asked: 1 },
-    { name: 'Ctrl-D', answers: ['\u0004'], code: 1, says: /비었습니다/, asked: 1 },
+    { name: '빈 값', answers: ['\r'], code: 1, says: /비밀번호를 입력하지 않았습니다/, asked: 1 },
+    { name: 'Ctrl-D', answers: ['\u0004'], code: 1, says: /비밀번호를 입력하지 않았습니다/, asked: 1 },
     { name: 'Ctrl-C', answers: ['abc\u0003'], code: 130, says: /취소했습니다/, asked: 1 },
     { name: '7자 — 규칙 밖은 둘째를 묻지도 않는다', answers: ['1234567\r'], code: 1, says: /8–200자.*7자/, asked: 1 },
     { name: '201자', answers: [`${'가'.repeat(201)}\r`], code: 1, says: /8–200자.*201자/, asked: 1 },
     { name: '두 값이 다름', answers: [`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}x\r`], code: 1, says: /다릅니다/, asked: 2 },
-    { name: '둘째에서 Ctrl-D', answers: [`${NEW_PASSWORD}\r`, '\u0004'], code: 1, says: /비었습니다/, asked: 2 },
+    { name: '둘째에서 Ctrl-D', answers: [`${NEW_PASSWORD}\r`, '\u0004'], code: 1, says: /비밀번호를 입력하지 않았습니다/, asked: 2 },
   ]
 
   for (const c of cases) {
@@ -360,7 +361,7 @@ describe('바꾸지 않는다 — 해시가 그대로이고 그렇다고 말한�
         expect(await hashOf(ctx, 'me@example.com')).toBe(before)
         expect(await sessionCount(ctx, me.user.id)).toBe(1)
         expect(t.err.join('\n')).toMatch(c.says)
-        expect(t.err.join('\n')).toContain('아무것도 바꾸지 않았습니다')
+        expect(t.err.join('\n')).toContain('변경한 것은 없습니다')
         expect(t.questions()).toHaveLength(c.asked)
         expect(t.input.rawModes.at(-1)).toBe(false)
         for (const answer of c.answers) {
@@ -375,7 +376,7 @@ describe('바꾸지 않는다 — 해시가 그대로이고 그렇다고 말한�
     await withApi(async (ctx) => {
       const t = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['nobody@example.com'], target(ctx), t.io)).toBe(1)
-      expect(t.err).toEqual(['대상 0 — nobody@example.com 계정이 이 DB 에 없습니다. 아무것도 바꾸지 않았습니다.'])
+      expect(t.err).toEqual(['이 DB에 없는 계정입니다: nobody@example.com. 변경한 것은 없습니다.'])
       expect(t.questions()).toEqual([])
       expect(t.input.rawModes).toEqual([])
     })
@@ -394,7 +395,7 @@ describe('바꾸지 않는다 — 해시가 그대로이고 그렇다고 말한�
   })
 
   it('비밀번호 글자 수는 규칙과 같은 단위(UTF-16)로 센다 — 이모지 하나가 2자다', () => {
-    expect(() => checkPassword('🔑🔒🔑')).toThrow('비밀번호는 8–200자여야 합니다(친 값은 6자)')
+    expect(() => checkPassword('🔑🔒🔑')).toThrow('비밀번호는 8–200자여야 합니다(입력한 값은 6자)')
     expect(checkPassword('🔑🔒🔑🔒')).toBe('🔑🔒🔑🔒')
   })
 
@@ -409,7 +410,7 @@ describe('바꾸지 않는다 — 해시가 그대로이고 그렇다고 말한�
     ).toBe(1)
     expect(t.err).toEqual([
       '사용법: pnpm --filter @wirebound/api reset-password <이메일>',
-      '이메일은 한 번에 하나만 받습니다(받은 이메일 2개) — 아무것도 바꾸지 않았습니다.',
+      '이메일은 한 번에 하나만 받습니다(받은 이메일 2개). 변경한 것은 없습니다.',
     ])
   })
 
@@ -423,7 +424,7 @@ describe('바꾸지 않는다 — 해시가 그대로이고 그렇다고 말한�
     }
     const extra = terminal([])
     await runResetPassword(['me@example.com', NEW_PASSWORD], { db, databaseUrl: 'postgres://x', scryptN: 1024 }, extra.io)
-    expect(extra.err.join('\n')).toMatch(/인자로 받지 않습니다 — 셸 기록에 남습니다\. 명령이 물을 때 친다\./)
+    expect(extra.err.join('\n')).toMatch(/비밀번호는 셸 기록에 남으므로 인수로 받지 않습니다\. 명령이 물을 때 입력하세요\./)
     expect(extra.all()).not.toContain(NEW_PASSWORD)
   })
 })
@@ -463,25 +464,25 @@ function rawText(node: RootOperationNode): string {
 }
 
 describe('DB 오류 — 스택 대신 무엇이 됐는지 말한다', () => {
-  it('계정을 찾다가 끊기면 묻지 않고 «아무것도 바꾸지 않았습니다»', async () => {
+  it('계정을 찾다가 끊기면 묻지 않고 «변경한 것은 없습니다»', async () => {
     await withApi(async (ctx) => {
       await signup(ctx, { email: 'me@example.com' })
       const db = ctx.db.withPlugin(failing((node) => node.kind === 'SelectQueryNode', 'query')) as unknown as DbHandle
       const t = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['me@example.com'], { ...target(ctx), db }, t.io)).toBe(1)
-      expect(t.err).toEqual(['DB 에서 계정을 찾지 못했습니다(Connection terminated unexpectedly) — 아무것도 바꾸지 않았습니다.'])
+      expect(t.err).toEqual(['DB에서 계정을 조회하지 못했습니다(Connection terminated unexpectedly). 변경한 것은 없습니다.'])
       expect(t.questions()).toEqual([])
     })
   })
 
-  it('쓰는 도중에 끊기면 «아무것도 바꾸지 않았습니다» — 해시가 그대로다', async () => {
+  it('쓰는 도중에 끊기면 «변경한 것은 없습니다» — 해시가 그대로다', async () => {
     await withApi(async (ctx) => {
       const me = await signup(ctx, { email: 'me@example.com' })
       const before = await hashOf(ctx, 'me@example.com')
       const db = ctx.db.withPlugin(failing((node) => node.kind === 'UpdateQueryNode', 'query')) as unknown as DbHandle
       const t = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['me@example.com'], { ...target(ctx), db }, t.io)).toBe(1)
-      expect(t.err).toEqual(['DB 에 쓰지 못했습니다(Connection terminated unexpectedly) — 아무것도 바꾸지 않았습니다.'])
+      expect(t.err).toEqual(['DB에 저장하지 못했습니다(Connection terminated unexpectedly). 변경한 것은 없습니다.'])
       expect(t.out).toHaveLength(1)
       expect(await hashOf(ctx, 'me@example.com')).toBe(before)
       expect(await sessionCount(ctx, me.user.id)).toBe(1)
@@ -496,8 +497,8 @@ describe('DB 오류 — 스택 대신 무엇이 됐는지 말한다', () => {
       const t = terminal([`${NEW_PASSWORD}\r`, `${NEW_PASSWORD}\r`])
       expect(await runResetPassword(['me@example.com'], { ...target(ctx), db }, t.io)).toBe(1)
       expect(t.err).toHaveLength(1)
-      expect(t.err[0]).toMatch(/^DB 가 커밋에 답하지 못했습니다\(.*\) — 반영됐는지 모릅니다\. /)
-      expect(t.all()).not.toContain('아무것도 바꾸지 않았습니다')
+      expect(t.err[0]).toMatch(/^DB가 응답하지 않아 변경됐는지 확인하지 못했습니다\(.*\)\. /)
+      expect(t.all()).not.toContain('변경한 것은 없습니다')
       expect(t.out).toHaveLength(1)
     })
   })

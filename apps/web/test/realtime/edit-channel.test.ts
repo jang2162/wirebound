@@ -64,7 +64,7 @@ function refuse(clientOpId: string): ServerFrame {
     clientOpId,
     status: 409,
     code: 'conflict',
-    message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 7)',
+    message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 7)',
     issues: [],
   }
 }
@@ -180,7 +180,7 @@ describe('실패의 모양이 REST와 같다', () => {
     // **화면이 읽는 문장이 REST와 같다** — `toFailure`가 두 경로를 같은 규칙으로 읽는다.
     expect(toFailure(caught, '편집을 저장하지 못했습니다')).toEqual({
       kind: 'message',
-      message: '페이지가 이미 변경되었습니다 (요청 baseSeq 4, 현재 7)',
+      message: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 4, 현재 7)',
     })
   })
 

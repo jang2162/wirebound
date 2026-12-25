@@ -154,7 +154,7 @@ function duplicateTagError(): ApiError {
 
 /** 서버가 지문 불일치로 내는 409. */
 function fingerprintError(): ApiError {
-  return new ApiError(409, 'conflict', '스냅샷을 뜨는 동안 프로젝트가 바뀌었습니다. 다시 시도해 주세요')
+  return new ApiError(409, 'conflict', '다른 곳에서 프로젝트를 변경해 스냅샷을 저장하지 못했습니다. 다시 시도하세요.')
 }
 
 /**
@@ -400,14 +400,14 @@ describe('복원', () => {
       getProject: async () => project('owner'),
       listSnapshots: list,
       restoreSnapshot: async () => {
-        throw new ApiError(409, 'conflict', '스냅샷의 코멘트를 남긴 사용자가 더 이상 없습니다 (1명)')
+        throw new ApiError(409, 'conflict', '스냅샷의 코멘트를 작성한 사용자가 없습니다 (1명)')
       },
     })
 
     await openConfirm(client)
     fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
-    const alert = await screen.findByText(/스냅샷의 코멘트를 남긴 사용자가 더 이상 없습니다/)
+    const alert = await screen.findByText(/스냅샷의 코멘트를 작성한 사용자가 없습니다/)
     expect(alert).toBeTruthy()
     // **실패한 복원이 목록을 바꿀 수 없다.**
     expect(list).toHaveBeenCalledTimes(1)
@@ -484,7 +484,7 @@ describe('복원', () => {
       getProject: async () => project('owner'),
       listSnapshots: async () => {
         calls += 1
-        if (calls > 1) throw new ApiError(503, 'internal', '데이터베이스와의 연결이 끊겨 불러오지 못했습니다')
+        if (calls > 1) throw new ApiError(503, 'internal', '불러오지 못했습니다. 데이터베이스 연결이 끊겼습니다. 잠시 뒤 다시 시도하세요.')
         return [snapshot()]
       },
       restoreSnapshot: async () => {
@@ -495,7 +495,9 @@ describe('복원', () => {
     await openConfirm(client)
     fireEvent.click(screen.getByRole('button', { name: '복원' }))
 
-    await waitFor(() => expect(screen.getByText(/목록을 새로고침하지 못했습니다: 데이터베이스와의 연결이 끊겨/)).toBeTruthy())
+    await waitFor(() =>
+      expect(screen.getByText(/목록을 새로고침하지 못했습니다: 불러오지 못했습니다\. 데이터베이스 연결이 끊겼습니다/)).toBeTruthy(),
+    )
     expect(screen.queryByText(/(저장|복원)했지만/)).toBeNull()
   })
 
@@ -1190,13 +1192,13 @@ describe('복원 뒤 재동기화', () => {
     await openConfirm({
       getPage,
       restoreSnapshot: async () => {
-        throw new ApiError(409, 'conflict', '스냅샷의 코멘트를 남긴 사용자가 더 이상 없습니다')
+        throw new ApiError(409, 'conflict', '스냅샷의 코멘트를 작성한 사용자가 없습니다')
       },
     })
     expect(calls()).toBe(1)
 
     fireEvent.click(screen.getByRole('button', { name: '복원' }))
-    await within(panel()).findByText(/스냅샷의 코멘트를 남긴 사용자가 더 이상 없습니다/)
+    await within(panel()).findByText(/스냅샷의 코멘트를 작성한 사용자가 없습니다/)
 
     expect(calls()).toBe(1)
     expect(canvasRootId()).toBe('n-old')

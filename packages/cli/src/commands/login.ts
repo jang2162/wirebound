@@ -50,12 +50,12 @@ export async function runLogin(io: Io, options: LoginOptions): Promise<number> {
 
   const email = options.email ?? nonEmpty(io.env.WIREB_EMAIL)
   if (email === undefined) {
-    throw usageError('--email 이 필요합니다 (또는 WIREB_EMAIL)')
+    throw usageError('--email이나 WIREB_EMAIL에 이메일을 입력하세요')
   }
 
   const password = await readPassword(io)
   if (password === undefined) {
-    throw configError('비밀번호를 읽을 수 없습니다. tty가 아니면 표준입력으로 주거나 WIREB_PASSWORD를 설정하세요')
+    throw configError('비밀번호를 읽을 수 없습니다. 터미널이 아니면 표준 입력으로 전달하거나 WIREB_PASSWORD를 설정하세요.')
   }
 
   const login = await callApi(io, server, {
@@ -85,7 +85,7 @@ export async function runLogin(io: Io, options: LoginOptions): Promise<number> {
 
     const path = await saveToken(io, { server, projectId, token: body.value })
     io.out(`토큰을 저장했습니다: ${path}`)
-    io.out(`이 자격은 프로젝트 ${projectId} 하나에만 씁니다`)
+    io.out(`이 토큰은 프로젝트 ${projectId}에서만 쓸 수 있습니다`)
   } finally {
     // **세션을 정리한다.** 실패해도 이 명령은 실패가 아니다(위 머리말).
     await releaseSession(io, server, cookie)

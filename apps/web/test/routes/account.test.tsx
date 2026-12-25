@@ -150,13 +150,13 @@ describe('비밀번호 바꾸기', () => {
   it('429 는 서버가 말한 기다릴 시간을 그대로 보인다', async () => {
     const { client } = server({
       changePassword: async () => {
-        throw new ApiError(429, 'rate-limited', '로그인 시도가 너무 많습니다 — 15분 뒤 다시 시도하세요', [], true)
+        throw new ApiError(429, 'rate-limited', '로그인 시도가 너무 많습니다. 15분 뒤 다시 시도하세요.', [], true)
       },
     })
     await openAccount(client)
     fill('password1234', 'newpassword5678', 'newpassword5678')
     submit()
-    await within(passwordSection()).findByText('로그인 시도가 너무 많습니다 — 15분 뒤 다시 시도하세요')
+    await within(passwordSection()).findByText('로그인 시도가 너무 많습니다. 15분 뒤 다시 시도하세요.')
     expect(currentPath()).toBe('/account')
   })
 

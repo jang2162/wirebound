@@ -27,7 +27,7 @@ import { findUsableReset, lockResetForUse, markResetUsed } from '../repos/passwo
 import { closeSessionConnections } from '../ws/notify'
 import { attemptsLimitedMessage, LinkParams } from './invite-signup'
 
-export const RESET_UNUSABLE = '이 재설정 링크는 더 쓸 수 없습니다 — 관리자에게 새 링크를 받으세요'
+export const RESET_UNUSABLE = '사용할 수 없는 재설정 링크입니다. 관리자에게 새 링크를 요청하세요.'
 
 const ResetBody = z.strictObject({ password: NewPassword })
 

@@ -28,14 +28,14 @@ describe('loadConfig', () => {
 
   it('옛 이름이 있으면 새 이름을 모두 말하고 뜨지 않는다 — 새 이름이 함께 있어도', () => {
     const old = { ...testEnv, SESSION_TTL_HOURS: '24', SEED_USER_EMAIL: 'me@example.com', WIREBOUND_SESSION_TTL_HOURS: '24' }
-    expect(() => loadConfig(old)).toThrow(/SESSION_TTL_HOURS 은 WIREBOUND_SESSION_TTL_HOURS 으로 바뀌었습니다/)
-    expect(() => loadConfig(old)).toThrow(/SEED_USER_EMAIL 은 WIREBOUND_SEED_USER_EMAIL 으로 바뀌었습니다/)
+    expect(() => loadConfig(old)).toThrow(/이름이 변경되었습니다: SESSION_TTL_HOURS → WIREBOUND_SESSION_TTL_HOURS/)
+    expect(() => loadConfig(old)).toThrow(/이름이 변경되었습니다: SEED_USER_EMAIL → WIREBOUND_SEED_USER_EMAIL/)
     // compose 는 안 적은 값을 빈 글자로 넘긴다
     expect(loadConfig({ ...testEnv, SEED_USER_EMAIL: '' }).port).toBe(3001)
   })
 
   it('cloud 로는 뜨지 않는다', () => {
-    expect(() => loadConfig({ ...testEnv, DEPLOYMENT_MODE: 'cloud' })).toThrow(/cloud 를 지원하지 않습니다/)
+    expect(() => loadConfig({ ...testEnv, DEPLOYMENT_MODE: 'cloud' })).toThrow(/cloud를 지원하지 않습니다/)
   })
 
   it('기본값을 채운다', () => {

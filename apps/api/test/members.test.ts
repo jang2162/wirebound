@@ -210,7 +210,7 @@ describe('POST /api/projects/:projectId/members', () => {
         payload: { email: 'never-signed-up@example.com', role: 'viewer' },
       })
       expect(res.statusCode).toBe(404)
-      expect(res.json().error.message).toBe('해당 이메일의 사용자가 없습니다')
+      expect(res.json().error.message).toBe('이 이메일의 사용자가 없습니다')
     })
   })
 
@@ -352,7 +352,7 @@ describe('PATCH /api/projects/:projectId/members/:userId', () => {
         payload: { role: 'editor' },
       })
       expect(res.statusCode).toBe(409)
-      expect(res.json().error.message).toBe('프로젝트에는 owner가 최소 한 명 있어야 합니다')
+      expect(res.json().error.message).toBe('소유자가 한 명 이상 있어야 합니다')
 
       const row = await ctx.db
         .selectFrom('project_members')

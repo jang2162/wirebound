@@ -10,7 +10,7 @@ export const SDK_RANGE_PATTERN = /^([~^]?)(\d+)\.(\d+)\.(\d+)$/
 
 function parts(v: string): [number, number, number] {
   const m = VERSION_PATTERN.exec(v)
-  if (!m) throw new Error(`판이 x.y.z 가 아닙니다: ${v}`)
+  if (!m) throw new Error(`버전이 x.y.z 형식이 아닙니다: ${v}`)
   return [Number(m[1]), Number(m[2]), Number(m[3])]
 }
 

@@ -71,7 +71,7 @@ describe('describeSchemaState — 빈 DB 를 말한다', () => {
     expect(said).toContain('0건')
     expect(said).toContain('빈 DB')
     expect(said).toContain('docker volume ls')
-    expect(said).toContain('지우지 말고')
+    expect(said).toContain('삭제하지 말고')
   })
 
   it('올라가 있으면 그 수만 말한다 — 정상 상태에 경고를 붙이지 않는다', () => {
@@ -82,7 +82,7 @@ describe('describeSchemaState — 빈 DB 를 말한다', () => {
   it('**못 읽은 것과 0 건을 가른다** — 조치가 다르다', () => {
     // "빈 볼륨" 과 "DB 가 없다/안 떠 있다" 는 다음에 칠 명령이 다르다.
     expect(describeSchemaState(undefined)).not.toContain('0건')
-    expect(describeSchemaState(undefined)).toContain('읽지 못했습니다')
+    expect(describeSchemaState(undefined)).toContain('불러오지 못했습니다')
   })
 })
 
@@ -98,7 +98,7 @@ describe('emptySchemaHint — 빈 DB 로 못 떴을 때만 말한다', () => {
     const hint = emptySchemaHint(0, 주소)
     expect(hint).toContain('비어 있습니다')
     expect(hint).toContain('pnpm --filter @wirebound/api migrate')
-    expect(hint).toContain('지우지 말고')
+    expect(hint).toContain('삭제하지 말고')
     expect(hint).toContain('docker volume ls')
   })
 
@@ -178,9 +178,9 @@ describe('main.ts 가 그것을 실제로 찍는가 — 소스에서 센다', ()
     // 게이트 넷을 초록으로 지나간다. 여기는 서버를 띄워야만 도는 길이라 행동으로 못 재고 글자로 잰다.
     expect(main).toMatch(/\bdescribeSchemaState\s*\(/)
     expect(main).toMatch(/\bawait\s+countExecutedMigrations\s*\(\s*db\s*\)/)
-    expect(main).toMatch(/이 서버가 보는 DB:[^\n]*describeDatabaseTarget/)
+    expect(main).toMatch(/사용 중인 DB:[^\n]*describeDatabaseTarget/)
     // 세어 놓고 안 쓰면 소용이 없다 — 두 조각이 **한 줄**에 있어야 사람이 함께 읽는다.
-    const 찍는줄 = main.slice(main.indexOf('이 서버가 보는 DB:'))
+    const 찍는줄 = main.slice(main.indexOf('사용 중인 DB:'))
     expect(찍는줄.slice(0, 240)).toMatch(/\bdescribeSchemaState\s*\(/)
   })
 

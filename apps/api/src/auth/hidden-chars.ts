@@ -22,4 +22,4 @@ export function escapeHiddenChars(text: string): string {
 }
 
 /** 이름 칸이 숨는 글자를 거절할 때의 문장. */
-export const HIDDEN_CHAR_IN_NAME = '이름에 보이지 않는 글자(제어 · 방향 제어 · 폭 없는 글자)를 쓸 수 없습니다'
+export const HIDDEN_CHAR_IN_NAME = '이름에 보이지 않는 문자를 쓸 수 없습니다'

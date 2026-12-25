@@ -45,7 +45,7 @@ const CANDIDATE_LIMIT = 10
 
 export async function runPageGet(io: Io, path: string | undefined, options: PageGetOptions): Promise<number> {
   if (path === undefined || path.trim().length === 0) {
-    throw usageError('페이지 경로를 주세요: wireb page get <경로> (예: 관리자/회원/목록)')
+    throw usageError('페이지 경로를 입력하세요: wireb page get <경로> (예: 관리자/회원/목록)')
   }
 
   const access = await requireProject(io)
@@ -55,14 +55,14 @@ export async function runPageGet(io: Io, path: string | undefined, options: Page
   // **여러 줄은 `io.err`로 낸다** — `CliError`의 문장에 줄바꿈을 넣으면 `run`이 그것을 한
   // 줄로 다루고(`err`가 줄바꿈을 붙이는 자리이므로) 케이스가 줄 단위로 읽지 못한다.
   if (found.kind === 'none') {
-    io.err(`그 경로의 페이지가 없습니다: ${path}`)
+    io.err(`이 경로의 페이지가 없습니다: ${path}`)
     for (const line of candidates(found.candidates)) io.err(line)
     return EXIT.usage
   }
   if (found.kind === 'ambiguous') {
     // **겹치는 타겟이다.** 하나를 고르면 그 판정이 조용히 묻힌다 — 설계서 쪽을 고쳐야 한다.
-    io.err(`그 경로의 페이지가 ${found.matches.length}개입니다: ${path}`)
-    io.err('  같은 타겟을 든 페이지가 둘 이상이면 설계서의 링크도 그 페이지들을 가리키지 못합니다')
+    io.err(`이 경로의 페이지가 ${found.matches.length}개입니다: ${path}`)
+    io.err('  경로가 같은 페이지가 여러 개이면 설계서의 링크도 연결되지 않습니다')
     for (const page of found.matches) io.err(`  - ${page.title} (${page.id})`)
     return EXIT.usage
   }
@@ -143,7 +143,7 @@ function codeNote(node: PageViewNode): string {
 function candidates(targets: readonly string[]): string[] {
   if (targets.length === 0) return ['  이 프로젝트에는 페이지가 없습니다']
   const shown = targets.slice(0, CANDIDATE_LIMIT)
-  const lines = ['  있는 경로:', ...shown.map((target) => `  - ${target}`)]
-  if (targets.length > shown.length) lines.push(`  … 그리고 ${targets.length - shown.length}개 더`)
+  const lines = ['  사용할 수 있는 경로:', ...shown.map((target) => `  - ${target}`)]
+  if (targets.length > shown.length) lines.push(`  … 외 ${targets.length - shown.length}개`)
   return lines
 }

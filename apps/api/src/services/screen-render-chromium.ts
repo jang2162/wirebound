@@ -274,7 +274,7 @@ export function chromiumScreenRenderer(options?: ChromiumScreenRendererOptions):
         })
       } catch (error) {
         return {
-          results: requests.map(() => failure(`브라우저를 띄우지 못했습니다: ${errorLine(error)}`)),
+          results: requests.map(() => failure(`브라우저를 실행하지 못했습니다: ${errorLine(error)}`)),
           fontWarning: null,
         }
       }
@@ -332,7 +332,7 @@ async function renderAll(
       if (index >= requests.length) return
       if (index >= limits.maxPages) {
         // **분모를 함께 말한다.** *"몇 장 중 몇 번째가 빠졌다"*가 없으면 조용히 빠진 것과 같다.
-        results[index] = failure(`화면 이미지 상한 ${limits.maxPages}장을 넘었습니다 (${requests.length}장 중 ${index + 1}번째)`)
+        results[index] = failure(`화면 이미지 한도 ${limits.maxPages}장을 넘었습니다 (${requests.length}장 중 ${index + 1}번째)`)
         continue
       }
       results[index] = await renderOne(browser, job.files, requests[index]!, limits.timeoutMs, limits.maxArea)
@@ -388,7 +388,7 @@ async function renderOne(
     if (afterWidth > width || afterHeight > height) return failure(grew(width, height, afterWidth, afterHeight))
     const size = readPngSize(bytes)
     // **못 읽은 크기를 계약에 넣지 않는다** — 넣으면 슬라이드가 조용히 찌그러진다.
-    if (size === null) return failure('그린 이미지의 화소를 읽지 못했습니다')
+    if (size === null) return failure('만든 이미지를 읽지 못했습니다')
     return { ok: true, bytes, width: size.width, height: size.height }
   } catch (error) {
     return failure(errorLine(error))
@@ -492,7 +492,7 @@ async function probeKoreanGlyphs(browser: Browser, timeoutMs: number): Promise<K
     // **판정을 여기서 하지 않는다** — 날 값만 받아 `decideKoreanGlyphs`에 넘긴다(그 함수의 머리말). 한도 안에서 묻는다(`withinLimit`) —
     // 못 받으면 «못 물었다»다.
     const samples = await withinLimit(page.evaluate<KoreanGlyphSamples>(KOREAN_GLYPH_PROBE), timeoutMs)
-    if (samples === LATE) return { reason: `${KOREAN_PROBE_FAILED}: ${timeoutMs}ms 안에 답이 없습니다` }
+    if (samples === LATE) return { reason: `${KOREAN_PROBE_FAILED}: ${timeoutMs}ms 안에 응답이 없습니다` }
     return decideKoreanGlyphs(samples)
   } catch (error) {
     return { reason: `${KOREAN_PROBE_FAILED}: ${errorLine(error)}` }
@@ -599,26 +599,26 @@ async function withinLimit<T>(pending: Promise<T>, timeoutMs: number): Promise<T
 
 /** 넓이 상한을 넘은 장의 이유. 크기와 상한을 함께 말한다 — 무엇을 줄이면 되는지 사람이 알아야 한다. */
 export function tooLarge(width: number, height: number, maxArea: number): string {
-  return `${SCREEN_TOO_LARGE} — ${width}×${height}px(상한 ${VIEWPORT.width}×${Math.floor(maxArea / VIEWPORT.width)}px 넓이)`
+  return `${SCREEN_TOO_LARGE}: ${width}×${height}px(한도 ${VIEWPORT.width}×${Math.floor(maxArea / VIEWPORT.width)}px 넓이)`
 }
 
 /** 넓이 상한을 넘은 장의 이유 머리. */
-export const SCREEN_TOO_LARGE = '페이지가 너무 커 화면을 그리지 않았습니다'
+export const SCREEN_TOO_LARGE = '페이지가 너무 커 화면 이미지를 만들지 않았습니다'
 
 /** 잰 뒤에 자란 장의 이유. 두 크기를 함께 말한다. */
 export function grew(width: number, height: number, afterWidth: number, afterHeight: number): string {
-  return `${SCREEN_GREW} — ${width}×${height}px 에서 ${afterWidth}×${afterHeight}px`
+  return `${SCREEN_GREW}: ${width}×${height}px에서 ${afterWidth}×${afterHeight}px`
 }
 
 /** 한 장의 한도 안에 준비되지 않은 장(테마 적재 · 글꼴 · 첫 렌더 · 재기)의 이유 머리. 뒤에 한도를 붙인다(`notReady`). */
-export const SCREEN_NOT_READY = '한 장의 한도 안에 준비되지 않았습니다'
+export const SCREEN_NOT_READY = '제한 시간 안에 화면이 준비되지 않았습니다'
 
 function notReady(timeoutMs: number): string {
-  return `${SCREEN_NOT_READY} — ${timeoutMs}ms`
+  return `${SCREEN_NOT_READY}: ${timeoutMs}ms`
 }
 
 /** 잰 뒤에 자란 장의 이유 머리. */
-export const SCREEN_GREW = '페이지가 그리는 동안 커져 화면을 그리지 않았습니다'
+export const SCREEN_GREW = '이미지를 만드는 동안 페이지가 커져 화면 이미지를 만들지 않았습니다'
 
 function failure(reason: string): ScreenResult {
   return { ok: false, reason }

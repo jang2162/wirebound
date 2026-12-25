@@ -80,12 +80,12 @@ describe('PATCH …/pages/:pageId — 고치기 전 값(base)', () => {
       expect(res.json()).toEqual({
         error: {
           code: 'conflict',
-          message: '다른 사람이 이 페이지를 먼저 바꿨습니다',
+          message: '다른 곳에서 페이지를 변경했습니다',
           issues: [
             {
               path: 'description',
               code: 'page-meta-changed',
-              message: '다른 사람이 이 페이지를 먼저 바꿨습니다',
+              message: '다른 곳에서 페이지를 변경했습니다',
               current: '밥의 설명',
             },
           ],
@@ -117,7 +117,7 @@ describe('PATCH …/pages/:pageId — 고치기 전 값(base)', () => {
       const { owner, project, page } = await fixture(ctx)
       const res = await patch(ctx, project.id, page.id, owner.cookie, { description: '설명', base: { title: '처음 제목' } })
       expect(res.statusCode).toBe(400)
-      expect(res.json().error.issues).toEqual([{ path: 'base', message: '바탕(base)은 바꾸는 칸에만 줄 수 있습니다' }])
+      expect(res.json().error.issues).toEqual([{ path: 'base', message: 'base는 변경하는 값에만 지정할 수 있습니다' }])
       expect(await metaOf(ctx, page.id)).toEqual({ title: '처음 제목', description: null })
     })
   })
@@ -130,7 +130,7 @@ describe('PATCH …/pages/:pageId — 고치기 전 값(base)', () => {
   it('바탕이 바꾸는 제목 · 설명을 다 담지 않으면 400 이다 — 빈 바탕도', async () => {
     await withApi(async (ctx) => {
       const { owner, project, page } = await fixture(ctx)
-      const message = '바탕(base)을 주면 바꾸는 제목 · 설명마다 바탕이 있어야 합니다'
+      const message = 'base에 변경할 제목과 설명이 필요합니다'
 
       const empty = await patch(ctx, project.id, page.id, owner.cookie, { description: '견주지 않은 글', base: {} })
       expect(empty.statusCode).toBe(400)
@@ -156,7 +156,7 @@ describe('PATCH …/pages/:pageId — 고치기 전 값(base)', () => {
     await withApi(async (ctx) => {
       const { owner, project, page } = await fixture(ctx)
       const other = await createMenuNode(ctx, owner.cookie, project.id, { title: '다른 메뉴' })
-      const message = '순서 · 메뉴 이동은 바탕(base)과 함께 보낼 수 없습니다 — 따로 보내십시오'
+      const message = '순서와 메뉴 이동은 base와 함께 보낼 수 없습니다. 따로 보내세요.'
 
       const reordered = await patch(ctx, project.id, page.id, owner.cookie, {
         title: '새 제목',

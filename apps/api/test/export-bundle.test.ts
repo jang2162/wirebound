@@ -582,7 +582,7 @@ describe('exportProjectBundle', () => {
       const 남의메뉴 = await ctx.db.selectFrom('menu_nodes').select('id').where('project_id', '=', 둘.projectId).executeTakeFirstOrThrow()
       await ctx.db.updateTable('pages').set({ menu_node_id: 남의메뉴.id }).where('id', '=', 하나.pageIds.목록!).execute()
 
-      await expect(exportProjectBundle(ctx.db, 하나.projectId)).rejects.toThrow(/메뉴 트리가 페이지를 잃었습니다/)
+      await expect(exportProjectBundle(ctx.db, 하나.projectId)).rejects.toThrow(/메뉴 트리에 없는 페이지가 있습니다/)
     })
   })
 

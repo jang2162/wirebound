@@ -220,7 +220,7 @@ describe('셋 다 말한다 · 비밀번호는 안 말한다', () => {
       const sink = collect()
       expect(await runSeedStep(db, {}, TEST_SCRYPT_N, sink.report)).toBe(true)
       expect(sink.text()).not.toBe('')
-      expect(sink.text()).toMatch(/건너뜀/)
+      expect(sink.text()).toMatch(/최초 계정을 만들지 않았습니다/)
       expect(sink.text()).toContain('WIREBOUND_SEED_USER_EMAIL')
     })
   })
@@ -262,7 +262,7 @@ describe('셋 다 말한다 · 비밀번호는 안 말한다', () => {
     await withApi(async ({ db }) => {
       const sink = collect()
       expect(await runSeedStep(db, env, TEST_SCRYPT_N, sink.report)).toBe(false)
-      expect(sink.text()).toMatch(/마이그레이션은 올렸고/) // 무엇이 됐고 무엇이 안 됐는지 말한다
+      expect(sink.text()).toMatch(/마이그레이션은 적용했습니다/) // 무엇이 됐고 무엇이 안 됐는지 말한다
       expect(sink.text()).not.toContain(env.WIREBOUND_SEED_USER_PASSWORD)
       expect(sink.text()).not.toContain('short')
     })

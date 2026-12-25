@@ -64,7 +64,7 @@ describe('로그인 시도 제한', () => {
       for (const res of [wrong, right]) {
         expect(res.statusCode).toBe(429)
         expect(res.json()).toEqual({
-          error: { code: 'rate-limited', message: '로그인 시도가 너무 많습니다 — 15분 뒤 다시 시도하세요' },
+          error: { code: 'rate-limited', message: '로그인 시도가 너무 많습니다. 15분 뒤 다시 시도하세요.' },
         })
         expect(Number(res.headers['retry-after'])).toBe(windowMs / 1000)
       }
@@ -484,11 +484,13 @@ describe('믿는 앞단(TRUST_PROXY)', () => {
       '::1.2.3.4/96',
       '::0.0.0.0/80',
     ]) {
-      expect(() => loadConfig({ ...base, TRUST_PROXY: `10.0.0.2,${bad}` }), bad).toThrow(/모든 IPv4 주소를 믿습니다 — IPv4 대역은 IPv4 꼴/)
+      expect(() => loadConfig({ ...base, TRUST_PROXY: `10.0.0.2,${bad}` }), bad).toThrow(
+        /모든 IPv4 주소를 신뢰하게 됩니다: .*IPv4 대역은 IPv4 형식/,
+      )
     }
     // 접두 0 은 Fastify(proxy-addr)가 기동에서 제 문장으로 던진다 — 설정에서 먼저 거절한다.
     for (const bad of ['0.0.0.0/0', '::/0']) {
-      expect(() => loadConfig({ ...base, TRUST_PROXY: bad }), bad).toThrow(/접두 0 이라 모든 주소를 믿습니다/)
+      expect(() => loadConfig({ ...base, TRUST_PROXY: bad }), bad).toThrow(/접두 길이가 0이라 모든 주소를 신뢰하게 됩니다/)
     }
   })
 
@@ -525,7 +527,7 @@ describe('믿는 앞단(TRUST_PROXY)', () => {
         await app.close()
       }
 
-      expect(() => loadConfig({ ...base, TRUST_PROXY: bad }), bad).toThrow(/항목을 합치면 모든 IPv4 주소를 믿습니다/)
+      expect(() => loadConfig({ ...base, TRUST_PROXY: bad }), bad).toThrow(/항목을 합치면 모든 IPv4 주소를 신뢰하게 됩니다/)
     }
   })
 

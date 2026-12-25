@@ -128,7 +128,7 @@ export interface TokenValueProblem {
  */
 export function checkTokenValue(decl: Pick<TokenDecl, 'type' | 'options'>, value: unknown): TokenValueProblem | null {
   if (typeof value === 'string' && BAD_CHAR.test(value)) {
-    return { code: 'token-value-char', reason: '제어 글자(U+0000–U+001F · U+007F)나 짝 없는 서로게이트가 들어 있습니다' }
+    return { code: 'token-value-char', reason: '저장할 수 없는 문자(제어 문자, 짝 없는 서로게이트)가 있습니다' }
   }
   const reason = typeReason(decl, value)
   if (reason === null) return null
@@ -147,11 +147,11 @@ function typeReason(decl: Pick<TokenDecl, 'type' | 'options'>, value: unknown): 
     case 'length':
       return LENGTH.test(value) ? null : '길이(0 또는 수 + px · rem · em · % · vh · vw)가 아닙니다'
     case 'font':
-      return FONT_LIST.test(value) ? null : '글꼴 이름 목록(쉼표로 가른 낱말 또는 따옴표 문자열)이 아닙니다'
+      return FONT_LIST.test(value) ? null : '글꼴 이름 목록(쉼표로 구분한 단어 또는 따옴표 문자열)이 아닙니다'
     case 'shadow':
-      return isShadow(value) ? null : '그림자(none, 또는 inset? · 길이 2 ~ 4 개 · 색 하나를 쉼표로 가른 목록)가 아닙니다'
+      return isShadow(value) ? null : '그림자(none, 또는 inset? · 길이 2~4개 · 색 하나를 쉼표로 구분한 목록)가 아닙니다'
     case 'select':
-      return decl.options?.includes(value) ? null : `선택지(${(decl.options ?? []).join(' · ')}) 밖의 값입니다`
+      return decl.options?.includes(value) ? null : `선택지에 없는 값입니다(선택지: ${(decl.options ?? []).join(' · ')})`
   }
 }
 
@@ -170,12 +170,12 @@ export function checkTokens(items: Readonly<Record<string, TokenDecl>>): Manifes
       // 자기 속성만 본다 — `{toString}` 이 프로토타입의 함수를 집어 «타입이 다르다» 로 읽히지 않게.
       const target = Object.hasOwn(items, ref) ? items[ref] : undefined
       if (!target) {
-        issues.push({ code: 'unknown-token-ref', path, message: `토큰 ${key} 가 없는 토큰 ${ref} 를 가리킵니다` })
+        issues.push({ code: 'unknown-token-ref', path, message: `토큰 ${key}의 참조가 없는 토큰입니다: ${ref}` })
       } else if (target.type !== decl.type) {
         issues.push({
           code: 'token-ref-type',
           path,
-          message: `토큰 ${key}(${decl.type}) 가 타입이 다른 토큰 ${ref}(${target.type}) 를 가리킵니다`,
+          message: `토큰 ${key}(${decl.type})의 참조가 타입이 다른 토큰입니다: ${ref}(${target.type})`,
         })
       } else {
         refOf.set(key, ref)
@@ -184,7 +184,7 @@ export function checkTokens(items: Readonly<Record<string, TokenDecl>>): Manifes
     }
     const problem = checkTokenValue(decl, decl.default)
     if (problem !== null) {
-      issues.push({ code: problem.code, path, message: `토큰 ${key} 의 기본값 ${JSON.stringify(decl.default)} — ${problem.reason}` })
+      issues.push({ code: problem.code, path, message: `토큰 ${key}의 기본값 ${JSON.stringify(decl.default)}: ${problem.reason}` })
     }
   }
 
@@ -199,7 +199,7 @@ export function checkTokens(items: Readonly<Record<string, TokenDecl>>): Manifes
       issues.push({
         code: 'token-var-collision',
         path: `tokens.items.${key}`,
-        message: `토큰 ${first} 와 ${key} 가 같은 CSS 변수 ${name} 이 됩니다`,
+        message: `두 토큰의 CSS 변수가 같습니다: ${first}, ${key} (${name})`,
       })
   }
 
@@ -220,7 +220,7 @@ export function checkTokens(items: Readonly<Record<string, TokenDecl>>): Manifes
     issues.push({
       code: 'token-ref-cycle',
       path: `tokens.items.${cycle[0]}.default`,
-      message: `토큰 참조가 돕니다: ${[...cycle, cycle[0]].join(' → ')}`,
+      message: `토큰 참조가 순환합니다: ${[...cycle, cycle[0]].join(' → ')}`,
     })
   }
 
@@ -245,7 +245,7 @@ function effectiveValues(manifest: ThemeManifest, values: TokenValues): { chosen
 
   for (const key of Object.keys(values)) {
     if (!Object.hasOwn(items, key))
-      issues.push({ code: 'unknown-token', path: `values.${key}`, message: `선언에 없는 토큰 ${key} 의 값을 버립니다` })
+      issues.push({ code: 'unknown-token', path: `values.${key}`, message: `선언에 없는 토큰이라 값을 쓰지 않습니다: ${key}` })
   }
   for (const [key, decl] of Object.entries(items)) {
     // `in` 은 프로토타입을 본다 — 선언한 `toString` 에 값을 안 줘도 «받은 값» 이 되어 거짓 이슈가 났다.
@@ -259,7 +259,7 @@ function effectiveValues(manifest: ThemeManifest, values: TokenValues): { chosen
       issues.push({
         code: problem.code,
         path: `values.${key}`,
-        message: `토큰 ${key} 의 값 ${JSON.stringify(value)} 을 버리고 기본값을 씁니다 — ${problem.reason}`,
+        message: `토큰 ${key}의 값 ${JSON.stringify(value)} 대신 기본값을 씁니다: ${problem.reason}`,
       })
     }
     // 기본값도 한 번 더 본다 — 검증을 안 거친 manifest 의 값이 `:root` 블록 밖으로 새지 않게.

@@ -65,7 +65,7 @@ function themeVariantIssues(project: LintProject, manifest: ThemeManifest): Lint
           'theme-variant',
           { pageId, ...(typeof id === 'string' ? { nodeId: id } : {}) },
           `${path}/variant`,
-          `${type} 의 variant "${variant}" 는 테마 ${manifest.id}@${manifest.version} 에 없습니다 — ${declared.defaultVariant}(기본)으로 그려집니다`,
+          `${type}의 variant "${variant}"가 테마 ${manifest.id}@${manifest.version}에 없습니다. 기본값(${declared.defaultVariant})으로 표시됩니다.`,
         ),
       )
     }

@@ -243,7 +243,7 @@ describe.skipIf(!전제.ok)('프로젝트 목록 카드 — 실브라우저', ()
   })
 
   it('프로젝트가 없는 사람 · 목록 조회가 끊긴 판에서도 추가 카드로 만든다', async () => {
-    // (가) 0 개 — bob 은 아무 프로젝트에도 안 들었다.
+    // (가) 0 개: bob 은 아무 프로젝트에도 안 들었다.
     const bob = await stack.openTab(stack.users.bob, { viewport: { width: 390, height: 844 } })
     try {
       await bob.page.goto('/')

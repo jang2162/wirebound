@@ -54,7 +54,7 @@ docker compose config --quiet
 | `git pull` 뒤 올리기 | `docker compose up -d --build` |
 | 비밀번호 재설정 | `docker compose exec api wirebound-server reset-password <EMAIL>` |
 | 이미 있는 계정을 인스턴스 관리자로 만들기 | `docker compose exec api wirebound-server admin grant <EMAIL>` |
-| 로그인 막힘 풀기 | `docker compose exec api wirebound-server unlock-login <EMAIL>` |
+| 로그인 제한 해제 | `docker compose exec api wirebound-server unlock-login <EMAIL>` |
 | 로그 보기 | `docker compose logs -f api` |
 
 > [!WARNING]

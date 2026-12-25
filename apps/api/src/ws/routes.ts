@@ -137,7 +137,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
       // rejection은 unhandled가 된다. 알림이 실패해도 연결 자체는 살아 있어야 한다.
       const announce = (): void => {
         void broadcast.announcePresence(connection.room).catch((error: unknown) => {
-          app.log.error({ err: error, projectId }, 'presence 알림 실패')
+          app.log.error({ err: error, projectId }, 'presence 알림을 보내지 못했습니다')
         })
       }
       announce()
@@ -146,7 +146,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
       // 1차 방어가 서지 않는다. 이탈에서는 부르지 않는다: 그 연결이 잠금을 들고 있었으면
       // `releaseLocksOf`가 알리고, 안 들고 있었으면 목록이 안 바뀌었다.
       void broadcast.announceLocks(connection.room).catch((error: unknown) => {
-        app.log.error({ err: error, projectId }, 'locks 알림 실패')
+        app.log.error({ err: error, projectId }, 'locks 알림을 보내지 못했습니다')
       })
 
       /**
@@ -200,7 +200,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
             // `patch`가 있으면 곧바로 닫을 때 그 답(커밋 순간의 재확인이 낸 401 · 404)이 길을 잃어, 낸 쪽은 확정된 거절을
             // «모름»으로 받는다. 웹의 `ping`(25초) · 잠금 하트비트의 `lock`이 로그아웃 · 제거 뒤 이 갈래로 온다
             // (`test/logout-realtime.test.ts`의 «그 연결이 ping 를 보내도»). 룸에서 뺐으므로 그동안 방송은 안 나간다.
-            connection.closeWhenIdle(WS_CLOSE.revoked, '권한이 회수되었습니다')
+            connection.closeWhenIdle(WS_CLOSE.revoked, '권한이 해제되었습니다')
             // **회수도 연결 종료다** — 「소프트 잠금」의 *"연결 종료 시 즉시 해제"*가 여기도 선다. 닫힘은 도는 프레임을
             // 기다리므로 그 사이 남의 화면에 잠금이 남지 않게 여기서 놓는다. 도는 것이 없으면 곧바로 닫혀 `close` 이벤트가
             // 같은 일을 하고, 그 자리에서 다시 놓아도 조용히 지난다.
@@ -232,7 +232,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
           }
         })()
           .catch((error: unknown) => {
-            app.log.error({ err: error, projectId }, 'WS 프레임 처리 실패')
+            app.log.error({ err: error, projectId }, 'WS 프레임을 처리하지 못했습니다')
             // **낸 사람에게 답한다.** 예상 밖 예외에 아무것도 안 내면 그 편집의 응답이 영영 안
             // 오고, 클라이언트의 in-flight가 매달려 **다음 편집도 안 나간다**(펌프의 가드가 계속
             // 서 있다 — `apps/web`의 `edit-channel.ts` 머리말이 그 부류를 적었다). REST 경로는
@@ -268,7 +268,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
               // 만드는 케이스가 없다. `connection.ts`의 `stopped`·`ackEdit`의 접기 실패와 같은
               // 부류다 — **지워도 되는 신호로 읽지 마라.** 지금 안 죽는 이유는 두 사건이 겹치는
               // 판을 아무도 안 만들기 때문이지 겹칠 수 없어서가 아니다.
-              app.log.error({ err: pushError, projectId }, 'WS 실패 통지 실패')
+              app.log.error({ err: pushError, projectId }, 'WS 실패 알림을 보내지 못했습니다')
             }
           })
           .finally(() => {

@@ -181,7 +181,7 @@ describe.skipIf(!전제.ok)('편집 둘 사이의 코멘트 게시', () => {
       expect(order.every((index, i) => index >= 0 && (i === 0 || index > order[i - 1]!))).toBe(true)
       expect({ 서버: final, 통지: said }).toEqual({
         서버: { head: 3, content: ['편집 A#1'] },
-        통지: '페이지가 이미 변경되었습니다 (요청 baseSeq 2, 현재 3). 이전 페이지에서 편집 1개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
+        통지: '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 2, 현재 3). 이전 페이지에서 편집 1개를 저장하지 못했습니다. 그 페이지를 다시 열어 확인하세요.',
       })
     } finally {
       await context.close()

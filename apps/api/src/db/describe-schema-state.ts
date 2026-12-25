@@ -39,13 +39,13 @@ const EMPTY_SCHEMA = 0
  */
 export function describeSchemaState(executedMigrations: number | undefined): string {
   if (executedMigrations === undefined) {
-    return '마이그레이션 상태를 읽지 못했습니다 (DB 가 없거나 아직 안 떠 있습니다)'
+    return '마이그레이션 상태를 불러오지 못했습니다(DB가 없거나 아직 실행 중이 아닙니다)'
   }
   if (executedMigrations === EMPTY_SCHEMA) {
     return [
-      '마이그레이션 0건 — **빈 DB 입니다.**',
-      '새 볼륨이면 정상입니다(migrate 를 아직 안 돌렸습니다).',
-      '데이터가 있어야 하는데 비었다면 지우지 말고 다른 이름의 볼륨을 찾으십시오: docker volume ls',
+      '마이그레이션 0건. **빈 DB입니다.**',
+      '새 볼륨이면 정상입니다(migrate를 아직 실행하지 않았습니다).',
+      '데이터가 있어야 하는데 비어 있으면 삭제하지 말고 다른 이름의 볼륨을 찾으세요: docker volume ls',
     ].join(' ')
   }
   return `마이그레이션 ${executedMigrations}건`
@@ -63,9 +63,9 @@ export function emptySchemaHint(executedMigrations: number | undefined, database
     return undefined
   }
   return [
-    `이 DB 는 비어 있습니다(마이그레이션 0건): ${describeDatabaseTarget(databaseUrl)}`,
-    '새 볼륨이면 정상입니다 — 마이그레이션을 올리십시오:',
+    `이 DB는 비어 있습니다(마이그레이션 0건): ${describeDatabaseTarget(databaseUrl)}`,
+    '새 볼륨이면 정상입니다. 마이그레이션을 실행하세요:',
     '  pnpm --filter @wirebound/api migrate',
-    '데이터가 있어야 하는데 비었다면 지우지 말고 다른 이름의 볼륨을 찾으십시오: docker volume ls',
+    '데이터가 있어야 하는데 비어 있으면 삭제하지 말고 다른 이름의 볼륨을 찾으세요: docker volume ls',
   ].join('\n')
 }

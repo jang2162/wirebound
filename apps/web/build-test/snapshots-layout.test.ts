@@ -57,7 +57,7 @@ describe.skipIf(!전제.ok)('스냅샷 목록의 줄 — 실브라우저', () =>
           }
           // 설명 — 복원 직전 상태를 말하는 가장 긴 글을 바로 든 요소.
           const desc = [...box.querySelectorAll('li *')].find(
-            (el) => el.childElementCount === 0 && (el.textContent ?? '').includes('복원하기 직전'),
+            (el) => el.childElementCount === 0 && (el.textContent ?? '').includes('복원하기 전 상태'),
           )!
           const buttons = [...box.querySelectorAll('button')]
           return {

@@ -79,7 +79,7 @@ docker compose up -d --build
 - **기본은 모든 주소의 `8080` 을 연다.** 프록시를 앞에 세우면 override 가 그 포트를 닫거나 루프백으로 좁힌다(아래).
 - `.env` 가 없거나 `WIREBOUND_DEPLOY` · `POSTGRES_PASSWORD` 가 비면 `required variable … is missing a value` 로 아무것도 만들거나 지우기 전에
   멈춘다 — `up` 만이 아니라 `ps` · `down` 도 그 줄을 보간한다. 개발 DB 를 띄우려고 뿌리에서 `docker compose --env-file apps/api/.env up -d` 를 쳐도
-  그 문장(`… — 개발 DB 는 pnpm db up -d`)으로 멈춘다.
+  그 문장(`… 개발 DB는 pnpm db up -d로 시작합니다`)으로 멈춘다.
 
 ## 확인
 

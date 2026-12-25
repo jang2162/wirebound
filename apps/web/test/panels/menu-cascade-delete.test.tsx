@@ -233,7 +233,7 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     return new ApiError(
       409,
       'conflict',
-      '그 사이 하위 메뉴나 페이지가 바뀌었습니다',
+      '다른 곳에서 하위 메뉴나 페이지를 변경했습니다',
       [{ path: 'expect', code: 'menu-subtree-changed', message: '바뀜', subtree }],
       true,
     )

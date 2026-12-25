@@ -39,7 +39,7 @@ async function world(ctx: TestContext) {
   return { owner, project, page, P, head }
 }
 
-const badSurrogate = { error: { code: 'bad-request', message: '문서에 짝 없는 서로게이트 글자를 포함할 수 없습니다' } }
+const badSurrogate = { error: { code: 'bad-request', message: '문서에 저장할 수 없는 문자가 있습니다' } }
 const addText = (content: string) => [
   { op: 'add', path: '/root/children/-', value: { id: 'n_surrogate', type: 'Text', props: { content } } },
 ]
@@ -132,7 +132,7 @@ describe('jsonb 로 가는 입구의 외짝은 400 이고 아무것도 안 바�
       })
 
       expect(res.statusCode, res.body).toBe(400)
-      expect(res.json()).toEqual({ error: { code: 'bad-request', message: '모듈에 짝 없는 서로게이트 글자를 포함할 수 없습니다' } })
+      expect(res.json()).toEqual({ error: { code: 'bad-request', message: '모듈에 저장할 수 없는 문자가 있습니다' } })
       expect(await ctx.db.selectFrom('modules').select('id').execute()).toEqual([])
     })
   })

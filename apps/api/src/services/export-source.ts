@@ -57,7 +57,7 @@ export class UnsupportedDocumentError extends Error {
     readonly pageTitle: string,
     readonly reason: string,
   ) {
-    super(`"${pageTitle}" 페이지의 문서를 이 서버가 처리할 수 없습니다: ${reason}`)
+    super(`‘${pageTitle}’ 페이지의 문서를 이 서버가 처리할 수 없습니다: ${reason}`)
     this.name = 'UnsupportedDocumentError'
   }
 }
@@ -136,11 +136,14 @@ async function readExportTheme(db: DbHandle, projectId: string): Promise<Pick<Ex
   const name = `${binding.themeId}@${binding.version}`
   const row = await findThemePackage(db, binding.themeId, binding.version)
   const bytes = row === null ? null : await readThemePackageFiles(db, binding.themeId, binding.version)
-  if (row === null || bytes === null) return { theme: null, themeWarning: `테마 패키지를 찾지 못해 기본 뷰로 내보냅니다(${name})` }
+  if (row === null || bytes === null) return { theme: null, themeWarning: `테마 패키지를 찾지 못해 기본 모양으로 내보냅니다(${name})` }
   // 저장된 판이다 — 올린 뒤 카탈로그가 걷은 타입의 선언으로 패키지째 못 읽지 않게(`readWbtheme` 의 `stored`).
   const read = readWbtheme(bytes, { stored: true })
   if (read.files === null) {
-    return { theme: null, themeWarning: `테마 패키지를 읽지 못해 기본 뷰로 내보냅니다(${name}): ${read.issues[0]?.message ?? '까닭 없음'}` }
+    return {
+      theme: null,
+      themeWarning: `테마 패키지를 불러오지 못해 기본 모양으로 내보냅니다(${name}): ${read.issues[0]?.message ?? '알 수 없는 이유'}`,
+    }
   }
   return {
     theme: {
@@ -192,7 +195,7 @@ export function assembleExportSource(rows: ExportRows): ExportSource {
    * 된다. 그러므로 이 갈래는 *"실제로는 닿지 않는 것"*이 아니라 **닿는 것**이고 케이스가 든다.
    */
   if (ordered.length !== pageRecords.length) {
-    throw new Error(`메뉴 트리가 페이지를 잃었습니다: 페이지 ${pageRecords.length}장 중 ${ordered.length}장만 트리에 있습니다`)
+    throw new Error(`메뉴 트리에 없는 페이지가 있습니다: 페이지 ${pageRecords.length}개 중 ${ordered.length}개만 트리에 있습니다`)
   }
 
   return {

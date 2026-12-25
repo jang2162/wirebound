@@ -257,7 +257,7 @@ function quietWhenGone<R>(
       return await handler(request, reply)
     } catch (error) {
       if (!(error instanceof ExportAbortedError)) throw error
-      request.log.info('요청이 끊겨 내보내기를 멈췄다')
+      request.log.info('요청이 끊겨 내보내기를 중지했습니다')
       reply.hijack()
       reply.raw.destroy()
       return reply

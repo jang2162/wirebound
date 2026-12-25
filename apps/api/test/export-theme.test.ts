@@ -194,7 +194,7 @@ describe('올린 테마에 고정한 프로젝트', () => {
       await sql`update theme_packages set files = ${Buffer.from('zip 이 아니다')} where theme_id = 'broken'`.execute(ctx.db)
       const said = await preview(ctx, fx)
       expect(said.themeId).toBeNull()
-      expect(String(said.themeWarning)).toMatch(/^테마 패키지를 읽지 못해 기본 뷰로 내보냅니다\(broken@1\.0\.0\): /)
+      expect(String(said.themeWarning)).toMatch(/^테마 패키지를 불러오지 못해 기본 모양으로 내보냅니다\(broken@1\.0\.0\): /)
       const zip = await zipOf(ctx, fx)
       expect([...zip.keys()].filter((path) => path.startsWith('assets/theme') || path === 'assets/tokens.css')).toEqual([])
       expect(pageData(zip).themeRef).toBeNull()

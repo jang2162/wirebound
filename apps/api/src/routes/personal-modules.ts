@@ -84,7 +84,7 @@ function toResponse(record: PersonalModuleRecord) {
 }
 
 function requireSessionUser(request: Parameters<typeof requireSession>[0]) {
-  return requireSession(request, 'API 토큰으로는 개인 모듈을 다룰 수 없습니다. 로그인 후 다시 시도하세요')
+  return requireSession(request, 'API 토큰으로는 개인 모듈을 사용할 수 없습니다. 로그인한 뒤 다시 시도하세요.')
 }
 
 /** repo 의 마지막 방벽(`ModuleNulByteError`)을 400 으로 옮긴다 — 라우트가 먼저 거르므로 여기 오는 경로는 없다. */

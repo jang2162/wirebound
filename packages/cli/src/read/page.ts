@@ -224,7 +224,7 @@ function currentDocument(document: PageDocument, title: string, notes: string[])
     return migrateDocument(document)
   } catch (error) {
     notes.push(
-      `"${title}" 페이지의 문서를 이 판이 올릴 수 없습니다: ${error instanceof Error ? error.message : String(error)} — 저장된 그대로 읽었습니다`,
+      `‘${title}’ 페이지의 문서를 새 형식으로 변환하지 못해 저장된 그대로 읽었습니다: ${error instanceof Error ? error.message : String(error)}`,
     )
     return document
   }

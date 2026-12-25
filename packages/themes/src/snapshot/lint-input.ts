@@ -87,7 +87,7 @@ export function snapshotToLintInput(payload: SnapshotPayload, config?: LintConfi
       notes.push({
         kind: 'menu-detached',
         pageId: page.id,
-        message: `"${page.title}" 페이지의 메뉴(${page.menuNodeId})가 스냅샷에 없습니다 — 조상 없는 타겟(${target})으로 검사했습니다`,
+        message: `‘${page.title}’ 페이지의 메뉴(${page.menuNodeId})가 스냅샷에 없어 상위 메뉴 없는 경로(${target})로 검사했습니다`,
       })
     }
     return {
@@ -123,7 +123,7 @@ function currentDocument(document: PageDocument, pageId: string, title: string, 
     notes.push({
       kind: 'document-version',
       pageId,
-      message: `"${title}" 페이지의 문서를 이 버전이 올릴 수 없습니다: ${error instanceof Error ? error.message : String(error)} — 저장된 그대로 검사했습니다`,
+      message: `‘${title}’ 페이지의 문서를 새 형식으로 변환하지 못해 저장된 그대로 검사했습니다: ${error instanceof Error ? error.message : String(error)}`,
     })
     return document
   }

@@ -229,7 +229,7 @@ describe('설명을 저장한다', () => {
       apiOverrides: {
         ...withDescription('옛 설명'),
         updatePage: (async () => {
-          throw new ApiError(403, 'forbidden', '이 작업을 수행할 권한이 없습니다')
+          throw new ApiError(403, 'forbidden', '이 작업을 할 권한이 없습니다')
         }) as never,
       },
     })
@@ -242,7 +242,7 @@ describe('설명을 저장한다', () => {
     const alert = await screen.findByRole('alert')
     // **서버 문장 그대로다**(`api/failure.tsx`) — 화면이 문안을 다시 쓰면 서버가
     // 이유를 바꿔도 사용자는 옛 이유를 듣는다.
-    expect(alert.textContent).toBe('이 작업을 수행할 권한이 없습니다')
+    expect(alert.textContent).toBe('이 작업을 할 권한이 없습니다')
     // 친 글이 남아 있어야 다시 시도할 수 있다.
     expect(box().value).toBe('viewer가 친 글')
   })
@@ -377,7 +377,7 @@ describe('페이지를 바꾸면 앞 페이지의 것을 버린다', () => {
       apiOverrides: {
         ...perPageDescription,
         updatePage: (async () => {
-          throw new ApiError(403, 'forbidden', '이 작업을 수행할 권한이 없습니다')
+          throw new ApiError(403, 'forbidden', '이 작업을 할 권한이 없습니다')
         }) as never,
       },
     })
@@ -386,7 +386,7 @@ describe('페이지를 바꾸면 앞 페이지의 것을 버린다', () => {
 
     type('막힐 글')
     fireEvent.click(saveButton())
-    expect((await screen.findByRole('alert')).textContent).toBe('이 작업을 수행할 권한이 없습니다')
+    expect((await screen.findByRole('alert')).textContent).toBe('이 작업을 할 권한이 없습니다')
 
     toOtherPage()
     await screen.findByRole('heading', { name: OTHER_PAGE_TITLE })

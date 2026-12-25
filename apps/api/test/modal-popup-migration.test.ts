@@ -220,7 +220,7 @@ describe('0033 — «팝업 열기» 대상 페이지를 팝업 페이지로', (
     try {
       await must('0033-modal-popup')
       expect(log.mock.calls.map((call) => String(call[0])).filter((line) => line.includes('0033'))).toEqual([
-        '  · 0033-modal-popup: 팝업으로 옮긴 페이지 3 · 스냅샷 1 개 안의 페이지 3',
+        '  · 0033-modal-popup: 팝업으로 변경한 페이지 3개 · 스냅샷 1개에서 변경한 페이지 3',
       ])
     } finally {
       log.mockRestore()
@@ -295,7 +295,7 @@ describe('0033 — «팝업 열기» 대상 페이지를 팝업 페이지로', (
     try {
       await must('0032-list-data-grid')
       expect(log.mock.calls.map((call) => String(call[0])).filter((line) => line.includes('0033'))).toEqual([
-        '  · 0033-modal-popup down: 화면으로 내린 페이지 4 · 스냅샷 1 개 안의 페이지 3',
+        '  · 0033-modal-popup down: 화면으로 되돌린 페이지 4개 · 스냅샷 1개에서 되돌린 페이지 3',
       ])
     } finally {
       log.mockRestore()

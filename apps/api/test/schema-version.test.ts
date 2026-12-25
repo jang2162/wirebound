@@ -94,11 +94,11 @@ describe('말 — 멈출지 · 경고할지', () => {
   })
   it('순서가 어긋났으면 멈추고 migrate 를 권하지 않는다 — 이 코드로는 올리기도 내리기도 안 된다', () => {
     const said = describeSchemaVerdict({ kind: 'unordered', stranded: ['0002-b'], later: ['0003-c'] }, URL)
-    expect(said).toEqual({ stop: expect.stringContaining('순서가 어긋났습니다') })
+    expect(said).toEqual({ stop: expect.stringContaining('마이그레이션 순서가 맞지 않습니다') })
     const text = (said as { stop: string }).stop
     expect(text).toContain('0002-b')
     expect(text).toContain('0003-c')
-    expect(text).not.toContain('올린 뒤에 띄우십시오')
+    expect(text).not.toContain('적용한 뒤 서버를 시작하세요')
     expect(text).not.toContain('secret-pass')
   })
   it('갈라졌으면 멈춘다', () => {
@@ -176,7 +176,7 @@ describe('진짜 DB 에서 읽는다', () => {
       },
     )
     expect(outcome.thrown).toBeInstanceOf(SchemaVersionError)
-    expect((outcome.thrown as Error).message).toContain('순서가 어긋났습니다')
+    expect((outcome.thrown as Error).message).toContain('마이그레이션 순서가 맞지 않습니다')
     expect((outcome.thrown as Error).message).toContain(middle)
     expect((outcome.thrown as Error).message).toContain(LATEST)
     expect(outcome.warned).toEqual([])

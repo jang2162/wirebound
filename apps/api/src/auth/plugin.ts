@@ -125,7 +125,7 @@ export type AuthKind = 'session' | 'token'
 export const PROJECT_ID_PARAM = ':projectId'
 
 /** 다른 출처의 화면이 낸 변경 · WebSocket 연결의 403. */
-export const FOREIGN_ORIGIN_MESSAGE = '다른 주소의 화면에서 보낸 요청은 받지 않습니다'
+export const FOREIGN_ORIGIN_MESSAGE = '다른 주소의 화면에서 보낸 요청이라 거절했습니다'
 
 /** `Authorization: Bearer <값>`에서 값만. 그 꼴이 아니면 `null`이다. */
 export function bearerValue(header: string | undefined): string | null {
@@ -182,7 +182,7 @@ export function knownUserConflict(request: FastifyRequest, cookieUserId: string)
   if (KNOWN_USER_EXEMPT.has(`${request.method} ${request.routeOptions.url ?? ''}`)) return null
   const known = knownUserOf(request)
   if (known === null || known === cookieUserId) return null
-  const message = '다른 사람으로 로그인됐습니다 — 이 탭이 아는 사용자와 지금 로그인한 사용자가 다릅니다'
+  const message = '다른 계정으로 로그인되어 있습니다. 새로고침하세요.'
   return conflict(message, [{ path: 'session', code: SESSION_USER_CHANGED, message }])
 }
 
@@ -315,7 +315,7 @@ export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig
       // 앞단이 머리를 바꿔 제 화면이 막힌 판을 운영자가 이 줄로 안다.
       request.log.warn(
         { origin, host, forwardedHost: request.headers['x-forwarded-host'], fetchSite: request.headers['sec-fetch-site'] },
-        '다른 출처에서 온 요청을 거절했다',
+        '다른 출처에서 온 요청을 거절했습니다',
       )
       throw forbidden(FOREIGN_ORIGIN_MESSAGE)
     }

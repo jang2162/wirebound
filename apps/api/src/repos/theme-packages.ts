@@ -34,7 +34,7 @@ export class DuplicatePackageError extends Error {
     readonly themeId: string,
     readonly version: string,
   ) {
-    super(`이미 올린 버전입니다: ${themeId}@${version}`)
+    super(`이미 업로드한 버전입니다: ${themeId}@${version}`)
     this.name = 'DuplicatePackageError'
   }
 }

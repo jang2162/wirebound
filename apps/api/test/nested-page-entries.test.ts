@@ -54,9 +54,7 @@ describe('모듈 저장 — Page 가 든 노드', () => {
         ['nested-page', 'n_modulepage1', '/nodes/1'],
       ])
       // 웹 «모듈로 저장…» 상자가 이 문장을 그대로 보인다(`apps/web/test/panels/save-module.test.tsx` 의 «서버가 거절하면»).
-      expect(issuesOf(res.body)[0]!.message).toBe(
-        '모듈에 Page를 담을 수 없습니다 — 넣으면 페이지 안의 Page가 됩니다. Page를 빼고 고른 뒤 저장하세요',
-      )
+      expect(issuesOf(res.body)[0]!.message).toBe('Page는 모듈로 저장할 수 없습니다. Page를 제외하고 선택하세요.')
       expect(await moduleRows(ctx, fx.project.id)).toEqual([])
     })
   })

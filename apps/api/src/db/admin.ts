@@ -36,7 +36,7 @@ export interface AdminIo {
 }
 
 const USAGE = '사용법: pnpm --filter @wirebound/api admin grant <이메일> | revoke <이메일> | list'
-const NOTHING_CHANGED = '아무것도 바꾸지 않았습니다.'
+const NOTHING_CHANGED = '변경한 것은 없습니다.'
 
 /** 명령 한 번 — 종료 코드를 돌려준다. 대상 DB 를 먼저 말한다(워크트리마다 DB 가 갈린다 — `db/describe-target.ts`). */
 export async function runAdmin(rawArgs: readonly string[], target: { db: DbHandle; databaseUrl: string }, io: AdminIo): Promise<number> {
@@ -60,25 +60,25 @@ export async function runAdmin(rawArgs: readonly string[], target: { db: DbHandl
   const raw = rest[0]!
   const parsed = NormalizedEmail.safeParse(raw.trim(), { error: getKoreanErrorMap() })
   if (!parsed.success) {
-    io.error(`이메일 형식이 아닙니다: ${raw} — ${NOTHING_CHANGED}`)
+    io.error(`이메일 형식이 아닙니다: ${raw}. ${NOTHING_CHANGED}`)
     return 1
   }
   const email = parsed.data
   io.log(`인스턴스 관리자 대상 DB: ${describeDatabaseTarget(target.databaseUrl)}`)
   const outcome = await setInstanceAdmin(target.db, email, verb === 'grant')
   if (outcome === 'missing') {
-    io.error(`그 이메일의 계정이 없습니다(${email}) — ${NOTHING_CHANGED}`)
+    io.error(`이 이메일의 계정이 없습니다(${email}). ${NOTHING_CHANGED}`)
     return 1
   }
   if (outcome === 'inactive') {
-    io.error(`비활성 계정입니다(${email}) — 먼저 관리자 화면에서 다시 활성화한다. ${NOTHING_CHANGED}`)
+    io.error(`비활성 계정입니다(${email}). 관리자 화면에서 먼저 다시 활성화하세요. ${NOTHING_CHANGED}`)
     return 1
   }
   if (outcome === 'unchanged') {
-    io.error(`${verb === 'grant' ? '이미 관리자입니다' : '관리자가 아닙니다'} — ${NOTHING_CHANGED}`)
+    io.error(`${verb === 'grant' ? '이미 관리자입니다' : '관리자가 아닙니다'}. ${NOTHING_CHANGED}`)
     return 1
   }
-  io.log(verb === 'grant' ? `관리자로 만들었습니다 — ${email}` : `관리자를 거뒀습니다 — ${email}`)
+  io.log(verb === 'grant' ? `관리자로 지정했습니다: ${email}` : `관리자를 해제했습니다: ${email}`)
   return 0
 }
 
@@ -93,7 +93,9 @@ export async function main(args: readonly string[] = process.argv.slice(2)): Pro
     )
   } catch (error) {
     // 문장 하나(`UPDATE`)가 커밋에 닿았는지 이 프로세스는 모른다 — «안 바꿨다»고 말하지 않는다.
-    console.error(`DB 오류로 끝났습니다(${error instanceof Error ? error.message : String(error)}) — 바뀌었는지 \`admin list\` 로 봅니다`)
+    console.error(
+      `DB 오류로 중단했습니다(${error instanceof Error ? error.message : String(error)}). 변경됐는지 \`admin list\`로 확인하세요.`,
+    )
     process.exitCode = 1
   } finally {
     await db.destroy()

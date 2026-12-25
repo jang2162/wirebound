@@ -15,7 +15,7 @@ wirebound 서버를 운영하거나 쓰는 사람 누구나 대상입니다. 명
   docker compose logs migrate
   ```
 
-  «계정 시딩 건너뜀» 이 있으면 `.env` 에 두 값을 적고 `docker compose up -d` 를 다시 실행하세요. 이미 있는 계정은 바뀌지 않습니다.
+  «최초 계정을 만들지 않았습니다» 가 있으면 `.env` 에 두 값을 적고 `docker compose up -d` 를 다시 실행하세요. 이미 있는 계정은 바뀌지 않습니다.
 - **비밀번호가 틀렸습니다.** [비밀번호를 잊었다](#비밀번호를-잊었다)를 보세요.
 
 ## 로그인은 되는데 에디터가 다시 로그인 화면을 보인다
@@ -23,11 +23,11 @@ wirebound 서버를 운영하거나 쓰는 사람 누구나 대상입니다. 명
 다른 기계에서 맨 HTTP 로 열었습니다. 세션 쿠키가 `Secure` 라서 브라우저가 버립니다.
 HTTPS 리버스 프록시를 거쳐 열거나, 서버 자신에서 `http://localhost:8080` 으로 여세요. [Docker 로 배포하기](how-to/deploy-with-docker.md)를 보세요.
 
-## «로그인 시도가 너무 많습니다 — N분 뒤 다시 시도하세요»
+## «로그인 시도가 너무 많습니다. N분 뒤 다시 시도하세요.»
 
 15분 안에 한 이메일이 10번, 한 주소가 30번 넘게 시도하면 옳은 비밀번호도 막힙니다.
 
-- 문장의 시간만큼 기다리거나 막힘을 푸세요:
+- 문장의 시간만큼 기다리거나 제한을 해제하세요:
 
   ```bash
   docker compose exec api wirebound-server unlock-login <EMAIL>
@@ -59,7 +59,7 @@ HTTPS 리버스 프록시를 거쳐 열거나, 서버 자신에서 `http://local
 | 미리보기의 까닭 | 해결 |
 | --- | --- |
 | 서버에 한글 글꼴이 없음(«한글 글꼴이 없어») | Docker 이미지에는 `fonts-noto-cjk` 가 듭니다. 직접 지은 이미지라면 한글 글꼴을 설치하세요. |
-| 브라우저를 못 띄움(«브라우저를 띄우지 못했습니다») | Docker 이미지에는 Chromium 이 듭니다. 직접 세운 환경이라면 `WIREBOUND_SCREEN_CHROMIUM_PATH` 에 Chromium 실행 파일을 적으세요. |
+| 브라우저를 못 띄움(«브라우저를 실행하지 못했습니다») | Docker 이미지에는 Chromium 이 듭니다. 직접 세운 환경이라면 `WIREBOUND_SCREEN_CHROMIUM_PATH` 에 Chromium 실행 파일을 적으세요. |
 | 페이지가 너무 큼(«페이지가 너무 커») | 그리드 200행 남짓보다 긴 페이지는 일부러 건너뜁니다. 페이지를 나누세요. |
 
 `wireb export --format pptx` 는 빠진 이미지 수를 경고로 찍고 종료 코드 0 으로 끝납니다.
@@ -75,12 +75,12 @@ HTTPS 리버스 프록시를 거쳐 열거나, 서버 자신에서 `http://local
 저장소가 연결되지 않았거나 토큰이 없습니다. 저장소 뿌리에서 `wireb init` 을, 그다음 `wireb login` 을 실행하세요.
 `.wirebound.json` 의 서버 주소를 바꿨다면 `wireb login` 을 다시 하세요. 토큰은 주소에 매입니다.
 
-## `wireb` 가 «이 서버는 wirebound 0.2.0 보다 낮습니다» 라고 한다
+## `wireb` 가 «서버의 버전이 wirebound 0.2.0보다 낮습니다» 라고 한다
 
 CLI 와 MCP 서버 0.2.0 은 옛 서버에 없는 주소를 씁니다.
 서버를 올리거나 `@wirebound/cli` 와 `@wirebound/mcp` 의 0.1.2 를 설치하세요. 0.1.2 는 새 서버에서도 됩니다.
 
-## MCP 도구가 «[wireb 코드 2] .wirebound.json을 찾을 수 없습니다» 로 답한다
+## MCP 도구가 «[wireb 코드 2] .wirebound.json 파일을 찾을 수 없습니다» 로 답한다
 
 MCP 서버가 연결한 저장소 밖에서 떠서 `.wirebound.json` 을 못 찾았습니다.
 저장소 뿌리에서 서버를 등록하거나, MCP 호스트 설정에서 작업 디렉터리를 정하세요.

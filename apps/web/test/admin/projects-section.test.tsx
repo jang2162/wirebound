@@ -103,14 +103,14 @@ describe('관리자 › 프로젝트', () => {
 
   it('그새 활성 owner 가 생겼으면(409) 상자 안에 서버 문장 — 닫으면 목록을 다시 받는다', async () => {
     const at = server()
-    at.refuse.transferProjectOwner = conflict('이 프로젝트에는 이미 활성 owner 가 있습니다')
+    at.refuse.transferProjectOwner = conflict('이 프로젝트에는 이미 활성 소유자가 있습니다')
     await open(at)
     fireEvent.click(within(rowOf('주인 없음')).getByRole('button', { name: '주인 없음 더 보기' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '소유자 지정' }))
     const dialog = await screen.findByRole('dialog', { name: '소유자 지정' })
     fireEvent.change(await within(dialog).findByLabelText('새 소유자'), { target: { value: 'u-bob' } })
     fireEvent.click(within(dialog).getByRole('button', { name: '지정' }))
-    expect((await within(dialog).findByRole('alert')).textContent).toBe('이 프로젝트에는 이미 활성 owner 가 있습니다')
+    expect((await within(dialog).findByRole('alert')).textContent).toBe('이 프로젝트에는 이미 활성 소유자가 있습니다')
     // 그 사이 남이 넘겼다 — 닫으면 다시 받은 목록에서 그 줄의 «…» 가 사라진다.
     at.projects = at.projects.map((p) => (p.id === 'p-orphan' ? { ...p, hasActiveOwner: true } : p))
     fireEvent.click(within(dialog).getByRole('button', { name: '취소' }))

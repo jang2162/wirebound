@@ -42,7 +42,7 @@ import { callProject, openProject, projectHead, rereadHeadSeq, type OpenProject 
 export type ToolHandler = (io: Io, args: Record<string, unknown>) => Promise<ToolOutcome>
 
 /**
- * 설계서 「MCP 도구」 *"프로젝트 메뉴/페이지 트리 조회"*.
+ * 설계서 「MCP 도구」 *"프로젝트의 메뉴와 페이지 트리 조회"*.
  *
  * **경로를 앞에 싣는다.** 그것이 `get_page`·`validate`가 받는 인자이고, 에이전트가 이 응답을
  * 읽고 바로 다음 도구를 부를 수 있어야 한다 — `wireb lint`가 이슈 줄에 `페이지 <uuid>`가
@@ -60,7 +60,7 @@ const listPages: ToolHandler = async (io) => {
 }
 
 /**
- * 「MCP 도구」 *"페이지 스키마 + 코멘트 + 상호작용 문장 조회"*.
+ * 「MCP 도구」 *"페이지 스키마, 코멘트, 상호작용 문장 조회"*.
  *
  * # 못 찾은 것과 둘 이상을 **결과로 낸다** — 오류가 아니다
  *
@@ -94,7 +94,7 @@ const getPage: ToolHandler = async (io, args) => {
       ...head,
       found: false,
       reason: 'no-such-path',
-      message: `그 경로의 페이지가 없습니다: ${path(args)}`,
+      message: `이 경로의 페이지가 없습니다: ${path(args)}`,
       candidates: found.candidates,
     })
   }
@@ -104,7 +104,7 @@ const getPage: ToolHandler = async (io, args) => {
       found: false,
       reason: 'ambiguous',
       // **하나를 고르면 그 판정이 조용히 묻힌다** — 설계서 쪽을 고쳐야 하는 상태다.
-      message: `그 경로의 페이지가 ${found.matches.length}개입니다: ${path(args)} — 같은 타겟을 든 페이지가 둘 이상이면 설계서의 링크도 그 페이지들을 가리키지 못합니다`,
+      message: `이 경로의 페이지가 ${found.matches.length}개입니다: ${path(args)}. 경로가 같은 페이지가 여러 개이면 설계서의 링크도 연결되지 않습니다.`,
       matches: found.matches,
     })
   }
@@ -112,7 +112,7 @@ const getPage: ToolHandler = async (io, args) => {
 }
 
 /**
- * 「MCP 도구」 *"lint 규칙 실행"*.
+ * 「MCP 도구」 *"설계서의 결함 검사"*.
  *
  * # 결함을 찾은 것은 **오류가 아니다**
  *
@@ -150,7 +150,7 @@ const validate: ToolHandler = async (io, args) => {
       ...head,
       ran: false,
       reason: 'no-such-path',
-      message: `그 경로의 페이지가 없습니다: ${outcome.path}`,
+      message: `이 경로의 페이지가 없습니다: ${outcome.path}`,
       candidates: listProject(open.payload).pages.map((page) => page.path),
     })
   }
@@ -198,7 +198,7 @@ function resolvePage(open: OpenProject, args: Record<string, unknown>): { pageId
         ...head,
         applied: false,
         reason: 'no-such-path',
-        message: `그 경로의 페이지가 없습니다: ${path(args)}`,
+        message: `이 경로의 페이지가 없습니다: ${path(args)}`,
         candidates: found.candidates,
       }),
     }
@@ -209,7 +209,7 @@ function resolvePage(open: OpenProject, args: Record<string, unknown>): { pageId
         ...head,
         applied: false,
         reason: 'ambiguous',
-        message: `그 경로의 페이지가 ${found.matches.length}개입니다: ${path(args)} — 같은 타겟을 든 페이지가 둘 이상이면 어느 것을 고쳐야 하는지 정할 수 없습니다`,
+        message: `이 경로의 페이지가 ${found.matches.length}개입니다: ${path(args)}. 경로가 같은 페이지가 여러 개이면 어느 것을 수정할지 정할 수 없습니다.`,
         matches: found.matches,
       }),
     }
@@ -218,7 +218,7 @@ function resolvePage(open: OpenProject, args: Record<string, unknown>): { pageId
 }
 
 /**
- * 「MCP 도구」 *"사람 편집과 동일 경로의 수정 (baseSeq 필수)"*.
+ * 「MCP 도구」 *"페이지 수정 (baseSeq 필수)"*.
  *
  * ---
  *
@@ -296,7 +296,7 @@ const patchPage: ToolHandler = async (io, args) => {
         status: 423,
         message,
         // **409와 글자가 달라야 한다**(위 표). 같으면 에이전트가 재시도 루프를 돈다.
-        next: '사람이 그 영역을 편집 중입니다. 재조회해도 풀리지 않습니다 — 잠금이 풀릴 때까지 기다렸다 다시 하거나 다른 페이지를 먼저 하세요. 문장에 누가 잡고 있는지가 있습니다.',
+        next: '사람이 이 영역을 편집 중입니다. 다시 조회해도 잠금은 해제되지 않습니다. 편집이 끝날 때까지 기다렸다 다시 시도하거나 다른 페이지를 먼저 수정하세요. 편집 중인 사람은 위 오류에 있습니다.',
       })
     }
     if (error.status === 409) {
@@ -310,7 +310,7 @@ const patchPage: ToolHandler = async (io, args) => {
         baseSeq,
         /** 다시 읽은 값. **`null`이면 그 사이 페이지가 사라졌다.** */
         headSeq,
-        next: 'get_page 로 문서와 headSeq 를 다시 읽고 ops 를 새로 만드세요 — 이 도구는 재시도하지 않습니다. 같은 ops 를 새 baseSeq 로 다시 보내면 남이 고친 것 위에 얹힙니다.',
+        next: 'get_page로 문서와 headSeq를 다시 조회하고 ops를 새로 만드세요. 이 도구는 자동으로 다시 시도하지 않습니다. 같은 ops를 새 baseSeq로 다시 보내면 다른 사람의 변경 위에 적용됩니다.',
       })
     }
     return toolFailureResult({
@@ -319,13 +319,13 @@ const patchPage: ToolHandler = async (io, args) => {
       reason: 'rejected',
       status: error.status,
       message,
-      next: '서버가 쓴 문장이 무엇을 고쳐야 하는지 말합니다. 문서 검증에 걸린 것이면 get_page 로 다시 읽고 ops 를 고치세요.',
+      next: '무엇을 수정해야 하는지는 위 서버 오류에 있습니다. 문서 검증에 실패했으면 get_page로 다시 조회하고 ops를 수정하세요.',
     })
   }
 }
 
 /**
- * 「MCP 도구」 *"구현 중 발견한 이슈를 설계서에 기록"*. 「스킬」 흐름의 4단계다.
+ * 「MCP 도구」 *"노드에 코멘트 등록"*. 「스킬」 흐름의 4단계다.
  *
  * ---
  *
@@ -377,8 +377,8 @@ const addComment: ToolHandler = async (io, args) => {
       /** 지금의 `headSeq`. **다음 `patch_page`의 `baseSeq`가 이 값이다.** */
       headSeq: said.seq,
       note: changed
-        ? `번호 ${said.marker}을 새로 붙이느라 문서가 바뀌었습니다 — headSeq 가 ${said.seq} 로 올랐습니다. 들고 있던 baseSeq 로 patch_page 를 부르면 409 입니다.`
-        : '이미 번호가 있는 노드라 문서는 그대로입니다 — headSeq 가 오르지 않았습니다.',
+        ? `번호 ${said.marker}번을 새로 붙여 문서가 변경되었습니다. 현재 headSeq: ${said.seq}. 이전 baseSeq로 patch_page를 호출하면 409로 거절됩니다.`
+        : '이미 번호가 있는 노드라 문서와 headSeq는 그대로입니다.',
     })
   } catch (error) {
     if (!(error instanceof CliError) || error.status === undefined) throw error
@@ -390,8 +390,8 @@ const addComment: ToolHandler = async (io, args) => {
       message: `[wireb 코드 ${error.code}] ${error.message}`,
       next:
         error.status === 404
-          ? 'get_page 로 nodes[].id 를 다시 읽으세요 — 그 노드가 이 페이지에 없습니다.'
-          : '서버가 쓴 문장이 무엇을 고쳐야 하는지 말합니다. 이 도구는 재시도하지 않습니다.',
+          ? '이 페이지에 없는 노드입니다. get_page로 nodes[].id를 다시 조회하세요.'
+          : '무엇을 수정해야 하는지는 위 서버 오류에 있습니다. 이 도구는 자동으로 다시 시도하지 않습니다.',
     })
   }
 }
@@ -403,14 +403,14 @@ function accessHead(access: ProjectAccess): { server: string; projectId: string 
   return { server: access.binding.server, projectId: access.binding.projectId }
 }
 
-/** 「MCP 도구」 *"공통코드 표 + 사용 수 조회"*. 표와 사용 수는 `wireb codes list` 와 같은 함수(`fetchCodeTable`)가 읽는다. */
+/** 「MCP 도구」 *"공통코드 표와 사용 수 조회"*. 표와 사용 수는 `wireb codes list` 와 같은 함수(`fetchCodeTable`)가 읽는다. */
 const listCodes: ToolHandler = async (io) => {
   const access = await requireProject(io)
   const listing = await fetchCodeTable(io, access)
   return toolResult({ ...accessHead(access), groups: listing.groups, counts: listing.counts })
 }
 
-/** 「MCP 도구」 *"공통코드 그룹 · 항목의 사용처 조회"*. 세는 것은 서버다(`codeUsage` 한 벌). */
+/** 「MCP 도구」 *"공통코드 그룹과 항목의 사용처 조회"*. 세는 것은 서버다(`codeUsage` 한 벌). */
 const codeUsage: ToolHandler = async (io, args) => {
   const access = await requireProject(io)
   const group = args.group as string
@@ -420,7 +420,7 @@ const codeUsage: ToolHandler = async (io, args) => {
 }
 
 /**
- * 「MCP 도구」 *"공통코드 그룹 · 항목 만들기 · 고치기 · 지우기"*.
+ * 「MCP 도구」 *"공통코드 그룹과 항목 만들기, 수정, 삭제"*.
  *
  * **원소의 꼴은 보내기 전에 다 읽는다** — 셋째 원소가 틀렸는데 앞 둘을 보낸 뒤에야 알면 묶음이 반쯤 선다. 그 밖(키 꼴 · 길이 · 겹침 · 상한)은
  * 서버가 본다(두 벌을 두지 않는다). **첫 거절에서 멈추고 `isError` 를 세운다** — 앞에서 된 것은 `applied` 가 말한다(표에 이력이 없어 되돌리지 않는다).
@@ -438,7 +438,7 @@ const editCodes: ToolHandler = async (io, args) => {
       status: outcome.rejected.status,
       message: `[wireb 코드 ${outcome.rejected.code}] ${outcome.rejected.message}`,
     },
-    next: `ops[${outcome.rejected.index}] 부터 보내지 않았습니다 — 앞의 ${outcome.applied}개는 이미 표에 섰습니다. list_codes 로 표를 다시 읽고 남은 것을 고쳐 보내세요.`,
+    next: `ops[${outcome.rejected.index}]부터 적용하지 않았습니다. 앞의 ${outcome.applied}개는 이미 적용했습니다. list_codes로 표를 다시 조회하고 남은 것을 수정해 보내세요.`,
   })
 }
 

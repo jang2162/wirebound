@@ -186,7 +186,7 @@ describe('바뀌는 순간의 잠금과 연결', () => {
 
   /**
    * **제거 뒤 그 연결이 `ping`을 보내면** 프레임 수신 쪽 회수(확인 지점 1)가 닫는데, 그 닫기는 도는 프레임을 기다린다
-   * (`ws/routes.ts`의 «권한이 회수되었습니다»). 페이지 행에 줄 선 편집이 있으면 그 답(재확인의 404) 뒤에 닫힌다 — 곧바로
+   * (`ws/routes.ts`의 «권한이 해제되었습니다»). 페이지 행에 줄 선 편집이 있으면 그 답(재확인의 404) 뒤에 닫힌다 — 곧바로
    * 닫으면 확정된 거절이 «모름»이 된다. 잠금을 쥐지 않은 판이다: 쥐었으면 놓는 `locks` 방송이 회수한다(아래 «잠금을 쥔 채
    * 제거돼도»).
    */
@@ -244,7 +244,7 @@ describe('바뀌는 순간의 잠금과 연결', () => {
         await holder
       }
       expect(await targetTab.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_gone', status: 404 })
-      expect(await targetTab.waitClosed(1_000)).toEqual({ code: WS_CLOSE.revoked, reason: '권한이 회수되었습니다' })
+      expect(await targetTab.waitClosed(1_000)).toEqual({ code: WS_CLOSE.revoked, reason: '권한이 해제되었습니다' })
       expect(targetTab.received.some((frame) => frame.type === 'pong')).toBe(false)
     })
   }, 30_000)
@@ -315,7 +315,7 @@ describe('바뀌는 순간의 잠금과 연결', () => {
         await holder
       }
       expect(await targetTab.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_locked_gone', status: 404 })
-      expect(await targetTab.waitClosed(1_000)).toEqual({ code: WS_CLOSE.revoked, reason: '권한이 회수되었습니다' })
+      expect(await targetTab.waitClosed(1_000)).toEqual({ code: WS_CLOSE.revoked, reason: '권한이 해제되었습니다' })
     })
   }, 30_000)
 })

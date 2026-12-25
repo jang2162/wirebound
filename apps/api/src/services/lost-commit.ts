@@ -98,7 +98,7 @@ export const LOST_COMMIT_LATE_MS = 30_000
 export const LOST_COMMIT_LATE_POLL_MS = 500
 
 /** 커밋 안 된 것을 확인한 쓰기의 문장 — 봉투 있는 500 에 싣는다(머리말의 표). */
-export const DB_WRITE_NOT_APPLIED_MESSAGE = '데이터베이스와의 연결이 끊겨 요청이 반영되지 않았습니다 — 다시 시도하세요'
+export const DB_WRITE_NOT_APPLIED_MESSAGE = '저장하지 못했습니다. 데이터베이스 연결이 끊겼습니다. 다시 시도하세요.'
 
 /**
  * 그 xid 의 결말 — 마감(`deadline`, `Date.now()`의 값) 안에서, `in progress`면 `LOST_COMMIT_POLL_MS`부터 늘려 가며 다시

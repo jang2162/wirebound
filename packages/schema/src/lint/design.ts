@@ -244,11 +244,16 @@ function lintPage(
     // 그리드 — 그려지지 않는 내용 · 칸 폭이 어긋난 행
     if (node.type === 'GridColumn' && isNumbered(node) && zoneList(node, BODY_ZONE).length > 0) {
       issues.push(
-        lintIssue('ignored-template', { ...where, nodeId: node.id }, path, `번호 열의 셀 틀은 그려지지 않습니다: ${nodeDisplayName(node)}`),
+        lintIssue(
+          'ignored-template',
+          { ...where, nodeId: node.id },
+          path,
+          `번호 열의 셀 템플릿은 표시되지 않습니다: ${nodeDisplayName(node)}`,
+        ),
       )
     }
     if (node.type === 'GridRow' && readProp(node, 'kind') === 'gap' && zoneList(node, BODY_ZONE).length > 0) {
-      issues.push(lintIssue('ignored-template', { ...where, nodeId: node.id }, path, '생략 띠 행은 칸을 그리지 않습니다'))
+      issues.push(lintIssue('ignored-template', { ...where, nodeId: node.id }, path, '생략 띠 행은 셀을 표시하지 않습니다'))
     }
     if (node.type === 'DataGrid') issues.push(...gridRowIssues(node, path, where))
 
@@ -415,7 +420,7 @@ function unlinkedPages(project: LintProject): LintIssue[] {
         { pageId: page.id },
         '/',
         known.has(page.menuNodeId)
-          ? `메뉴 트리의 뿌리에서 닿지 않는 메뉴에 달려 있습니다: ${page.menuNodeId}`
+          ? `메뉴 트리에 연결되지 않은 메뉴의 페이지입니다: ${page.menuNodeId}`
           : `가리키는 메뉴가 프로젝트에 없습니다: ${page.menuNodeId}`,
       ),
     )
@@ -556,7 +561,7 @@ function gridRowIssues(grid: WbNode, path: string, where: { pageId: string }): L
         'grid-row-cells',
         { ...where, nodeId: row.id },
         `${path}/zones/rows/${index}`,
-        `그리드 행의 칸 폭 합(${width})이 열 수(${leaves})와 다릅니다`,
+        `그리드 행의 셀 너비 합(${width})이 열 수(${leaves})와 다릅니다`,
       ),
     )
   })

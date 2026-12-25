@@ -132,7 +132,7 @@ describe('M1 — 링크 원문이 요청 로그에 남지 않는다', () => {
       '끝 빗금': 404,
       '저장소 오류': 500,
     })
-    expect(logged).toContain('처리되지 않은 예외')
+    expect(logged).toContain('처리하지 못한 예외가 발생했습니다')
     for (const marker of markers) {
       expect(marker.length).toBeGreaterThan(20)
       expect(logged.split(marker).length - 1).toBe(0)

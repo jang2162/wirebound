@@ -142,7 +142,7 @@ async function stage(): Promise<{
         clientOpId: patches()[0]?.clientOpId,
         status: 409,
         code: 'conflict',
-        message: '페이지가 이미 변경되었습니다',
+        message: '다른 곳에서 페이지를 변경했습니다',
         issues: [],
       }),
   }
@@ -394,7 +394,7 @@ describe('ack 전의 되돌리기', () => {
       clientOpId: s.patches()[1]?.clientOpId,
       status: 409,
       code: 'conflict',
-      message: '페이지가 이미 변경되었습니다',
+      message: '다른 곳에서 페이지를 변경했습니다',
       issues: [],
     })
     await act(async () => {})

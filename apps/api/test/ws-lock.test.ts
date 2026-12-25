@@ -1007,7 +1007,7 @@ describe('`lock`의 줄과 실패의 답', () => {
         { type: 'lock-denied', projectId: fx.project.id, pageId: fx.page.id, nodeIds: ['n_a'], lockId: 2 },
       ])
       expect(await locksEmpty(watcher)).toEqual([])
-      expect(failures.mock.calls.filter(([, message]) => message === 'WS 프레임 처리 실패')).toEqual([])
+      expect(failures.mock.calls.filter(([, message]) => message === 'WS 프레임을 처리하지 못했습니다')).toEqual([])
     })
   }, 30_000)
 

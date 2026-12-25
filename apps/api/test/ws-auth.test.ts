@@ -143,7 +143,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
   })
 
   /**
-   * **닫기가 도는 프레임을 기다리는 동안에도 잠금은 곧바로 놓는다**(`ws/routes.ts`의 «권한이 회수되었습니다» 갈래의
+   * **닫기가 도는 프레임을 기다리는 동안에도 잠금은 곧바로 놓는다**(`ws/routes.ts`의 «권한이 해제되었습니다» 갈래의
    * `releaseLocksOf`). 페이지 행에 줄 선 편집이 있으면 소켓은 그 답 뒤에야 닫히므로 닫힘 이벤트의 해제를 기다리면 그만큼 남의
    * 화면에 «편집 중»이 남는다. 로그아웃 · 제거는 알림 자리에서 먼저 놓으므로 이 줄은 **세션 행만 지운 판**이 소유한다.
    */
@@ -293,7 +293,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
         await holder
       }
       expect(await probe.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_held_b', status: 401 })
-      expect(await probe.waitClosed(1_000)).toEqual({ code: 4403, reason: '권한이 회수되었습니다' })
+      expect(await probe.waitClosed(1_000)).toEqual({ code: 4403, reason: '권한이 해제되었습니다' })
     })
   })
 

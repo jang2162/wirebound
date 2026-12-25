@@ -31,4 +31,4 @@ export function jsonNestingExceeds(value: unknown, limit: number = MAX_JSON_NEST
 }
 
 /** 400 에 싣는 문장 — 입구마다 같다. */
-export const TOO_DEEP_MESSAGE = `본문의 중첩이 너무 깁니다(객체 · 배열 ${MAX_JSON_NESTING} 단계까지)`
+export const TOO_DEEP_MESSAGE = `본문의 중첩이 너무 깊습니다. ${MAX_JSON_NESTING}단계까지 쓸 수 있습니다.`

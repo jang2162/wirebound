@@ -962,12 +962,12 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
   it('코멘트 — 다시 보낸 것을 서버가 거절하면(4xx) 달리지 않은 것이 확정이다: 그 문장을 말하고 초안을 남긴다', async () => {
     const server = commentServer()
     await postWithFakeTimers(server, '시간 넘긴 코멘트')
-    server.failNext(new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다 (요청 baseSeq 7, 현재 8)'))
+    server.failNext(new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 8)'))
 
     await advance(WRITE_DEADLINE_MS)
     vi.useRealTimers()
 
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('페이지가 이미 변경되었습니다 (요청 baseSeq 7, 현재 8)'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 8)'))
     expect(commentBox().value).toBe('시간 넘긴 코멘트')
     expect(commentBox().disabled).toBe(false)
     expect(server.rows()).toHaveLength(0)
@@ -1037,7 +1037,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
         listComments: async () => [...rows],
         deleteComment: (async () => {
           rows = rows.filter((row) => row.id !== 'c-1')
-          throw new ApiError(409, 'conflict', '페이지가 이미 변경되었습니다 (요청 baseSeq 7, 현재 8)')
+          throw new ApiError(409, 'conflict', '다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 8)')
         }) as never,
       },
     })
@@ -1047,7 +1047,7 @@ describe('R — 시간 안에 응답이 없으면 결과를 모르는 것이다 
     const row = screen.getByText('지울 말').closest('li') as HTMLElement
     fireEvent.click(within(row).getByRole('button', { name: '삭제' }))
 
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('페이지가 이미 변경되었습니다 (요청 baseSeq 7, 현재 8)'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('다른 곳에서 페이지를 변경했습니다 (요청 baseSeq 7, 현재 8)'))
     await waitFor(() => expect(screen.queryByText('지울 말')).toBeNull())
     expect(screen.getByText('남을 말')).toBeTruthy()
   })
@@ -1116,8 +1116,8 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
     // «이미 달렸고 …» · 상자 비움 · 저장소 `{}` · DB 고친 글 1행). 새로고침 뒤의 첫 보내기 길은 `draft-store.test.tsx`가
     // 잠근다 — 여기는 **다시 보낸 것**이 같은 받는 자리(`submit`의 `post`)를 지나는지를 잠근다.
     const sent: (string | undefined)[] = []
-    const reused = new ApiError(409, 'conflict', '같은 멱등 키로 다른 코멘트가 이미 달렸습니다', [
-      { path: 'idempotencyKey', message: '같은 멱등 키로 다른 코멘트가 이미 달렸습니다', code: 'idempotency-key-reused' },
+    const reused = new ApiError(409, 'conflict', '같은 멱등 키로 다른 코멘트가 이미 등록되었습니다', [
+      { path: 'idempotencyKey', message: '같은 멱등 키로 다른 코멘트가 이미 등록되었습니다', code: 'idempotency-key-reused' },
     ])
     let listed: Comment[] = []
     await openPage(DOC, {
@@ -1173,9 +1173,7 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
   it('api 가 낸 503(봉투) 은 모른다 — DB 연결을 잃어 COMMIT 의 답을 못 받은 판: 같은 판으로 한 행', async () => {
     // api 는 DB 가 답하지 않은 실패를 **봉투를 실은 503** 으로 낸다(`apps/api/src/db/connection-loss.ts`).
     // 봉투가 있다고 «api 가 냈다 = 커밋 전»으로 읽으면 두 행이다.
-    const server = await lostAfterCommit(
-      new ApiError(503, 'internal', '데이터베이스와의 연결이 끊겨 요청이 반영됐는지 알 수 없습니다', [], true),
-    )
+    const server = await lostAfterCommit(new ApiError(503, 'internal', '데이터베이스 연결이 끊겨 저장됐는지 확인하지 못했습니다', [], true))
 
     expect(server.keys[1]).toBe(server.keys[0])
     expect(server.rows()).toHaveLength(1)
@@ -1192,7 +1190,7 @@ describe('시간 안의 모르는 실패 — 같은 키로 다시 보내 판정�
     const server = commentServer()
     await openPage(DOC, { apiOverrides: server.overrides })
     await toCommentTab()
-    const message = '다른 사람으로 로그인됐습니다 — 이 탭이 아는 사용자와 지금 로그인한 사용자가 다릅니다'
+    const message = '다른 계정으로 로그인되어 있습니다. 새로고침하세요.'
     server.failNext(new ApiError(0, 'internal', '서버에 연결하지 못했습니다'))
     server.failNext(new ApiError(409, 'conflict', message, [{ path: 'session', code: 'session-user-changed', message }], true))
     type(commentBox(), '모르는 말')
@@ -2102,7 +2100,7 @@ describe('S — 페이지를 떠나 있는 동안 끝난 실패는 돌아오면 
 
   /**
    * **떠나 있는 동안 온 409 도 판정을 지난다.** 장부가 409 를 `toFailure`로 곧바로 읽으면 «… 저장하지 못했습니다 —
-   * 다른 사람이 이 페이지를 먼저 바꿨습니다»를 남긴다 — 서버에 내 글이 있는데도(Chrome 에서 잰 고장 방식). 보고
+   * 다른 곳에서 페이지를 변경했습니다»를 남긴다 — 서버에 내 글이 있는데도(Chrome 에서 잰 고장 방식). 보고
    * 있었으면 «서버의 설명이 이미 이 글과 같습니다»(`'mine'`)다. 그래서 결말은 칸의 판정이 돌려준 것이다.
    */
   it('설명 — 옆 페이지에 가 있는 동안 409 가 내 글을 실어 오면(누가 같은 글을 먼저 썼다) 돌아와도 실패라 말하지 않는다', async () => {
@@ -2234,7 +2232,7 @@ describe('판정으로 끝난 쓰기도 전한다 — 받는 자리가 그 결�
   }
 
   function keyDeleted(): ApiError {
-    const message = '같은 멱등 키로 달린 코멘트가 그 뒤 지워졌습니다'
+    const message = '같은 멱등 키로 등록한 코멘트가 삭제되었습니다'
     return new ApiError(409, 'conflict', message, [{ path: 'idempotencyKey', code: DELETED_KEY, message }], true)
   }
 

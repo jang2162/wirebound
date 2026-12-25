@@ -34,14 +34,14 @@ export const migration: Migration = {
   async up(db: Kysely<unknown>): Promise<void> {
     const moved = await liftModalTargets(db)
     console.log(
-      `  · 0033-modal-popup: 팝업으로 옮긴 페이지 ${moved.pages} · 스냅샷 ${moved.snapshots} 개 안의 페이지 ${moved.snapshotPages}`,
+      `  · 0033-modal-popup: 팝업으로 변경한 페이지 ${moved.pages}개 · 스냅샷 ${moved.snapshots}개에서 변경한 페이지 ${moved.snapshotPages}`,
     )
   },
 
   async down(db: Kysely<unknown>): Promise<void> {
     const lowered = await lowerPopups(db)
     console.log(
-      `  · 0033-modal-popup down: 화면으로 내린 페이지 ${lowered.pages} · 스냅샷 ${lowered.snapshots} 개 안의 페이지 ${lowered.snapshotPages}`,
+      `  · 0033-modal-popup down: 화면으로 되돌린 페이지 ${lowered.pages}개 · 스냅샷 ${lowered.snapshots}개에서 되돌린 페이지 ${lowered.snapshotPages}`,
     )
   },
 }

@@ -134,7 +134,7 @@ const DB_KEEPALIVE_IDLE_MAX_MS = 32_767_000
 function dbTimeLimitEnv(fieldName: string, fallback: number, min: number, max: number) {
   const range = min === 1 ? `${max} 이하` : `${min} 이상 ${max} 이하`
   return numericEnv(fieldName)
-    .refine((ms) => ms === 0 || (ms >= min && ms <= max), `${fieldName}은 0(싣지 않음) 또는 ${range}의 ms 여야 합니다`)
+    .refine((ms) => ms === 0 || (ms >= min && ms <= max), `${fieldName}은 0(사용 안 함) 또는 ${range}의 ms여야 합니다`)
     .default(fallback)
 }
 
@@ -173,7 +173,7 @@ const TrustProxyEnv = z.preprocess(
       if (refused === 0 && items.length > 1 && trustsAllIPv4(items)) {
         ctx.addIssue({
           code: 'custom',
-          message: `"${items.join(',')}"은 항목을 합치면 모든 IPv4 주소를 믿습니다 — 앞단의 주소만 적어야 합니다`,
+          message: `항목을 합치면 모든 IPv4 주소를 신뢰하게 됩니다: "${items.join(',')}". 앞단 프록시의 주소만 입력하세요`,
         })
       }
     }),
@@ -181,7 +181,7 @@ const TrustProxyEnv = z.preprocess(
 
 /** `TRUST_PROXY` 의 항목 하나를 잰다 — 받으면 `undefined`, 아니면 사람에게 보일 문장. */
 function trustProxyItemError(item: string): string | undefined {
-  const invalid = 'TRUST_PROXY는 쉼표로 가른 IP 또는 CIDR(예: 10.0.0.2,172.16.0.0/12)이어야 합니다'
+  const invalid = 'TRUST_PROXY는 쉼표로 구분한 IP 또는 CIDR(예: 10.0.0.2,172.16.0.0/12)이어야 합니다'
   const [address, prefixText, extra] = item.split('/')
   if (extra !== undefined || address === undefined) return invalid
   const version = isIP(address)
@@ -189,7 +189,7 @@ function trustProxyItemError(item: string): string | undefined {
   if (prefixText !== undefined && !/^\d+$/.test(prefixText)) return invalid
   const prefix = prefixText === undefined ? undefined : Number(prefixText)
   if (prefix !== undefined && prefix > (version === 4 ? 32 : 128)) return invalid
-  if (prefix === 0) return `"${item}"은 접두 0 이라 모든 주소를 믿습니다 — 앞단의 주소만 적어야 합니다`
+  if (prefix === 0) return `접두 길이가 0이라 모든 주소를 신뢰하게 됩니다: "${item}". 앞단 프록시의 주소만 입력하세요`
   // 판독기가 못 읽는 항목은 여기서 거절한다 — 받은 항목은 목록째 물려도(`trustsAllIPv4`) 판독기가 던지지 않는다.
   try {
     fastifyTrust([item])
@@ -197,7 +197,7 @@ function trustProxyItemError(item: string): string | undefined {
     return invalid
   }
   if (prefix !== undefined && trustsAllIPv4([item])) {
-    return `"${item}"은 모든 IPv4 주소를 믿습니다 — IPv4 대역은 IPv4 꼴(예: 10.0.0.0/8)로, IPv4 매핑 IPv6 은 접두 97 이상으로 적어야 합니다`
+    return `모든 IPv4 주소를 신뢰하게 됩니다: "${item}". IPv4 대역은 IPv4 형식(예: 10.0.0.0/8)으로, IPv4 매핑 IPv6은 접두 길이 97 이상으로 입력하세요`
   }
   return undefined
 }
@@ -293,7 +293,7 @@ const service = z.object({
     z
       .enum(['selfhost', 'cloud'])
       // 조직 기능이 없어 모두의 데이터가 기본 조직 하나에 모인다.
-      .refine((mode) => mode !== 'cloud', '이 버전은 cloud 를 지원하지 않습니다 — selfhost 로 둡니다')
+      .refine((mode) => mode !== 'cloud', '이 버전은 cloud를 지원하지 않습니다. selfhost로 설정하세요')
       .default('selfhost'),
     { description: '배포 형태. 이 버전은 selfhost 만 된다.', public: 'deploymentMode' },
   ),
@@ -391,7 +391,7 @@ export function checkServerConfig(source: Env): CheckResult<typeof service> {
   const result = checkConfig({ core, service, env: source })
   const extra: ConfigIssue[] = Object.entries(RENAMED)
     .filter(([old]) => source[old])
-    .map(([old, now]) => ({ key: old, message: `${old} 은 ${now} 으로 바뀌었습니다 — 이름을 바꿔 적습니다` }))
+    .map(([old, now]) => ({ key: old, message: `환경 변수의 이름이 변경되었습니다: ${old} → ${now}. 새 이름으로 수정하세요` }))
   if (result.ok) {
     const disagreement = portAgreementError({
       postgresPort: result.values.POSTGRES_PORT,

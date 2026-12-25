@@ -1406,7 +1406,7 @@ describe('downloadExport', () => {
 
   it('서버가 거절하면 그 봉투를 ApiError 로 던진다 — 503 · 409 의 문장이 화면에 간다', async () => {
     for (const [status, code, message] of [
-      [503, 'internal', '내 내보내기가 이미 돌고 있습니다 — 앞의 것이 끝난 뒤 다시 시도하세요'],
+      [503, 'internal', '이미 내보내는 중입니다. 끝난 뒤 다시 시도하세요.'],
       [409, 'conflict', '내보낼 페이지가 없습니다'],
     ] as const) {
       const stub = stubFetch(jsonResponse(status, { error: { code, message } }))
@@ -3303,11 +3303,11 @@ describe('uploadAsset — XMLHttpRequest', () => {
 
   it('서버의 거절은 같은 ApiError 번역 · 끊김은 연결 실패 · signal 은 요청을 끊는다', async () => {
     const refused = start()
-    refused.xhr.answer(413, { error: { code: 'too-large', message: '그림은 5 MB 까지 올릴 수 있습니다(이 파일 7.2 MB)' } })
+    refused.xhr.answer(413, { error: { code: 'too-large', message: '이미지는 5 MB까지 업로드할 수 있습니다(이 파일 7.2 MB)' } })
     await expect(refused.pending).rejects.toMatchObject({
       status: 413,
       code: 'too-large',
-      message: '그림은 5 MB 까지 올릴 수 있습니다(이 파일 7.2 MB)',
+      message: '이미지는 5 MB까지 업로드할 수 있습니다(이 파일 7.2 MB)',
     })
     const lost = start()
     lost.xhr.onerror?.()

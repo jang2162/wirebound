@@ -81,7 +81,7 @@ export function timestampOrderSlip(rows: readonly ExecutedMigration[]): { index:
 
 /** `timestampOrderSlip` 을 사람이 읽을 한 줄로. 자격 문자열은 안 싣는다. */
 export function describeTimestampOrderSlip(slip: { index: number; byTime: string; byName: string }, databaseUrl: string): string {
-  return `이 DB 의 마이그레이션 기록은 올린 시각 순서가 이름 순서와 다릅니다(${describeDatabaseTarget(databaseUrl)} · 시각 순으로 ${slip.index + 1}번째가 ${slip.byTime} — 이름 순이면 ${slip.byName}) — 다음 migrate · migrate:down 이 corrupted migrations 로 죽습니다. 시계가 뒤처진 호스트가 올린 기록입니다. kysely_migration 의 timestamp 를 이름 순으로 고치십시오`
+  return `이 DB의 마이그레이션 기록은 적용한 시각의 순서가 이름 순서와 다릅니다(${describeDatabaseTarget(databaseUrl)} · 시각 순으로 ${slip.index + 1}번째: ${slip.byTime}, 이름 순이면 ${slip.byName}). 다음 migrate와 migrate:down이 corrupted migrations 오류로 실패합니다. 시계가 늦은 호스트가 적용한 기록입니다. kysely_migration의 timestamp를 이름 순으로 수정하세요`
 }
 
 export type SchemaVerdict =
@@ -126,19 +126,19 @@ export function describeSchemaVerdict(verdict: SchemaVerdict, databaseUrl: strin
       return { stop: emptySchemaHint(0, databaseUrl)! }
     case 'behind':
       return {
-        stop: `이 DB 는 마이그레이션이 뒤처졌습니다(${target} · 안 올라간 것: ${verdict.pending.join(', ')}) — 올린 뒤에 띄우십시오: pnpm --filter @wirebound/api migrate`,
+        stop: `이 DB에 적용하지 않은 마이그레이션이 있습니다(${target} · 미적용: ${verdict.pending.join(', ')}). 적용한 뒤 서버를 시작하세요: pnpm --filter @wirebound/api migrate`,
       }
     case 'unordered':
       return {
-        stop: `이 DB 는 마이그레이션 순서가 어긋났습니다(${target} · 안 올라간 것: ${verdict.stranded.join(', ')} · 그보다 뒤 이름으로 이미 올라간 것: ${verdict.later.join(', ')}) — migrate 로는 안 올라갑니다(이 코드로는 migrate:down 도 같은 까닭으로 죽습니다). 뒤 이름들을 어느 갈래가 올렸는지 확인하고, 안 올라간 것의 이름을 ${verdict.later.at(-1)} 뒤로 바꾸거나 그것이 없던 코드로 migrate:down 해 뒤 이름들을 내린 뒤(그 데이터를 잃습니다) 이 코드로 migrate 하십시오`,
+        stop: `이 DB는 마이그레이션 순서가 맞지 않습니다(${target} · 미적용: ${verdict.stranded.join(', ')} · 이름이 더 뒤인데 이미 적용됨: ${verdict.later.join(', ')}). migrate로는 적용할 수 없고, 이 코드로는 migrate:down도 같은 이유로 실패합니다. 이미 적용된 것이 어느 브랜치의 것인지 확인하세요. 그다음 미적용 마이그레이션의 이름을 ${verdict.later.at(-1)} 뒤로 바꾸거나, 그것이 없던 코드로 migrate:down을 실행한 뒤(그 데이터는 사라집니다) 이 코드로 migrate를 실행하세요`,
       }
     case 'ahead':
       return {
-        warn: `이 DB 에는 이 코드가 모르는 마이그레이션이 올라가 있습니다(${target} · ${verdict.unknown.join(', ')}) — 더 새 코드가 올린 DB 입니다. 그대로 뜹니다. 쓰기가 거절되면 그 코드로 띄우십시오(내리면 그 마이그레이션의 데이터를 잃습니다)`,
+        warn: `이 DB에는 이 코드에 없는 마이그레이션이 적용되어 있습니다(${target} · ${verdict.unknown.join(', ')}). 더 새로운 코드가 적용한 DB입니다. 서버는 그대로 시작합니다. 저장이 거절되면 그 코드로 실행하세요. 마이그레이션을 되돌리면 그 데이터가 사라집니다`,
       }
     case 'diverged':
       return {
-        stop: `이 DB 는 다른 갈래가 올린 마이그레이션을 들고 있습니다(${target} · 이 코드가 모르는 것: ${verdict.unknown.join(', ')} · 이 코드의 것 중 안 올라간 것: ${verdict.pending.join(', ')}) — 그 갈래의 코드로 띄우거나 이 코드의 DB 를 따로 쓰십시오`,
+        stop: `이 DB에는 다른 브랜치의 마이그레이션이 적용되어 있습니다(${target} · 이 코드에 없는 것: ${verdict.unknown.join(', ')} · 미적용: ${verdict.pending.join(', ')}). 그 브랜치의 코드로 실행하거나 이 코드의 DB를 따로 만드세요`,
       }
   }
 }
@@ -177,6 +177,6 @@ export async function assertCoreSchema(pool: Pool, databaseUrl: string): Promise
   }
   if (pending.length === 0) return
   throw new SchemaVersionError(
-    `이 DB 에 core 마이그레이션이 안 올라갔습니다(${describeDatabaseTarget(databaseUrl)} · ${pending.join(', ')}) — 올린 뒤에 띄우십시오: pnpm --filter @wirebound/api migrate`,
+    `이 DB에 적용하지 않은 core 마이그레이션이 있습니다(${describeDatabaseTarget(databaseUrl)} · ${pending.join(', ')}). 적용한 뒤 서버를 시작하세요: pnpm --filter @wirebound/api migrate`,
   )
 }

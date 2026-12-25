@@ -49,7 +49,7 @@ describe('theme-variant', () => {
         pageId: 'pg1',
         nodeId: 'list1',
         path: '/root/children/0/variant',
-        message: 'DataGrid 의 variant "grid" 는 테마 acme@1.0.0 에 없습니다 — table(기본)으로 그려집니다',
+        message: 'DataGrid의 variant "grid"가 테마 acme@1.0.0에 없습니다. 기본값(table)으로 표시됩니다.',
       },
     ])
     expect(lintRule('theme-variant')?.severity).toBe('warning')
