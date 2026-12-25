@@ -19,7 +19,7 @@
  */
 import { createServer as createHttpServer } from 'node:http'
 import { connect, createServer as createNetServer } from 'node:net'
-import { chmod, lstat, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { chmod, link, lstat, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -353,6 +353,8 @@ describe('입구', () => {
     await rename(aside, socketPath)
     await new Promise<void>((resolve) => dead.close(() => resolve()))
     const staleInode = (await lstat(socketPath)).ino
+    // 이름을 하나 더 걸어 죽은 소켓을 붙잡아 둔다 — 리눅스는 지운 파일의 inode 번호를 곧바로 새 파일에 다시 준다.
+    await link(socketPath, join(dir, 'stale.sock'))
     const again = await bareApp(createLoginLimiter())
     try {
       expect((await lstat(socketPath)).ino).not.toBe(staleInode)

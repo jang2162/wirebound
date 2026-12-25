@@ -141,7 +141,8 @@ function snapshot(overrides: Partial<SnapshotSummary> = {}): SnapshotSummary {
     description: '첫 릴리스 직전',
     createdBy: 'u1',
     createdByName: '홍길동',
-    createdAt: '2026-08-12T09:00:00.000Z',
+    // 화면은 보는 사람의 시각대로 적는다 — 어느 시각대에서 돌아도 18:00 으로 보이는 순간이다.
+    createdAt: new Date(2026, 7, 12, 18, 0).toISOString(),
     payloadBytes: 8123,
     ...overrides,
   }
