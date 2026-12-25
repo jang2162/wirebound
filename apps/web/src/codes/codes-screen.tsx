@@ -338,7 +338,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                         onClick={() => choose(selected.key, item.value)}
                       >{`${counts[selected.key]?.items[item.value] ?? 0}곳`}</Button>
                     </Cell>
-                    <Cell align="end" nowrap label="">
+                    <Cell align="end" nowrap label="" className="wb-row-more">
                       {props.canEdit && (
                         <ActionMenu
                           label={`‘${item.name}’ 더 보기`}

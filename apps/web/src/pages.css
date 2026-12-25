@@ -463,3 +463,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* 폭 640px 아래에서 줄이 카드로 접힌 표의 더 보기 버튼 — 칸으로 흘리면 카드 맨 아래에 홀로 선다. 카드의 오른쪽 위에 두고 그 폭만큼 줄을 비운다.
+   `table` 과 640px 는 `@develma/ui` 의 표가 접히는 자리와 같다. */
+@container table (max-width: 640px) {
+  .wb-row-more {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    padding: 0;
+  }
+  tr:has(> .wb-row-more:not(:empty)) {
+    padding-inline-end: 40px;
+  }
+}

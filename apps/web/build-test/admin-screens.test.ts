@@ -224,9 +224,30 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
     }
   })
 
+  /** 카드로 접힌 줄의 «더 보기» — 줄의 오른쪽 위에 서고 첫 칸과 같은 높이이며 글을 덮지 않는다. */
+  it('창 390 — 더 보기 버튼이 카드 맨 아래가 아니라 오른쪽 위에 선다', async () => {
+    const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 390, height: 900 } })
+    try {
+      await page.goto('/admin/users')
+      await page.locator('table[aria-label="사용자"] .wb-row-more button').first().waitFor()
+      const got = await page.locator('table[aria-label="사용자"] tr:has(.wb-row-more button)').evaluateAll((rows) =>
+        rows.map((row) => {
+          const box = row.getBoundingClientRect()
+          const more = row.querySelector('.wb-row-more button')!.getBoundingClientRect()
+          const first = row.querySelector('td')!.getBoundingClientRect()
+          return { top: more.top < first.bottom, right: box.right - more.right <= 12, clear: first.right <= more.left + 0.5 }
+        }),
+      )
+      expect(got.length).toBeGreaterThan(0)
+      expect(got).toEqual(got.map(() => ({ top: true, right: true, clear: true })))
+    } finally {
+      await context.close()
+    }
+  })
+
   /**
    * 표 넷의 넘침 — 긴 이름 · 긴 이메일 · 긴 링크 이름 · 활성 owner 없는 긴 프로젝트를 싣고 문턱(900) 앞뒤 · 좁은 창(390 · 720 · 721) · 넓은 창(1920)에서 잰다.
-   * 시각 칸은 날짜 · 시각을 각각 안 끊어 두 줄까지다(`admin/admin-screen.tsx` 의 `When`).
+   * 시각 칸은 날짜 · 시각을 각각 안 끊어 두 줄까지다(`shell/when.tsx` 의 `When`).
    */
   it('창 390 · 720 · 721 · 900 · 1000 · 1920 × 칸 넷 — 넘침 0 · 창 밖 글자 0 · 시각 칸 ≤ 2 줄', async () => {
     await signup('띄어쓰지않은아주긴한글이름사용자입니다', 'a-very-long-mailbox-name-for-overflow-checks@long-subdomain.browser.test')

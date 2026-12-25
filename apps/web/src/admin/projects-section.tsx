@@ -120,7 +120,7 @@ export function ProjectsSection(): ReactElement {
               <Cell>
                 <When iso={project.updatedAt} />
               </Cell>
-              <Cell align="end" nowrap label="">
+              <Cell align="end" nowrap label="" className="wb-row-more">
                 {!project.hasActiveOwner && (
                   <ActionMenu
                     label={`${project.name} 더 보기`}

@@ -213,7 +213,7 @@ export function UsersSection(): ReactElement {
                 {user.invite !== null && <Text as="div" size="sm" color="muted">{`초대 ‘${isolate(user.invite.name)}’`}</Text>}
               </Cell>
               <Cell>{user.lastSeenAt === null ? '-' : <When iso={user.lastSeenAt} />}</Cell>
-              <Cell align="end" nowrap label="">
+              <Cell align="end" nowrap label="" className="wb-row-more">
                 <ActionMenu label={`${user.name} 더 보기`} items={rowItems(user)} />
               </Cell>
             </Row>
