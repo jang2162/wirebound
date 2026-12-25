@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "start": "tsx --env-file-if-exists=.env src/main.ts",
+    "server": "tsx --env-file-if-exists=.env src/cli.ts",
     "migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts latest",
     "migrate:down": "tsx --env-file-if-exists=.env src/db/migrate.ts down",
     "reset-password": "tsx --env-file-if-exists=.env src/db/reset-password.ts",

@@ -1,11 +1,14 @@
+import { pathToFileURL } from 'node:url'
+import { ConfigError } from '@sillplate/config'
+import { MigrationError } from '@sillplate/db'
 import { buildApp } from './app'
 import { prepareUnlockSocket, unlockSocketPlace, UnlockSocketRefused } from './auth/unlock-socket'
 import { loadConfig } from './config'
 import { createDb, createPool, verifyDbTimeLimits } from './db/client'
 import { describeDatabaseTarget } from './db/describe-target'
 import { describeSchemaState, emptySchemaHint } from './db/describe-schema-state'
-import { countExecutedMigrations } from './db/migrate'
-import { assertSchemaVersion, SchemaVersionError } from './db/schema-version'
+import { countExecutedMigrations, migrateOnStart } from './db/migrate'
+import { assertCoreSchema, assertSchemaVersion, SchemaVersionError } from './db/schema-version'
 import { chromiumScreenRenderer } from './services/screen-render-chromium'
 import { closeOnSignals } from './shutdown'
 
@@ -25,16 +28,18 @@ import { closeOnSignals } from './shutdown'
  * `executablePath` 옵션은 여기서 채우지 않으면 **바깥에서 닿을 수 없다** —
  * `WIREBOUND_SCREEN_CHROMIUM_PATH`가 그 길이다(`config.ts`의 주석이 왜 필요한지 든다).
  */
-async function main(): Promise<void> {
+async function serve(afterStop: () => Promise<void>): Promise<void> {
   const config = loadConfig()
+  if (config.migrateOnStart) await migrateOnStart(config)
   const pool = createPool(config.databaseUrl, undefined, config.dbTimeLimits, config.databasePoolMax)
   // 실은 시간 제한이 걸리는지 한 번 잰다 — 앞단이 거절하면 여기서 멈춘다(`db/client.ts`의 `verifyDbTimeLimits`).
   await verifyDbTimeLimits(pool, config.dbTimeLimits, (message) => console.warn(message))
   const db = createDb(pool)
   // **이 코드가 아는 마이그레이션과 견준다** — 뒤처졌으면 여기서 멈추고 한 줄로 말한다(`db/schema-version.ts`의 표).
   await assertSchemaVersion(db, config.databaseUrl, (message) => console.warn(message))
+  await assertCoreSchema(pool, config.databaseUrl)
   try {
-    await listen(config, db)
+    await listen(config, db, afterStop)
   } catch (error) {
     // **빈 DB 로 죽은 것이면 그렇게 말한다**. 워크트리마다 컨테이너를 띄우면
     // **빈 볼륨으로 뜨는 것이 정상 경로**가 되는데, 원문(`relation … does not exist` 따위)은
@@ -51,7 +56,11 @@ async function main(): Promise<void> {
 }
 
 /** 조립하고 포트를 연다. **실패는 `main` 이 가려서 옮긴다.** */
-async function listen(config: ReturnType<typeof loadConfig>, db: ReturnType<typeof createDb>): Promise<void> {
+async function listen(
+  config: ReturnType<typeof loadConfig>,
+  db: ReturnType<typeof createDb>,
+  afterStop: () => Promise<void>,
+): Promise<void> {
   const app = await buildApp({
     db,
     config,
@@ -63,6 +72,7 @@ async function listen(config: ReturnType<typeof loadConfig>, db: ReturnType<type
   })
 
   // 신호 셋을 받아 도는 요청을 끝까지 답한 뒤 닫는다 — 한도와 그 까닭은 `shutdown.ts`의 머리말.
+  app.addHook('onClose', afterStop)
   closeOnSignals(app, db)
   const unlockSocket = prepareUnlockSocket(app)
 
@@ -89,8 +99,17 @@ async function listen(config: ReturnType<typeof loadConfig>, db: ReturnType<type
   )
 }
 
-main().catch((error) => {
-  // 스키마 판정은 사람이 할 일을 한 줄로 말한다 — 스택은 그 줄을 묻는다.
-  console.error(error instanceof SchemaVersionError ? error.message : error)
-  process.exit(1)
-})
+/** 서버를 띄운다. `afterStop` 은 요청을 다 끝낸 뒤에 부른다. */
+export async function main(afterStop: () => Promise<void> = async () => {}): Promise<void> {
+  try {
+    await serve(afterStop)
+  } catch (error) {
+    const plain = error instanceof SchemaVersionError || error instanceof ConfigError || error instanceof MigrationError
+    console.error(plain ? error.message : error)
+    process.exit(1)
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  void main()
+}

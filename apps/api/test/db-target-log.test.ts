@@ -208,17 +208,17 @@ describe('migrate 가 시작할 때 대상 DB 를 말한다', () => {
   })
 
   it('`main()` 이 설정을 읽은 바로 다음에 그 줄을 찍는다 — 풀을 열기 전이다', () => {
-    const body = migrate.slice(migrate.indexOf('async function main()'))
+    const body = migrate.slice(migrate.indexOf('async function main('))
     const printed = body.indexOf('console.log(migrationTargetLine(direction, config.databaseUrl))')
     expect(printed).toBeGreaterThan(body.indexOf('loadConfig()'))
     expect(printed).toBeLessThan(body.indexOf('createPool('))
   })
 
   it('`config.databaseUrl` 을 받는 자가 둘뿐이다 — 붙는 자와 가려서 찍는 자', () => {
-    const receivers = [...migrate.matchAll(/(\w+)\s*\(\s*(?:direction\s*,\s*)?config\s*\.\s*databaseUrl\s*[,)]/g)]
-      .map((match) => match[1])
-      .sort()
-    expect(receivers).toEqual(['createPool', 'migrationTargetLine'])
+    const receivers = new Set(
+      [...migrate.matchAll(/(\w+)\s*\(\s*(?:direction\s*,\s*)?config\s*\.\s*databaseUrl\s*[,)]/g)].map((match) => match[1]),
+    )
+    expect([...receivers].sort()).toEqual(['createPool', 'migrationTargetLine'])
     expect(migrate).not.toMatch(/\$\{\s*config\s*\.\s*databaseUrl\s*\}/)
   })
 })

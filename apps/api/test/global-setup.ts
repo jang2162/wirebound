@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { buildTheme, CONFIG_FILE } from '@wirebound/theme-kit'
 import { DEFAULT_SYSTEM_THEMES_DIR } from '../src/config'
 import { createDb, createPool } from '../src/db/client'
-import { migrateToLatest, migrateToNone } from '../src/db/migrate'
+import { migrateAll, migrateToLatest, migrateToNone } from '../src/db/migrate'
 import { seedSystemThemes } from '../src/services/system-themes'
 import { TEST_DATABASE_URL } from './helpers'
 import { missingDatabaseHint } from './missing-database-hint'
@@ -77,7 +77,7 @@ export default async function setup(): Promise<void> {
   const pool = createPool(TEST_DATABASE_URL)
   const db = createDb(pool)
   try {
-    await migrateToLatest(db)
+    await migrateAll(db, pool, () => {})
     await clearTestProjects(pool)
     await migrateToNone(db)
     await migrateToLatest(db)

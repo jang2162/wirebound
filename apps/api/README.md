@@ -22,6 +22,11 @@ pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # �
 
 ### `migrate` 가 첫 계정을 만든다 — **링크 없는 가입 라우트가 없기 때문이다**
 
+서버의 명령은 `bin/wirebound-server` 하나에 모여 있다(`serve` · `migrate` · `migrate status` · `config check` · `admin` · `reset-password` ·
+`unlock-login`). 개발에서는 `.env` 를 함께 읽는 `pnpm --filter @wirebound/api server <명령>` 으로 부른다. `migrate` 는 sillplate 의
+core 마이그레이션을 먼저 올리고 이 앱의 것을 올린다. `serve` 는 둘 중 하나라도 밀렸으면 뜨지 않는다. `MIGRATE_ON_START=true` 면 뜨기 전에
+`migrate` 와 같은 일을 한다.
+
 `migrate` 는 마이그레이션을 **다 올린 뒤** `WIREBOUND_SEED_USER_EMAIL`·`WIREBOUND_SEED_USER_PASSWORD` 가
 있으면 계정 하나를 만든다. **계정이 생기는 길은 이것과 인스턴스 관리자가 만든 초대 링크로 하는 가입(아래 «계정 — 초대 · 비활성화 ·
 재설정 · 기록») 둘이다** — 새로 세운 서버의 첫 관리자는 이 길로만 선다(`WIREBOUND_SEED_USER_ADMIN`). 값 넷의 설명은 `.env.example` 이 소유한다

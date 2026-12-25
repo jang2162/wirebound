@@ -1,6 +1,8 @@
 import { pathToFileURL } from 'node:url'
+import { coreDbSource, runMigrations, type MigrationSource, type ServiceMigrator } from '@sillplate/db'
 import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely/migration'
-import { loadConfig, loadSeedEnv } from '../config'
+import type { Pool } from 'pg'
+import { loadConfig, loadSeedEnv, type ApiConfig } from '../config'
 import { createDb, createPool, verifyDbTimeLimits } from './client'
 import { describeDatabaseTarget } from './describe-target'
 import { runSeedStep, type SeedReporter } from './seed-user'
@@ -11,7 +13,7 @@ import { migrationProvider } from './migrations/index'
 export type MigrateDirection = 'latest' | 'down'
 
 function buildMigrator(db: DbHandle): Migrator {
-  return new Migrator({ db, provider: migrationProvider })
+  return new Migrator({ db, provider: migrationProvider, migrationTableSchema: 'public' })
 }
 
 /**
@@ -51,6 +53,42 @@ export async function migrateToLatest(db: DbHandle): Promise<void> {
  * **못 읽으면 던지지 않고 `undefined` 다.** DB 가 없거나 안 떠 있어도 서버는 떠야 한다 —
  * 풀은 게으르므로 그렇게 뜨고, 이 한 줄 때문에 그것이 바뀌면 안 된다.
  */
+/** sillplate 의 것. 이 앱의 마이그레이션보다 먼저 돈다. */
+export const CORE_SOURCES: MigrationSource[] = [coreDbSource]
+
+export async function pendingMigrations(db: DbHandle): Promise<string[]> {
+  const migrations = await buildMigrator(db).getMigrations()
+  return migrations.filter((migration) => migration.executedAt === undefined).map((migration) => migration.name)
+}
+
+export function serviceMigrator(db: DbHandle): ServiceMigrator {
+  return {
+    name: 'wirebound',
+    migrate: () => migrateToLatest(db),
+    pending: async () => (await pendingMigrations(db)).length,
+  }
+}
+
+/**
+ * core 를 올리고 이 앱의 것을 올린다. 둘이 한 잠금 안에 있어 동시에 불러도 차례로 돈다. 풀에는 연결이 둘 이상 있어야 한다.
+ */
+export async function migrateAll(db: DbHandle, pool: Pool, log: (line: string) => void = console.log): Promise<void> {
+  await runMigrations({ pool, sources: CORE_SOURCES, service: serviceMigrator(db), log })
+}
+
+/** `MIGRATE_ON_START`. 요청이 쓰는 풀은 연결이 하나일 수 있어 따로 연다. */
+export async function migrateOnStart(config: ApiConfig): Promise<void> {
+  const pool = createPool(config.databaseUrl, undefined, config.dbTimeLimits)
+  const db = createDb(pool)
+  try {
+    await migrateAll(db, pool)
+    if (!(await seedAfterMigration('latest', db, loadSeedEnv(), config.passwordScryptN, console)))
+      throw new Error('최초 계정을 만들지 못해 뜨지 않습니다')
+  } finally {
+    await db.destroy()
+  }
+}
+
 export async function countExecutedMigrations(db: DbHandle): Promise<number | undefined> {
   try {
     const migrations = await buildMigrator(db).getMigrations()
@@ -119,8 +157,7 @@ export function migrationTargetLine(direction: MigrateDirection, databaseUrl: st
   return `마이그레이션(${direction}) 대상 DB: ${describeDatabaseTarget(databaseUrl)}`
 }
 
-async function main(): Promise<void> {
-  const direction = process.argv[2]
+export async function main(direction: string | undefined = process.argv[2]): Promise<void> {
   if (direction !== 'latest' && direction !== 'down') {
     console.error('사용법: tsx src/db/migrate.ts <latest|down>')
     process.exit(1)
@@ -141,7 +178,7 @@ async function main(): Promise<void> {
     }
     try {
       if (direction === 'latest') {
-        await migrateToLatest(db)
+        await migrateAll(db, pool)
       } else {
         await migrateDown(db)
       }

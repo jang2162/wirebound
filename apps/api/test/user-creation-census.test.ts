@@ -91,11 +91,11 @@ describe('계정을 만드는 사슬 — 층마다 호출자가 정해져 있다
     expect(callSites('seedUserFromEnv')).toEqual({ 'db/seed-user.ts': 1 })
   })
 
-  it('`runSeedStep`·`seedAfterMigration` 을 부르는 자는 `db/migrate.ts` **한 번씩**이다', () => {
+  it('`runSeedStep`·`seedAfterMigration` 을 부르는 자는 `db/migrate.ts` 뿐이다 — 뒤의 것은 명령과 `MIGRATE_ON_START` 둘이다', () => {
     // 파일이 아니라 **횟수**까지 고정한다 — 같은 파일 안에 두 번째 시딩 경로가 생기는
     // 것도 막아야 한다.
     expect(callSites('runSeedStep')).toEqual({ 'db/migrate.ts': 1 })
-    expect(callSites('seedAfterMigration')).toEqual({ 'db/migrate.ts': 1 })
+    expect(callSites('seedAfterMigration')).toEqual({ 'db/migrate.ts': 2 })
   })
 
   it('비밀번호를 해시하는 자는 시딩 · 재설정 명령 · 로그인의 더미 해시 · 비밀번호 바꾸기 · 초대 가입 · 재설정 링크 여섯뿐이다', () => {

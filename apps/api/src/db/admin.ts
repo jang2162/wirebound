@@ -82,12 +82,12 @@ export async function runAdmin(rawArgs: readonly string[], target: { db: DbHandl
   return 0
 }
 
-async function main(): Promise<void> {
+export async function main(args: readonly string[] = process.argv.slice(2)): Promise<void> {
   const config = loadConfig()
   const db = createDb(createPool(config.databaseUrl, () => undefined, config.dbTimeLimits))
   try {
     process.exitCode = await runAdmin(
-      process.argv.slice(2),
+      args,
       { db, databaseUrl: config.databaseUrl },
       { log: (line) => console.log(line), error: (line) => console.error(line) },
     )

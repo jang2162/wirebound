@@ -29,14 +29,17 @@
  * 잰 값: 이 워크트리 DB 에서 `0016` 의 `timestamp` 를 `2000-01-01T00:00:00.000Z` 로 당기면 `tsx src/main.ts` 가 경고 없이 뜨고
  * (health 200) `migrate` 가 `expected previously executed migration 0016-api-tokens-user-idx to be at index 0` 로 죽는다.
  */
+import { getMigrationStatus, MigrationError } from '@sillplate/db'
 import { sql } from 'kysely'
+import type { Pool } from 'pg'
 import { describeDatabaseTarget } from './describe-target'
 import { emptySchemaHint } from './describe-schema-state'
+import { CORE_SOURCES } from './migrate'
 import { MIGRATIONS } from './migrations/index'
 import type { DbHandle } from './tx'
 
 /** kysely 의 기본 마이그레이션 표(`Migrator`에 이름을 안 줬다 — `db/migrate.ts`). */
-const MIGRATION_TABLE = 'kysely_migration'
+const MIGRATION_TABLE = 'public.kysely_migration'
 
 /** DB 에 올라간 마이그레이션 이름들(오름차순). 표가 없으면 빈 배열이다. 못 읽으면 `undefined`. */
 export async function readExecutedMigrations(db: DbHandle): Promise<string[] | undefined> {
@@ -161,4 +164,19 @@ export async function assertSchemaVersion(db: DbHandle, databaseUrl: string, war
   if (said === null) return
   if ('stop' in said) throw new SchemaVersionError(said.stop)
   warn(said.warn)
+}
+
+/** sillplate 의 스키마가 올라가 있는가. `assertSchemaVersion` 처럼, DB 에 닿지 못한 것은 여기서 판정하지 않는다. */
+export async function assertCoreSchema(pool: Pool, databaseUrl: string): Promise<void> {
+  let pending: string[]
+  try {
+    pending = (await getMigrationStatus({ pool, sources: CORE_SOURCES })).pending.map((entry) => entry.name)
+  } catch (error) {
+    if (error instanceof MigrationError) throw new SchemaVersionError(error.message)
+    return
+  }
+  if (pending.length === 0) return
+  throw new SchemaVersionError(
+    `이 DB 에 core 마이그레이션이 안 올라갔습니다(${describeDatabaseTarget(databaseUrl)} · ${pending.join(', ')}) — 올린 뒤에 띄우십시오: pnpm --filter @wirebound/api migrate`,
+  )
 }

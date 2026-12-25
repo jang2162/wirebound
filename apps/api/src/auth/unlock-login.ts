@@ -223,12 +223,12 @@ export async function runUnlockLogin(
   return 0
 }
 
-async function main(): Promise<void> {
+export async function main(args: readonly string[] = process.argv.slice(2)): Promise<void> {
   const config = loadConfig()
   // api 가 여는 자리와 같은 함수로 짓는다(`auth/unlock-socket.ts` 머리말 «자리는»).
   const place = unlockSocketPlace(config)
   process.exitCode = await runUnlockLogin(
-    process.argv.slice(2),
+    args,
     // 입구는 메모리의 키 하나를 걷고 곧바로 답한다 — 답이 이만큼 없으면 api 가 멈춘 것이다.
     { host: config.host, port: config.port, dir: place.dir, socketPath: place.path, timeoutMs: 10_000 },
     { log: (line) => console.log(line), error: (line) => console.error(line) },

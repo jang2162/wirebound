@@ -444,7 +444,7 @@ function ended(line: HiddenLine, io: ResetPasswordIo): string | undefined {
   return line.value
 }
 
-async function main(): Promise<void> {
+export async function main(args: readonly string[] = process.argv.slice(2)): Promise<void> {
   const config = loadConfig()
   // 풀의 연결 오류는 찍지 않는다 — 그 연결에 매달린 질의가 거절되고 이 명령이 무엇이 됐는지 한 줄로 말한다(기본 싱크는 스택째 찍는다).
   const db = createDb(createPool(config.databaseUrl, () => undefined, config.dbTimeLimits))
@@ -462,7 +462,7 @@ async function main(): Promise<void> {
   })
   try {
     process.exitCode = await runResetPassword(
-      process.argv.slice(2),
+      args,
       { db, databaseUrl: config.databaseUrl, scryptN: config.passwordScryptN },
       {
         log: (line) => console.log(line),
