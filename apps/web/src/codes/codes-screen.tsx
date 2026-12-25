@@ -6,7 +6,9 @@
  * - **주소가 고른 것을 든다** — `?group=<키>`(없거나 모르는 키면 첫 그룹) · `?item=<코드값>`(사용처를 그 항목으로 좁힌다). 바꿀 때는 `replace`.
  * - **키 · 코드값은 만든 뒤 못 바꾼다**(서버가 받지 않는다) — 표의 코드값 칸은 글이고, 줄 «…» 에 «이름 바꾸기» 만 있다. 바꾸려면 새 항목을
  *   만들고 다시 묶는다(사용처 목록이 그 작업 목록이다).
- * - **쓰이는 그룹 · 항목을 지우면 묻는다** — 사용 수 · 첫 다섯 곳 · «참조가 끊깁니다». 안 쓰이면 묻지 않고 지운다.
+ * - **그룹 · 항목은 묻고 나서 지운다**(되돌리기가 없다) — 쓰이면 사용 수 · 첫 다섯 곳 · «연결이 끊기며», 안 쓰이면 되돌릴 수 없다는 것과 그룹에
+ *   함께 지워지는 항목 수다. 지운 뒤 포커스는 이웃 줄로 간다 — 항목은 그 줄의 «…», 그룹은 이웃 그룹을 고르고 목록의 그 줄. 이웃이 없으면 만드는
+ *   버튼이다(`settleFocus`).
  * - 쓰기가 끝나면(성공이든 실패든) 표와 사용 수를 다시 받는다(관리자 칸과 같은 까닭 — `admin/admin-screen.tsx` 머리말 «표 넷의 공통 꼴»).
  *   이 화면은 셸 밖이라 룸에 안 든다 — 남의 쓰기는 다시 받기 · 새로고침에 보인다.
  * - 꼴은 관리자 칸과 같다 — 목록 | 상세(`pages.css` 의 `.wb-split` — 창이 900px 아래면 목록이 위로) · 표(`shell/page-table.tsx`).
@@ -15,7 +17,7 @@
  *   그룹이고 찾기 글과 섞이지 않는다 · 주소를 값으로 읽는 칸은 한글 조합이 걸음마다 굳는다 — 정본 «프로젝트 목록» 의 검색 칸). 고른 그룹이
  *   걸러져 목록에 없어도 오른쪽은 그대로다 — 찾기는 고르기가 아니다.
  */
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import {
   Alert,
   Badge,
@@ -74,6 +76,19 @@ interface DeleteTarget {
   hits: UsageHit[]
 }
 
+/** 안 쓰이는 것을 지울 때의 문장. */
+function deleteSentence({ group, item }: DeleteTarget): string {
+  if (item !== undefined) return `‘${isolate(item.name)}’ 항목입니다. 삭제하면 되돌릴 수 없습니다.`
+  if (group.items.length === 0) return `‘${isolate(group.name)}’ 그룹입니다. 삭제하면 되돌릴 수 없습니다.`
+  return `‘${isolate(group.name)}’ 그룹입니다. 항목 ${group.items.length}개도 함께 삭제되며 되돌릴 수 없습니다.`
+}
+
+/** `order` 에서 `gone` 의 이웃 — 뒤, 없으면 앞에서 가장 가까운, 아직 있는 것. */
+function neighborOf(order: readonly string[], gone: string, exists: (key: string) => boolean): string | undefined {
+  const at = order.indexOf(gone)
+  return [...order.slice(at + 1), ...order.slice(0, at).reverse()].find(exists)
+}
+
 /** 이름 상자가 무엇을 만들거나 고치나. */
 type NameTarget =
   | { kind: 'create-group' }
@@ -119,6 +134,8 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
   const [find, setFind] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
+  /** 지우기로 한 것과 그때의 차례 — 포커스를 이웃에 줄 때까지 든다. */
+  const removed = useRef<{ group: string; item?: string; order: string[] } | null>(null)
 
   const { list, stale, reload } = useAdminList<Table>(
     useCallback(async () => {
@@ -179,14 +196,50 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
   }
 
   /**
-   * 지우기 — **늘 사용처를 한 번 묻고**, 쓰이면 그 목록으로 확인을 받고 안 쓰이면 곧바로 지운다. 화면의 사용 수(`counts`)로 정하지 않는다 — 이
-   * 화면은 룸에 안 들어 그 수가 연 때의 값이라, 연 뒤 다른 탭 · 다른 사람이 묶은 항목이 확인 없이 지워진다. 조회가 실패하면 지우지 않는다.
+   * 지운 뒤의 포커스(머리말). 쓰기가 끝난 렌더와 확인 창이 다 닫힌 때 둘 다 부른다 — 어느 쪽이 늦을지 모른다. 그 사이 사람이 다른 데로 옮긴
+   * 포커스는 안 뺏는다: `body` 이거나 지운 것의 «…» 가 있던 상세 칸 안일 때만 옮긴다.
+   */
+  function settleFocus(): void {
+    const gone = removed.current
+    if (gone === null || busy || list.status !== 'ready') return
+    const active = document.activeElement
+    if (active !== null && active.closest('[role="alertdialog"]') !== null) return
+    removed.current = null
+    const group = groups.find((entry) => entry.key === gone.group)
+    // 못 지웠으면 그대로 둔다.
+    if (gone.item === undefined ? group !== undefined : group?.items.some((item) => item.value === gone.item) !== false) return
+    if (active !== null && active !== document.body && active.closest('[data-wb-code-detail]') === null) return
+    const target =
+      gone.item === undefined
+        ? listRef.current?.querySelector<HTMLElement>('[aria-current]')
+        : document
+            .querySelectorAll<HTMLElement>('[data-wb-code-detail] tbody tr')
+            [
+              group!.items.findIndex(
+                (item) => item.value === neighborOf(gone.order, gone.item!, (value) => group!.items.some((entry) => entry.value === value)),
+              )
+            ]?.querySelector<HTMLElement>('.wb-row-more button')
+    ;(target ?? document.querySelector<HTMLElement>(gone.item === undefined ? '[data-wb-add-group]' : '[data-wb-add-item]'))?.focus()
+  }
+  // **렌더마다 돈다** — 지운 줄이 빠지고 잠금이 풀린 렌더를 기다린다.
+  useLayoutEffect(settleFocus)
+
+  /**
+   * 지우기 — **늘 사용처를 한 번 묻고** 그 답으로 확인 창을 세운다. 화면의 사용 수(`counts`)로 쓰지 않는다 — 이 화면은 룸에 안 들어 그 수가 연 때의
+   * 값이라, 연 뒤 다른 탭 · 다른 사람이 묶은 것을 안 쓰인다고 말한다. 그룹과 함께 지워질 항목 수도 같은 까닭으로 다시 읽는다. 조회가 실패하면
+   * 묻지도 지우지도 않는다.
    */
   async function askDelete(group: CodeGroup, item?: CodeItem): Promise<void> {
     setBusy(true)
     let hits: UsageHit[]
+    let fresh = group
     try {
-      hits = await api.codeUsage(props.projectId, group.key, item?.value)
+      const [usage, table] = await Promise.all([
+        api.codeUsage(props.projectId, group.key, item?.value),
+        item === undefined ? api.listCodes(props.projectId) : null,
+      ])
+      hits = usage
+      fresh = table?.find((entry) => entry.key === group.key) ?? group
     } catch (caught) {
       setFailure(toFailure(caught, USAGE_FAILURE))
       setBusy(false)
@@ -194,15 +247,27 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
     }
     setBusy(false)
     const uses = hits.reduce((sum, hit) => sum + hit.nodes.length, 0)
-    if (uses === 0) await remove(group, item)
-    else setDeleting({ group, uses, hits, ...(item === undefined ? {} : { item }) })
+    setDeleting({ group: fresh, uses, hits, ...(item === undefined ? {} : { item }) })
   }
 
   async function remove(group: CodeGroup, item?: CodeItem): Promise<void> {
     setDeleting(null)
     if (item === undefined) {
-      await write(() => api.deleteCodeGroup(props.projectId, group.key), `‘${isolate(group.name)}’ 그룹을 삭제했습니다.`)
+      // 찾기로 거른 목록이면 보이는 이웃이 먼저다.
+      const shown = shownGroups.some((entry) => entry.key === group.key) && shownGroups.length > 1 ? shownGroups : groups
+      const order = shown.map((entry) => entry.key)
+      const next = neighborOf(order, group.key, () => true)
+      removed.current = { group: group.key, order }
+      await write(
+        async () => {
+          await api.deleteCodeGroup(props.projectId, group.key)
+          // 표를 다시 받기 전에 고른다 — 나중에 고르면 첫 그룹이 잠깐 선다.
+          if (next !== undefined) choose(next)
+        },
+        `‘${isolate(group.name)}’ 그룹을 삭제했습니다.`,
+      )
     } else {
+      removed.current = { group: group.key, item: item.value, order: group.items.map((entry) => entry.value) }
       await write(() => api.deleteCodeItem(props.projectId, group.key, item.value), `‘${isolate(item.name)}’ 항목을 삭제했습니다.`)
       if (itemValue === item.value) choose(group.key)
     }
@@ -231,7 +296,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
     <>
       {props.canEdit && (
         <div className="wb-page-bar">
-          <Button disabled={busy} onClick={() => setNaming({ kind: 'create-group' })} startIcon={uiIcon('add')}>
+          <Button data-wb-add-group="" disabled={busy} onClick={() => setNaming({ kind: 'create-group' })} startIcon={uiIcon('add')}>
             그룹 만들기
           </Button>
         </div>
@@ -269,7 +334,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
               </div>
             )}
           </div>
-          <section className="wb-page-stack" aria-label={`그룹 ${selected.name}`}>
+          <section className="wb-page-stack" aria-label={`그룹 ${selected.name}`} data-wb-code-detail="">
             <div className="wb-page-bar">
               <Heading level={2} size="title">
                 {isolate(selected.name)}
@@ -282,6 +347,7 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
                   <Button
                     color="neutral"
                     disabled={busy}
+                    data-wb-add-item=""
                     onClick={() => setNaming({ kind: 'create-item', group: selected })}
                     startIcon={uiIcon('add')}
                   >
@@ -440,21 +506,30 @@ export function CodesScreen(props: { projectId: string; canEdit: boolean }): Rea
         }}
         tone="danger"
         title={deleting?.item === undefined ? '공통코드 그룹을 삭제할까요?' : '공통코드 항목을 삭제할까요?'}
-        description={`‘${isolate(deleting?.item?.name ?? deleting?.group.name ?? '')}’ 사용처 ${deleting?.uses ?? 0}곳의 ${BREAKS_REFERENCES}`}
+        description={
+          deleting === null
+            ? undefined
+            : deleting.uses === 0
+              ? deleteSentence(deleting)
+              : `‘${isolate(deleting.item?.name ?? deleting.group.name)}’ 사용처 ${deleting.uses}곳의 ${BREAKS_REFERENCES}`
+        }
+        onAfterClose={settleFocus}
         confirmLabel="삭제"
         isConfirmDisabled={busy}
         onConfirm={() => {
           if (deleting !== null) void remove(deleting.group, deleting.item)
         }}
       >
-        <ul className="wb-dialog-list" aria-label="연결이 끊기는 사용처">
-          {(deleting?.hits ?? [])
-            .flatMap((hit) => hit.nodes.map((node) => ({ hit, node })))
-            .slice(0, DELETE_PREVIEW)
-            .map(({ hit, node }) => (
-              <li key={`${hit.id}\n${node.nodeId}`}>{`${KIND_TEXT[hit.kind]} ${isolate(hit.title)} › ${isolate(node.name)}`}</li>
-            ))}
-        </ul>
+        {deleting !== null && deleting.uses > 0 && (
+          <ul className="wb-dialog-list" aria-label="연결이 끊기는 사용처">
+            {deleting.hits
+              .flatMap((hit) => hit.nodes.map((node) => ({ hit, node })))
+              .slice(0, DELETE_PREVIEW)
+              .map(({ hit, node }) => (
+                <li key={`${hit.id}\n${node.nodeId}`}>{`${KIND_TEXT[hit.kind]} ${isolate(hit.title)} › ${isolate(node.name)}`}</li>
+              ))}
+          </ul>
+        )}
       </AskDialog>
     </>
   )

@@ -222,13 +222,49 @@ describe('공통코드 화면', () => {
     await waitFor(() => expect(board.writes).toEqual(['delete-item ORDER_STATUS WAIT']))
   })
 
-  it('안 쓰이는 항목은 묻지 않고 지운다', async () => {
+  it('안 쓰이는 항목도 묻고, 취소하면 안 지운다 · 확인하면 지운다', async () => {
     const board = fake()
     await open(board)
     fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '‘완료’ 더 보기' }))
     fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
+    const dialog = await findAsk('공통코드 항목을 삭제할까요?')
+    expect(dialog.textContent).toContain(`‘${isolate('완료')}’ 항목입니다. 삭제하면 되돌릴 수 없습니다.`)
+    expect(within(dialog).queryByRole('list')).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: '취소' }))
+    await waitFor(() => expect(queryAsk()).toBeNull())
+    expect(board.writes).toEqual([])
+    fireEvent.click(within(rowOf('완료')).getByRole('button', { name: '‘완료’ 더 보기' }))
+    fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
+    fireEvent.click(within(await findAsk('공통코드 항목을 삭제할까요?')).getByRole('button', { name: '삭제' }))
     await waitFor(() => expect(board.writes).toEqual(['delete-item ORDER_STATUS DONE']))
-    expect(queryAsk()).toBeNull()
+  })
+
+  it('안 쓰이는 그룹은 함께 지워질 항목 수를 말한다 — 화면을 연 뒤 는 수로 · 항목이 없으면 그 말이 없다', async () => {
+    const board = fake()
+    const listCodes = board.api.listCodes!
+    let late = false
+    board.api.codeUsage = async () => []
+    board.api.listCodes = async (projectId) =>
+      (await listCodes(projectId)).map((group) =>
+        late && group.key === 'ORDER_STATUS'
+          ? { ...group, items: [...group.items, { value: 'LATE', name: '늦은 항목', active: true }] }
+          : group,
+      )
+    await open(board)
+    late = true
+    const askGroup = async (name: string): Promise<HTMLElement> => {
+      fireEvent.click(screen.getByRole('button', { name: `‘${name}’ 그룹 더 보기` }))
+      fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '삭제' }))
+      return findAsk('공통코드 그룹을 삭제할까요?')
+    }
+    const dialog = await askGroup('주문 상태')
+    expect(dialog.textContent).toContain(`‘${isolate('주문 상태')}’ 그룹입니다. 항목 3개도 함께 삭제되며 되돌릴 수 없습니다.`)
+    fireEvent.click(within(dialog).getByRole('button', { name: '취소' }))
+    await waitFor(() => expect(queryAsk()).toBeNull())
+    fireEvent.click(within(screen.getByRole('list', { name: '공통코드 그룹' })).getByRole('button', { name: /등급/ }))
+    const empty = await askGroup('등급')
+    expect(empty.textContent).toContain(`‘${isolate('등급')}’ 그룹입니다. 삭제하면 되돌릴 수 없습니다.`)
+    expect(board.writes).toEqual([])
   })
 
   /**

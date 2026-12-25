@@ -20,6 +20,7 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 - App: on phones, every item of the editor's **더 보기** menu, including sign-out, can be reached by scrolling.
 - App: on iPhone and iPad, Safari no longer zooms in when you tap a small field, such as a member's role.
 - App: deleting a comment asks first. Before, one click on the trash icon deleted it, and undo could not bring it back.
+- App: deleting a 공통코드 group or item always asks first, and says how many items go with an unused group. Before, one that nothing used was deleted at once.
 - App: when you add a project without a name or slug, the empty field says so. Before, nothing happened.
 - App: in edit mode, dragging on the canvas no longer selects text in Safari.
 - App: after you rename a page or menu, or close the delete confirmation in the tree, the keyboard focus returns to that row.

@@ -8,6 +8,7 @@
  * | 프로젝트 추가 | 빈 칸의 오류가 그 칸에 서고 초점이 간다 · 요청은 안 나간다 |
  * | 캔버스 | 노드 몸통에서 끌어도 고른 글자가 없다 · 뷰 모드에서는 고를 수 있다 |
  * | 트리 | 이름을 바꾸거나(Enter · Esc) 삭제 확인을 닫으면(Esc · 취소) 그 줄에 초점이 있다 · 지우면 이웃 줄이다 |
+ * | 공통코드 삭제 | 안 쓰이는 그룹 · 항목도 묻는다 · 첫 초점은 취소 · 취소하면 «…» 로 · 지우면 이웃 줄로 |
  * | 공통코드 표 | 창 1440 · 본문 1205px 에서 줄이 카드로 안 접힌다 · 창 390 에서는 접힌다 |
  * | 비밀번호 보기 | 누른 뒤 이어 친 글이 끝에 붙는다 |
  */
@@ -277,6 +278,78 @@ describe.skipIf(!전제.ok)('지우기 전 확인과 초점 — 실브라우저'
           seen[width] = got.row
         }
         expect(seen).toEqual({ 1440: 'table-row', 1205: 'table-row', 1100: 'table-row', 390: 'block' })
+      } finally {
+        await context.close()
+      }
+    })
+
+    it.skipIf(!ready)('안 쓰이는 공통코드도 묻고 나서 지운다 · 초점은 이웃 항목 · 이웃 그룹으로 간다', async () => {
+      const { projectId } = await seed()
+      for (const [key, name] of [
+        ['A', '첫 그룹'],
+        ['B', '둘째 그룹'],
+        ['C', '셋째 그룹'],
+      ]) {
+        await call('POST', `/projects/${projectId}/codes`, { key, name })
+      }
+      for (const [value, name] of [
+        ['X', '대기'],
+        ['Y', '완료'],
+        ['Z', '취소됨'],
+      ]) {
+        await call('POST', `/projects/${projectId}/codes/B/items`, { value, name })
+      }
+      const groups = async () =>
+        ((await call('GET', `/projects/${projectId}/codes`)).groups as { key: string; items: { value: string }[] }[]).map(
+          (group) => `${group.key}:${group.items.map((item) => item.value).join('')}`,
+        )
+      const { page, context } = await open(`/projects/${projectId}/codes?group=B`)
+      try {
+        const ask = page.getByRole('alertdialog')
+        /** 줄이나 그룹의 «…» 에서 «삭제» 를 누른다. 창이 선 직후의 누름은 버리므로 기다렸다 답한다. */
+        const askDelete = async (more: string) => {
+          await page.waitForTimeout(600)
+          await page.getByRole('button', { name: more, exact: true }).click()
+          await page.getByRole('menuitem', { name: '삭제', exact: true }).click()
+          await ask.waitFor({ timeout: 5_000 })
+          await page.waitForTimeout(400)
+          expect((await active(page)).label).toBe('취소')
+        }
+        const confirm = () => ask.getByRole('button', { name: '삭제', exact: true }).click()
+        const focused = (label: string | RegExp) =>
+          expect.poll(async () => (await active(page)).label.replace(/[\u2066-\u2069]/g, ''), { timeout: 5_000 }).toMatch(label)
+
+        await askDelete('‘완료’ 더 보기')
+        expect(await ask.textContent()).toContain('항목입니다. 삭제하면 되돌릴 수 없습니다.')
+        await page.keyboard.press('Escape')
+        await ask.waitFor({ state: 'detached' })
+        await focused(/^‘완료’ 더 보기$/)
+        expect(await groups()).toEqual(['A:', 'B:XYZ', 'C:'])
+
+        await askDelete('‘완료’ 더 보기')
+        await confirm()
+        await focused(/^‘취소됨’ 더 보기$/)
+        await askDelete('‘취소됨’ 더 보기')
+        await confirm()
+        // 끝 줄을 지우면 앞 줄이다.
+        await focused(/^‘대기’ 더 보기$/)
+        expect(await groups()).toEqual(['A:', 'B:X', 'C:'])
+
+        await askDelete('‘둘째 그룹’ 그룹 더 보기')
+        expect(await ask.textContent()).toContain('그룹입니다. 항목 1개도 함께 삭제되며 되돌릴 수 없습니다.')
+        await confirm()
+        await focused(/^셋째 그룹/)
+        await page.getByRole('heading', { name: '셋째 그룹' }).waitFor()
+        expect(await groups()).toEqual(['A:', 'C:'])
+
+        await askDelete('‘셋째 그룹’ 그룹 더 보기')
+        expect(await ask.textContent()).toContain('그룹입니다. 삭제하면 되돌릴 수 없습니다.')
+        await confirm()
+        await focused(/^첫 그룹/)
+        await askDelete('‘첫 그룹’ 그룹 더 보기')
+        await confirm()
+        // 남은 그룹이 없으면 만드는 버튼이다.
+        await focused(/^그룹 만들기$/)
       } finally {
         await context.close()
       }
