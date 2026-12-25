@@ -72,7 +72,7 @@ async function shownExample(page: Page): Promise<string | null> {
 }
 
 async function openExamples(page: Page): Promise<void> {
-  await page.getByRole('radiogroup', { name: '미리보기 보기' }).getByText('예제 페이지', { exact: true }).click()
+  await page.getByRole('radiogroup', { name: '미리보기 종류' }).getByText('예제 페이지', { exact: true }).click()
   await poll(
     '예제',
     () => shownExample(page),
@@ -142,7 +142,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
   const settings = (id: string) => `/projects/${id}/settings?section=theme`
   const tabsOf = (page: Page) =>
     page.evaluate(() => {
-      const list = document.querySelector('[role="tablist"][aria-label="토큰 무리"]')
+      const list = document.querySelector('[role="tablist"][aria-label="토큰 분류"]')
       return {
         tablist: list !== null,
         tabs: [...(list?.querySelectorAll('[role="tab"]') ?? [])].map((t) => t.textContent),
@@ -159,7 +159,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
         ['throws', throws],
       ] as const) {
         await page.goto(settings(id))
-        await page.getByRole('tablist', { name: '토큰 무리' }).getByRole('tab').first().waitFor()
+        await page.getByRole('tablist', { name: '토큰 분류' }).getByRole('tab').first().waitFor()
         seen[name] = await tabsOf(page)
       }
       expect(seen).toEqual({
@@ -171,7 +171,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
     }
   })
 
-  it('L2 — 토큰이 0 인 테마는 탭 없는 «토큰 무리» tablist 를 그리지 않는다', async () => {
+  it('L2 — 토큰이 0 인 테마는 탭 없는 «토큰 분류» tablist 를 그리지 않는다', async () => {
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1280, height: 900 } })
     try {
       await page.goto(settings(controls))
@@ -189,7 +189,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
     const { context, page } = await stack.openTab(stack.users.alice, { viewport: { width: 1440, height: 900 } })
     try {
       await page.goto(settings(admin))
-      const tabs = page.getByRole('tablist', { name: '토큰 무리' })
+      const tabs = page.getByRole('tablist', { name: '토큰 분류' })
       await tabs.getByRole('tab', { name: '모양', exact: true }).click()
       await page.locator('[role="tabpanel"]:not([hidden])').getByLabel('모서리(작게) — 입력칸 · 단추', { exact: true }).fill('5')
       await openExamples(page)
@@ -198,7 +198,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
       await preview(page).locator('[data-wb-popup-frame]').waitFor()
       const section = page.getByRole('region', { name: '테마' })
       await section.getByLabel('테마', { exact: true }).selectOption('primary-mark')
-      await section.getByRole('group', { name: '테마 바꾸기 확인' }).getByRole('button', { name: '바꾸기' }).click()
+      await section.getByRole('group', { name: '테마 변경 확인' }).getByRole('button', { name: '변경' }).click()
       await poll(
         '판 옮김',
         () => tabs.getByRole('tab').allTextContents(),
@@ -212,14 +212,14 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
       const after = {
         selected: await tabs.getByRole('tab', { selected: true }).textContent(),
         notices: await page.getByRole('group', { name: '토큰', exact: true }).getByRole('status').allTextContents(),
-        view: await page.locator('[role="radiogroup"][aria-label="미리보기 보기"] [role="radio"][aria-checked="true"]').textContent(),
+        view: await page.locator('[role="radiogroup"][aria-label="미리보기 종류"] [role="radio"][aria-checked="true"]').textContent(),
         example: await shownExample(page),
         popups: await preview(page).locator('[data-wb-popup-frame]').count(),
       }
       // 다시 열기 전에 단언한다 — 장을 잃은 판은 «삭제» 가 없어 다음 걸음이 값 없이 시간 초과로 죽는다.
       expect(after).toEqual({
         selected: '기타',
-        notices: ['바꾼 판으로 옮기지 못한 토큰 1 개의 초안을 버렸습니다'],
+        notices: ['새 버전에 없는 토큰 1개의 변경 사항은 사라졌습니다'],
         view: '예제 페이지',
         example: 'order',
         popups: 0,
@@ -277,7 +277,7 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
       // 던지는 `Button` 은 폴백이라 «삭제» 가 팝업을 안 연다(캔버스와 같은 판단) — 막다른 화면은 아니다(장 이름 줄이 옮긴다).
       '던지는 뷰': { notice: [], example: 'order', opened: 0, left: 0, fallbacks: true, errors: [] },
       '번들 실패': {
-        notice: ['테마를 불러오지 못해 기본 모양으로 보입니다'],
+        notice: ['테마를 불러오지 못해 기본 모양으로 표시합니다'],
         example: 'order',
         opened: 1,
         left: 0,
@@ -289,13 +289,13 @@ describe.skipIf(!전제.ok)('RV-PV — 테마 판마다 토큰 탭 · 미리보�
 
   it('좁은 창 390 · 확대 200 % — 탭 · 저장 단추 · 보기 전환 · 장 이름 줄이 창 안이고 가운데 점이 그 요소다', async () => {
     const SELECTORS = [
-      '[role="tablist"][aria-label="토큰 무리"] [role="tab"]',
+      '[role="tablist"][aria-label="토큰 분류"] [role="tab"]',
       '[data-wb-token-actions] button',
-      '[role="radiogroup"][aria-label="미리보기 보기"] [role="radio"]',
+      '[role="radiogroup"][aria-label="미리보기 종류"] [role="radio"]',
       'nav[aria-label="예제 페이지"] button',
     ]
     const run = async (page: Page) => {
-      await page.getByRole('tablist', { name: '토큰 무리' }).waitFor()
+      await page.getByRole('tablist', { name: '토큰 분류' }).waitFor()
       await openExamples(page)
       await frames(page)
       return page.evaluate((selectors) => {

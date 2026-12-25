@@ -75,11 +75,11 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       await page.goto('/admin/invites')
       await page.getByRole('button', { name: '초대 링크 만들기' }).click()
       const dialog = page.getByRole('dialog', { name: '초대 링크 만들기' })
-      await dialog.getByLabel('이름(메모)').fill('디자인팀')
+      await dialog.getByLabel('이름(받을 사람을 구분하는 메모)').fill('디자인팀')
       await dialog.getByText(/^여러 명/).click()
       expect(await dialog.getByRole('radio', { name: /^여러 명/ }).isChecked()).toBe(true)
       await dialog.getByRole('button', { name: '만들기' }).click()
-      const reveal = page.getByRole('region', { name: `초대 링크 «${isolate('디자인팀')}»` })
+      const reveal = page.getByRole('region', { name: `초대 링크 ‘${isolate('디자인팀')}’` })
       const url = await reveal.getByLabel('링크').inputValue()
       expect(url.startsWith(`${new URL(stack.webUrl).origin}/invite/`)).toBe(true)
       // 원문은 저장소 · 주소에 없다(`admin/link-reveal.tsx` 머리말).
@@ -131,12 +131,12 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       await page.goto('/admin/users')
       const eve = userRow(page, '이브')
       await eve.waitFor()
-      expect(await eve.textContent()).toContain(`초대 «${isolate('디자인팀')}»`)
+      expect(await eve.textContent()).toContain(`초대 ‘${isolate('디자인팀')}’`)
 
       await eve.getByRole('button', { name: '이브 더 보기' }).click()
       await page.getByRole('menuitem', { name: '비활성화' }).click()
       const ask = page.getByRole('dialog', { name: '비활성화' }).or(page.getByRole('alertdialog', { name: '비활성화' }))
-      await ask.getByText('이 사람이 마지막 활성 owner 인 프로젝트는 없습니다.').waitFor()
+      await ask.getByText('활성 소유자가 없어지는 프로젝트는 없습니다.').waitFor()
       await page.waitForTimeout(400) // 창이 선 직후의 누름은 연타로 보고 버린다(`src/shell/ask-dialog.tsx`).
       await ask.getByRole('button', { name: '비활성화' }).click()
       await page
@@ -169,7 +169,7 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       await userRow(page, '프랭크').getByRole('button', { name: '프랭크 더 보기' }).click()
       await page.getByRole('menuitem', { name: '재설정 링크 만들기' }).click()
       const url = await page
-        .getByRole('region', { name: `${isolate('프랭크')}의 비밀번호 재설정 링크` })
+        .getByRole('region', { name: `${isolate('프랭크')} 님의 비밀번호 재설정 링크` })
         .getByLabel('링크')
         .inputValue()
       expect(url.includes('/reset/')).toBe(true)
@@ -180,8 +180,8 @@ describe.skipIf(!전제.ok)('관리자 칸 넷 · 링크 화면 — 실브라우
       const changed = `${NEW_PASSWORD}-reset`
       await g.getByLabel('비밀번호(8자 이상)', { exact: true }).fill(changed)
       await g.getByLabel('비밀번호 확인', { exact: true }).fill(changed)
-      await g.getByRole('button', { name: '비밀번호 바꾸기' }).click()
-      await g.getByText('비밀번호를 바꿨습니다 — 새 비밀번호로 로그인하세요').waitFor()
+      await g.getByRole('button', { name: '비밀번호 변경' }).click()
+      await g.getByText('비밀번호를 변경했습니다. 새 비밀번호로 로그인하세요.').waitFor()
       expect(new URL(g.url()).pathname).toBe('/login')
 
       const login = async (password: string) =>

@@ -59,16 +59,16 @@ describe('RV-AD H1 — 새 링크가 앞 링크의 «복사했습니다» 를 �
     open(server, '/admin/users')
     const table = await screen.findByLabelText('사용자', { selector: 'table' })
     choose(table, '밥', '재설정 링크 만들기')
-    const resetBox = await screen.findByRole('region', { name: `${isolate('밥')}의 비밀번호 재설정 링크` })
+    const resetBox = await screen.findByRole('region', { name: `${isolate('밥')} 님의 비밀번호 재설정 링크` })
     fireEvent.click(within(resetBox).getByRole('button', { name: '복사' }))
     await within(resetBox).findByText(COPIED)
     expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/reset/reset-token-u-bob`)
 
     fireEvent.click(screen.getByRole('button', { name: '초대 링크 만들기' }))
     const dialog = await screen.findByRole('dialog', { name: '초대 링크 만들기' })
-    fireEvent.change(within(dialog).getByLabelText('이름(메모)'), { target: { value: '새 팀' } })
+    fireEvent.change(within(dialog).getByLabelText('이름(받을 사람을 구분하는 메모)'), { target: { value: '새 팀' } })
     fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
-    const inviteBox = await screen.findByRole('region', { name: `초대 링크 «${isolate('새 팀')}»` })
+    const inviteBox = await screen.findByRole('region', { name: `초대 링크 ‘${isolate('새 팀')}’` })
     // 클립보드에는 아직 밥의 재설정 링크가 있다 — 이 상자가 «복사했습니다» 라고 말하면 사람은 그것을 새 팀에 붙여 넣는다.
     expect(writeText).toHaveBeenCalledTimes(1)
     expect({
@@ -85,9 +85,9 @@ describe('RV-AD H1 — 새 링크가 앞 링크의 «복사했습니다» 를 �
     async function create(name: string): Promise<HTMLElement> {
       fireEvent.click(await screen.findByRole('button', { name: '초대 링크 만들기' }))
       const dialog = await screen.findByRole('dialog', { name: '초대 링크 만들기' })
-      fireEvent.change(within(dialog).getByLabelText('이름(메모)'), { target: { value: name } })
+      fireEvent.change(within(dialog).getByLabelText('이름(받을 사람을 구분하는 메모)'), { target: { value: name } })
       fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
-      return screen.findByRole('region', { name: `초대 링크 «${isolate(name)}»` })
+      return screen.findByRole('region', { name: `초대 링크 ‘${isolate(name)}’` })
     }
     const a = await create('A')
     fireEvent.click(within(a).getByRole('button', { name: '복사' }))
@@ -111,14 +111,16 @@ describe('RV-AD — 잘못된 사람에게 쓰기(지금 참인 성질)', () => 
     // 데이브를 다시 활성화(답이 늦다) → 그동안 밥의 비활성화 상자를 연다.
     choose(table, '데이브', '다시 활성화')
     choose(table, '밥', '비활성화')
-    const dialog = await findAsk('비활성화')
+    const dialog = await findAsk('사용자를 비활성화할까요?')
     // 다른 관리자가 그새 사람을 더했고 차례가 바뀌었다 — 답이 오면 목록을 다시 받는다.
     server.users = [adminUser('u-zed', '밥밥'), CAROL, BOB, adminUser(ME.id, ME.name, { isInstanceAdmin: true }), DAVE]
     await act(async () => pending.resolve({ user: DAVE }))
     await waitFor(() =>
       expect(within(screen.getByLabelText('사용자', { selector: 'table' })).getAllByRole('row', { hidden: true })).toHaveLength(6),
     )
-    expect(within(dialog).getByText(/계정을 비활성화합니다/).textContent).toContain(`${isolate('밥')}(${isolate('u-bob@example.com')})`)
+    expect(within(dialog).getByText(/계정이 모든 기기에서 바로 로그아웃되며/).textContent).toContain(
+      `${isolate('밥')}(${isolate('u-bob@example.com')})`,
+    )
     await waitFor(() => expect((within(dialog).getByRole('button', { name: '비활성화' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(within(dialog).getByRole('button', { name: '비활성화' }))
     await waitFor(() => expect(server.calls.deactivateUser).toEqual([['u-bob']]))
@@ -234,23 +236,23 @@ describe('RV-AD L1 — 겹친 목록 다시 받기의 늦은 답이 새 목록�
     }
     open(server, '/admin/projects')
     const table = await screen.findByLabelText('프로젝트', { selector: 'table' })
-    choose(table, '고아', 'owner 넘기기')
-    const dialog = await screen.findByRole('dialog', { name: 'owner 넘기기' })
-    const pick = (await within(dialog).findByLabelText('새 owner')) as HTMLSelectElement
+    choose(table, '고아', '소유자 지정')
+    const dialog = await screen.findByRole('dialog', { name: '소유자 지정' })
+    const pick = (await within(dialog).findByLabelText('새 소유자')) as HTMLSelectElement
     fireEvent.change(pick, { target: { value: 'u-bob' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'owner 로 만들기' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: '지정' }))
     // 보낸 채 닫는다 — 닫기의 다시 받기는 넘기기가 커밋되기 전의 표를 읽는다.
     holdNext = true
     fireEvent.click(within(dialog).getByRole('button', { name: '취소' }))
     await waitFor(() => expect(held).toHaveLength(1))
     await act(async () => transfer.resolve())
-    await screen.findByText(`«${isolate('고아')}» — owner 를 넘겼습니다(${isolate('밥')}).`)
+    await screen.findByText(`‘${isolate('고아')}’ 프로젝트의 소유자를 지정했습니다(${isolate('밥')}).`)
     await act(async () => held[0]!.release())
     await new Promise((done) => setTimeout(done, 20))
     const shown = within(screen.getByLabelText('프로젝트', { selector: 'table' }))
     expect({
       server: server.projects[0]!.hasActiveOwner,
-      warning: screen.queryByText(/활성 owner 가 없는 프로젝트/) !== null,
+      warning: screen.queryByText(/활성 소유자가 없는 프로젝트가/) !== null,
       menu: shown.queryByRole('button', { name: '고아 더 보기' }) !== null,
     }).toEqual({ server: true, warning: false, menu: false })
   })

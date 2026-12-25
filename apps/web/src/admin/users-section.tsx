@@ -30,10 +30,10 @@ import { LinkReveal, linkUrl } from './link-reveal'
 import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '사용자 목록을 불러오지 못했습니다'
-const WRITE_FAILURE = '사용자를 바꾸지 못했습니다'
+const WRITE_FAILURE = '사용자를 변경하지 못했습니다'
 export const NO_MATCH = '검색 결과가 없습니다'
 /** 비활성화 상자의 첫 경고 — 설계 «비활성화하면 같은 트랜잭션에서 …». */
-export const CUT_NOW = '로그인 · 세션 · API 토큰이 바로 끊깁니다.'
+export const CUT_NOW = '모든 기기에서 바로 로그아웃되며 API 토큰도 쓸 수 없습니다.'
 
 type StatusFilter = 'all' | 'active' | 'inactive'
 const STATUS_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
@@ -98,11 +98,11 @@ export function UsersSection(): ReactElement {
     setReveal(null)
     const created = await write<CreatedResetLink>(
       () => api.createResetLink(user.id),
-      () => `${isolate(user.name)} — 비밀번호 재설정 링크를 만들었습니다. 24 시간 · 한 번 쓸 수 있습니다.`,
+      () => `${isolate(user.name)} 님의 비밀번호 재설정 링크를 만들었습니다. 24시간 안에 한 번만 쓸 수 있습니다.`,
     )
     if (created !== null) {
       setReveal({
-        title: `${isolate(user.name)}의 비밀번호 재설정 링크`,
+        title: `${isolate(user.name)} 님의 비밀번호 재설정 링크`,
         url: linkUrl('reset', created.token),
         expiresAt: created.expiresAt,
       })
@@ -119,7 +119,7 @@ export function UsersSection(): ReactElement {
           onSelect: () =>
             void write(
               () => api.activateUser(user.id),
-              () => `${isolate(user.name)} — 다시 활성화했습니다. 일반 사용자로 돌아옵니다.`,
+              () => `${isolate(user.name)} 님을 일반 사용자로 다시 활성화했습니다.`,
             ),
         },
       ]
@@ -139,7 +139,7 @@ export function UsersSection(): ReactElement {
             onSelect: () =>
               void write(
                 () => api.grantInstanceAdmin(user.id),
-                () => `${isolate(user.name)} — 관리자로 지정했습니다.`,
+                () => `${isolate(user.name)} 님을 관리자로 지정했습니다.`,
               ),
           },
       {
@@ -209,9 +209,9 @@ export function UsersSection(): ReactElement {
               <Cell>{`${user.projectCount}개`}</Cell>
               <Cell>
                 <When iso={user.createdAt} />
-                {user.invite !== null && <Text as="div" size="sm" color="muted">{`초대 «${isolate(user.invite.name)}»`}</Text>}
+                {user.invite !== null && <Text as="div" size="sm" color="muted">{`초대 ‘${isolate(user.invite.name)}’`}</Text>}
               </Cell>
-              <Cell>{user.lastSeenAt === null ? '없음' : <When iso={user.lastSeenAt} />}</Cell>
+              <Cell>{user.lastSeenAt === null ? '-' : <When iso={user.lastSeenAt} />}</Cell>
               <Cell align="end" nowrap label="">
                 <ActionMenu label={`${user.name} 더 보기`} items={rowItems(user)} />
               </Cell>
@@ -228,7 +228,7 @@ export function UsersSection(): ReactElement {
           setDone(null)
           setFailure(null)
           setReveal({
-            title: `초대 링크 «${isolate(created.invite.name)}»`,
+            title: `초대 링크 ‘${isolate(created.invite.name)}’`,
             url: linkUrl('invite', created.token),
             expiresAt: created.invite.expiresAt,
           })
@@ -246,13 +246,15 @@ export function UsersSection(): ReactElement {
               void write(
                 () => api.deactivateUser(user.id),
                 (result) =>
-                  `${isolate(user.name)} — 비활성화했습니다. 거둔 링크 ${result.revokedLinks}개 · 활성 owner 가 없어진 프로젝트 ${result.ownerlessProjects}개` +
-                  (result.ownerlessProjects > 0 ? ' — 관리자 › 프로젝트에서 owner 를 넘기세요.' : '.'),
+                  `${isolate(user.name)} 님을 비활성화했습니다.` +
+                  (result.ownerlessProjects > 0
+                    ? ` 활성 소유자가 없는 프로젝트가 ${result.ownerlessProjects}개 생겼습니다. 관리자 › 프로젝트에서 소유자를 지정하세요.`
+                    : ''),
               )
             } else {
               void write(
                 () => api.revokeInstanceAdmin(user.id),
-                (result) => `${isolate(user.name)} — 관리자 권한을 해제했습니다. 거둔 링크 ${result.revokedLinks}개.`,
+                (result) => `${isolate(user.name)} 님의 관리자 권한을 해제했습니다.`,
               )
             }
           }}
@@ -273,20 +275,18 @@ function AskUser(props: { asking: Asking; busy: boolean; onClose: () => void; on
         if (!open) props.onClose()
       }}
       tone="danger"
-      title={label}
+      title={kind === 'deactivate' ? '사용자를 비활성화할까요?' : '관리자 권한을 해제할까요?'}
       description={
         kind === 'deactivate'
-          ? `${isolate(user.name)}(${isolate(user.email)}) 계정을 비활성화합니다. ${CUT_NOW}`
-          : `${isolate(user.name)}(${isolate(user.email)})의 관리자 권한을 해제합니다.`
+          ? `${isolate(user.name)}(${isolate(user.email)}) 계정이 ${CUT_NOW}`
+          : `${isolate(user.name)}(${isolate(user.email)}) 계정이 관리자 메뉴를 쓸 수 없게 됩니다.`
       }
       confirmLabel={label}
       isConfirmDisabled={props.busy}
       onConfirm={props.onConfirm}
     >
-      <Text as="p">이 사람이 만든 아직 쓸 수 있는 초대 · 재설정 링크를 함께 거둡니다.</Text>
-      {kind === 'deactivate' && user.isInstanceAdmin && (
-        <Text as="p">관리자 권한도 지웁니다 — 다시 활성화하면 일반 사용자로 돌아옵니다.</Text>
-      )}
+      <Text as="p">이 사용자가 만든 초대 링크와 재설정 링크도 폐기됩니다.</Text>
+      {kind === 'deactivate' && user.isInstanceAdmin && <Text as="p">관리자 권한도 해제됩니다. 다시 활성화해도 복구되지 않습니다.</Text>}
       {kind === 'deactivate' && <LastOwnerCount userId={user.id} />}
     </AskDialog>
   )
@@ -316,12 +316,12 @@ function LastOwnerCount(props: { userId: string }): ReactElement {
 
   const text =
     count === 'loading'
-      ? '이 사람이 마지막 활성 owner 인 프로젝트를 세는 중…'
+      ? '소유한 프로젝트를 확인하는 중'
       : count === 'failed'
-        ? '이 사람이 마지막 활성 owner 인 프로젝트를 세지 못했습니다.'
+        ? '활성 소유자가 없어지는 프로젝트가 있는지 확인하지 못했습니다.'
         : count === 0
-          ? '이 사람이 마지막 활성 owner 인 프로젝트는 없습니다.'
-          : `이 사람이 마지막 활성 owner 인 프로젝트 ${count}개 — 관리자 › 프로젝트에서 owner 를 넘기세요.`
+          ? '활성 소유자가 없어지는 프로젝트는 없습니다.'
+          : `프로젝트 ${count}개에 활성 소유자가 없어집니다. 관리자 › 프로젝트에서 소유자를 지정하세요.`
   return (
     <Text as="p" role="status">
       {text}

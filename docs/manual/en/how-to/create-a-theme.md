@@ -11,7 +11,7 @@ The server ships one built-in theme, **기본테마** (default theme). Each proj
 ## 1. Get the starter project
 
 1. Sign in as the instance admin and open **테마** (Themes) in the left sidebar.
-2. Select **스타터 템플릿 받기** (Download starter template) and unzip `wirebound-theme-starter.zip`.
+2. Select **스타터 템플릿 다운로드** (Download starter template) and unzip `wirebound-theme-starter.zip`.
 3. Install the dependencies in the unzipped folder.
 
    ```bash
@@ -49,7 +49,7 @@ If the manifest has problems, the build prints one reason per line and writes no
 
 ## 4. Upload and use it
 
-1. Open **테마** (Themes) again and select **테마 패키지 올리기** (Upload theme package). Choose the `.wbtheme` file.
+1. Open **테마** (Themes) again and select **테마 업로드** (Upload theme package). Choose the `.wbtheme` file.
 2. In a project, open **설정** (Settings) › **테마** (Theme) and pick the new theme and version.
 
 You cannot upload the same version twice. Raise `version` in `theme.config.ts` every time you change the theme.

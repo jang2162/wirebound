@@ -45,10 +45,8 @@ describe.skipIf(!전제.ok)('관리자 화면에서 올리고 설정에서 바�
       await a.page.goto('/')
       await a.page.getByRole('navigation', { name: '관리자' }).getByRole('link', { name: '테마', exact: true }).click()
       await a.page.getByRole('heading', { name: '테마 관리' }).waitFor()
-      await a.page
-        .getByLabel('테마 패키지 올리기')
-        .setInputFiles({ name: 'sample-1.0.0.wbtheme', mimeType: '', buffer: Buffer.from(bytes) })
-      await a.page.getByText('sample@1.0.0 을 올렸습니다').waitFor()
+      await a.page.getByLabel('테마 업로드').setInputFiles({ name: 'sample-1.0.0.wbtheme', mimeType: '', buffer: Buffer.from(bytes) })
+      await a.page.getByText('업로드했습니다: sample@1.0.0').waitFor()
       await a.page.getByRole('region', { name: 'sample' }).waitFor()
 
       await b.page.goto(`/projects/${project.id}/pages/${project.first}`)
@@ -63,10 +61,10 @@ describe.skipIf(!전제.ok)('관리자 화면에서 올리고 설정에서 바�
       await a.page.goto(`/projects/${project.id}/settings?section=theme`)
       const section = a.page.getByRole('region', { name: '테마' })
       await section.getByLabel('테마', { exact: true }).selectOption('sample')
-      const confirm = section.getByRole('group', { name: '테마 바꾸기 확인' })
+      const confirm = section.getByRole('group', { name: '테마 변경 확인' })
       // 새 프로젝트는 토큰이 비었다 — 이을 것도 버릴 것도 없고 sample 의 토큰 하나가 기본값으로 선다.
-      await confirm.getByText('이어짐 0 · 버려짐 0 · 기본값 1').waitFor()
-      await confirm.getByRole('button', { name: '바꾸기' }).click()
+      await confirm.getByText('토큰 유지 0 · 삭제 0 · 기본값 1').waitFor()
+      await confirm.getByRole('button', { name: '변경' }).click()
       await section.getByText('샘플 sample@1.0.0').waitFor()
 
       await poll(

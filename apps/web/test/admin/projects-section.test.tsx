@@ -49,24 +49,24 @@ function rowOf(name: string): HTMLElement {
 }
 
 describe('관리자 › 프로젝트', () => {
-  it('«활성 owner 가 없는 프로젝트 N» 경고 · 그것만 보는 거름 · 비활성 owner 표지', async () => {
+  it('«활성 소유자가 없는 프로젝트가 N» 경고 · 그것만 보는 거름 · 비활성 owner 표지', async () => {
     await open(server())
-    expect(screen.getByText('활성 owner 가 없는 프로젝트 2개 — 줄의 «…» 에서 owner 를 넘기세요.')).toBeTruthy()
+    expect(screen.getByText('활성 소유자가 없는 프로젝트가 2개 있습니다. 더 보기 메뉴에서 소유자를 지정하세요.')).toBeTruthy()
     expect(names()).toEqual(['내 프로젝트', '주인 없음', '남의 것', '빈 owner'].map(isolate))
-    fireEvent.click(screen.getByLabelText('활성 owner 가 없는 것만'))
+    fireEvent.click(screen.getByLabelText('활성 소유자가 없는 프로젝트만'))
     expect(names()).toEqual(['주인 없음', '빈 owner'].map(isolate))
     const cells = [...rowOf('주인 없음').querySelectorAll('td')].map((td) => td.textContent)
-    expect(cells.slice(1, 4)).toEqual(['p-orphan', `${isolate('떠난사람')}비활성활성 owner 없음`, '3명'])
-    expect([...rowOf('빈 owner').querySelectorAll('td')][2]!.textContent).toBe('없음활성 owner 없음')
+    expect(cells.slice(1, 4)).toEqual(['p-orphan', `${isolate('떠난사람')}비활성활성 소유자 없음`, '3명'])
+    expect([...rowOf('빈 owner').querySelectorAll('td')][2]!.textContent).toBe('-활성 소유자 없음')
   })
 
   it('경고는 모두 활성 owner 가 있으면 안 선다', async () => {
     const at = adminServer({ projects: [adminProject('p-mine', '내 프로젝트')], mine: ['p-mine'] })
     await open(at)
-    expect(screen.queryByText(/활성 owner 가 없는 프로젝트/)).toBeNull()
+    expect(screen.queryByText(/활성 소유자가 없는 프로젝트가/)).toBeNull()
   })
 
-  it('«owner 넘기기» 는 활성 owner 가 없는 줄에만 있다', async () => {
+  it('«소유자 지정» 는 활성 owner 가 없는 줄에만 있다', async () => {
     await open(server())
     expect(within(rowOf('주인 없음')).queryByRole('button', { name: '주인 없음 더 보기' })).not.toBeNull()
     expect(within(rowOf('빈 owner')).queryByRole('button', { name: '빈 owner 더 보기' })).not.toBeNull()
@@ -85,18 +85,18 @@ describe('관리자 › 프로젝트', () => {
     const at = server()
     await open(at)
     fireEvent.click(within(rowOf('주인 없음')).getByRole('button', { name: '주인 없음 더 보기' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'owner 넘기기' }))
-    const dialog = await screen.findByRole('dialog', { name: 'owner 넘기기' })
-    const pick = (await within(dialog).findByLabelText('새 owner')) as HTMLSelectElement
+    fireEvent.click(screen.getByRole('menuitem', { name: '소유자 지정' }))
+    const dialog = await screen.findByRole('dialog', { name: '소유자 지정' })
+    const pick = (await within(dialog).findByLabelText('새 소유자')) as HTMLSelectElement
     expect([...pick.options].map((option) => option.textContent)).toEqual([
-      '고르세요',
-      `${isolate(ME.name)} (${isolate('u-me@example.com')}) — 나`,
+      '사용자 선택',
+      `${isolate(ME.name)} (${isolate('u-me@example.com')}) (나)`,
       `${isolate('밥')} (${isolate('u-bob@example.com')})`,
     ])
-    expect((within(dialog).getByRole('button', { name: 'owner 로 만들기' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(dialog).getByRole('button', { name: '지정' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(pick, { target: { value: ME.id } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'owner 로 만들기' }))
-    await screen.findByText(`«${isolate('주인 없음')}» — owner 를 넘겼습니다(${isolate(ME.name)}).`)
+    fireEvent.click(within(dialog).getByRole('button', { name: '지정' }))
+    await screen.findByText(`‘${isolate('주인 없음')}’ 프로젝트의 소유자를 지정했습니다(${isolate(ME.name)}).`)
     expect(at.calls.transferProjectOwner).toEqual([['p-orphan', ME.id]])
     await waitFor(() => expect(within(rowOf('주인 없음')).queryByRole('button')).toBeNull())
   })
@@ -106,10 +106,10 @@ describe('관리자 › 프로젝트', () => {
     at.refuse.transferProjectOwner = conflict('이 프로젝트에는 이미 활성 owner 가 있습니다')
     await open(at)
     fireEvent.click(within(rowOf('주인 없음')).getByRole('button', { name: '주인 없음 더 보기' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'owner 넘기기' }))
-    const dialog = await screen.findByRole('dialog', { name: 'owner 넘기기' })
-    fireEvent.change(await within(dialog).findByLabelText('새 owner'), { target: { value: 'u-bob' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'owner 로 만들기' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '소유자 지정' }))
+    const dialog = await screen.findByRole('dialog', { name: '소유자 지정' })
+    fireEvent.change(await within(dialog).findByLabelText('새 소유자'), { target: { value: 'u-bob' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: '지정' }))
     expect((await within(dialog).findByRole('alert')).textContent).toBe('이 프로젝트에는 이미 활성 owner 가 있습니다')
     // 그 사이 남이 넘겼다 — 닫으면 다시 받은 목록에서 그 줄의 «…» 가 사라진다.
     at.projects = at.projects.map((p) => (p.id === 'p-orphan' ? { ...p, hasActiveOwner: true } : p))

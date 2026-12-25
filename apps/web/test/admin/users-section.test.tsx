@@ -71,13 +71,13 @@ describe('관리자 › 사용자 — 표', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
-    ).toEqual(['이름', '이메일', '상태', '프로젝트', '가입', '마지막 접속', '행동'])
+    ).toEqual(['이름', '이메일', '상태', '프로젝트', '가입', '마지막 접속', '작업'])
     const bob = [...row(table, '밥').querySelectorAll('td')].map((td) => td.textContent)
     expect(bob.slice(1, 4)).toEqual([isolate('u-bob@example.com'), '활성', '2개'])
-    expect(bob[4]).toContain(`초대 «${isolate('디자인팀')}»`)
+    expect(bob[4]).toContain(`초대 ‘${isolate('디자인팀')}’`)
     expect(bob[4]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
     expect(bob[5]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
-    expect([...row(table, '캐럴').querySelectorAll('td')][5]!.textContent).toBe('없음')
+    expect([...row(table, '캐럴').querySelectorAll('td')][5]!.textContent).toBe('-')
     expect([...row(table, '캐럴').querySelectorAll('td')][0]!.textContent).toBe(`${isolate('캐럴')}관리자`)
     expect([...row(table, '밥').querySelectorAll('td')][0]!.textContent).toBe(isolate('밥'))
   })
@@ -125,10 +125,10 @@ describe('관리자 › 사용자 — 비활성화', () => {
     const server = people()
     const table = await open(server)
     choose(table, '밥', '비활성화')
-    const dialog = await findAsk('비활성화')
+    const dialog = await findAsk('사용자를 비활성화할까요?')
     expect(within(dialog).getByText(new RegExp(CUT_NOW.replace(/[.]/g, '\\.')))).toBeTruthy()
     // «밥 혼자» 는 밥이 하나뿐인 활성 owner · «둘» 은 캐럴이 남는다 — 1.
-    await within(dialog).findByText('이 사람이 마지막 활성 owner 인 프로젝트 1개 — 관리자 › 프로젝트에서 owner 를 넘기세요.')
+    await within(dialog).findByText('프로젝트 1개에 활성 소유자가 없어집니다. 관리자 › 프로젝트에서 소유자를 지정하세요.')
     expect(server.calls.deactivateUser).toEqual([])
   })
 
@@ -137,10 +137,10 @@ describe('관리자 › 사용자 — 비활성화', () => {
     server.counts = { revokedLinks: 2, ownerlessProjects: 1 }
     const table = await open(server)
     choose(table, '밥', '비활성화')
-    const dialog = await findAsk('비활성화')
+    const dialog = await findAsk('사용자를 비활성화할까요?')
     fireEvent.click(within(dialog).getByRole('button', { name: '비활성화' }))
     await screen.findByText(
-      `${isolate('밥')} — 비활성화했습니다. 거둔 링크 2개 · 활성 owner 가 없어진 프로젝트 1개 — 관리자 › 프로젝트에서 owner 를 넘기세요.`,
+      `${isolate('밥')} 님을 비활성화했습니다. 활성 소유자가 없는 프로젝트가 1개 생겼습니다. 관리자 › 프로젝트에서 소유자를 지정하세요.`,
     )
     expect(server.calls.deactivateUser).toEqual([[BOB.id]])
     await waitFor(() =>
@@ -153,7 +153,7 @@ describe('관리자 › 사용자 — 비활성화', () => {
     const server = people()
     const table = await open(server)
     choose(table, '밥', '비활성화')
-    const dialog = await findAsk('비활성화')
+    const dialog = await findAsk('사용자를 비활성화할까요?')
     press(within(dialog).getByRole('button', { name: '비활성화' }), 2)
     expect(server.calls.deactivateUser).toEqual([])
   })
@@ -163,7 +163,7 @@ describe('관리자 › 사용자 — 비활성화', () => {
     server.refuse.deactivateUser = conflict('활성 관리자가 한 명 남습니다 — 다른 사람을 먼저 관리자로 지정하세요')
     const table = await open(server)
     choose(table, '캐럴', '비활성화')
-    fireEvent.click(within(await findAsk('비활성화')).getByRole('button', { name: '비활성화' }))
+    fireEvent.click(within(await findAsk('사용자를 비활성화할까요?')).getByRole('button', { name: '비활성화' }))
     expect((await screen.findByRole('alert')).textContent).toBe('활성 관리자가 한 명 남습니다 — 다른 사람을 먼저 관리자로 지정하세요')
   })
 })
@@ -174,18 +174,18 @@ describe('관리자 › 사용자 — 지정 · 해제 · 다시 활성화', () 
     server.counts = { revokedLinks: 3, ownerlessProjects: 0 }
     const table = await open(server)
     choose(table, '캐럴', '관리자 해제')
-    const dialog = await findAsk('관리자 해제')
+    const dialog = await findAsk('관리자 권한을 해제할까요?')
     expect(server.calls.revokeInstanceAdmin).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: '관리자 해제' }))
-    await screen.findByText(`${isolate('캐럴')} — 관리자 권한을 해제했습니다. 거둔 링크 3개.`)
+    await screen.findByText(`${isolate('캐럴')} 님의 관리자 권한을 해제했습니다.`)
     expect(server.calls.revokeInstanceAdmin).toEqual([[CAROL.id]])
 
     choose(screen.getByLabelText('사용자', { selector: 'table' }), '밥', '관리자로 지정')
-    await screen.findByText(`${isolate('밥')} — 관리자로 지정했습니다.`)
+    await screen.findByText(`${isolate('밥')} 님을 관리자로 지정했습니다.`)
     expect(server.calls.grantInstanceAdmin).toEqual([[BOB.id]])
 
     choose(screen.getByLabelText('사용자', { selector: 'table' }), '데이브', '다시 활성화')
-    await screen.findByText(`${isolate('데이브')} — 다시 활성화했습니다. 일반 사용자로 돌아옵니다.`)
+    await screen.findByText(`${isolate('데이브')} 님을 일반 사용자로 다시 활성화했습니다.`)
     expect(server.calls.activateUser).toEqual([[DAVE.id]])
   })
 })
@@ -195,7 +195,7 @@ describe('관리자 › 사용자 — 재설정 링크', () => {
     const server = people()
     const table = await open(server)
     choose(table, '밥', '재설정 링크 만들기')
-    const reveal = await screen.findByRole('region', { name: `${isolate('밥')}의 비밀번호 재설정 링크` })
+    const reveal = await screen.findByRole('region', { name: `${isolate('밥')} 님의 비밀번호 재설정 링크` })
     const url = (within(reveal).getByLabelText('링크') as HTMLInputElement).value
     expect(url).toBe(`${window.location.origin}/reset/reset-token-u-bob`)
     expect(within(reveal).getByText(LINK_ONCE)).toBeTruthy()
@@ -208,7 +208,7 @@ describe('관리자 › 사용자 — 재설정 링크', () => {
     expect(window.location.href.includes('reset-token')).toBe(false)
     // 닫으면 사라진다 — 다시 볼 길이 없다.
     fireEvent.click(within(reveal).getByRole('button', { name: '닫기' }))
-    expect(screen.queryByRole('region', { name: `${isolate('밥')}의 비밀번호 재설정 링크` })).toBeNull()
+    expect(screen.queryByRole('region', { name: `${isolate('밥')} 님의 비밀번호 재설정 링크` })).toBeNull()
   })
 
   it('409(비활성 대상)는 서버 문장 — 링크를 안 보인다', async () => {
@@ -227,9 +227,9 @@ describe('관리자 › 사용자 — «초대 링크 만들기»', () => {
     await open(server)
     fireEvent.click(screen.getByRole('button', { name: '초대 링크 만들기' }))
     const dialog = await screen.findByRole('dialog', { name: '초대 링크 만들기' })
-    fireEvent.change(within(dialog).getByLabelText('이름(메모)'), { target: { value: '영업팀' } })
+    fireEvent.change(within(dialog).getByLabelText('이름(받을 사람을 구분하는 메모)'), { target: { value: '영업팀' } })
     fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
-    const reveal = await screen.findByRole('region', { name: `초대 링크 «${isolate('영업팀')}»` })
+    const reveal = await screen.findByRole('region', { name: `초대 링크 ‘${isolate('영업팀')}’` })
     expect((within(reveal).getByLabelText('링크') as HTMLInputElement).value).toBe(`${window.location.origin}/invite/invite-token-i-1`)
     expect(server.calls.createInvite).toEqual([[{ name: '영업팀', kind: 'single', expiresInDays: 7 }]])
   })

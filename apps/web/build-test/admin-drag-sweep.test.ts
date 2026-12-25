@@ -303,10 +303,10 @@ describe.skipIf(!전제.ok)('기본테마 — 끄는 동안 캔버스가 안 멈
 
   async function grabCard(page: Page, type: string): Promise<void> {
     if ((await page.getByRole('region', { name: '컴포넌트 목록' }).count()) === 0) {
-      await page.getByRole('contentinfo', { name: '하단 바' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
+      await page.getByRole('contentinfo', { name: '상태 표시줄' }).getByRole('button', { name: '컴포넌트', exact: true }).click()
       await page.getByRole('region', { name: '컴포넌트 목록' }).waitFor()
     }
-    await page.getByRole('searchbox', { name: '컴포넌트 찾기' }).fill(type)
+    await page.getByRole('searchbox', { name: '컴포넌트 검색' }).fill(type)
     const card = page.locator(`[data-wb-palette-card="${type}"]`)
     await card.waitFor()
     const box = (await card.boundingBox())!

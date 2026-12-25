@@ -22,7 +22,7 @@ import { matchesText, Outcome, useAdminList, When } from './admin-screen'
 import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '프로젝트 목록을 불러오지 못했습니다'
-const WRITE_FAILURE = 'owner 를 넘기지 못했습니다'
+const WRITE_FAILURE = '소유자를 지정하지 못했습니다'
 const USERS_FAILURE = '사용자 목록을 불러오지 못했습니다'
 export const NO_MATCH = '검색 결과가 없습니다'
 
@@ -65,7 +65,7 @@ export function ProjectsSection(): ReactElement {
     <>
       {missing > 0 && (
         <Alert color="warn" live="polite">
-          {`활성 owner 가 없는 프로젝트 ${missing}개 — 줄의 «…» 에서 owner 를 넘기세요.`}
+          {`활성 소유자가 없는 프로젝트가 ${missing}개 있습니다. 더 보기 메뉴에서 소유자를 지정하세요.`}
         </Alert>
       )}
       <div className="wb-page-bar">
@@ -78,7 +78,7 @@ export function ProjectsSection(): ReactElement {
           />
         </Field>
         <Checkbox className="wb-bar-check" isSelected={ownerless} onChange={setOwnerless}>
-          활성 owner 가 없는 것만
+          활성 소유자가 없는 프로젝트만
         </Checkbox>
       </div>
       <Outcome done={done} failure={failure?.kind === 'message' ? failure.message : null} stale={stale} />
@@ -101,7 +101,7 @@ export function ProjectsSection(): ReactElement {
               <Cell wide>{project.slug}</Cell>
               <Cell>
                 {project.owners.length === 0
-                  ? '없음'
+                  ? '-'
                   : project.owners.map((owner, index) => (
                       <span key={owner.id}>
                         {index > 0 && ' · '}
@@ -111,7 +111,7 @@ export function ProjectsSection(): ReactElement {
                     ))}
                 {!project.hasActiveOwner && (
                   <Text as="div" size="sm" color="muted">
-                    활성 owner 없음
+                    활성 소유자 없음
                   </Text>
                 )}
               </Cell>
@@ -123,7 +123,7 @@ export function ProjectsSection(): ReactElement {
                 {!project.hasActiveOwner && (
                   <ActionMenu
                     label={`${project.name} 더 보기`}
-                    items={[{ key: 'owner', label: 'owner 넘기기', icon: ICONS.transferOwner, onSelect: () => setMoving(project) }]}
+                    items={[{ key: 'owner', label: '소유자 지정', icon: ICONS.transferOwner, onSelect: () => setMoving(project) }]}
                   />
                 )}
               </Cell>
@@ -183,7 +183,7 @@ function OwnerDialog(props: { project: AdminProject; onClose: () => void; onDone
     setProblem(null)
     try {
       await api.transferProjectOwner(props.project.id, picked)
-      props.onDone(`«${isolate(props.project.name)}» — owner 를 넘겼습니다(${isolate(target?.name ?? '')}).`)
+      props.onDone(`‘${isolate(props.project.name)}’ 프로젝트의 소유자를 지정했습니다(${isolate(target?.name ?? '')}).`)
     } catch (caught) {
       setProblem(toFailure(caught, WRITE_FAILURE))
       setBusy(false)
@@ -193,7 +193,7 @@ function OwnerDialog(props: { project: AdminProject; onClose: () => void; onDone
   if (problem !== null && problem.kind === 'signed-out') return <SignedOut />
 
   return (
-    <ShellDialog open title="owner 넘기기" onClose={props.onClose} describedBy={sentence}>
+    <ShellDialog open title="소유자 지정" onClose={props.onClose} describedBy={sentence}>
       <form
         className="wb-page-stack"
         onSubmit={(event) => {
@@ -202,9 +202,9 @@ function OwnerDialog(props: { project: AdminProject; onClose: () => void; onDone
         }}
       >
         <Text as="p" id={sentence}>
-          {`«${isolate(props.project.name)}» 의 owner 로 만들 사람을 고르세요. 멤버가 아니면 owner 로 넣고, 멤버면 owner 로 올립니다.`}
+          {`‘${isolate(props.project.name)}’ 프로젝트의 소유자로 지정할 사용자를 선택하세요. 멤버가 아니면 멤버로 추가됩니다.`}
         </Text>
-        <Text as="p">비활성 owner 는 그대로 남습니다 — 그 사람을 다시 활성화하면 owner 로 돌아옵니다.</Text>
+        <Text as="p">비활성 소유자의 역할은 유지됩니다. 다시 활성화하면 소유자 권한을 되찾습니다.</Text>
         {users === 'loading' && <Loading />}
         {users === 'failed' && (
           <Alert color="danger" live="assertive">
@@ -213,12 +213,12 @@ function OwnerDialog(props: { project: AdminProject; onClose: () => void; onDone
         )}
         {Array.isArray(users) && (
           <>
-            <Field label="새 owner">
+            <Field label="새 소유자">
               <NativeSelect value={picked} disabled={busy} onChange={(event) => setPicked(event.target.value)}>
-                <option value="">고르세요</option>
+                <option value="">사용자 선택</option>
                 {users.map((user) => (
                   <option key={user.id} value={user.id}>
-                    {`${isolate(user.name)} (${isolate(user.email)})${user.id === me?.id ? ' — 나' : ''}`}
+                    {`${isolate(user.name)} (${isolate(user.email)})${user.id === me?.id ? ' (나)' : ''}`}
                   </option>
                 ))}
               </NativeSelect>
@@ -235,7 +235,7 @@ function OwnerDialog(props: { project: AdminProject; onClose: () => void; onDone
             취소
           </Button>
           <Button type="submit" disabled={busy || picked === ''}>
-            owner 로 만들기
+            지정
           </Button>
         </div>
       </form>

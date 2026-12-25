@@ -46,29 +46,29 @@ function lines(): string[][] {
 const LINES: [AuditEntry, string][] = [
   [
     entry('1', 'invite.create', { invite: { id: 'i', name: '디자인팀' }, detail: { kind: 'multi', expiresInDays: 7 } }),
-    `초대 링크 만듦 — «${isolate('디자인팀')}» · 여러 명 · 7일`,
+    `초대 링크 생성: ‘${isolate('디자인팀')}’ · 여러 명 · 7일`,
   ],
-  [entry('2', 'invite.revoke', { invite: { id: 'i', name: '디자인팀' } }), `초대 링크 거둠 — «${isolate('디자인팀')}»`],
+  [entry('2', 'invite.revoke', { invite: { id: 'i', name: '디자인팀' } }), `초대 링크 폐기: ‘${isolate('디자인팀')}’`],
   [
     entry('3', 'invite.signup', { invite: { id: 'i', name: '디자인팀' }, targetUser: KIM }),
-    `초대 링크로 가입 — «${isolate('디자인팀')}» · ${KIM_LINE}`,
+    `초대 링크로 가입: ‘${isolate('디자인팀')}’ · ${KIM_LINE}`,
   ],
-  [entry('4', 'reset.create', { targetUser: KIM }), `재설정 링크 만듦 — ${KIM_LINE}`],
-  [entry('5', 'reset.use', { targetUser: KIM }), `재설정 링크로 비밀번호 바꿈 — ${KIM_LINE}`],
+  [entry('4', 'reset.create', { targetUser: KIM }), `재설정 링크 생성: ${KIM_LINE}`],
+  [entry('5', 'reset.use', { targetUser: KIM }), `재설정 링크로 비밀번호 변경: ${KIM_LINE}`],
   [
     entry('6', 'user.deactivate', { targetUser: KIM, detail: { revokedLinks: 2, wasAdmin: true } }),
-    `비활성화 — ${KIM_LINE} · 거둔 링크 2개 · 관리자였음`,
+    `비활성화: ${KIM_LINE} · 폐기한 링크 2개 · 이전 관리자`,
   ],
-  [entry('7', 'user.activate', { targetUser: KIM }), `다시 활성화 — ${KIM_LINE}`],
-  [entry('8', 'admin.grant', { targetUser: KIM }), `관리자로 지정 — ${KIM_LINE}`],
-  [entry('9', 'admin.revoke', { targetUser: KIM, detail: { revokedLinks: 0 } }), `관리자 해제 — ${KIM_LINE} · 거둔 링크 0개`],
+  [entry('7', 'user.activate', { targetUser: KIM }), `다시 활성화: ${KIM_LINE}`],
+  [entry('8', 'admin.grant', { targetUser: KIM }), `관리자로 지정: ${KIM_LINE}`],
+  [entry('9', 'admin.revoke', { targetUser: KIM, detail: { revokedLinks: 0 } }), `관리자 해제: ${KIM_LINE}`],
   [
     entry('10', 'project.owner', { targetUser: KIM, project: { id: 'p', name: '콘솔' } }),
-    `owner 넘김 — «${isolate('콘솔')}» → ${KIM_LINE}`,
+    `소유자 지정: ‘${isolate('콘솔')}’ → ${KIM_LINE}`,
   ],
-  [entry('11', 'theme.upload', { detail: { themeId: 'acme', version: '1.0.0', name: 'Acme' } }), '테마 올림 — acme@1.0.0'],
-  [entry('12', 'theme.hide', { detail: { themeId: 'acme', version: '1.0.0' } }), '테마 판 숨김 — acme@1.0.0'],
-  [entry('13', 'theme.unhide', { detail: { themeId: 'acme', version: '1.0.0' } }), '테마 판 되살림 — acme@1.0.0'],
+  [entry('11', 'theme.upload', { detail: { themeId: 'acme', version: '1.0.0', name: 'Acme' } }), '테마 업로드: acme@1.0.0'],
+  [entry('12', 'theme.hide', { detail: { themeId: 'acme', version: '1.0.0' } }), '테마 버전 숨김: acme@1.0.0'],
+  [entry('13', 'theme.unhide', { detail: { themeId: 'acme', version: '1.0.0' } }), '테마 버전 숨김 해제: acme@1.0.0'],
 ]
 
 describe('관리자 › 기록 — 행동마다 한 줄', () => {
@@ -97,8 +97,8 @@ describe('관리자 › 기록 — 화면', () => {
     await open(at)
     await screen.findByLabelText('기록', { selector: 'table' })
     expect(lines()).toEqual([
-      [isolate(ME.name), `관리자로 지정 — ${KIM_LINE}`],
-      [CLI_ACTOR, `관리자 해제 — ${KIM_LINE} · 거둔 링크 0개`],
+      [isolate(ME.name), `관리자로 지정: ${KIM_LINE}`],
+      [CLI_ACTOR, `관리자 해제: ${KIM_LINE}`],
     ])
     expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull()
   })
@@ -112,7 +112,7 @@ describe('관리자 › 기록 — 화면', () => {
     await open(at)
     await screen.findByLabelText('기록', { selector: 'table' })
     fireEvent.click(screen.getByRole('button', { name: '더 보기' }))
-    await waitFor(() => expect(lines().map((l) => l[1])).toEqual(['테마 올림 — x@2', '테마 판 숨김 — x@1']))
+    await waitFor(() => expect(lines().map((l) => l[1])).toEqual(['테마 업로드: x@2', '테마 버전 숨김: x@1']))
     expect(at.calls.listAudit).toEqual([[{}], [{ before: '2026-11-01T03:04:00.123456Z' }]])
     expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull()
   })
@@ -121,9 +121,9 @@ describe('관리자 › 기록 — 화면', () => {
     const at = adminServer({ users: [adminUser(ME.id, ME.name, { isInstanceAdmin: true }), adminUser('u-kim', '김')] })
     await open(at)
     await screen.findByText(NO_ENTRIES)
-    fireEvent.change(screen.getByLabelText('행동'), { target: { value: 'user.deactivate' } })
+    fireEvent.change(screen.getByLabelText('작업'), { target: { value: 'user.deactivate' } })
     await waitFor(() => expect(at.calls.listAudit.at(-1)).toEqual([{ action: 'user.deactivate' }]))
-    const actor = screen.getByLabelText('사람') as HTMLSelectElement
+    const actor = screen.getByLabelText('사용자') as HTMLSelectElement
     await waitFor(() => expect(actor.options).toHaveLength(3))
     fireEvent.change(actor, { target: { value: 'u-kim' } })
     await waitFor(() => expect(at.calls.listAudit.at(-1)).toEqual([{ action: 'user.deactivate', actorId: 'u-kim' }]))

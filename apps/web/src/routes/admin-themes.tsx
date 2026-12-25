@@ -40,15 +40,15 @@ import { LoadFailed, Loading } from '../shell/page-parts'
 /** 관리자가 아닌 사람에게 — 다른 관리자 칸 넷(`admin/admin-screen.tsx`)도 같은 문장이다. */
 export const ADMIN_ONLY = '인스턴스 관리자만 볼 수 있습니다'
 const LOAD_FAILURE = '테마 목록을 불러오지 못했습니다'
-const UPLOAD_FAILURE = '테마 패키지를 올리지 못했습니다'
-const TOO_LARGE = '10 MB 를 넘습니다'
-const DUPLICATE = '같은 판이 이미 있습니다'
-const HIDE_FAILURE = '판을 바꾸지 못했습니다'
-const TEMPLATE_FAILURE = '템플릿을 받지 못했습니다'
+const UPLOAD_FAILURE = '테마 패키지를 업로드하지 못했습니다'
+const TOO_LARGE = '파일이 10MB를 넘습니다'
+const DUPLICATE = '같은 버전이 이미 있습니다'
+const HIDE_FAILURE = '버전 상태를 변경하지 못했습니다'
+const TEMPLATE_FAILURE = '템플릿을 다운로드하지 못했습니다'
 const TEMPLATE_FILE = 'wirebound-theme-starter.zip'
 const PREVIEW_FAILURE = '미리보기를 불러오지 못했습니다'
 /** 목록이 비었을 때 — 시스템 테마는 기동이 넣으므로 보통은 안 선다. */
-const NO_THEMES = '올린 테마가 없습니다'
+const NO_THEMES = '테마가 없습니다'
 
 type LoadState = { status: 'loading' } | { status: 'ready'; packages: ThemePackageSummary[] } | { status: 'failed'; failure: Failure }
 
@@ -140,7 +140,7 @@ export function AdminThemesRoute(): ReactElement {
     setUpload(null)
     try {
       const uploaded = await api.uploadThemePackage(file)
-      setUpload({ kind: 'done', text: `${uploaded.themeId}@${uploaded.version} 을 올렸습니다` })
+      setUpload({ kind: 'done', text: `업로드했습니다: ${uploaded.themeId}@${uploaded.version}` })
       await load(() => true)
       // 올린 판을 고른다 — 방금 올린 것을 곧바로 본다.
       pick({ themeId: uploaded.themeId, version: uploaded.version })
@@ -209,14 +209,14 @@ export function AdminThemesRoute(): ReactElement {
             {/* 도구 줄 — 올리기(파일 칸은 감추고 단추가 연다) · 템플릿 받기. */}
             <div className="wb-page-bar wb-page-bar-middle">
               <Button startIcon={uiIcon('uploadTheme')} disabled={busy} onClick={() => file.current?.click()}>
-                테마 패키지 올리기
+                테마 업로드
               </Button>
               <input
                 ref={file}
                 className="wb-sr"
                 type="file"
                 tabIndex={-1}
-                aria-label="테마 패키지 올리기"
+                aria-label="테마 업로드"
                 accept=".wbtheme,.zip"
                 disabled={busy}
                 onChange={(event) => {
@@ -226,7 +226,7 @@ export function AdminThemesRoute(): ReactElement {
                 }}
               />
               <Text size="sm" color="muted">
-                .wbtheme · 10 MB 까지
+                .wbtheme, 10MB까지
               </Text>
               <Button
                 className="wb-end"
@@ -235,7 +235,7 @@ export function AdminThemesRoute(): ReactElement {
                 disabled={busy}
                 onClick={() => void template()}
               >
-                스타터 템플릿 받기
+                스타터 템플릿 다운로드
               </Button>
             </div>
             {upload?.kind === 'done' && (
@@ -249,10 +249,10 @@ export function AdminThemesRoute(): ReactElement {
               </Alert>
             )}
             {upload?.kind === 'issues' && (
-              <ul className="wb-lines" aria-label="업로드를 거절한 까닭">
+              <ul className="wb-lines" aria-label="업로드하지 못한 이유">
                 {upload.issues.map((issue, index) => (
                   <li key={index}>
-                    {`${issue.path} — ${issue.message}${issue.manifestCode === undefined ? '' : ` (${issue.manifestCode})`}`}
+                    {`${issue.path}: ${issue.message}${issue.manifestCode === undefined ? '' : ` (${issue.manifestCode})`}`}
                   </li>
                 ))}
               </ul>
@@ -301,7 +301,7 @@ function ThemeList(props: { packages: readonly ThemePackageSummary[]; selected: 
               isCurrent={pkg.themeId === props.selected}
               onClick={() => props.onPick({ themeId: pkg.themeId, version: first })}
               title={<span data-wb-name="">{pkg.name}</span>}
-            >{`${pkg.themeId} · ${pkg.versions.length}판${hidden > 0 ? ` · 숨김 ${hidden}` : ''}`}</ListItem>
+            >{`${pkg.themeId} · 버전 ${pkg.versions.length}${hidden > 0 ? ` · 숨김 ${hidden}` : ''}`}</ListItem>
           )
         })}
       </List>
@@ -326,7 +326,7 @@ function ThemeDetail(props: {
           {pkg.description}
         </Text>
       )}
-      <List aria-label="판 목록" wrap divider>
+      <List aria-label="버전 목록" wrap divider>
         {pkg.versions.map((row) => (
           <ListItem
             key={row.version}
@@ -352,15 +352,15 @@ function ThemeDetail(props: {
                   size="sm"
                   color="neutral"
                   disabled={props.busy}
-                  aria-label={`${row.themeId}@${row.version} ${row.hidden ? '되살림' : '숨김'}`}
+                  aria-label={`${row.themeId}@${row.version} ${row.hidden ? '숨김 해제' : '숨기기'}`}
                   onClick={() => props.onToggle(row)}
                 >
-                  {row.hidden ? '되살림' : '숨김'}
+                  {row.hidden ? '숨김 해제' : '숨기기'}
                 </Button>
               </>
             }
           >
-            {`${sizeText(row.size)} · 올린 때 ${formatWhen(row.uploadedAt)} · ${row.uploadedBy === null ? '시스템' : row.uploadedBy.name}`}
+            {`${sizeText(row.size)} · 업로드 ${formatWhen(row.uploadedAt)} · ${row.uploadedBy === null ? '시스템' : row.uploadedBy.name}`}
           </ListItem>
         ))}
       </List>
@@ -397,8 +397,8 @@ function AdminPreview(props: { themeRef: ThemeRef }): ReactElement {
 
   return (
     <div className="wb-page-stack">
-      <Heading level={3} size="title">{`미리보기 — ${key}`}</Heading>
-      {(state === null || state.key !== key) && <Loading>미리보기를 불러오는 중…</Loading>}
+      <Heading level={3} size="title">{`${key} 미리보기`}</Heading>
+      {(state === null || state.key !== key) && <Loading>미리보기를 불러오는 중</Loading>}
       {state !== null && state.key === key && 'failure' in state && (
         <Alert color="danger" live="assertive">
           {state.failure}

@@ -95,10 +95,10 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
   async function createInviteOnScreen(page: Page, name: string): Promise<string> {
     await page.getByRole('button', { name: '초대 링크 만들기' }).click()
     const dialog = page.getByRole('dialog', { name: '초대 링크 만들기' })
-    await dialog.getByLabel('이름(메모)').fill(name)
+    await dialog.getByLabel('이름(받을 사람을 구분하는 메모)').fill(name)
     await dialog.getByRole('button', { name: '만들기' }).click()
     return page
-      .getByRole('region', { name: `초대 링크 «${isolate(name)}»` })
+      .getByRole('region', { name: `초대 링크 ‘${isolate(name)}’` })
       .getByLabel('링크')
       .inputValue()
   }
@@ -136,14 +136,14 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
         await page.goto('/admin/users')
         await userRow(page, bob.email).getByRole('button', { name: '복사밥 더 보기' }).click()
         await page.getByRole('menuitem', { name: '재설정 링크 만들기' }).click()
-        const resetBox = page.getByRole('region', { name: `${isolate('복사밥')}의 비밀번호 재설정 링크` })
+        const resetBox = page.getByRole('region', { name: `${isolate('복사밥')} 님의 비밀번호 재설정 링크` })
         const resetUrl = await resetBox.getByLabel('링크').inputValue()
         await resetBox.getByRole('button', { name: '복사' }).click()
         await resetBox.getByText('복사했습니다').waitFor()
         expect(await readClipboard()).toBe(resetUrl)
 
         const inviteUrl = await createInviteOnScreen(page, '새 팀')
-        const box = page.getByRole('region', { name: `초대 링크 «${isolate('새 팀')}»` })
+        const box = page.getByRole('region', { name: `초대 링크 ‘${isolate('새 팀')}’` })
         const clip = await readClipboard()
         const seen = {
           copiedShown: await box.getByText('복사했습니다').isVisible(),
@@ -172,7 +172,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
         if (script !== null) await context.addInitScript({ content: script })
         await page.goto('/admin/invites')
         const url = await createInviteOnScreen(page, `복사 ${variant}`)
-        const box = page.getByRole('region', { name: `초대 링크 «${isolate(`복사 ${variant}`)}»` })
+        const box = page.getByRole('region', { name: `초대 링크 ‘${isolate(`복사 ${variant}`)}’` })
         const sentinel = `sentinel-${variant}`
         await writeClipboard(sentinel)
         await page.bringToFront()
@@ -330,7 +330,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
           await userRow(page, target.email).getByRole('button', { name: 'bfcache밥 더 보기' }).click()
           await page.getByRole('menuitem', { name: '재설정 링크 만들기' }).click()
           return page
-            .getByRole('region', { name: `${isolate('bfcache밥')}의 비밀번호 재설정 링크` })
+            .getByRole('region', { name: `${isolate('bfcache밥')} 님의 비밀번호 재설정 링크` })
             .getByLabel('링크')
             .inputValue()
         },
@@ -452,10 +452,10 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
         const sentence = page
           .getByRole('dialog', { name: '비활성화' })
           .or(page.getByRole('alertdialog', { name: '비활성화' }))
-          .getByText(/계정을 비활성화합니다/)
+          .getByText(/계정이 모든 기기에서 바로 로그아웃되며/)
         const visual = await sentence.evaluate(new Function(`return ${VISUAL}`)() as (el: Element) => string)
         log('M1 상자', visual)
-        expect(visual).toContain(`(${spoof.email}) 계정을 비활성화합니다. 로그인 · 세션 · API 토큰이 바로 끊깁니다.`)
+        expect(visual).toContain(`(${spoof.email}) 계정이 모든 기기에서 바로 로그아웃되며 API 토큰도 쓸 수 없습니다.`)
       } finally {
         await context.close()
       }
@@ -500,7 +500,7 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
             seen['상자 fenced'] = await page
               .getByRole('alertdialog', { name: '비활성화' })
               .or(page.getByRole('dialog', { name: '비활성화' }))
-              .getByText(/계정을 비활성화합니다/)
+              .getByText(/계정이 모든 기기에서 바로 로그아웃되며/)
               .evaluate(new Function(`return ${VISUAL}`)() as (el: Element) => string)
             await page.keyboard.press('Escape')
           }
@@ -604,15 +604,15 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
       await row(first.name)
         .getByRole('button', { name: `${first.name} 더 보기` })
         .click()
-      await page.getByRole('menuitem', { name: 'owner 넘기기' }).click()
-      const dialog = page.getByRole('dialog', { name: 'owner 넘기기' })
-      const pick = dialog.getByLabel('새 owner')
+      await page.getByRole('menuitem', { name: '소유자 지정' }).click()
+      const dialog = page.getByRole('dialog', { name: '소유자 지정' })
+      const pick = dialog.getByLabel('새 소유자')
       await pick.waitFor()
       const options = await pick.locator('option').allTextContents()
       // 그새 다른 관리자가 넘긴다.
       expect((await stack.request(alice, 'POST', `/admin/projects/${first.id}/owner`, { userId: other.id })).status).toBe(200)
       await pick.selectOption({ label: options.find((label) => label.includes('— 나'))! })
-      await dialog.getByRole('button', { name: 'owner 로 만들기' }).click()
+      await dialog.getByRole('button', { name: '지정' }).click()
       const conflict = await dialog.getByRole('alert').textContent()
       await dialog.getByRole('button', { name: '취소' }).click()
       await poll(
@@ -627,9 +627,9 @@ describe.skipIf(!전제.ok)('RV-AD — 관리자 칸 실브라우저', () => {
       await row(second.name)
         .getByRole('button', { name: `${second.name} 더 보기` })
         .click()
-      await page.getByRole('menuitem', { name: 'owner 넘기기' }).click()
-      await dialog.getByLabel('새 owner').selectOption({ value: aliceId })
-      await dialog.getByRole('button', { name: 'owner 로 만들기' }).click()
+      await page.getByRole('menuitem', { name: '소유자 지정' }).click()
+      await dialog.getByLabel('새 소유자').selectOption({ value: aliceId })
+      await dialog.getByRole('button', { name: '지정' }).click()
       const link = row(second.name).getByRole('link', { name: second.name })
       await link.waitFor()
       const seen = {

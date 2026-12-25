@@ -22,15 +22,15 @@ import { LinkReveal, linkUrl } from './link-reveal'
 import { LoadFailed, Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '초대 링크 목록을 불러오지 못했습니다'
-const WRITE_FAILURE = '초대 링크를 바꾸지 못했습니다'
+const WRITE_FAILURE = '초대 링크를 변경하지 못했습니다'
 const CREATE_FAILURE = '초대 링크를 만들지 못했습니다'
-export const NO_INVITES = '만든 초대 링크가 없습니다'
+export const NO_INVITES = '초대 링크가 없습니다'
 /** 만료 고르개의 범위 — 서버의 범위(1 – 90 일 · 기본 7 일)와 같다(서버 `routes/admin-invites.ts` 의 `CreateBody`). */
 export const INVITE_DAYS = { min: 1, max: 90, default: 7 } as const
 const NAME_MAX = 60
 
-export const KIND_TEXT: Record<InviteKind, string> = { single: '한 번', multi: '여러 명' }
-export const STATE_TEXT: Record<InviteState, string> = { usable: '사용 중', expired: '만료', revoked: '거둠', 'used-up': '다 씀' }
+export const KIND_TEXT: Record<InviteKind, string> = { single: '한 명', multi: '여러 명' }
+export const STATE_TEXT: Record<InviteState, string> = { usable: '사용 중', expired: '만료', revoked: '폐기됨', 'used-up': '사용 완료' }
 
 export function InvitesSection(): ReactElement {
   const api = useApi()
@@ -57,7 +57,7 @@ export function InvitesSection(): ReactElement {
     setFailure(null)
     try {
       await api.revokeInvite(invite.id)
-      setDone(`«${isolate(invite.name)}» — 거뒀습니다. 이 링크로는 가입할 수 없습니다.`)
+      setDone(`‘${isolate(invite.name)}’ 링크를 폐기했습니다.`)
     } catch (caught) {
       setFailure(toFailure(caught, WRITE_FAILURE))
     }
@@ -78,7 +78,7 @@ export function InvitesSection(): ReactElement {
       {created !== null && (
         <LinkReveal
           key={created.token}
-          title={`초대 링크 «${isolate(created.invite.name)}»`}
+          title={`초대 링크 ‘${isolate(created.invite.name)}’`}
           url={linkUrl('invite', created.token)}
           expiresAt={created.invite.expiresAt}
           onClose={() => setCreated(null)}
@@ -105,10 +105,8 @@ export function InvitesSection(): ReactElement {
               <Cell align="end" nowrap label="">
                 {invite.state === 'usable' && (
                   <ActionMenu
-                    label={`«${invite.name}» 더 보기`}
-                    items={[
-                      { key: 'revoke', label: '거두기', icon: ICONS.revokeInvite, danger: true, onSelect: () => setRevoking(invite) },
-                    ]}
+                    label={`‘${invite.name}’ 더 보기`}
+                    items={[{ key: 'revoke', label: '폐기', icon: ICONS.revokeInvite, danger: true, onSelect: () => setRevoking(invite) }]}
                   />
                 )}
               </Cell>
@@ -134,9 +132,9 @@ export function InvitesSection(): ReactElement {
           if (!open) setRevoking(null)
         }}
         tone="danger"
-        title="초대 링크 거두기"
-        description={`«${isolate(revoking?.name ?? '')}» 링크를 거둡니다. 거둔 링크로는 가입할 수 없습니다. 이 링크로 이미 만든 계정에는 아무 일도 없습니다.`}
-        confirmLabel="거두기"
+        title="초대 링크를 폐기할까요?"
+        description={`‘${isolate(revoking?.name ?? '')}’ 링크로 더는 가입할 수 없으며 되돌릴 수 없습니다. 이미 가입한 계정은 그대로 유지됩니다.`}
+        confirmLabel="폐기"
         isConfirmDisabled={busy}
         onConfirm={() => {
           if (revoking !== null) void revoke(revoking)
@@ -171,10 +169,10 @@ function OpenInviteCreate(props: { onClose: () => void; onCreated: (created: Cre
     if (busy) return
     const trimmed = name.trim()
     const n = Number(days)
-    if (trimmed === '') return setProblem('이름을 적으세요 — 누구에게 줄 링크인지 알아보는 메모입니다')
+    if (trimmed === '') return setProblem('이름을 입력하세요')
     if (trimmed.length > NAME_MAX) return setProblem(`이름은 ${NAME_MAX}자까지입니다`)
     if (!Number.isInteger(n) || n < INVITE_DAYS.min || n > INVITE_DAYS.max) {
-      return setProblem(`만료는 ${INVITE_DAYS.min} – ${INVITE_DAYS.max}일 가운데 고르세요`)
+      return setProblem(`유효 기간은 ${INVITE_DAYS.min}~${INVITE_DAYS.max}일 사이로 입력하세요`)
     }
     setBusy(true)
     setProblem(null)
@@ -198,16 +196,16 @@ function OpenInviteCreate(props: { onClose: () => void; onCreated: (created: Cre
           void submit()
         }}
       >
-        <Field label="이름(메모)">
+        <Field label="이름(받을 사람을 구분하는 메모)">
           <TextInput type="text" value={name} maxLength={NAME_MAX} disabled={busy} onChange={(event) => setName(event.target.value)} />
         </Field>
         <Field label="종류">
           <RadioGroup value={kind} isDisabled={busy} onChange={(value) => setKind(value as InviteKind)}>
-            <Radio value="single">한 번 — 가입 하나로 다 씁니다</Radio>
-            <Radio value="multi">여러 명 — 만료 · 거둠까지 몇 명이든</Radio>
+            <Radio value="single">한 명</Radio>
+            <Radio value="multi">여러 명(만료되거나 폐기할 때까지)</Radio>
           </RadioGroup>
         </Field>
-        <Field label={`만료(일 — ${INVITE_DAYS.min} – ${INVITE_DAYS.max})`} className="wb-short">
+        <Field label={`유효 기간(${INVITE_DAYS.min}~${INVITE_DAYS.max}일)`} className="wb-short">
           <TextInput
             type="number"
             min={INVITE_DAYS.min}

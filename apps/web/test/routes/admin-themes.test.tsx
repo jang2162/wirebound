@@ -77,7 +77,7 @@ function theme(themeId: string): HTMLElement {
 }
 
 function upload(file: File): void {
-  fireEvent.change(screen.getByLabelText('테마 패키지 올리기'), { target: { files: [file] } })
+  fireEvent.change(screen.getByLabelText('테마 업로드'), { target: { files: [file] } })
 }
 
 const wbtheme = (bytes = 4): File => new File([new Uint8Array(bytes)], 'acme-2.0.0.wbtheme', { type: '' })
@@ -91,8 +91,8 @@ describe('테마 관리 — 목록', () => {
     expect(rows[0]!.textContent).toContain('1.1.0')
     expect(rows[0]!.textContent).toContain('숨김')
     expect(rows[0]!.textContent).toContain('관리자님')
-    expect(within(rows[0]!).getByRole('button', { name: 'acme@1.1.0 되살림' })).toBeDefined()
-    expect(within(rows[1]!).getByRole('button', { name: 'acme@1.0.0 숨김' })).toBeDefined()
+    expect(within(rows[0]!).getByRole('button', { name: 'acme@1.1.0 숨김 해제' })).toBeDefined()
+    expect(within(rows[1]!).getByRole('button', { name: 'acme@1.0.0 숨기기' })).toBeDefined()
     // 상세는 고른 테마 하나다 — 목록에서 고른다.
     expect(screen.queryByRole('region', { name: 'system-admin', hidden: true })).toBeNull()
     fireEvent.click(within(screen.getByRole('list', { name: '테마 목록' })).getByRole('button', { name: /^기본테마/ }))
@@ -113,7 +113,7 @@ describe('테마 관리 — 목록', () => {
       }),
     })
     const acme = await waitFor(() => theme('acme'))
-    fireEvent.click(within(acme).getByRole('button', { name: 'acme@1.0.0 숨김' }))
+    fireEvent.click(within(acme).getByRole('button', { name: 'acme@1.0.0 숨기기' }))
     await screen.findByText('인스턴스 관리자만 볼 수 있습니다')
   })
 })
@@ -124,7 +124,7 @@ describe('테마 관리 — 업로드', () => {
     await waitFor(() => theme('acme'))
     const file = wbtheme()
     upload(file)
-    await screen.findByText('acme@2.0.0 을 올렸습니다')
+    await screen.findByText('업로드했습니다: acme@2.0.0')
     expect(api.uploadThemePackage).toHaveBeenCalledWith(file)
     await waitFor(() => expect(api.listThemePackages).toHaveBeenCalledTimes(2))
   })
@@ -140,17 +140,17 @@ describe('테마 관리 — 업로드', () => {
     })
     await waitFor(() => theme('acme'))
     upload(wbtheme())
-    const issues = await screen.findByRole('list', { name: '업로드를 거절한 까닭' })
+    const issues = await screen.findByRole('list', { name: '업로드하지 못한 이유' })
     expect(
       within(issues)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['manifest.json:version — 판이 semver 가 아닙니다 (bad-version)', 'assets/x.exe — 허용하지 않는 파일입니다'])
+    ).toEqual(['manifest.json:version: 판이 semver 가 아닙니다 (bad-version)', 'assets/x.exe: 허용하지 않는 파일입니다'])
   })
 
   it.each([
-    [409, 'conflict', '같은 판이 이미 있습니다'],
-    [413, 'bad-request', '10 MB 를 넘습니다'],
+    [409, 'conflict', '같은 버전이 이미 있습니다'],
+    [413, 'bad-request', '파일이 10MB를 넘습니다'],
   ] as const)('%i(%s) 이면 그 문장', async (status, code, sentence) => {
     renderAdmin(ADMIN, {
       uploadThemePackage: vi.fn(async () => {
@@ -166,21 +166,21 @@ describe('테마 관리 — 업로드', () => {
     const api = renderAdmin()
     await waitFor(() => theme('acme'))
     upload(wbtheme(WBTHEME_LIMITS.zipBytes + 1))
-    await screen.findByText('10 MB 를 넘습니다')
+    await screen.findByText('파일이 10MB를 넘습니다')
     expect(api.uploadThemePackage).not.toHaveBeenCalled()
   })
 })
 
 describe('테마 관리 — 숨김 · 템플릿', () => {
-  it('«숨김» → setThemePackageHidden(ref, true) · 줄이 «되살림» 으로', async () => {
+  it('«숨기기» → setThemePackageHidden(ref, true) · 줄이 «숨김 해제» 으로', async () => {
     const api = renderAdmin()
     const acme = await waitFor(() => theme('acme'))
-    fireEvent.click(within(acme).getByRole('button', { name: 'acme@1.0.0 숨김' }))
-    await within(acme).findByRole('button', { name: 'acme@1.0.0 되살림' })
+    fireEvent.click(within(acme).getByRole('button', { name: 'acme@1.0.0 숨기기' }))
+    await within(acme).findByRole('button', { name: 'acme@1.0.0 숨김 해제' })
     expect(api.setThemePackageHidden).toHaveBeenCalledWith({ themeId: 'acme', version: '1.0.0' }, true)
   })
 
-  it('«스타터 템플릿 받기» → downloadThemeTemplate · 404 는 서버 문장 그대로', async () => {
+  it('«스타터 템플릿 다운로드» → downloadThemeTemplate · 404 는 서버 문장 그대로', async () => {
     const message = '템플릿이 빌드되지 않았습니다 — `pnpm build:template`'
     const api = renderAdmin(ADMIN, {
       downloadThemeTemplate: vi.fn(async () => {
@@ -188,7 +188,7 @@ describe('테마 관리 — 숨김 · 템플릿', () => {
       }),
     })
     await waitFor(() => theme('acme'))
-    fireEvent.click(screen.getByRole('button', { name: '스타터 템플릿 받기' }))
+    fireEvent.click(screen.getByRole('button', { name: '스타터 템플릿 다운로드' }))
     await screen.findByText(message)
     expect(api.downloadThemeTemplate).toHaveBeenCalledTimes(1)
   })
@@ -197,7 +197,7 @@ describe('테마 관리 — 숨김 · 템플릿', () => {
 describe('사이드바 «관리자» 묶음의 «테마»', () => {
   it('관리자에게만 선다', async () => {
     renderWithProviders(<App />, { client: fakeApi({ me: async () => ADMIN, listProjects: async () => [] }), route: '/' })
-    await screen.findByText('참여 중인 프로젝트가 없습니다')
+    await screen.findByText('프로젝트가 없습니다')
     fireEvent.click(within(screen.getByRole('navigation', { name: '관리자' })).getByRole('link', { name: '테마' }))
     await screen.findByRole('heading', { name: '테마 관리' })
     expect(currentPath()).toBe('/admin/themes')
@@ -205,7 +205,7 @@ describe('사이드바 «관리자» 묶음의 «테마»', () => {
 
   it('비관리자에게는 없다', async () => {
     renderWithProviders(<App />, { client: fakeApi({ me: async () => MEMBER, listProjects: async () => [] }), route: '/' })
-    await screen.findByText('참여 중인 프로젝트가 없습니다')
+    await screen.findByText('프로젝트가 없습니다')
     // 카나리아 — 사이드바는 섰다(누구에게나 있는 칸).
     expect(within(screen.getByRole('navigation', { name: '작업 공간' })).getAllByRole('link').length).toBeGreaterThan(0)
     expect(screen.queryByRole('navigation', { name: '관리자' })).toBeNull()
@@ -253,8 +253,8 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
       within(list())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Acmeacme · 2판 · 숨김 1', '기본테마system-admin · 1판'])
-    expect(current()).toEqual(['Acmeacme · 2판 · 숨김 1'])
+    ).toEqual(['Acmeacme · 버전 2 · 숨김 1', '기본테마system-admin · 버전 1'])
+    expect(current()).toEqual(['Acmeacme · 버전 2 · 숨김 1'])
     // latest 는 숨기지 않은 판의 최대(1.0.0)다 — 숨긴 1.1.0 이 위에 있어도.
     expect(within(theme('acme')).getByRole('button', { name: 'acme@1.0.0 미리보기' }).getAttribute('aria-pressed')).toBe('true')
     expect(within(theme('acme')).getByRole('button', { name: 'acme@1.1.0 미리보기' }).getAttribute('aria-pressed')).toBe('false')
@@ -262,7 +262,7 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
     expect(within(theme('acme')).getByRole('button', { name: 'acme@1.0.0 미리보기' }).textContent).toBe('미리보기 중')
     expect(within(theme('acme')).getByRole('button', { name: 'acme@1.1.0 미리보기' }).textContent).toBe('미리보기')
     await waitFor(() => expect(api.getThemeManifest).toHaveBeenCalledWith({ themeId: 'acme', version: '1.0.0' }, expect.anything()))
-    within(theme('acme')).getByRole('heading', { name: '미리보기 — acme@1.0.0' })
+    within(theme('acme')).getByRole('heading', { name: 'acme@1.0.0 미리보기' })
   })
 
   it('주소의 ?theme= · ?version= 으로 열면 그 테마 · 그 판(숨긴 판도)이다', async () => {
@@ -280,10 +280,10 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
     renderAdmin()
     await waitFor(() => theme('acme'))
     const region = await waitFor(() => within(theme('acme')).getByRole('region', { name: '미리보기', hidden: true }))
-    const views = within(theme('acme')).getByRole('radiogroup', { name: '미리보기 보기' })
+    const views = within(theme('acme')).getByRole('radiogroup', { name: '미리보기 종류' })
     expect(within(views).getAllByRole('radio').map(labelOf)).toEqual(['컴포넌트', '예제 페이지'])
     expect(within(theme('acme')).queryByRole('group', { name: '토큰' })).toBeNull()
-    expect(within(theme('acme')).queryByRole('tablist', { name: '토큰 무리' })).toBeNull()
+    expect(within(theme('acme')).queryByRole('tablist', { name: '토큰 분류' })).toBeNull()
     fireEvent.click(within(views).getByRole('radio', { name: '예제 페이지' }))
     within(theme('acme')).getByRole('navigation', { name: '예제 페이지' })
     await waitFor(() =>
@@ -302,14 +302,14 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
     await waitFor(() => theme('acme'))
     fireEvent.click(within(list()).getByRole('button', { name: /^기본테마/ }))
     expect(Object.fromEntries(new URLSearchParams(currentSearch()))).toEqual({ theme: 'system-admin', version: '0.1.0' })
-    expect(current()).toEqual(['기본테마system-admin · 1판'])
+    expect(current()).toEqual(['기본테마system-admin · 버전 1'])
     expect(screen.queryByRole('region', { name: 'acme', hidden: true })).toBeNull()
     await waitFor(() => expect(api.getThemeManifest).toHaveBeenCalledWith({ themeId: 'system-admin', version: '0.1.0' }, expect.anything()))
 
     fireEvent.click(within(list()).getByRole('button', { name: /^Acme/ }))
     fireEvent.click(within(theme('acme')).getByRole('button', { name: 'acme@1.1.0 미리보기' }))
     expect(Object.fromEntries(new URLSearchParams(currentSearch()))).toEqual({ theme: 'acme', version: '1.1.0' })
-    within(theme('acme')).getByRole('heading', { name: '미리보기 — acme@1.1.0' })
+    within(theme('acme')).getByRole('heading', { name: 'acme@1.1.0 미리보기' })
   })
 
   it('manifest 를 못 읽으면 미리보기 자리에 서버 문장 — 판 줄 · 숨김은 그대로 선다', async () => {
@@ -319,7 +319,7 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
       }),
     })
     await within(await waitFor(() => theme('acme'))).findByText('테마 판을 찾을 수 없습니다')
-    within(theme('acme')).getByRole('button', { name: 'acme@1.0.0 숨김' })
+    within(theme('acme')).getByRole('button', { name: 'acme@1.0.0 숨기기' })
   })
 
   it('올리기가 성공하면 올린 판을 고른다', async () => {
@@ -327,7 +327,7 @@ describe('테마 관리 — 목록 · 상세 · 미리보기', () => {
     await waitFor(() => theme('acme'))
     fireEvent.click(within(list()).getByRole('button', { name: /^기본테마/ }))
     upload(wbtheme())
-    await screen.findByText('acme@2.0.0 을 올렸습니다')
+    await screen.findByText('업로드했습니다: acme@2.0.0')
     await waitFor(() => expect(Object.fromEntries(new URLSearchParams(currentSearch()))).toEqual({ theme: 'acme', version: '2.0.0' }))
     // 목록(가짜)에 2.0.0 이 없으니 판은 latest 로 서지만 테마는 올린 테마다.
     theme('acme')

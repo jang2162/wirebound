@@ -23,9 +23,9 @@ import { flushSync } from 'react-dom'
 import { uiIcon } from '../shell/icons'
 import { When } from './admin-screen'
 
-export const LINK_ONCE = '이 링크는 지금만 보입니다 — 이 화면을 떠나면 다시 볼 수 없습니다. 잃었으면 새로 만드세요.'
+export const LINK_ONCE = '이 화면을 떠나면 링크를 다시 볼 수 없습니다. 지금 복사하세요.'
 export const COPIED = '복사했습니다'
-export const COPY_FAILED = '복사하지 못했습니다 — 칸의 주소를 직접 복사하세요'
+export const COPY_FAILED = '복사하지 못했습니다. 주소를 직접 선택해 복사하세요.'
 
 export function LinkReveal(props: { url: string; expiresAt: string; onClose: () => void; title?: string }): ReactElement {
   const field = useRef<HTMLInputElement>(null)

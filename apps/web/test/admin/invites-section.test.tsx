@@ -46,7 +46,7 @@ describe('관리자 › 초대 링크 — 표', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
-    ).toEqual(['이름', '종류', '만료', '가입', '상태', '만든 사람', '행동'])
+    ).toEqual(['이름', '종류', '만료', '가입', '상태', '만든 사람', '작업'])
     const cells = (name: string) => [...rowOf(name).querySelectorAll('td')].map((td) => td.textContent)
     expect(cells('디자인팀')).toEqual([
       isolate('디자인팀'),
@@ -57,37 +57,37 @@ describe('관리자 › 초대 링크 — 표', () => {
       isolate('나관리'),
       '',
     ])
-    expect([cells('지난 행사')[4], cells('거둔 것')[4], cells('한 사람')[4]]).toEqual(['만료', '거둠', '다 씀'])
-    expect(cells('한 사람')[1]).toBe('한 번')
+    expect([cells('지난 행사')[4], cells('거둔 것')[4], cells('한 사람')[4]]).toEqual(['만료', '폐기됨', '사용 완료'])
+    expect(cells('한 사람')[1]).toBe('한 명')
   })
 
   it('목록에는 «복사» 가 없다(원문은 만든 직후만) · «…» 는 쓸 수 있는 줄에만', async () => {
     await open(adminServer({ invites: FOUR }))
     await screen.findByLabelText('초대 링크', { selector: 'table' })
     expect(screen.queryByRole('button', { name: /복사/ })).toBeNull()
-    expect(within(rowOf('디자인팀')).queryByRole('button', { name: '«디자인팀» 더 보기' })).not.toBeNull()
+    expect(within(rowOf('디자인팀')).queryByRole('button', { name: '‘디자인팀’ 더 보기' })).not.toBeNull()
     for (const name of ['지난 행사', '거둔 것', '한 사람']) expect(within(rowOf(name)).queryByRole('button')).toBeNull()
   })
 
-  it('빈 목록이면 «만든 초대 링크가 없습니다»', async () => {
+  it('빈 목록이면 «초대 링크가 없습니다»', async () => {
     await open(adminServer())
     expect(await screen.findByText(NO_INVITES)).toBeTruthy()
   })
 })
 
 describe('관리자 › 초대 링크 — 만들기', () => {
-  it('상자 — 종류 기본 «한 번» · 만료 기본 7 일 · 만들면 원문 주소를 한 번 보이고 그 자리에만 «복사» 가 선다', async () => {
+  it('상자 — 종류 기본 «한 명» · 만료 기본 7 일 · 만들면 원문 주소를 한 번 보이고 그 자리에만 «복사» 가 선다', async () => {
     const server = adminServer()
     await open(server)
     fireEvent.click(screen.getByRole('button', { name: '초대 링크 만들기' }))
     const dialog = await screen.findByRole('dialog', { name: '초대 링크 만들기' })
-    expect((within(dialog).getByLabelText(/^만료/) as HTMLInputElement).value).toBe('7')
-    expect((within(dialog).getByRole('radio', { name: /^한 번/ }) as HTMLInputElement).checked).toBe(true)
-    fireEvent.change(within(dialog).getByLabelText('이름(메모)'), { target: { value: '  디자인팀  ' } })
+    expect((within(dialog).getByLabelText(/^유효 기간/) as HTMLInputElement).value).toBe('7')
+    expect((within(dialog).getByRole('radio', { name: /^한 명/ }) as HTMLInputElement).checked).toBe(true)
+    fireEvent.change(within(dialog).getByLabelText('이름(받을 사람을 구분하는 메모)'), { target: { value: '  디자인팀  ' } })
     fireEvent.click(within(dialog).getByRole('radio', { name: /^여러 명/ }))
-    fireEvent.change(within(dialog).getByLabelText(/^만료/), { target: { value: '30' } })
+    fireEvent.change(within(dialog).getByLabelText(/^유효 기간/), { target: { value: '30' } })
     fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
-    const reveal = await screen.findByRole('region', { name: `초대 링크 «${isolate('디자인팀')}»` })
+    const reveal = await screen.findByRole('region', { name: `초대 링크 ‘${isolate('디자인팀')}’` })
     expect(server.calls.createInvite).toEqual([[{ name: '디자인팀', kind: 'multi', expiresInDays: 30 }]])
     expect((within(reveal).getByLabelText('링크') as HTMLInputElement).value).toBe(`${window.location.origin}/invite/invite-token-i-1`)
     expect(screen.getAllByRole('button', { name: '복사' })).toHaveLength(1)
@@ -102,11 +102,11 @@ describe('관리자 › 초대 링크 — 만들기', () => {
     fireEvent.click(screen.getByRole('button', { name: '초대 링크 만들기' }))
     const dialog = await screen.findByRole('dialog', { name: '초대 링크 만들기' })
     fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
-    expect(within(dialog).getByRole('alert').textContent).toBe('이름을 적으세요 — 누구에게 줄 링크인지 알아보는 메모입니다')
-    fireEvent.change(within(dialog).getByLabelText('이름(메모)'), { target: { value: '가' } })
-    fireEvent.change(within(dialog).getByLabelText(/^만료/), { target: { value: '91' } })
+    expect(within(dialog).getByRole('alert').textContent).toBe('이름을 입력하세요')
+    fireEvent.change(within(dialog).getByLabelText('이름(받을 사람을 구분하는 메모)'), { target: { value: '가' } })
+    fireEvent.change(within(dialog).getByLabelText(/^유효 기간/), { target: { value: '91' } })
     fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
-    expect(within(dialog).getByRole('alert').textContent).toBe('만료는 1 – 90일 가운데 고르세요')
+    expect(within(dialog).getByRole('alert').textContent).toBe('유효 기간은 1~90일 사이로 입력하세요')
     expect(server.calls.createInvite).toEqual([])
   })
 
@@ -117,9 +117,9 @@ describe('관리자 › 초대 링크 — 만들기', () => {
     await open(server)
     fireEvent.click(screen.getByRole('button', { name: '초대 링크 만들기' }))
     const dialog = await screen.findByRole('dialog', { name: '초대 링크 만들기' })
-    fireEvent.change(within(dialog).getByLabelText('이름(메모)'), { target: { value: '가' } })
+    fireEvent.change(within(dialog).getByLabelText('이름(받을 사람을 구분하는 메모)'), { target: { value: '가' } })
     fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
-    const reveal = await screen.findByRole('region', { name: `초대 링크 «${isolate('가')}»` })
+    const reveal = await screen.findByRole('region', { name: `초대 링크 ‘${isolate('가')}’` })
     fireEvent.click(within(reveal).getByRole('button', { name: '복사' }))
     await within(reveal).findByText(COPIED)
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/invite/invite-token-i-1`)
@@ -134,18 +134,18 @@ describe('관리자 › 초대 링크 — 만들기', () => {
 })
 
 describe('관리자 › 초대 링크 — 거두기', () => {
-  it('확인 상자를 거쳐 한 번 보내고 줄의 상태가 «거둠» 이 된다', async () => {
+  it('확인 상자를 거쳐 한 번 보내고 줄의 상태가 «폐기됨» 이 된다', async () => {
     const server = adminServer({ invites: FOUR })
     await open(server)
     await screen.findByLabelText('초대 링크', { selector: 'table' })
-    fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '«디자인팀» 더 보기' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: '거두기' }))
-    const dialog = await findAsk('초대 링크 거두기')
+    fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '‘디자인팀’ 더 보기' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '폐기' }))
+    const dialog = await findAsk('초대 링크를 폐기할까요?')
     expect(server.calls.revokeInvite).toEqual([])
-    fireEvent.click(within(dialog).getByRole('button', { name: '거두기' }))
-    await screen.findByText(`«${isolate('디자인팀')}» — 거뒀습니다. 이 링크로는 가입할 수 없습니다.`)
+    fireEvent.click(within(dialog).getByRole('button', { name: '폐기' }))
+    await screen.findByText(`‘${isolate('디자인팀')}’ 링크를 폐기했습니다.`)
     expect(server.calls.revokeInvite).toEqual([['i-1']])
-    await waitFor(() => expect([...rowOf('디자인팀').querySelectorAll('td')][4]!.textContent).toBe('거둠'))
+    await waitFor(() => expect([...rowOf('디자인팀').querySelectorAll('td')][4]!.textContent).toBe('폐기됨'))
   })
 
   it('이미 못 쓰면 409 서버 문장', async () => {
@@ -153,9 +153,9 @@ describe('관리자 › 초대 링크 — 거두기', () => {
     server.refuse.revokeInvite = conflict('이미 쓸 수 없는 링크입니다')
     await open(server)
     await screen.findByLabelText('초대 링크', { selector: 'table' })
-    fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '«디자인팀» 더 보기' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: '거두기' }))
-    fireEvent.click(within(await findAsk('초대 링크 거두기')).getByRole('button', { name: '거두기' }))
+    fireEvent.click(within(rowOf('디자인팀')).getByRole('button', { name: '‘디자인팀’ 더 보기' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '폐기' }))
+    fireEvent.click(within(await findAsk('초대 링크를 폐기할까요?')).getByRole('button', { name: '폐기' }))
     expect((await screen.findByRole('alert')).textContent).toBe('이미 쓸 수 없는 링크입니다')
   })
 })

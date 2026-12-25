@@ -21,47 +21,48 @@ import { KIND_TEXT } from './invites-section'
 import { Loading } from '../shell/page-parts'
 
 const LOAD_FAILURE = '기록을 불러오지 못했습니다'
-export const NO_ENTRIES = '남은 기록이 없습니다'
+export const NO_ENTRIES = '기록이 없습니다'
 /** 서버 명령(`db/admin.ts`)으로 한 행동의 «누가». */
 export const CLI_ACTOR = '서버 명령'
 
 const person = (user: AuditEntry['targetUser']): string =>
   user === null ? '(알 수 없음)' : `${isolate(user.name)}(${isolate(user.email)})`
-const quoted = (named: { name: string } | null): string => `«${isolate(named?.name ?? '')}»`
+const quoted = (named: { name: string } | null): string => `‘${isolate(named?.name ?? '')}’`
 const count = (detail: AuditEntry['detail'], key: string): string => `${typeof detail[key] === 'number' ? detail[key] : 0}개`
+/** 폐기한 링크가 있을 때만 적는다. */
+const revoked = (detail: AuditEntry['detail']): string => (detail['revokedLinks'] ? ` · 폐기한 링크 ${count(detail, 'revokedLinks')}` : '')
 const themeRef = (detail: AuditEntry['detail']): string => `${String(detail['themeId'] ?? '')}@${String(detail['version'] ?? '')}`
 
 /** 행동마다 거름의 이름과 한 줄. 차례는 거름 고르개의 차례다. */
 export const AUDIT_ACTIONS: Record<AuditAction, { label: string; line: (entry: AuditEntry) => string }> = {
   'invite.create': {
-    label: '초대 링크 만듦',
+    label: '초대 링크 생성',
     line: (e) => {
       const kind = e.detail['kind']
       return `${quoted(e.invite)} · ${kind === 'single' || kind === 'multi' ? KIND_TEXT[kind] : ''} · ${String(e.detail['expiresInDays'] ?? '')}일`
     },
   },
-  'invite.revoke': { label: '초대 링크 거둠', line: (e) => quoted(e.invite) },
+  'invite.revoke': { label: '초대 링크 폐기', line: (e) => quoted(e.invite) },
   'invite.signup': { label: '초대 링크로 가입', line: (e) => `${quoted(e.invite)} · ${person(e.targetUser)}` },
-  'reset.create': { label: '재설정 링크 만듦', line: (e) => person(e.targetUser) },
-  'reset.use': { label: '재설정 링크로 비밀번호 바꿈', line: (e) => person(e.targetUser) },
+  'reset.create': { label: '재설정 링크 생성', line: (e) => person(e.targetUser) },
+  'reset.use': { label: '재설정 링크로 비밀번호 변경', line: (e) => person(e.targetUser) },
   'user.deactivate': {
     label: '비활성화',
-    line: (e) =>
-      `${person(e.targetUser)} · 거둔 링크 ${count(e.detail, 'revokedLinks')}${e.detail['wasAdmin'] === true ? ' · 관리자였음' : ''}`,
+    line: (e) => `${person(e.targetUser)}${revoked(e.detail)}${e.detail['wasAdmin'] === true ? ' · 이전 관리자' : ''}`,
   },
   'user.activate': { label: '다시 활성화', line: (e) => person(e.targetUser) },
   'admin.grant': { label: '관리자로 지정', line: (e) => person(e.targetUser) },
-  'admin.revoke': { label: '관리자 해제', line: (e) => `${person(e.targetUser)} · 거둔 링크 ${count(e.detail, 'revokedLinks')}` },
-  'project.owner': { label: 'owner 넘김', line: (e) => `${quoted(e.project)} → ${person(e.targetUser)}` },
-  'theme.upload': { label: '테마 올림', line: (e) => themeRef(e.detail) },
-  'theme.hide': { label: '테마 판 숨김', line: (e) => themeRef(e.detail) },
-  'theme.unhide': { label: '테마 판 되살림', line: (e) => themeRef(e.detail) },
+  'admin.revoke': { label: '관리자 해제', line: (e) => `${person(e.targetUser)}${revoked(e.detail)}` },
+  'project.owner': { label: '소유자 지정', line: (e) => `${quoted(e.project)} → ${person(e.targetUser)}` },
+  'theme.upload': { label: '테마 업로드', line: (e) => themeRef(e.detail) },
+  'theme.hide': { label: '테마 버전 숨김', line: (e) => themeRef(e.detail) },
+  'theme.unhide': { label: '테마 버전 숨김 해제', line: (e) => themeRef(e.detail) },
 }
 
 /** 한 줄 — «행동 — 대상 · 세부». 모르는 행동(서버가 새로 더함)은 이름 그대로. */
 export function auditLine(entry: AuditEntry): string {
   const known = AUDIT_ACTIONS[entry.action]
-  return known === undefined ? entry.action : `${known.label} — ${known.line(entry)}`
+  return known === undefined ? entry.action : `${known.label}: ${known.line(entry)}`
 }
 
 type Rows = { status: 'loading' } | { status: 'failed'; failure: Failure } | { status: 'ready'; entries: AuditEntry[]; next: string | null }
@@ -132,7 +133,7 @@ export function AuditSection(): ReactElement {
   return (
     <>
       <div className="wb-page-bar">
-        <Field label="행동">
+        <Field label="작업">
           <NativeSelect value={action} onChange={(event) => setAction(event.target.value as AuditAction | '')}>
             <option value="">전체</option>
             {(Object.keys(AUDIT_ACTIONS) as AuditAction[]).map((key) => (
@@ -142,7 +143,7 @@ export function AuditSection(): ReactElement {
             ))}
           </NativeSelect>
         </Field>
-        <Field label="사람">
+        <Field label="사용자">
           <NativeSelect value={actorId} onChange={(event) => setActorId(event.target.value)}>
             <option value="">전체</option>
             {actors.map((user) => (
@@ -161,7 +162,7 @@ export function AuditSection(): ReactElement {
       )}
       {rows.status === 'ready' && rows.entries.length === 0 && <EmptyState title={NO_ENTRIES} />}
       {rows.status === 'ready' && rows.entries.length > 0 && (
-        <PageTable label="기록" columns={['언제', '누가', '무엇']}>
+        <PageTable label="기록" columns={['시각', '사용자', '내용']}>
           {rows.entries.map((entry) => (
             <Row key={entry.id} id={entry.id}>
               <Cell>
