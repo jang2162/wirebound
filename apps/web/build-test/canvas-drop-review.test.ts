@@ -27,6 +27,7 @@ import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   canvasFrame,
+  canvasSettled,
   dragLayoutSettled,
   editorStackPrerequisite,
   poll,
@@ -169,6 +170,7 @@ describe.skipIf(!전제.ok)('D1 리뷰 — 놓은 자리 = 보인 자리 · 손�
     })
     await page.goto(P)
     await canvasFrame(page).locator('[data-wb-id]').first().waitFor()
+    await canvasSettled(page)
     return { page, patches, received, close: () => context.close() }
   }
 

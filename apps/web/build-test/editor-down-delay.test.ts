@@ -16,7 +16,7 @@
  * | 변조 | 값 |
  * |---|---|
  * | 웹이 번호 응답을 기다리지 않고 곧바로 얹는다(`applyMarkerChange` 의 사이 프레임 기다림을 뗌) | 화면 `["2"]` · 서버 `[1, 2]` — 밥의 번호를 잃는다 |
- * | `DELAY_MS` 를 0 으로(도구를 끈 판) | 카나리아 — 프레임이 응답보다 먼저 닿아 판이 안 선다 |
+ * | `delay.hold()` 를 떼고 `DELAY_MS` 를 0 으로(도구를 끈 판) | 카나리아 — 프레임이 응답보다 먼저 닿아 판이 안 선다 |
  */
 import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -89,6 +89,8 @@ describe.skipIf(!전제.ok)('서버 → 브라우저 지연으로 뒤집은 도�
       await page.getByRole('tab', { name: /^코멘트/ }).click()
       await page.getByLabel('새 코멘트', { exact: true }).fill('앨리스의 코멘트')
 
+      // 앨리스의 답이 화면에 닿을 때까지 밥의 프레임을 쥔다 — 시간으로만 늦추면 답이 그보다 느린 기계에서 차례가 안 뒤집힌다.
+      const release = delay.hold()
       const bobs = await stack.request(bob, 'POST', `${P}/comments`, { nodeId: 'n_ga00000001', body: '밥의 코멘트' })
       expect(bobs.status).toBe(201)
       log.lines.push(`밥 게시 seq ${bobs.body.seq}`)
@@ -96,6 +98,12 @@ describe.skipIf(!전제.ok)('서버 → 브라우저 지연으로 뒤집은 도�
       await page.getByRole('button', { name: '등록' }).click()
       const response = await posted
       log.lines.push(`앨리스 게시 응답 ${response.status()} seq ${(await response.json()).seq}`)
+      await poll(
+        '앨리스의 화면이 답을 받아 칸을 비운다',
+        () => page.getByLabel('새 코멘트', { exact: true }).inputValue(),
+        (value) => value === '',
+      )
+      release()
       await poll(
         '밥의 번호 프레임이 늦게 닿는다',
         async () => log.lines.slice(),

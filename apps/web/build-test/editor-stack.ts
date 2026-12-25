@@ -267,7 +267,7 @@ export interface EditorStack {
    * 연결만 늦춘다 — 서로 다른 연결로 가는 두 메시지의 도착 순서(WS 프레임 대 REST 응답)를 뒤집는 자리다(`docs/guides/testing-browser.md` «서로 다른 연결로
    * 가는 두 메시지의 도착 순서»). `delayed()` 는 지금까지 늦춘 덩어리 수 — 판이 섰는지의 카나리아다.
    */
-  startDownDelay(ms: number, match?: RegExp): Promise<{ origin: string; delayed(): number; close(): Promise<void> }>
+  startDownDelay(ms: number, match?: RegExp): Promise<{ origin: string; delayed(): number; hold(): () => void; close(): Promise<void> }>
   /** 고른 연결만 끊는 프록시(`CutProxy`). */
   startCutProxy(): Promise<CutProxy>
   /** api 가 DB 에 닿는 길의 프록시 — `startEditorStack(…, { dbHalfCut: true })`일 때만 있다. */
@@ -716,7 +716,7 @@ export async function startEditorStack(
         const proxy = await startDownDelayProxy(webPort, ms, match)
         ports.push(proxy.port)
         closers.push(proxy.close)
-        return { origin: `http://127.0.0.1:${proxy.port}`, delayed: proxy.delayed, close: proxy.close }
+        return { origin: `http://127.0.0.1:${proxy.port}`, delayed: proxy.delayed, hold: proxy.hold, close: proxy.close }
       },
       async startCutProxy() {
         const proxy = await startCutProxy(webPort)
@@ -862,9 +862,11 @@ function startDownDelayProxy(
   targetPort: number,
   ms: number,
   match: RegExp,
-): Promise<{ port: number; delayed(): number; close(): Promise<void> }> {
+): Promise<{ port: number; delayed(): number; hold(): () => void; close(): Promise<void> }> {
   const sockets = new Set<net.Socket>()
   let delayedChunks = 0
+  // 쥔 동안 늦춘 덩어리는 놓을 때까지 안 나간다. 놓으면 온 차례로 나간다.
+  let gate: Promise<void> | null = null
   const server = net.createServer((client) => {
     const upstream = net.connect(targetPort, '127.0.0.1')
     sockets.add(client)
@@ -883,8 +885,13 @@ function startDownDelayProxy(
       delayedChunks += 1
       const now = performance.now()
       due = Math.max(due, now + ms)
+      const held = gate
       setTimeout(() => {
-        if (!client.destroyed) client.write(chunk)
+        const send = () => {
+          if (!client.destroyed) client.write(chunk)
+        }
+        if (held === null) send()
+        else void held.then(send)
       }, due - now)
     })
     const end = () => {
@@ -907,6 +914,16 @@ function startDownDelayProxy(
       resolve({
         port: typeof address === 'object' && address !== null ? address.port : 0,
         delayed: () => delayedChunks,
+        hold: () => {
+          let open = (): void => {}
+          gate = new Promise((resolve) => {
+            open = resolve
+          })
+          return () => {
+            gate = null
+            open()
+          }
+        },
         close: () => {
           if (closed) return Promise.resolve()
           closed = true
@@ -1150,28 +1167,50 @@ export async function canvasText(page: Page): Promise<string> {
 }
 
 /**
- * **끌기를 시작한 뒤 캔버스 배치가 설 때까지 기다린다** — 끄는 동안만 서는 빈 구역 칸(`src/canvas/empty-zones.tsx`)이 끌기가 서는 순간 노드를
- * 민다. 끌기 **전**에 잰 상자로 겨누면 칸이 민 만큼 빗나간다(빈 카드가 한 줄 남짓 자란다). 두 프레임씩 기다려 칸 수가 두 번 같으면 선 것으로
- * 본다 — 칸이 없는 문서는 곧바로 0 이다. 선 칸 수를 돌려준다.
+ * **테마가 실리고 캔버스 배치가 설 때까지 기다린다.** 노드는 SDK 기본 뷰로 먼저 서고, 테마의 뷰와 시트가 뒤에 와 자리를 옮긴다(붐비는 기계에서 수십 ms
+ * 남짓 벌어진다). 노드가 보이자마자 잰 상자 · 외곽선 · 마커는 테마 앞의 값이다. 테마 시트(`link[data-wb-style="theme"]`)가 실리고 전이 멈춤
+ * (`data-wb-hold` — `src/canvas/canvas-iframe.tsx`)이 걷힌 뒤, 두 프레임씩 건너 잰 배치가 두 번 같으면 선 것으로 본다. 배치는 노드 · 빈 구역 칸 ·
+ * 외곽선 · 마커의 상자다. 빈 구역 칸의 수를 돌려준다. 한도 안에 안 서면 던진다.
  */
-export async function dragLayoutSettled(page: Page): Promise<number> {
-  const frame = await (await page.$('iframe[title="캔버스 문서"]'))?.contentFrame()
-  if (frame === null || frame === undefined) return 0
+export async function canvasSettled(page: Page, timeoutMs = 10_000): Promise<number> {
   const read = () =>
-    frame.evaluate(
+    page.evaluate(
       () =>
-        new Promise<number>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.querySelectorAll('[data-zone-slot]').length))),
+        new Promise<{ slots: number; layout: string } | null>((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const doc = document.querySelector<HTMLIFrameElement>('iframe[title="캔버스 문서"]')?.contentDocument
+              const sheet = doc?.querySelector<HTMLLinkElement>('link[data-wb-style="theme"]')?.sheet
+              if (!doc || !sheet || doc.querySelector('[data-wb-hold]') !== null) return resolve(null)
+              const slots = doc.querySelectorAll('[data-zone-slot]')
+              const boxes = [
+                ...doc.querySelectorAll('[data-wb-id]'),
+                ...slots,
+                ...document.querySelectorAll('iframe[title="캔버스 문서"], .wb-shell-selection, .wb-shell-marker'),
+              ].map((el) => {
+                const r = el.getBoundingClientRect()
+                return [r.x, r.y, r.width, r.height].map((n) => n.toFixed(1)).join()
+              })
+              resolve({ slots: slots.length, layout: boxes.join(';') })
+            }),
+          ),
         ),
     )
-  let last = await read()
-  for (let tries = 0; tries < 20; tries += 1) {
+  const until = Date.now() + timeoutMs
+  let last: string | null = null
+  while (Date.now() < until) {
     const now = await read()
-    if (now === last) return now
-    last = now
+    if (now !== null && now.layout === last) return now.slots
+    last = now?.layout ?? null
   }
-  return last
+  throw new Error(`캔버스 배치가 ${timeoutMs}ms 안에 안 섰다(${last === null ? '테마 시트가 안 실렸다' : '계속 움직인다'})`)
 }
+
+/**
+ * **끌기를 시작한 뒤 캔버스 배치가 설 때까지 기다린다** — 끄는 동안만 서는 빈 구역 칸(`src/canvas/empty-zones.tsx`)이 끌기가 서는 순간 노드를
+ * 민다. 끌기 **전**에 잰 상자로 겨누면 칸이 민 만큼 빗나간다(빈 카드가 한 줄 남짓 자란다). 선 칸 수를 돌려준다(칸이 없는 문서는 0).
+ */
+export const dragLayoutSettled = (page: Page): Promise<number> => canvasSettled(page)
 
 /** 지금 보인 놓을 자리 하나(`shownDrops`). */
 export interface ShownDrop {

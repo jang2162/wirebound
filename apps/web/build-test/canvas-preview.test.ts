@@ -15,6 +15,7 @@ import type { Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   canvasFrame,
+  canvasSettled,
   dragLayoutSettled,
   editorStackPrerequisite,
   poll,
@@ -119,6 +120,7 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
     })
     await page.goto(P)
     await canvasFrame(page).locator(`[data-wb-id="${ready}"]`).waitFor()
+    await canvasSettled(page)
     return { page, close: () => context.close(), patches }
   }
 
@@ -343,6 +345,7 @@ describe.skipIf(!전제.ok)('배치 미리보기 — 실브라우저', () => {
       await page.mouse.click(textAt.x, textAt.y)
       const handle = page.locator('.wb-shell-canvas-handle')
       await handle.waitFor()
+      await canvasSettled(page)
       const outline = async () =>
         page.evaluate(() => {
           const el = document.querySelector('.wb-shell-selection')
