@@ -14,6 +14,8 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 - Self-hosting: after this upgrade you can go back to 0.2.0 with the same database, but not to 0.1.2. For that, restore a backup.
 - App: on phones, the editor's toolbar takes two rows instead of four. The screen width moved to the **더 보기** menu.
 - App, API, server commands, and docs: the person who manages the whole server reads 서비스 관리자 instead of 인스턴스 관리자.
+- Self-hosting: `/ready` also answers 503 while a wirebound migration is pending. Before, it only saw the shared ones.
+- App: new favicon and home screen files, drawn from the same logo, and a web app manifest. The app still opens in a browser tab.
 
 ### Fixed
 
@@ -26,6 +28,7 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 - App: after you rename a page or menu, or close the delete confirmation in the tree, the keyboard focus returns to that row.
 - App: the 공통코드 table stays a table in windows around 1200px wide.
 - App: on phones, the 컴포넌트 button shows only its icon when the open right panel leaves no room for the text.
+- Self-hosting: server logs and commands no longer print the values of a database row when PostgreSQL rejects it. The error code and the table, column, and constraint names stay.
 
 ## [0.2.0] - 2026-12-25
 

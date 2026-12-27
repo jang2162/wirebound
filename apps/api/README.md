@@ -516,7 +516,7 @@ id가 존재를 흘리면 안 되기 때문이다. 멤버이지만 역할이 모
 | `/api/admin/projects/:id/owner` | POST | 서비스 관리자(세션) | `{ userId }` | 200 `{ project }` — 활성 owner 가 없는 프로젝트만. 멤버가 아니면 owner 로 넣고 멤버면 올린다(자기 자신도 된다). 409 활성 owner 있음 · 400 대상 비활성 · 404 |
 | `/api/admin/audit` | GET | 서비스 관리자(세션) | 질의 `?action=&actorId=&before=<ISO>&limit=<1–200, 기본 50>` | 200 `{ entries: AuditEntry[], next }` — 최신이 위. `next` 를 다음 쪽의 `before` 로 그대로 넘긴다(마이크로초까지 적은 ISO) |
 | `/health` | GET | (없음, 공개) | — | 200 `{ status: 'ok' }` |
-| `/ready` | GET | (없음, 공개) | — | 200 `{ status: 'ready', checks }` · DB 에 못 닿거나 core 마이그레이션이 밀렸으면 503(`application/problem+json`) |
+| `/ready` | GET | (없음, 공개) | — | 200 `{ status: 'ready', checks }` · DB 에 못 닿거나 core 나 이 앱의 마이그레이션이 밀렸으면 503(`application/problem+json`) |
 | `/api/config` | GET | (없음, 공개) | — | 200 `{ deploymentMode, publicUrl }` — 공개로 표시한 설정만 |
 
 ### 테마 패키지와 프로젝트 테마
