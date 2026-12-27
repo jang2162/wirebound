@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "server": "https://stamp.develma.com",
+  "project": "wirebound",
+  "files": {
+    "apps/web/brand/favicon/apple-touch-icon.png": {
+      "outputId": "favicon/-/-/-",
+      "hash": "ad291de85981e03f030b07eda301cf393164755e665c5b2f68c1a78e59a77e44",
+      "filesFingerprint": "24123804bd617b6dcf3b0dcee36efb80bd5513558d8d063503d291a65ee00ad5"
+    },
+    "apps/web/brand/favicon/favicon-96x96.png": {
+      "outputId": "favicon/-/-/-",
+      "hash": "0b901358fdb15ae9c1d0a79b4d8edf2532fdce05338b794801f132db55b0d4ad",
+      "filesFingerprint": "24123804bd617b6dcf3b0dcee36efb80bd5513558d8d063503d291a65ee00ad5"
+    },
+    "apps/web/brand/favicon/favicon.html": {
+      "outputId": "favicon/-/-/-",
+      "hash": "da163c7f6d7313bd5969cc8fae7b45769a80cbb9b779af954ac247780a45164e",
+      "filesFingerprint": "24123804bd617b6dcf3b0dcee36efb80bd5513558d8d063503d291a65ee00ad5"
+    },
+    "apps/web/brand/favicon/favicon.ico": {
+      "outputId": "favicon/-/-/-",
+      "hash": "8762e1ad1146b1523e507a75ef0fb3048ae11e3ab4c3dda1189b379118252c4c",
+      "filesFingerprint": "24123804bd617b6dcf3b0dcee36efb80bd5513558d8d063503d291a65ee00ad5"
+    },
+    "apps/web/brand/favicon/favicon.svg": {
+      "outputId": "favicon/-/-/-",
+      "hash": "0f6b0c2b0c4d73c0b50271d9ee544c25657fd58470e6652b18f85a06657f2a61",
+      "filesFingerprint": "24123804bd617b6dcf3b0dcee36efb80bd5513558d8d063503d291a65ee00ad5"
+    },
+    "apps/web/brand/favicon/site.webmanifest": {
+      "outputId": "favicon/-/-/-",
+      "hash": "91a78d4fe16316df93ec91b33a15c7ed84aab2b0de8a9959da40f108dfc2154e",
+      "filesFingerprint": "24123804bd617b6dcf3b0dcee36efb80bd5513558d8d063503d291a65ee00ad5"
+    },
+    "apps/web/brand/favicon/web-app-manifest-192x192.png": {
+      "outputId": "favicon/-/-/-",
+      "hash": "f3968ebc27f1d7ab34e075c7ca5e3b0eb3ca7b8e430652b6045660cb35b23a5d",
+      "filesFingerprint": "24123804bd617b6dcf3b0dcee36efb80bd5513558d8d063503d291a65ee00ad5"
+    },
+    "apps/web/brand/favicon/web-app-manifest-512x512.png": {
+      "outputId": "favicon/-/-/-",
+      "hash": "73ac2cab737413893cb2a0e8af2692ea74dd6b98867eddf7937a9feca04b9c03",
+      "filesFingerprint": "24123804bd617b6dcf3b0dcee36efb80bd5513558d8d063503d291a65ee00ad5"
+    },
+    "apps/web/public/app-icon-192.png": {
+      "outputId": "app-icon-192/-/-/ko",
+      "hash": "6e564e2397e694e090a5d5422a370994da09200995f31d5ea2caa87e509542a2",
+      "filesFingerprint": "dfa8dc50872e47aedba7b2759dc98192d7d4928b68ee77854de2e672be7a3b75"
+    },
+    "apps/web/public/app-icon-512.png": {
+      "outputId": "app-icon-512/-/-/ko",
+      "hash": "08c5aa50a4f40aa0be231a8211130357ae391e6f1620d36571e7d11231fa6bc3",
+      "filesFingerprint": "52d02ddc40f4dc8f36b80d456d3254b689a5005524e42052210833e6167b9333"
+    },
+    "apps/web/public/apple-touch-icon.png": {
+      "outputId": "apple-touch-icon/-/-/ko",
+      "hash": "4a28866995dbd0a83337203d3b2b4009236553322ff0ad3b0cb4b7f2355cf6ec",
+      "filesFingerprint": "aee84f2f37b0550c15cafae3cc6051af76a521d6254f49062a718eca62829f12"
+    }
+  }
+}

@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { parseEnv } from 'node:util'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { resolveApiProxyTarget } from './config/api-proxy-target'
 
 /** `apps/api/.env` — 포트가 사는 **한 자리**. */
@@ -25,9 +27,26 @@ function readApiEnvFile(): Record<string, string | undefined> {
 
 const apiProxyTarget = resolveApiProxyTarget({ shellEnv: process.env, fileEnv: readApiEnvFile() })
 
+/**
+ * 받은 파비콘 묶음에서 뿌리에 낼 파일. 나머지는 앱 아이콘까지 작은 크기 전용 마크로 그린 것이라 내지 않는다(`docs/guides/icons.md`). 묶을 때만
+ * 낸다 — 개발 서버에는 `public/favicon.svg` 가 있다.
+ */
+const FAVICONS = ['favicon.ico', 'favicon-96x96.png']
+
+const favicons: Plugin = {
+  name: 'wirebound:favicons',
+  apply: 'build',
+  async generateBundle() {
+    for (const fileName of FAVICONS) {
+      this.emitFile({ type: 'asset', fileName, source: await readFile(join(import.meta.dirname, 'brand/favicon', fileName)) })
+    }
+  },
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    favicons,
     {
       // **뜰 때 어디로 보내는지 말한다.** 터미널 둘을 나란히 놓은 사람이 눈으로
       // 가를 수 있어야 한다 — 프록시가 성공하면 vite는 그 뒤로 아무 말도 안 한다.

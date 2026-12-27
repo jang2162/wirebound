@@ -3,10 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- PNG 둘은 SVG 를 그린 것이다: favicon-32 는 public/favicon.svg, apple-touch-icon(180px)은 src/brand/app-icon-square.svg -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- SVG 말고는 받은 그림이다. 손으로 고치지 않는다(docs/guides/icons.md) -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/app.webmanifest" />
     <title>wirebound</title>
     <link rel="alternate" type="text/markdown" href="/llms.txt" />
     <style>
