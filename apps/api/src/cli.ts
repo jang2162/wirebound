@@ -28,6 +28,8 @@ async function withDatabase(work: (db: DbHandle, pool: Pool, config: ApiConfig) 
     await work(db, pool, config)
   } finally {
     await db.destroy()
+    // kysely 는 자기가 질의한 적이 없으면 풀을 닫지 않는다. 남은 연결이 프로세스를 10초 붙잡는다.
+    if (!pool.ending) await pool.end()
   }
 }
 

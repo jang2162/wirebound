@@ -144,8 +144,11 @@ describe('wirebound-server', () => {
       expect([missing.code, missing.err]).toEqual([1, expect.stringContaining(app)])
 
       await onServer(name, `create role ${owner} superuser login password ${literal}`)
+      const from = performance.now()
       const made = await cli(['grant-app-login', app], as(owner))
       expect([made.code, made.err]).toEqual([0, ''])
+      // 배포는 이것이 끝날 때까지 내려가 있다. 풀을 닫지 않으면 놀던 연결이 끊기는 10초 뒤에야 끝난다.
+      expect(performance.now() - from).toBeLessThan(9_000)
       await onServer(name, `alter role ${app} password 'old'`)
       const again = await cli(['grant-app-login', app], as(owner))
       expect([again.code, again.err]).toEqual([0, ''])
