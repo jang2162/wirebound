@@ -19,3 +19,5 @@
 | 배포 compose(뿌리 `compose.yaml` · `docker/web/`)나 그 환경 변수 · override 예를 바꾸거나, Komodo Stack 설정을 만들거나 고칠 때 | `docs/guides/deploy-docker.md` |
 | npm 패키지의 버전을 올리거나 낼 때 · `scripts/release/` 나 `publish.yml` 을 고칠 때 | `docs/guides/npm-release.md` |
 | 사용자의 브라우저에서 끌기 · 놓기가 안 되는 판을 진단할 때 · 끌기 장치 · 경로 층에 진단 줄을 더하거나 걷을 때 | `docs/guides/drag-debug.md` |
+| 로고 · 파비콘 · 앱 아이콘을 바꾸거나 `mintage` 로 받은 그림을 다룰 때 | `docs/guides/icons.md` |
+| 앱의 화면을 찍어 Capturebound 에 올리거나 거기 달린 피드백을 처리할 때 | `docs/guides/captures.md` |

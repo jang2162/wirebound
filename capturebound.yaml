@@ -1,0 +1,17 @@
+# 이 앱의 화면을 Capturebound 에 올릴 때의 이름이다. 찍는 것은 apps/web/build-test/captures.ts 다.
+profiles:
+  - { key: desktop-1440, viewport: { width: 1440, height: 900 }, scale: 1 }
+  - { key: mobile-390, viewport: { width: 390, height: 844 }, scale: 2 }
+screens:
+  - { key: login, name: 로그인, route: /login }
+  - { key: invite, name: 초대로 가입, route: '/invite/:token' }
+  - { key: projects, name: 프로젝트, route: / }
+  - { key: account, name: 계정 설정, route: /account }
+  - { key: project/editor, name: 편집기, route: '/projects/:projectId/pages/:pageId' }
+  - { key: project/codes, name: 공통코드, route: '/projects/:projectId/codes' }
+  - { key: project/settings, name: 프로젝트 설정, route: '/projects/:projectId/settings' }
+  - { key: admin/users, name: 관리자 · 사용자, route: /admin/users }
+  - { key: admin/invites, name: 관리자 · 초대 링크, route: /admin/invites }
+  - { key: admin/projects, name: 관리자 · 프로젝트, route: /admin/projects }
+  - { key: admin/themes, name: 관리자 · 테마, route: /admin/themes }
+  - { key: admin/audit, name: 관리자 · 기록, route: /admin/audit }

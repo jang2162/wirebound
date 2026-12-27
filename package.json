@@ -17,6 +17,7 @@
     "test:watch": "vitest --project '!build'",
     "test:build": "pnpm test:build:serial; s=$?; pnpm test:browser; b=$?; [ $s -ne 0 ] && exit $s; exit $b",
     "test:build:serial": "vitest run --project build",
+    "captures": "vitest run -c vitest.captures.config.ts",
     "test:browser": "vitest run -c vitest.browser.config.ts",
     "gen:config": "pnpm --filter @wirebound/api exec tsx scripts/gen-config.ts",
     "typecheck": "tsc --build --force packages/*/tsconfig*.json apps/*/tsconfig*.json system-themes/*/tsconfig*.json",
@@ -27,6 +28,8 @@
   },
   "devDependencies": {
     "@intellectronica/ruler": "0.3.44",
+    "capturebound": "0.3.1",
+    "capturebound-mcp": "0.3.1",
     "guideline-manage": "^0.30.0",
     "jsdom": "^25.0.0",
     "lefthook": "2.2.1",
