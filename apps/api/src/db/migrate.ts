@@ -4,6 +4,7 @@ import { sql } from 'kysely'
 import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely/migration'
 import type { Pool } from 'pg'
 import { loadConfig, loadSeedEnv, type ApiConfig } from '../config'
+import { errorText } from '../error-text'
 import { readDbMode } from '../tenant'
 import { createDb, createPool, verifyDbTimeLimits } from './client'
 import { describeDatabaseTarget } from './describe-target'
@@ -219,7 +220,7 @@ export async function main(direction: string | undefined = process.argv[2]): Pro
       // 실은 시간 제한이 걸리는지 한 번 잰다 — 앞단이 거절하면 마이그레이션 전에 멈춘다(`client.ts`의 `verifyDbTimeLimits`).
       await verifyDbTimeLimits(pool, config.dbTimeLimits, (message) => console.warn(message))
     } catch (error) {
-      console.error(error)
+      console.error(errorText(error))
       process.exitCode = 1
       return
     }
@@ -231,7 +232,7 @@ export async function main(direction: string | undefined = process.argv[2]): Pro
       }
       console.log('마이그레이션을 완료했습니다')
     } catch (error) {
-      console.error('마이그레이션에 실패했습니다:', error)
+      console.error(`마이그레이션에 실패했습니다: ${errorText(error)}`)
       process.exitCode = 1
       return
     }

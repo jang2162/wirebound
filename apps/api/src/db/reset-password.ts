@@ -28,6 +28,7 @@ import { NewPassword, NormalizedEmail } from '../auth/credentials'
 import { DEFAULT_SCRYPT_PARAMS, hashPassword } from '../auth/password'
 import { destroyUserSessions } from '../auth/session'
 import { loadConfig } from '../config'
+import { errorMessage } from '../error-text'
 import { createDb, createPool } from './client'
 import { DbConnectionLostError } from './connection-loss'
 import { describeDatabaseTarget } from './describe-target'
@@ -61,8 +62,7 @@ export class ResetPasswordWriteError extends Error {
  * 중간의 끊김까지 넓게 «모름»으로 적는 서버의 판정이고(`db/connection-loss.ts`), 이 명령은 커밋에 닿았는지를 스스로 가른다.
  */
 function dbErrorText(error: unknown): string {
-  const inner = error instanceof DbConnectionLostError ? error.cause : error
-  return inner instanceof Error ? inner.message : String(inner)
+  return errorMessage(error instanceof DbConnectionLostError ? error.cause : error)
 }
 
 /** 재설정 뒤에도 사는 그 사람의 API 토큰 — 프로젝트 하나 몫. 토큰 원문 · 해시는 없다. */

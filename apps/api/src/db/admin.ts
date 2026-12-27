@@ -25,6 +25,7 @@ import { pathToFileURL } from 'node:url'
 import { getKoreanErrorMap } from '@wirebound/schema'
 import { NormalizedEmail } from '../auth/credentials'
 import { loadConfig } from '../config'
+import { errorMessage } from '../error-text'
 import { listInstanceAdmins, setInstanceAdmin } from '../repos/users'
 import { createDb, createPool } from './client'
 import { describeDatabaseTarget } from './describe-target'
@@ -93,9 +94,7 @@ export async function main(args: readonly string[] = process.argv.slice(2)): Pro
     )
   } catch (error) {
     // 문장 하나(`UPDATE`)가 커밋에 닿았는지 이 프로세스는 모른다 — «안 바꿨다»고 말하지 않는다.
-    console.error(
-      `DB 오류로 중단했습니다(${error instanceof Error ? error.message : String(error)}). 변경됐는지 \`admin list\`로 확인하세요.`,
-    )
+    console.error(`DB 오류로 중단했습니다(${errorMessage(error)}). 변경됐는지 \`admin list\`로 확인하세요.`)
     process.exitCode = 1
   } finally {
     await db.destroy()

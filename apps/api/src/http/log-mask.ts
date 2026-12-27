@@ -10,13 +10,16 @@
  * - `err` 시리얼라이저 — Fastify 가 `FST_ERR_REP_ALREADY_SENT`(이미 보낸 답) 오류의 문장에 경로를 넣는다.
  * - `msg` 시리얼라이저 — 문장 칸. `%s` 를 채운 뒤의 글자이고, 문장 없이 오류만 실은 줄에 pino 가 옮겨 적는 오류 문장도 여기를 지난다
  *   (`FST_ERR_REP_ALREADY_SENT` 의 줄 · Fastify 의 «Reply was already sent … in the "<경로>"» 경고 · 기본 404 처리기의 «Route …:<경로> not
- *   found» — 이 앱은 `setNotFoundHandler` 로 갈아 끼워 마지막 것은 지금 안 찍는다). 그래서 글자 인자를 고치는 `hooks.logMethod` 는 안 쓴다 —
- *   오류에서 옮겨 온 문장을 못 본다.
+ *   found» — 이 앱은 `setNotFoundHandler` 로 갈아 끼워 마지막 것은 지금 안 찍는다).
+ *
+ * **오류에 든 행의 값도 여기서 뺀다**(`serializeError` · `serializeNamedErrors` · `logSafely`). 재는 곳은 `test/log-values.test.ts` 다.
  *
  * 앱 코드에는 경로 · `params` 를 싣는 로그 호출이 없다(`request.log.*` 는 `http/error-handler.ts` 의 둘 — 오류 객체만 싣는다).
  * 재는 곳은 `test/rv-ac-link-exposure.test.ts` 다.
  */
-import { stdSerializers } from 'pino'
+import { safeError } from '@sillplate/telemetry/error'
+import type { LogFn, Logger, stdSerializers } from 'pino'
+import { errorMessage } from '../error-text'
 
 /** 가린 자리에 남기는 글자. 헤더 `redact` 의 `censor` 와 같은 값이다. */
 export const LOG_MASK = '[REDACTED]'
@@ -81,10 +84,37 @@ export function serializeRequest(request: LoggedRequest): Record<string, unknown
   }
 }
 
-/** pino 의 오류 시리얼라이저 위에 문장 · 스택만 가린다. */
-export function serializeError(error: Error): ReturnType<typeof stdSerializers.err> {
-  const serialized = stdSerializers.err(error)
-  if (typeof serialized.message === 'string') serialized.message = maskLinkTokens(serialized.message)
-  if (typeof serialized.stack === 'string') serialized.stack = maskLinkTokens(serialized.stack)
-  return serialized
+/** 오류의 글마다 링크 원문을 가린다. 원인(`cause`)과 묶음(`errors`)의 것도 같다. */
+function maskTexts(value: unknown): unknown {
+  if (typeof value === 'string') return maskLinkTokens(value)
+  if (Array.isArray(value)) return value.map(maskTexts)
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, maskTexts(inner)]))
+}
+
+type SerializedError = ReturnType<typeof stdSerializers.err>
+
+/**
+ * 오류에서 행의 값(PostgreSQL 의 `detail`, 값이 섞인 문구, 매개변수)을 빼고 문장 · 스택의 링크 원문을 가린다. 남는 것은 종류, 코드, 제약과 표의
+ * 이름, 값이 없는 문구, 스택, 원인이다. 앱이 붙인 속성도 안 남으니 필요한 값은 오류 옆에 따로 싣는다(`log.error({ err, projectId })`).
+ */
+export function serializeError(error: unknown): SerializedError {
+  return maskTexts(safeError(error)) as SerializedError
+}
+
+/** `err` 말고 다른 이름으로 실은 오류. 시리얼라이저는 이름마다 걸려 여기서 바꾼다. */
+export function serializeNamedErrors(fields: Record<string, unknown>): Record<string, unknown> {
+  const named = Object.entries(fields).filter(([key, value]) => key !== 'err' && value instanceof Error)
+  if (named.length === 0) return fields
+  return { ...fields, ...Object.fromEntries(named.map(([key, value]) => [key, serializeError(value)])) }
+}
+
+/**
+ * 문장 자리에 오류의 문구가 오는 줄. 문장 없이 오류만 실으면 pino 가 옮겨 적고, Fastify 는 스스로 옮겨 적는다. 둘 다 시리얼라이저를 안 지난다.
+ */
+export function logSafely(this: Logger, args: Parameters<LogFn>, method: LogFn): void {
+  const [first, text, ...rest] = args as unknown[]
+  const error = first instanceof Error ? first : (first as { err?: unknown } | null | undefined)?.err
+  const copied = error instanceof Error && (text === undefined || text === error.message)
+  method.apply(this, copied ? ([first, errorMessage(error), ...rest] as Parameters<LogFn>) : args)
 }

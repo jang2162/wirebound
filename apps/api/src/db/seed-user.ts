@@ -18,6 +18,7 @@ import { z } from 'zod'
 import { getKoreanErrorMap } from '@wirebound/schema'
 import { hashPassword, DEFAULT_SCRYPT_PARAMS } from '../auth/password'
 import { DisplayName, NewPassword, NormalizedEmail } from '../auth/credentials'
+import { errorMessage } from '../error-text'
 import { DuplicateEmailError, findUserByEmail, insertUser } from '../repos/users'
 import type { DbHandle } from './tx'
 
@@ -249,7 +250,7 @@ export async function runSeedStep(
     report.log(describeSeedOutcome(await seedUserFromEnv(db, env, scryptN)))
     return true
   } catch (error) {
-    const reason = error instanceof SeedUserError ? error.message : String(error)
+    const reason = errorMessage(error)
     report.error(`최초 계정을 만들지 못했습니다. 마이그레이션은 적용했습니다. ${reason}`)
     return false
   }

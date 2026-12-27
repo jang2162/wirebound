@@ -1,6 +1,7 @@
 import { Kysely, PostgresDialect, type CompiledQuery, type PostgresPool, type PostgresPoolClient } from 'kysely'
 import { Client, Pool, type PoolClient } from 'pg'
 import { DbConnectionLostError, answeredByServer, classifyConnectFailure, classifyQueryFailure } from './connection-loss'
+import { errorMessage, errorText } from '../error-text'
 import type { Database } from './types'
 import type { DbHandle, LoginDb } from './tx'
 
@@ -45,7 +46,7 @@ export interface DbTimeLimits {
 export const DEFAULT_DB_TIME_LIMITS: DbTimeLimits = { idleInTransactionMs: 10_000, poolWaitMs: 5_000, keepAliveIdleMs: 10_000 }
 
 function writeToStderr(error: unknown): void {
-  console.error('DB 연결 오류로 연결 하나를 닫았습니다. 서버는 계속 실행됩니다:', error)
+  console.error(`DB 연결 오류로 연결 하나를 닫았습니다. 서버는 계속 실행됩니다: ${errorText(error)}`)
 }
 
 /**
@@ -251,7 +252,7 @@ export async function verifyDbTimeLimits(pool: Pool, limits: DbTimeLimits, warn:
 
 /** 점검을 못 한 까닭을 한 줄로 — 오류의 첫 줄만 싣는다. */
 function describeSkippedCheck(error: unknown): string {
-  const reason = error instanceof Error ? error.message.split('\n')[0] : String(error)
+  const reason = errorMessage(error).split('\n')[0]
   return (
     `DB에 연결하지 못해 시작 점검을 건너뜁니다. idle_in_transaction_session_timeout이 적용됐는지 확인하지 못했습니다(${reason}). ` +
     '이 점검은 시작할 때 한 번만 합니다. DB 연결을 확인한 뒤 서버를 다시 시작하세요. 참고: apps/api/src/db/client.ts의 verifyDbTimeLimits'

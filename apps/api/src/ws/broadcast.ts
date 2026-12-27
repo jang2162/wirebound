@@ -42,6 +42,7 @@
 import { sql } from 'kysely'
 import { ROLE_RANK, roleAtLeast } from '../auth/roles'
 import type { ProjectRole } from '../db/types'
+import { errorText } from '../error-text'
 import type { LockStore } from '../lock/store'
 import { WS_CLOSE, type Participant, type ServerFrame } from './protocol'
 import type { RoomConnection, RoomRegistry } from './rooms'
@@ -146,7 +147,7 @@ export type BroadcastSkipSink = (error: unknown, connection: RoomConnection) => 
 export type BroadcastRevokeSink = (connection: RoomConnection) => void
 
 function writeSkipToStderr(error: unknown, connection: RoomConnection): void {
-  console.error(`연결 ${connection.id}의 권한을 확인하지 못해 알림 하나를 보내지 않았습니다:`, error)
+  console.error(`연결 ${connection.id}의 권한을 확인하지 못해 알림 하나를 보내지 않았습니다: ${errorText(error)}`)
 }
 
 /**

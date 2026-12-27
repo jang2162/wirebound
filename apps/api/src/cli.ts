@@ -6,6 +6,7 @@ import { type ApiConfig, checkServerConfig, loadConfig, schema } from './config'
 import { createDb, createPool } from './db/client'
 import { assertRolesPossible, CORE_SOURCES, grantAppLogin, main as migrate, pendingMigrations } from './db/migrate'
 import type { DbHandle } from './db/tx'
+import { errorText } from './error-text'
 
 const USAGE = `사용법: wirebound-server [명령]
   serve                      서버를 시작합니다(기본)
@@ -95,7 +96,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     if (await run(process.argv.slice(2), stop)) await stop()
   } catch (error) {
     const plain = error instanceof ConfigError || error instanceof MigrationError
-    console.error(plain ? error.message : error)
+    console.error(plain ? error.message : errorText(error))
     process.exitCode = 1
     await stop()
   }

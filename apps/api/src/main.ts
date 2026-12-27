@@ -4,6 +4,7 @@ import { dbReadiness, MigrationError } from '@sillplate/db'
 import { buildApp } from './app'
 import { prepareUnlockSocket, unlockSocketPlace, UnlockSocketRefused } from './auth/unlock-socket'
 import { loadConfig } from './config'
+import { errorText } from './error-text'
 import { createDb, createPool, createProbePool, verifyDbTimeLimits } from './db/client'
 import { describeDatabaseTarget } from './db/describe-target'
 import { describeSchemaState, emptySchemaHint } from './db/describe-schema-state'
@@ -110,7 +111,7 @@ export async function main(afterStop: () => Promise<void> = async () => {}): Pro
     await serve(afterStop)
   } catch (error) {
     const plain = error instanceof SchemaVersionError || error instanceof ConfigError || error instanceof MigrationError
-    console.error(plain ? error.message : error)
+    console.error(plain ? error.message : errorText(error))
     process.exit(1)
   }
 }

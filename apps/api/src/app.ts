@@ -8,7 +8,7 @@ import { registerProjectRoleDecorator } from './auth/roles'
 import type { ApiConfig } from './config'
 import type { DbHandle, LoginDb } from './db/tx'
 import { registerErrorHandler } from './http/error-handler'
-import { LOG_MASK, maskLinkTokens, serializeError, serializeRequest } from './http/log-mask'
+import { LOG_MASK, logSafely, maskLinkTokens, serializeError, serializeNamedErrors, serializeRequest } from './http/log-mask'
 import { logDestination } from './log-destination'
 import { adminAuditRoutes } from './routes/admin-audit'
 import { adminInviteRoutes } from './routes/admin-invites'
@@ -150,6 +150,8 @@ interface ApiLoggerOptions {
   level: ApiConfig['logLevel']
   redact: { paths: string[]; censor: string }
   serializers: { req: typeof serializeRequest; err: typeof serializeError; msg: typeof maskLinkTokens }
+  formatters: { log: typeof serializeNamedErrors }
+  hooks: { logMethod: typeof logSafely }
 }
 
 /**
@@ -179,6 +181,8 @@ export function buildLoggerOptions(config: ApiConfig): ApiLoggerOptions {
       censor: LOG_MASK,
     },
     serializers: { req: serializeRequest, err: serializeError, msg: maskLinkTokens },
+    formatters: { log: serializeNamedErrors },
+    hooks: { logMethod: logSafely },
   }
 }
 
