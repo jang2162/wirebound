@@ -1,7 +1,7 @@
 {
   "version": 3,
   "revisions": {
-    "default": 64
+    "default": 68
   },
   "sources": {
     "default:mcp/codegraph": "8ac143155467a0e5d254026b1543abed9100c46229b0172102d16ef1d746e041",
@@ -45,7 +45,7 @@
     "default:rules/develma-ui/03-verify.md": "b1dd15c67270d0a11c9a0604ef0e90d7d2690c8f5854d6bafe2e370881004e0c",
     "default:rules/develma-ui/05-declutter.md": "52a77f1be2187dd8f99366ffbad08189043e9c701a7fb7eebc053e1f77679f71",
     "default:rules/develma-ui/SETUP.md": "34305a6c5e6d0057118ad6a936a283dbc14d5cce6bb27d0b866d8e6633925f32",
-    "default:rules/github-release/00-release-flow.md": "c3fca49e2e3213a7171befb41c7235b011a97980d893ca0dea2f8b5ce1c39ba6",
+    "default:rules/github-release/00-release-flow.md": "301bd53acb9d8cdb9e11a5f807e2bce913a26c139138d2bda639301ffa38a2c1",
     "default:rules/github-release/01-tag-version.md": "366f3fc7b165c090f4380afce036b45567623c2a30f57e18a5e3e1740a85545e",
     "default:rules/github-release/02-workflow-security.md": "c5f430c35f1673c0b34a6ee892ca73805e90e9af04bbcdccdea35e49e88bfd5e",
     "default:rules/github-release/03-publish-assets.md": "2cca3dc185f9bc45b1fa55a576e84c593f13b9656d20e64aec2906e621dcc8f6",
@@ -81,7 +81,7 @@
     "default:rules/ruler/SETUP.md": "4ec303a0399bc671a5309fdad1852456ca3ee40fd2486a73fad6f2c03a27cb9f",
     "default:rules/web/00-llms-txt.md": "c80b61d7636a5140b0a037a41360ae073d62b85a42ae23f650d1c5ae9ef48ddb",
     "default:rules/wording/00-copy.md": "5685e70d283d8017840d71df18ce1811d48527d05f7a7cf7eff9dd6d2795ef17",
-    "default:rules/wording/01-terms.md": "afa0f0793d1cf53beeb964a5b57659a219fcd1d3c1d21475f81c41962dcab4cd",
+    "default:rules/wording/01-terms.md": "c7cde43c19817e6da360b85a1a1dd6e78acac346cc2937ed70ddd95b5af4d631",
     "default:rules/wording/SETUP.md": "44a9d7e1ac7ec3feed8a7b99d4aae4c658596591dc6116d50b416d0524ece692",
     "default:skills/guideline-export": "fd4aeda4408aaf53d2e3b0438c850f61ab7a4ff7e8a1fccf103ddfdb1a09007a",
     "default:skills/guideline-sync": "4e2de69051845cb3ede5124963051ad6754558e5c5da9dc6b3f1d027a71f590a",
@@ -394,7 +394,7 @@
       "items": [
         "default:rules/github-release/00-release-flow.md"
       ],
-      "hash": "c3fca49e2e3213a7171befb41c7235b011a97980d893ca0dea2f8b5ce1c39ba6"
+      "hash": "301bd53acb9d8cdb9e11a5f807e2bce913a26c139138d2bda639301ffa38a2c1"
     },
     {
       "path": ".guideline/rules/github-release/01-tag-version.md",
@@ -646,7 +646,7 @@
       "items": [
         "default:rules/wording/01-terms.md"
       ],
-      "hash": "afa0f0793d1cf53beeb964a5b57659a219fcd1d3c1d21475f81c41962dcab4cd"
+      "hash": "c7cde43c19817e6da360b85a1a1dd6e78acac346cc2937ed70ddd95b5af4d631"
     },
     {
       "path": ".guideline/rules/wording/SETUP.md",
