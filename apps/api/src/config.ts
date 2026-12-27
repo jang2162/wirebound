@@ -274,7 +274,7 @@ const IPV4_MAPPED = ipaddr.parse('::ffff:0:0')
 /**
  * 비운 값(`KEY=`)은 없는 것으로 읽는다 — `@sillplate/config` 가 검증 앞에서 뺀다. 그래서 아래 어디도 빈 글자를 따로 다루지 않는다.
  *
- * core 의 조각에서 셋을 빼고 여기서 다시 선언한다. `TRUST_PROXY` 는 합쳐서 모든 IPv4 가 되는 목록까지 거절하고(core 는 항목마다만 본다),
+ * core 의 조각에서 셋을 빼고 여기서 다시 선언한다. `TRUST_PROXY` 는 core 가 받는 이름(`loopback` 등)도 거절하고,
  * `LOG_LEVEL` 은 시험이 쓰는 `silent` 를 받고, `DEPLOYMENT_MODE` 는 `cloud` 를 거절한다.
  */
 const core: ConfigFragment[] = [
