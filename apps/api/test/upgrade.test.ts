@@ -201,7 +201,7 @@ describe('권한 — 역할과 앱 로그인', () => {
     await restore(owner)
     await migrateAll(owner.db, owner.pool, () => {})
     const login = await createLogin('app')
-    await grantAppLogin(owner.db, login.name)
+    await grantAppLogin(owner.pool, login.name)
     const { db, pool } = open(database, login)
 
     await expect(pool.query('select 1 from public.projects')).rejects.toThrow(/permission denied/)

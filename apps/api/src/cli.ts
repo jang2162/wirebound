@@ -72,10 +72,10 @@ async function run(args: string[], afterStop: () => Promise<void>): Promise<bool
   } else if (command === 'migrate status') await migrationStatus()
   else if (command === 'config check') process.exitCode = await configCheck()
   else if (name === 'grant-app-login' && rest.length === 1) {
-    await withDatabase(async (db, _pool, config) => {
+    await withDatabase(async (_db, pool, config) => {
       // 비밀번호를 주소로 준 설치는 로그인마다 비밀번호가 따로다. 사람이 만든 로그인을 건드리지 않는다.
       const shared = new URL(config.databaseUrl).password === '' ? process.env.PGPASSWORD : undefined
-      await grantAppLogin(db, rest[0]!, shared)
+      await grantAppLogin(pool, rest[0]!, shared)
     })
     console.log(`앱 로그인에 권한을 부여했습니다: ${rest[0]}`)
   } else if (name === 'admin') await (await import('./db/admin')).main(rest)

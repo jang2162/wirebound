@@ -3,13 +3,12 @@
  * 본다. 슈퍼유저의 직접 질의로는 재지 않는다 — 정책을 우회해 늘 다 보인다.
  */
 import { randomUUID } from 'node:crypto'
-import { withSystem } from '@sillplate/db'
+import { withAllOrgs, withSystem } from '@sillplate/db'
 import { sql } from 'kysely'
 import type { Pool } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb, createPool } from '../src/db/client'
 import { grantAppLogin, migrateAll } from '../src/db/migrate'
-import { withAllOrgs } from '../src/db/migrations/all-orgs'
 import type { DbHandle } from '../src/db/tx'
 import { createTenants, DEFAULT_ORG_ID as A } from '../src/tenant'
 import { TEST_DATABASE_URL } from './helpers'
@@ -81,7 +80,7 @@ async function world(mode: 'roles' | 'single'): Promise<World> {
   // single 은 역할을 못 만드는 로그인이 표의 주인이고, 앱도 그 로그인으로 붙는다.
   const [owner, app] = [at(mode === 'single'), at(true)]
   await migrateAll(owner.db, owner.pool, () => {})
-  if (mode === 'roles') await grantAppLogin(owner.db, login)
+  if (mode === 'roles') await grantAppLogin(owner.pool, login)
   return {
     owner: owner.db,
     app: app.db,
@@ -239,7 +238,7 @@ describe.each(['roles', 'single'] as const)('%s', (mode) => {
     await expect(
       it_.owner.transaction().execute(async (one) => {
         const trx = one as unknown as DbHandle
-        expect(await withAllOrgs(one as never, () => rename(trx))).toBe(2n)
+        expect(await withAllOrgs(one as never, (all) => rename(all as never))).toBe(2n)
         expect(await rename(trx)).toBe(mode === 'single' ? 0n : 2n)
         // 나온 뒤에는 다시 표의 주인이다.
         await sql`alter table public.pages add column probe int`.execute(trx)

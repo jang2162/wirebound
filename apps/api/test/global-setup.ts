@@ -67,13 +67,13 @@ async function emptyTestDatabase(pool: ReturnType<typeof createPool>): Promise<v
  *
  * 케이스가 줄을 바로 심고 읽는 연결은 주인 로그인이다. 그 연결은 `run` 을 안 지나므로 DB 의 기본값으로 기본 조직을 정해 둔다.
  */
-async function prepareAppLogin(db: DbHandle, pool: ReturnType<typeof createPool>): Promise<void> {
+async function prepareAppLogin(pool: ReturnType<typeof createPool>): Promise<void> {
   const login = new URL(APP_DATABASE_URL)
   const database = decodeURIComponent(login.pathname.slice(1))
   await pool.query(`do $$ begin
     if not exists (select from pg_roles where rolname = '${login.username}') then create role "${login.username}" login password '${login.password}'; end if;
   end $$`)
-  await grantAppLogin(db, login.username)
+  await grantAppLogin(pool, login.username)
   await pool.query(`alter database "${database}" set app.org_id = '${DEFAULT_ORG_ID}'`)
 }
 
@@ -97,7 +97,7 @@ export default async function setup(): Promise<void> {
     await migrateTo(db, '0039-view-prefs')
     await migrateTo(db, NO_MIGRATIONS)
     await migrateAll(db, pool, () => {})
-    await prepareAppLogin(db, pool)
+    await prepareAppLogin(pool)
     // **시딩을 여기서 한 번 커밋해 둔다.** 안 해 두면 첫 `withApi` 앱이 제 트랜잭션 안에서 system-admin 을 넣고, 그 트랜잭션이 열린
     // 동안 풀 위에 선 다른 앱의 시딩이 같은 키에서 줄을 서 — 한 케이스가 두 앱을 세우면 스스로를 기다린다.
     await createTenants(db, 'roles')(DEFAULT_ORG_ID).run((trx) => seedSystemThemes(trx, DEFAULT_SYSTEM_THEMES_DIR))

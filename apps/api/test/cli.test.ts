@@ -92,6 +92,14 @@ describe('wirebound-server', () => {
 
     const server = start([])
     await vi.waitFor(async () => expect(await health()).toBe(200), WAIT)
+    // 이 앱의 마이그레이션이 빠진 DB 로 바뀌면(백업 복원) 준비되지 않은 것이다.
+    const ready = async () => (await fetch(`http://127.0.0.1:${env.PORT}/ready`)).status
+    expect(await ready()).toBe(200)
+    const last = Object.keys(MIGRATIONS).at(-1)!
+    const [row] = await onServer(name, `delete from public.kysely_migration where name = '${last}' returning timestamp`)
+    expect(await ready()).toBe(503)
+    await onServer(name, `insert into public.kysely_migration values ('${last}', '${String(row!.timestamp)}')`)
+    expect(await ready()).toBe(200)
     server.child.kill('SIGTERM')
     expect((await server.done).code).toBe(0)
   }, 90_000)

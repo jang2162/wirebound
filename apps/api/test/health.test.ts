@@ -1,9 +1,9 @@
-import { dbReadiness } from '@sillplate/db'
+import { createProbeDb } from '@sillplate/db'
 import { describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../src/app'
 import { loadConfig } from '../src/config'
-import { createDb, createPool, createProbePool } from '../src/db/client'
-import { CORE_SOURCES } from '../src/db/migrate'
+import { createDb, createPool } from '../src/db/client'
+import { readinessOf } from '../src/db/migrate'
 import { badRequest, conflict, forbidden, notFound, unauthenticated, validationFailed } from '../src/errors'
 import { replyWithEnvelope } from '../src/http/error-handler'
 import { getTestDb, TEST_DATABASE_URL, testConfig, withApi } from './helpers'
@@ -160,8 +160,8 @@ describe('상태 확인과 공개 설정', () => {
 
   it('DB 가 답을 멈추면 /ready 가 몇 초 안에 503 이고 돌아오면 200 이다 — /health 는 쿠키를 실어도 200 이다', async () => {
     const proxy = await startFaultProxy(TEST_DATABASE_URL)
-    const probe = createProbePool(proxy.url)
-    const app = await buildApp({ db: getTestDb(), config: testConfig(), readiness: dbReadiness(probe, CORE_SOURCES) })
+    const probe = createProbeDb({ DATABASE_URL: proxy.url })
+    const app = await buildApp({ db: getTestDb(), config: testConfig(), readiness: readinessOf(probe) })
     try {
       const ready = () => app.inject({ method: 'GET', url: '/ready' })
       expect((await ready()).json()).toEqual({ status: 'ready', checks: { db: 'ok', migrations: 'ok' } })
@@ -174,7 +174,7 @@ describe('상태 확인과 공개 설정', () => {
       await vi.waitFor(async () => expect((await ready()).statusCode).toBe(200), { timeout: 10_000, interval: 200 })
     } finally {
       await app.close()
-      await probe.end()
+      await probe.close()
       await proxy.close()
     }
   })
@@ -182,8 +182,8 @@ describe('상태 확인과 공개 설정', () => {
   it('요청의 풀이 다 찼어도 /ready 가 답한다', async () => {
     const pool = createPool(TEST_DATABASE_URL, undefined, undefined, 1)
     const db = createDb(pool)
-    const probe = createProbePool(TEST_DATABASE_URL)
-    const app = await buildApp({ db, config: testConfig(), readiness: dbReadiness(probe, CORE_SOURCES) })
+    const probe = createProbeDb({ DATABASE_URL: TEST_DATABASE_URL })
+    const app = await buildApp({ db, config: testConfig(), readiness: readinessOf(probe) })
     const held = await pool.connect()
     try {
       // 풀이 정말 찼다 — `DATABASE_POOL_MAX` 가 풀에 닿는다.
@@ -192,7 +192,7 @@ describe('상태 확인과 공개 설정', () => {
     } finally {
       held.release()
       await app.close()
-      await probe.end()
+      await probe.close()
       await db.destroy()
     }
   })

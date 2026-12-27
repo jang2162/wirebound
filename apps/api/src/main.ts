@@ -1,14 +1,14 @@
 import { pathToFileURL } from 'node:url'
 import { ConfigError } from '@sillplate/config'
-import { dbReadiness, MigrationError } from '@sillplate/db'
+import { createProbeDb, MigrationError } from '@sillplate/db'
 import { buildApp } from './app'
 import { prepareUnlockSocket, unlockSocketPlace, UnlockSocketRefused } from './auth/unlock-socket'
 import { loadConfig } from './config'
 import { errorText } from './error-text'
-import { createDb, createPool, createProbePool, verifyDbTimeLimits } from './db/client'
+import { createDb, createPool, verifyDbTimeLimits } from './db/client'
 import { describeDatabaseTarget } from './db/describe-target'
 import { describeSchemaState, emptySchemaHint } from './db/describe-schema-state'
-import { CORE_SOURCES, countExecutedMigrations, migrateOnStart } from './db/migrate'
+import { countExecutedMigrations, migrateOnStart, readinessOf } from './db/migrate'
 import { assertCoreSchema, assertSchemaVersion, SchemaVersionError } from './db/schema-version'
 import { chromiumScreenRenderer } from './services/screen-render-chromium'
 import { closeOnSignals } from './shutdown'
@@ -62,9 +62,9 @@ async function listen(
   db: ReturnType<typeof createDb>,
   afterStop: () => Promise<void>,
 ): Promise<void> {
-  const probe = createProbePool(config.databaseUrl)
+  const probe = createProbeDb({ DATABASE_URL: config.databaseUrl })
   const app = await buildApp({
-    readiness: dbReadiness(probe, CORE_SOURCES),
+    readiness: readinessOf(probe),
     db,
     config,
     // **`WIREBOUND_SCREEN_CHROMIUM_PATH`가 비면 인자를 안 준다** — 그때 `playwright-core`가 자기
@@ -76,7 +76,7 @@ async function listen(
 
   // 신호 셋을 받아 도는 요청을 끝까지 답한 뒤 닫는다 — 한도와 그 까닭은 `shutdown.ts`의 머리말.
   app.addHook('onClose', async () => {
-    await probe.end()
+    await probe.close()
     await afterStop()
   })
   closeOnSignals(app, db)

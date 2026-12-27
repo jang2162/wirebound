@@ -154,16 +154,6 @@ export function createPool(
   return pool
 }
 
-/**
- * `/ready` 만 쓰는 연결 하나. 요청의 풀이 다 차도 답한다. core 는 확인을 2초에 끊으므로 멈춘 질의를 그 전에 버려 다음 확인이 새로 연결하게 한다.
- * 읽기뿐이라 클라이언트 쪽 시간 제한이 안전하다 — 서버 쪽 제한은 기동 인자라 풀러가 거절할 수 있다.
- */
-export function createProbePool(databaseUrl: string): Pool {
-  const pool = new Pool({ connectionString: databaseUrl, max: 1, connectionTimeoutMillis: 1_000, query_timeout: 800 })
-  pool.on('error', () => undefined)
-  return pool
-}
-
 /** `createPool`의 머리말 «클라이언트 쪽 시간 제한은 받지 않는다». 연결은 열지 않는다 — `Client`는 만들기만 한다. */
 function refuseClientSideQueryTimeout(databaseUrl: string): void {
   const resolved = (new Client({ connectionString: databaseUrl }) as unknown as { connectionParameters?: { query_timeout?: unknown } })

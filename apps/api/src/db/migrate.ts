@@ -1,5 +1,15 @@
 import { pathToFileURL } from 'node:url'
-import { coreDbSource, MigrationError, runMigrations, type MigrationSource, type ServiceMigrator } from '@sillplate/db'
+import {
+  coreDbSource,
+  dbReadiness,
+  type DbHandle as CoreDb,
+  grantAppLogin as grantLogin,
+  MigrationError,
+  type MigrationSource,
+  type ReadinessCheck,
+  runMigrations,
+  type ServiceMigrator,
+} from '@sillplate/db'
 import { sql } from 'kysely'
 import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely/migration'
 import type { Pool } from 'pg'
@@ -75,6 +85,11 @@ export function serviceMigrator(db: DbHandle): ServiceMigrator {
   }
 }
 
+/** `/ready` 가 보는 것 — DB 가 답하는가, core 와 이 앱의 마이그레이션이 남았는가. `probe` 는 `createProbeDb` 의 것이다. */
+export function readinessOf(probe: CoreDb): ReadinessCheck[] {
+  return dbReadiness(probe.pool, CORE_SOURCES, { service: serviceMigrator(probe.db as DbHandle) })
+}
+
 /**
  * core 를 올리고 이 앱의 것을 올린다. 둘이 한 잠금 안에 있어 동시에 불러도 차례로 돈다. 풀에는 연결이 둘 이상 있어야 한다.
  */
@@ -106,21 +121,18 @@ export async function assertRolesPossible(db: DbHandle): Promise<void> {
  * 비밀번호를 그것으로 맞춘다. 안 주면 로그인을 미리 만들어 둔다.
  * 조직의 표는 주지 않는다 — `withTenant` 를 빠뜨린 질의가 권한 오류로 드러나야 한다.
  */
-export async function grantAppLogin(db: DbHandle, login: string, password?: string): Promise<void> {
-  const role = sql.id(login)
-  await db.transaction().execute(async (trx) => {
-    if (password !== undefined && password !== '') {
-      const { rows } = await sql`select 1 from pg_roles where rolname = ${login}`.execute(trx)
-      if (rows.length === 0) await sql`create role ${role}`.execute(trx)
-      await sql`alter role ${role} login password ${sql.lit(password)}`.execute(trx)
-    }
-    await sql`select core.grant_app_login(${sql.lit(`"${login.replaceAll('"', '""')}"`)}::regrole)`.execute(trx)
-    await sql`grant usage on schema public to ${role}`.execute(trx)
-    // 서버가 밀린 마이그레이션이 있는지 볼 때 읽는다.
-    await sql`grant select on public.kysely_migration to ${role}`.execute(trx)
-    await sql`grant select, insert, update on public.users, public.invites, public.password_resets to ${role}`.execute(trx)
-    await sql`grant select, insert, update, delete on public.sessions to ${role}`.execute(trx)
-    await sql`grant select, insert on public.admin_audit to ${role}`.execute(trx)
+export function grantAppLogin(pool: Pool, login: string, password?: string): Promise<void> {
+  return grantLogin({
+    pool,
+    login,
+    password,
+    grants: [
+      // 서버가 밀린 마이그레이션이 있는지 볼 때 읽는다.
+      { tables: ['public.kysely_migration'], privileges: ['SELECT'] },
+      { tables: ['public.users', 'public.invites', 'public.password_resets'], privileges: ['SELECT', 'INSERT', 'UPDATE'] },
+      { tables: ['public.sessions'], privileges: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+      { tables: ['public.admin_audit'], privileges: ['SELECT', 'INSERT'] },
+    ],
   })
 }
 
