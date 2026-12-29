@@ -86,7 +86,7 @@ const attendanceColumns = (): WbNode[] => [
  * 끊을 자리가 없는 긴 낱말 — 관리자 화면의 이메일 · 주소는 흔히 이 꼴이다. 하이픈을 넣지 않는다 — 브라우저는 하이픈 뒤에서 줄을 바꿔
  * (`example-` 까지가 390 폭 본문에 들어간다) 넘침을 못 보인다.
  */
-const LONG_WORD = 'hong.gildong.very.long.account@examplecompany.co.kr'
+const LONG_WORD = 'hong.gildong.very.very.very.long.account@example.com'
 
 /**
  * 파일첨부 표본의 긴 파일 이름 둘 — 하이픈 없는 긴 낱말과 띄어 쓰지 않은 한글 낱말. 좁은 칸(2열 폼 표의 값 칸 · 카드)에서 이름 칸이 꺾여 칸 안에 서는지를

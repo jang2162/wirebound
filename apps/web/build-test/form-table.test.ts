@@ -39,7 +39,7 @@ if (!전제.ok) {
 
 const THEME = 'system-admin'
 const SHOTS = process.env.WB_FORM_TABLE_SHOTS
-const LONG_WORD = 'hong.gildong.very.long.account@examplecompany.co.kr'
+const LONG_WORD = 'hong.gildong.very.very.very.long.account@example.com'
 
 const input = (id: string, props: Record<string, unknown> = {}) => ({ id, type: 'Input', props })
 const field = (id: string, label: string, pieces: unknown[] = [input(`${id}_i`)], more: Record<string, unknown> = {}) => ({
