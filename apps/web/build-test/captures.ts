@@ -1,5 +1,5 @@
 /**
- * 이 앱의 화면을 찍어 저장소 뿌리의 `tmp/captures/` 에 둔다. 시험이 아니다 — `pnpm captures` 만 돌린다. 폴더 안의 경로가 Capturebound 의 화면
+ * 이 앱의 화면을 찍어 저장소 뿌리의 `tmp/captures/` 에 이미지와 웹 캡처(`.html`)로 둔다. 시험이 아니다 — `pnpm captures` 만 돌린다. 폴더 안의 경로가 Capturebound 의 화면
  * 키다(`docs/guides/captures.md`).
  *
  * **코드가 같으면 그림도 같아야 한다.** 조금이라도 다르면 고치지 않은 화면이 새 버전으로 올라간다. 그래서 브라우저의 시계를 세우고, DB 에 든 시각을
@@ -7,6 +7,7 @@
  */
 import { mkdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { saveWebCapture } from 'capturebound/web'
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core'
 import { it } from 'vitest'
 import { canvasFrame, canvasSettled, editorStackPrerequisite, modeTool, startEditorStack, type EditorStack } from './editor-stack'
@@ -65,7 +66,16 @@ async function snap(stack: EditorStack, browser: Browser, options: BrowserContex
       await context.addCookies([{ name: name!, value: value!, url: stack.webUrl }])
     }
     const page = await context.newPage()
-    await page.clock.setFixedTime(new Date(NOW))
+    // `page.clock` 은 `performance` 까지 바꿔 웹 캡처에서 글꼴이 빠진다. `Date` 만 세운다.
+    await page.addInitScript((now) => {
+      const Real = Date
+      window.Date = class extends Real {
+        constructor(...given: unknown[]) {
+          super(...((given.length === 0 ? [now] : given) as [number]))
+        }
+        static override now = () => now
+      } as DateConstructor
+    }, Date.parse(NOW))
     const quiet = networkQuiet(page)
     await page.goto(shot.path)
     await shot.ready(page)
@@ -88,6 +98,7 @@ async function snap(stack: EditorStack, browser: Browser, options: BrowserContex
     })
     mkdirSync(dirname(path), { recursive: true })
     await page.screenshot({ path, animations: 'disabled' })
+    await saveWebCapture(page, path)
   } finally {
     await context.close()
   }
