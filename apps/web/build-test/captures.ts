@@ -25,8 +25,12 @@ interface Shot {
   signedOut?: true
   /** 창 높이 그대로 찍는다. 나머지는 화면 끝까지 찍는다. */
   fixed?: true
-  ready?: (page: Page) => Promise<unknown>
+  /** 다 읽은 뒤에만 보이는 것을 기다린다. 제목과 요청이 멎는 것만 기다리면 요청 사이가 벌어질 때 불러오는 중인 화면이 찍힌다. */
+  ready: (page: Page) => Promise<unknown>
 }
+
+/** 이 글이 보이면 다 읽은 것이다. */
+const shows = (text: string) => (page: Page) => page.getByText(text).filter({ visible: true }).first().waitFor()
 
 it('captures', async () => {
   const prerequisite = await editorStackPrerequisite()
@@ -62,10 +66,10 @@ async function snap(stack: EditorStack, browser: Browser, options: BrowserContex
     }
     const page = await context.newPage()
     await page.clock.setFixedTime(new Date(NOW))
+    const quiet = networkQuiet(page)
     await page.goto(shot.path)
-    if (shot.ready === undefined) await page.getByRole('heading', { level: 1 }).first().waitFor()
-    else await shot.ready(page)
-    await page.waitForLoadState('networkidle')
+    await shot.ready(page)
+    await quiet()
     if (shot.fixed !== true) {
       // `fullPage` 는 찍는 동안 폭이 바뀌어 폰의 머리가 틀어진다. 창을 화면 길이로 늘려 찍는다.
       const { width, height } = page.viewportSize()!
@@ -86,6 +90,29 @@ async function snap(stack: EditorStack, browser: Browser, options: BrowserContex
     await page.screenshot({ path, animations: 'disabled' })
   } finally {
     await context.close()
+  }
+}
+
+/**
+ * 가는 요청이 0.5초 동안 없을 때까지 기다린다. `networkidle` 은 쓰지 않는다 — 한 번 멎은 뒤에 `about:blank` iframe(테마를 싣는 자리와 캔버스)이
+ * 붙으면 요청이 다 끝나도 오지 않는다.
+ */
+function networkQuiet(page: Page): () => Promise<void> {
+  const going = new Set<unknown>()
+  let last = Date.now()
+  const end = (request: unknown) => {
+    going.delete(request)
+    last = Date.now()
+  }
+  page.on('request', (request) => going.add(request))
+  page.on('requestfinished', end)
+  page.on('requestfailed', end)
+  return async () => {
+    const until = Date.now() + 30_000
+    while (going.size > 0 || Date.now() - last < 500) {
+      if (Date.now() > until) throw new Error(`요청이 멎지 않는다: ${page.url()}`)
+      await page.waitForTimeout(50)
+    }
   }
 }
 
@@ -190,28 +217,57 @@ async function seed(stack: EditorStack): Promise<{ cookie: string; shots: Record
   return {
     cookie: session.cookie,
     shots: {
-      login: { path: '/login', signedOut: true },
-      invite: { path: `/invite/${team.token}`, signedOut: true },
-      projects: { path: '/' },
-      account: { path: '/account' },
-      'project/editor': { path: onPage, fixed: true, ready: drawn },
+      login: {
+        path: '/login',
+        signedOut: true,
+        ready: (current) => current.getByRole('button', { name: '로그인', exact: true }).waitFor(),
+      },
+      invite: {
+        path: `/invite/${team.token}`,
+        signedOut: true,
+        ready: (current) => current.getByRole('button', { name: '가입', exact: true }).waitFor(),
+      },
+      projects: { path: '/', ready: shows('회원 포털') },
+      account: { path: '/account', ready: shows('작업용 노트북') },
+      'project/editor': {
+        path: onPage,
+        fixed: true,
+        ready: async (current) => {
+          await drawn(current)
+          // 편집 이력은 페이지보다 늦게 온다.
+          await current.getByRole('button', { name: '실행 취소', disabled: false }).waitFor()
+        },
+      },
       'project/editor@view': {
         path: onPage,
         fixed: true,
         ready: async (current) => {
           await drawn(current)
           await modeTool(current, '뷰 모드').click()
+          // 폰에는 오른쪽 패널이 접혀 있다.
+          if (current.viewportSize()!.width > 1000) await shows('주문을 조건으로 검색하고')(current)
           await canvasSettled(current)
         },
       },
-      'project/codes': { path: `${base}/codes`, ready: (current) => current.getByLabel('공통코드 항목', { exact: true }).waitFor() },
-      'project/settings': { path: `${base}/settings` },
-      'admin/users': { path: '/admin/users' },
-      'admin/invites': { path: '/admin/invites' },
-      'admin/projects': { path: '/admin/projects' },
+      'project/codes': { path: `${base}/codes`, ready: shows('페이지 1 · 노드 1') },
+      'project/settings': { path: `${base}/settings`, ready: shows('주문 관리자 설정') },
+      'admin/users': { path: '/admin/users', ready: shows('dohyun@example.com') },
+      'admin/invites': { path: '/admin/invites', ready: shows('기획팀 공용') },
+      'admin/projects': { path: '/admin/projects', ready: shows('member-portal') },
       // 컴포넌트 갤러리가 길다.
-      'admin/themes': { path: '/admin/themes', fixed: true },
-      'admin/audit': { path: '/admin/audit' },
+      'admin/themes': {
+        path: '/admin/themes',
+        fixed: true,
+        ready: (current) => canvasFrame(current).getByText('사용자 검색').first().waitFor(),
+      },
+      'admin/audit': {
+        path: '/admin/audit',
+        ready: async (current) => {
+          await shows('기획팀 공용')(current)
+          // 사용자를 고르는 칸은 따로 읽고, 다 읽으면 넓어진다.
+          await current.locator('option', { hasText: '최도현' }).waitFor({ state: 'attached' })
+        },
+      },
     },
   }
 }
