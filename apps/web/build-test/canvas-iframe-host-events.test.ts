@@ -9,7 +9,9 @@
  * | 케이스 | 무엇이 거짓이면 죽나 |
  * |---|---|
  * | `…` 메뉴를 연 채 캔버스를 누르면 닫힌다 | 캔버스의 `mousedown` 이 호스트 `document` 에 안 닿는다 |
- * | 초점이 캔버스 안에 있어도 Escape 가 `…` 메뉴를 닫는다 | 캔버스의 `keydown` 이 호스트 `document` 에 안 닿는다 |
+ * | 캔버스가 초점을 가져가려 해도 `…` 메뉴가 지키고 Escape 가 닫는다 | 초점이 캔버스로 넘어가 Escape 가 메뉴에 안 닿는다 |
+ * | 부품이 초점을 되찾는 프레임이 늦어도 Escape 가 닫는다 | 초점을 곧바로가 아니라 다음 프레임에야 되찾는다 |
+ * | 목록이 초점을 잡기 전에 뺏겨도 되찾는다 | 되찾을 자리를 목록이 잡은 초점으로만 안다 |
  * | 폭 손잡이를 캔버스 위로 끌어도 따라오고, 캔버스 위에서 놓으면 끝난다 | 캔버스 위의 `pointermove` · `pointerup` 이 호스트 `window` 에 안 닿는다 |
  * | 빈 자리 클릭 — 편집은 선택을 풀고 뷰는 알림만 걷는다 | iframe 의 `body` · `html` 을 누른 클릭이 캔버스에 안 닿는다(`onBackgroundClick`) |
  */
@@ -82,6 +84,73 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
       })
     })
   }
+
+  it('`…` 메뉴 — 부품이 초점을 되찾는 프레임이 늦어도 캔버스에 초점을 뺏긴 바로 뒤의 Escape 가 닫는다', async () => {
+    const P = await fixture(stack, alice, 'pop-late-frame')
+    await withTab(stack, async (page) => {
+      await page.goto(P)
+      const button = await docNode(page, 'n_button00001')
+      await button.waitFor()
+      await page.click(SHELL_MORE)
+      expect(
+        await settle(
+          () => page.evaluate(focusedPlace),
+          (at) => at === 'menu',
+        ),
+      ).toBe('menu')
+      // 프레임을 붙잡는다 — `@develma/ui` 의 메뉴는 초점을 잃으면 `requestAnimationFrame` 에서 되찾는다.
+      await page.evaluate(() => {
+        const real = window.requestAnimationFrame.bind(window)
+        const held: FrameRequestCallback[] = []
+        window.requestAnimationFrame = (run) => held.push(run)
+        Object.assign(window, {
+          releaseFrames: () => {
+            window.requestAnimationFrame = real
+            for (const run of held) real(run)
+          },
+        })
+      })
+      await button.focus()
+      const afterSteal = await page.evaluate(focusedPlace)
+      await page.keyboard.press('Escape')
+      await page.evaluate(() => (window as unknown as { releaseFrames: () => void }).releaseFrames())
+      const closed = await settle(
+        () => page.locator('[role="menu"]').count(),
+        (count) => count === 0,
+      )
+      expect({ afterSteal, afterEscape: closed }).toEqual({ afterSteal: 'menu', afterEscape: 0 })
+    })
+  })
+
+  it('`…` 메뉴 — 보조 기술의 누름으로 열어 목록이 초점을 잡기 전에 캔버스가 가져가도 목록이 되찾고 Escape 가 닫는다', async () => {
+    const P = await fixture(stack, alice, 'pop-early')
+    await withTab(stack, async (page) => {
+      await page.goto(P)
+      const button = await docNode(page, 'n_button00001')
+      await button.waitFor()
+      // 포인터 없는 `click` 이 보조 기술의 누름이다 — 부품은 그때 목록에 초점을 늦게 준다. 그 사이에 든다.
+      const early = await button.evaluate(async (el, more) => {
+        const host = window.parent.document
+        host.querySelector<HTMLElement>(more)!.click()
+        await Promise.resolve()
+        const opened = host.querySelectorAll('[role="menu"]').length
+        const inMenu = host.activeElement?.closest('[role="menu"]') != null
+        ;(el as HTMLElement).focus()
+        return { opened, inMenu }
+      }, SHELL_MORE)
+      expect(early, '목록이 섰고 아직 초점은 없다').toEqual({ opened: 1, inMenu: false })
+      const settled = await settle(
+        () => page.evaluate(focusedPlace),
+        (at) => at === 'menu',
+      )
+      await page.keyboard.press('Escape')
+      const closed = await settle(
+        () => page.locator('[role="menu"]').count(),
+        (count) => count === 0,
+      )
+      expect({ settled, afterEscape: closed }).toEqual({ settled: 'menu', afterEscape: 0 })
+    })
+  })
 
   /**
    * **iframe 이 갈려도 새 문서에서 닫힌다.** 페이지를 옮기면 캔버스가 내려갔다 올라와 iframe 이 새로 선다. `…` 메뉴를 연 채 옮기면
@@ -191,6 +260,12 @@ describe.skipIf(!전제.ok)('캔버스 iframe — 호스트 리스너가 캔버�
     })
   })
 })
+
+/** 호스트 문서에서 본 초점의 자리. */
+function focusedPlace(): 'menu' | 'canvas' | 'other' {
+  const at = document.activeElement
+  return at?.tagName === 'IFRAME' ? 'canvas' : at?.closest('[role="menu"]') ? 'menu' : 'other'
+}
 
 async function withTab(stack: EditorStack, run: (page: Page) => Promise<void>): Promise<void> {
   const { context, page } = await stack.openTab(stack.users.alice)

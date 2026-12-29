@@ -19,6 +19,7 @@ A release is one `v*` tag. Packages keep their own versions, so each section nam
 
 ### Fixed
 
+- App: Escape closes the editor's **더 보기** menu even when the canvas tries to take the keyboard focus.
 - App: on phones, every item of the editor's **더 보기** menu, including sign-out, can be reached by scrolling.
 - App: on iPhone and iPad, Safari no longer zooms in when you tap a small field, such as a member's role.
 - App: deleting a comment asks first. Before, one click on the trash icon deleted it, and undo could not bring it back.

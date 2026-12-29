@@ -19,7 +19,7 @@
  *
  * **항목의 갈래.** `checked` 는 하나를 고르는 무리, `toggled` 는 켜고 끄는 항목이다(골라도 안 닫힌다). 이어진 같은 갈래가 한 묶음이 된다.
  */
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, Icon, IconButton, Menu, MenuItem, MenuSection, SystemIcon } from '@develma/ui'
 import type { LucideIcon } from 'lucide-react'
@@ -93,6 +93,7 @@ export function ActionMenu(props: {
 
   const off = props.disabled === true || props.reason !== undefined
   const stale = open && (props.openWhile === false || off)
+  const isOpen = open && !stale
   useEffect(() => {
     if (stale) setOpen(false)
   })
@@ -114,6 +115,28 @@ export function ActionMenu(props: {
       window.removeEventListener('keydown', key, true)
     }
   }, [open])
+
+  // 열린 동안 캔버스가 포커스를 가져가면 그 자리에서 되찾는다. 부품은 다음 프레임에야 되찾아 그 사이의 Escape 가 캔버스로 가고, 목록이 포커스를
+  // 잡기 전에 뺏기면(보조 기술의 누름) 아예 못 되찾는다. 캔버스는 다른 문서라 부품의 `focusin` 이 못 본다.
+  useLayoutEffect(() => {
+    if (!isOpen || canvasDocument === null) return
+    let last: Element | null = null
+    const remember = (): void => {
+      if (document.activeElement?.tagName !== 'IFRAME') last = document.activeElement
+    }
+    const takeBack = (): void => {
+      const target =
+        last instanceof HTMLElement && last !== document.body && last.isConnected ? last : boxRef.current?.querySelector('button')
+      target?.focus({ preventScroll: true })
+    }
+    remember()
+    document.addEventListener('focusin', remember)
+    canvasDocument.addEventListener('focusin', takeBack)
+    return () => {
+      document.removeEventListener('focusin', remember)
+      canvasDocument.removeEventListener('focusin', takeBack)
+    }
+  }, [isOpen, canvasDocument])
 
   // 부품은 사라지는 움직임이 끝나야 포커스를 돌려준다 — 그 사이의 키가 `body` 로 가 편집기의 단축키가 된다. 닫힌 그 커밋에서 단추에 준다.
   // layout effect 로 하지 않는다 — 부품이 열린 동안 바깥에 건 `inert` 를 effect 의 정리에서 풀어, 그 앞에서 준 포커스는 버려진다.
@@ -166,7 +189,6 @@ export function ActionMenu(props: {
   function keepClipboard(event: ClipboardEvent): void {
     if (ownShortcuts() && (event.target as Element).closest('[role="menu"]') !== null) event.stopPropagation()
   }
-  const isOpen = open && !stale
   /** 그릴 항목 — 닫힌 동안은 마지막으로 연 때의 것이다. 사라지는 움직임 동안 항목이 꺼지고 까닭이 붙어 상자가 출렁이지 않는다. */
   const shown = useRef<Pick<Parameters<typeof ActionMenu>[0], 'items' | 'heading'>>({ items: [] })
   if (isOpen) shown.current = { items: props.items, heading: props.heading }
