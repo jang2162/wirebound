@@ -24,7 +24,7 @@ import type { DbHandle, LoginDb } from '../db/tx'
 import type { ProjectRole } from '../db/types'
 import { forbidden, notFound, unauthenticated } from '../errors'
 import { requestClientKind } from './actor'
-import { sessionIsLive } from './session'
+import { holdsSession } from '../tenant'
 import { tokenIsLive } from '../repos/api-tokens'
 import { parseParams } from '../http/parse'
 
@@ -295,13 +295,14 @@ export function sessionCredential(request: FastifyRequest): SessionCredential {
  *
  * **자격이 먼저다 — 죽었으면 401**(`unauthenticated` — 가드가 로그인하지 않은 요청에 내는 값). 가드는 자격을 핸들러 앞에서
  * 한 번 본다. 쓰기가 잠금에 쥐인 동안 로그아웃 · 토큰 폐기가 커밋돼도 역할 · 멤버십은 그대로라, 멤버 행만 다시 보면
- * **죽은 자격으로 커밋된다**(`test/guard-in-lock.test.ts`의 «자격이 잠금을 기다리는 동안 죽으면»). 생사의 술어는 그 행의 주인이
- * 갖는다 — 세션은 `sessionIsLive`(방송의 `stillAllowed`와 같은 함수), 토큰은 `tokenIsLive`.
+ * **죽은 자격으로 커밋된다**(`test/guard-in-lock.test.ts`의 «자격이 잠금을 기다리는 동안 …»).
  *
- * **그 행을 `FOR KEY SHARE`로 잡는다** — 멤버 행을 `FOR SHARE`로 잡는 것(`recheckProjectRole` 머리말)과 같은 까닭이다: 안
- * 잡으면 «재확인 → 로그아웃 204 → 이 쓰기의 커밋»이 선다. 잡으면 로그아웃이 이 커밋을 기다린다 — **재확인 뒤 커밋까지만**
- * 이다. 잠금을 기다리는 동안에는 이 쓰기가 그 행을 안 쥐었으므로 로그아웃은 안 기다린다. `KEY SHARE`는 요청마다 도는
- * `last_seen_at` · `last_used_at` 갱신(`FOR NO KEY UPDATE`)과 안 부딪힌다.
+ * - **세션은 트랜잭션을 여는 순간부터 붙든다**(`tenant.ts` 의 `holding`). 로그아웃 · 비밀번호 바꾸기가 이 쓰기의 커밋을 기다린다 —
+ *   «끊었다» 고 답한 뒤에 커밋되는 것이 없다. 여기서는 붙들었는지만 본다.
+ * - **토큰은 여기서 `FOR KEY SHARE`로 잡는다**(`tokenIsLive`) — 재확인 뒤 커밋까지만이라, 잠금을 기다리는 동안의 폐기는 안 기다리고
+ *   이 쓰기가 401 이다.
+ *
+ * `KEY SHARE`는 요청마다 도는 `last_seen_at` · `last_used_at` 갱신(`FOR NO KEY UPDATE`)과 안 부딪힌다.
  */
 export async function recheckAtCommit(trx: DbHandle, input: RecheckInput): Promise<ProjectRole> {
   assertLocking(trx, 'recheckAtCommit')
@@ -327,9 +328,12 @@ export function recheckCredential(trx: DbHandle, credential: Credential): Promis
 export function recheckCredential(trx: LoginDb, credential: SessionCredential): Promise<void>
 export async function recheckCredential(trx: DbHandle | LoginDb, credential: Credential): Promise<void> {
   assertLocking(trx, 'recheckCredential')
-  const live =
-    credential.kind === 'session' ? await sessionIsLive(trx, credential.id, 'key-share') : await tokenIsLive(trx as DbHandle, credential.id)
-  if (!live) throw unauthenticated()
+  if (credential.kind === 'session') {
+    // 죽은 세션이면 트랜잭션을 열 때 401 로 끝났다. 여기서는 그 일을 빠뜨린 자리만 잡는다 — 그대로 두면 로그아웃한 뒤에도 커밋된다.
+    if (!holdsSession(trx, credential.id)) throw new Error('요청한 세션을 붙들지 않은 트랜잭션에서 저장하려 했습니다')
+    return
+  }
+  if (!(await tokenIsLive(trx as DbHandle, credential.id))) throw unauthenticated()
 }
 
 /**

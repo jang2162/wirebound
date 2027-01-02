@@ -249,14 +249,14 @@ describe('비밀번호 바꾸기 — 실커밋', () => {
     })
   })
 
-  /** 재확인이 잡는 질의 — 세션 행을 `FOR KEY SHARE` 로 본다(`auth/session.ts` 의 `sessionIsLive`). 요청의 인증은 이 글자를 안 낸다. */
-  const RECHECK_SESSION = '"sessions" where "id" = $1 and "expires_at" > statement_timestamp() for key share'
+  /** 그 사람의 세션을 잡는 질의(`auth/session.ts` 의 `lockUserSessions`). 요청의 인증은 이 글자를 안 낸다. */
+  const LOCK_SESSIONS = 'from "sessions" where "user_id"'
 
-  it('재확인 질의에 선 사이 그 세션이 지워지면 401 — 비밀번호도 다른 세션도 그대로다', async () => {
+  it('세션을 잡기 앞에 선 사이 그 세션이 지워지면 401 — 비밀번호도 다른 세션도 그대로다', async () => {
     await withProxiedRealApi(async (ctx) => {
       const alice = await signup(ctx)
       const second = await anotherSession(ctx, alice)
-      const hold = ctx.proxy.holdQuery(RECHECK_SESSION)
+      const hold = ctx.proxy.holdQuery(LOCK_SESSIONS)
       const pending = changePassword(ctx, alice.cookie, { currentPassword: alice.password, newPassword: NEW_PASSWORD })
       await hold.held
       const logout = await ctx.app.inject({ method: 'POST', url: '/api/auth/logout', cookies: alice.cookie })
@@ -274,7 +274,7 @@ describe('비밀번호 바꾸기 — 실커밋', () => {
   it('대조 — 로그아웃이 안 끼면 같은 판이 204', async () => {
     await withProxiedRealApi(async (ctx) => {
       const alice = await signup(ctx)
-      const hold = ctx.proxy.holdQuery(RECHECK_SESSION)
+      const hold = ctx.proxy.holdQuery(LOCK_SESSIONS)
       const pending = changePassword(ctx, alice.cookie, { currentPassword: alice.password, newPassword: NEW_PASSWORD })
       await hold.held
       hold.release()
@@ -283,26 +283,26 @@ describe('비밀번호 바꾸기 — 실커밋', () => {
   })
 
   /**
-   * **같은 사람의 두 세션이 함께 바꾸면 하나만 선다 — 교착이 없다.** 앞 요청을 사용자 행 갱신 앞에 세우고 뒤 요청을 끝까지 보낸다.
-   * 뒤 요청이 앞 세션을 지우므로 앞 요청은 재확인에서 401 이다. 재확인(세션 행 `KEY SHARE`)을 사용자 행 갱신 앞에 두면 «앞: 자기
-   * 세션 → 사용자 행 대기 · 뒤: 사용자 행 → 앞 세션 삭제 대기»로 고리가 선다(`src/routes/auth.ts` 의 `/password` 주석).
+   * **같은 사람의 두 세션이 함께 바꾸면 하나만 선다 — 교착이 없다.** 앞 요청이 그 사람의 세션을 모두 잡고 사용자 행 앞에 선 동안 뒤 요청을
+   * 보낸다. 뒤는 세션에서 줄을 서고, 앞이 제 세션을 지운 것을 보고 401 이다. 세션을 id 순으로 잡지 않거나 제 세션만 먼저 잡으면 고리가 선다.
    */
-  it('같은 사람의 두 세션이 겹쳐 바꾸면 뒤에 끝난 쪽만 204, 앞은 401 — 500(교착) 없음', async () => {
+  it('같은 사람의 두 세션이 겹쳐 바꾸면 먼저 잡은 쪽만 204, 뒤는 401 — 500(교착) 없음', async () => {
     await withProxiedRealApi(async (ctx) => {
       const alice = await signup(ctx)
       const second = await anotherSession(ctx, alice)
       const hold = ctx.proxy.holdQuery('update "users" set "password_hash"')
       const first = changePassword(ctx, alice.cookie, { currentPassword: alice.password, newPassword: 'firstpassword1' })
       await hold.held
-      const res = await changePassword(ctx, second, { currentPassword: alice.password, newPassword: 'secondpassword2' }, '10.0.0.8')
-      expect(res.statusCode, res.body).toBe(204)
+      const behind = changePassword(ctx, second, { currentPassword: alice.password, newPassword: 'secondpassword2' }, '10.0.0.8')
+      await new Promise((resolve) => setTimeout(resolve, 300))
       hold.release()
+      expect((await first).statusCode).toBe(204)
 
-      const late = await first
+      const late = await behind
       expect(late.statusCode, late.body).toBe(401)
-      expect(await passwordIs(ctx, alice.user.email, 'secondpassword2')).toBe(true)
-      expect((await me(ctx, alice.cookie)).statusCode).toBe(401)
-      expect((await me(ctx, second)).statusCode).toBe(200)
+      expect(await passwordIs(ctx, alice.user.email, 'firstpassword1')).toBe(true)
+      expect((await me(ctx, alice.cookie)).statusCode).toBe(200)
+      expect((await me(ctx, second)).statusCode).toBe(401)
     })
   })
 })

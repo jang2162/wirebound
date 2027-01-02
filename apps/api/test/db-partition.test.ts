@@ -51,7 +51,7 @@ import { sql } from 'kysely'
 import type { PoolClient } from 'pg'
 import { buildApp } from '../src/app'
 import { loadConfig } from '../src/config'
-import { hashSessionToken } from '../src/auth/session'
+import { holdSession, hashSessionToken } from '../src/auth/session'
 import { DEFAULT_DB_TIME_LIMITS, createDb, createPool, verifyDbTimeLimits, type DbTimeLimits } from '../src/db/client'
 import { DbConnectionLostError } from '../src/db/connection-loss'
 import {
@@ -481,7 +481,7 @@ describe('방송 — 권한을 못 재면 그 프레임을 건너뛰고 아무�
       for (let i = 0; i < 6; i++) {
         rooms.join({
           id: `c${i}`,
-          tenant: createTenants(db, 'roles')(DEFAULT_ORG_ID),
+          tenant: createTenants(db, 'roles', holdSession)(DEFAULT_ORG_ID),
           projectId: project.id,
           room: roomOf({ orgId: DEFAULT_ORG_ID }, project.id),
           userId: owner.user.id,

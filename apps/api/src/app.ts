@@ -1,10 +1,12 @@
 import type { Writable } from 'node:stream'
 import type { ReadinessCheck } from '@sillplate/db'
 import { fastifyRequestIdOptions, registerCore } from '@sillplate/http/fastify'
-import Fastify, { type FastifyInstance } from 'fastify'
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { createLoginLimiter, type LoginLimiter } from './auth/login-limit'
 import { registerAuthPlugin } from './auth/plugin'
+import { SAFE_METHODS } from './auth/request-origin'
 import { registerProjectRoleDecorator } from './auth/roles'
+import { holdSession } from './auth/session'
 import type { ApiConfig } from './config'
 import type { DbHandle, LoginDb } from './db/tx'
 import { registerErrorHandler } from './http/error-handler'
@@ -245,8 +247,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const mode = await readDbMode(db)
   if (mode === null) throw new Error('DB 모드가 정해지지 않았습니다. migrate를 먼저 실행하세요.')
-  const tenants = createTenants(db, mode)
-  const system = await createSystem(db)
+  const tenants = createTenants(db, mode, holdSession)
+  const system = await createSystem(db, holdSession)
 
   // 시스템 테마를 넣고 테마가 빈 프로젝트를 채운다 — 산출물이 없거나 이미 올린 판의 내용이 바뀌었으면 던져 기동을 멈춘다
   // (`services/system-themes.ts` 의 머리말). 한 트랜잭션이다 — 여러 판 가운데 뒤의 것이 걸리면 앞의 것도 안 남는다.
@@ -275,7 +277,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   app.decorate('db', db)
   app.decorate('system', system)
-  app.decorateRequest('tenant', { getter: () => tenant })
+  // **세션으로 온 쓰기 요청이 여는 조직 트랜잭션은 모두 그 세션을 커밋까지 붙든다** — 라우트가 따로 부르지 않아 빠뜨릴 수 없다.
+  // 읽기와 WebSocket 의 업그레이드(GET)는 붙들지 않는다. 연결이 이 조직을 오래 들고 방송에 쓰므로, 붙들면 한 사람의 로그아웃이 방 전체의
+  // 방송을 막는다. 연결로 온 편집은 `ws/patch.ts` 가 따로 붙든다.
+  app.decorateRequest('tenant', {
+    getter(this: FastifyRequest) {
+      return this.sessionId && !SAFE_METHODS.has(this.method) ? tenant.holding(this.sessionId) : tenant
+    },
+  })
   app.decorate('loginLimiter', createLoginLimiter())
   app.decorate('lateCommits', createLateCommitWatch(db))
   app.addHook('onClose', async () => app.lateCommits.stop())

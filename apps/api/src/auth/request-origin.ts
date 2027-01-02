@@ -32,7 +32,7 @@ function hostnameOf(url: string): string | null {
   return URL.canParse(url) ? new URL(url).hostname : null
 }
 
-const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS'])
+export const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /** 상태를 바꾸거나 연결을 여는 요청인가. WebSocket 의 업그레이드는 GET 으로 온다. */
 export function changesState(method: string, headers: Readonly<Record<string, string | string[] | undefined>>): boolean {

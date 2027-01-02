@@ -19,8 +19,8 @@ import { LoginPassword, NewPassword, NormalizedEmail } from '../auth/credentials
 import { DEFAULT_SCRYPT_PARAMS, hashPassword, verifyPassword } from '../auth/password'
 import { sessionCookieOptions } from '../auth/plugin'
 import { requestAddressKey, type LoginLimiter } from '../auth/login-limit'
-import { recheckCredential, sessionCredential } from '../auth/roles'
-import { createLoginSession, destroyOtherSessions, destroySession, hashSessionToken } from '../auth/session'
+import { sessionCredential } from '../auth/roles'
+import { createLoginSession, destroyOtherSessions, destroySession, hashSessionToken, lockUserSessions } from '../auth/session'
 import { requireSessionUser } from '../auth/session-only'
 import type { ApiConfig } from '../config'
 import { rateLimited, unauthenticated } from '../errors'
@@ -207,13 +207,12 @@ export function authRoutes(config: ApiConfig, limiter: LoginLimiter) {
 
       // 해시는 트랜잭션 밖에서 — scrypt 동안 사용자 행을 쥐지 않는다.
       const passwordHash = await hashPassword(body.newPassword, scryptParams(config))
-      // **사용자 행 → 자격 재확인 → 다른 세션 삭제 차례다.** 재확인(세션 행 `KEY SHARE`)이 먼저면 같은 사람의 두 세션이 함께 바꿀 때
-      // «앞: 자기 세션 → 사용자 행 대기 · 뒤: 사용자 행 → 앞 세션 삭제 대기»로 고리가 선다. 사용자 행을 먼저 잡으면 둘이 거기서
-      // 줄을 서고, 뒤는 앞이 지운 자기 세션을 재확인에서 보고 401 로 되돌아간다([api] `auth-password.test.ts` «두 세션이 겹쳐»).
-      // 같은 사람의 다른 세션이 낸 관리자 쓰기도 사용자 행을 먼저 잡는다(`auth/admin.ts` 의 `recheckInstanceAdmin` 머리말).
+      // **그 사람의 세션 전부 → 사용자 행 → 다른 세션 삭제 차례다**(`auth/session.ts` 의 `lockUserSessions`). 자기 세션만 먼저 붙들면 두
+      // 세션이 함께 바꿀 때 서로의 세션을 기다린다. 뒤에 선 쪽은 앞이 지운 자기 세션을 못 찾아 401 로 되돌아간다([api]
+      // `auth-password.test.ts` «두 세션이 겹쳐»).
       const ended = await withTransaction(app.db, async (trx) => {
+        if (!(await lockUserSessions(trx, user.id)).has(credential.id)) throw unauthenticated()
         if (!(await setPasswordHash(trx, user.id, passwordHash))) throw unauthenticated()
-        await recheckCredential(trx, credential)
         return destroyOtherSessions(trx, user.id, credential.id)
       })
       // 지운 세션의 WS 는 로그아웃과 같은 길로 닫는다 — 안 닫으면 그 연결의 다음 확인(프레임 · 방송)까지 열려 있다.

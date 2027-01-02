@@ -26,7 +26,7 @@ import { pathToFileURL } from 'node:url'
 import { getKoreanErrorMap } from '@wirebound/schema'
 import { NewPassword, NormalizedEmail } from '../auth/credentials'
 import { DEFAULT_SCRYPT_PARAMS, hashPassword } from '../auth/password'
-import { destroyUserSessions } from '../auth/session'
+import { destroyUserSessions, lockUserSessions } from '../auth/session'
 import { loadConfig } from '../config'
 import { errorMessage } from '../error-text'
 import { createDb, createPool } from './client'
@@ -142,7 +142,7 @@ export async function resetPassword(db: DbHandle, email: string, password: strin
 
 /**
  * **재설정의 쓰기 몸통 — 해시를 바꾸고 그 사람의 세션을 전부 지운다.** 이 명령과 재설정 링크(`routes/password-reset.ts`)가 함께 부른다 —
- * 두 벌이면 한쪽만 세션을 남긴다. **사용자 행 → 세션 차례다**(`auth/admin.ts` 머리말 «사용자 행 → 자격 차례다»). 대상이 없으면 `null`.
+ * 두 벌이면 한쪽만 세션을 남긴다. **세션 → 사용자 행 차례다**(`auth/session.ts` 의 `lockUserSessions`). 대상이 없으면 `null`.
  * 지운 세션 id 를 낸다 — 서버 안에서 부른 쪽이 그 WS 를 닫는다(`ws/notify.ts` 의 `closeSessionConnections`).
  */
 export async function replacePassword(
@@ -150,8 +150,14 @@ export async function replacePassword(
   target: { email: string } | { id: string },
   passwordHash: string,
 ): Promise<{ userId: string; endedSessions: string[] } | null> {
-  const query = trx.updateTable('users').set({ password_hash: passwordHash })
-  const updated = await ('email' in target ? query.where('email', '=', target.email) : query.where('id', '=', target.id))
+  const found = trx.selectFrom('users').select('id')
+  const user = await ('email' in target ? found.where('email', '=', target.email) : found.where('id', '=', target.id)).executeTakeFirst()
+  if (user === undefined) return null
+  await lockUserSessions(trx, user.id)
+  const updated = await trx
+    .updateTable('users')
+    .set({ password_hash: passwordHash })
+    .where('id', '=', user.id)
     .returning('id')
     .executeTakeFirst()
   if (updated === undefined) return null

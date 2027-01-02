@@ -8,12 +8,13 @@
  * **세션 전용이다**(`routes/admin-themes.ts` 머리말 — `:projectId` 가 없어 토큰이 사람을 안 채운다). 판정은 핸들러 첫 줄
  * `requireInstanceAdmin`, 쓰기는 같은 트랜잭션에서 기록을 남기고 재확인한다.
  *
- * ## 잠금 차례 — 사용자 행(id 순) → 재확인(요청자 자격) → 링크 · 세션 · 토큰
+ * ## 잠금 차례 — 요청자의 세션 → 사용자 행(id 순) → 재확인 → 링크 · 토큰
  *
- * 쓰기마다 **대상 행(`FOR NO KEY UPDATE`)과 요청자 행(`FOR SHARE`)을 id 순으로** 먼저 잡는다(`repos/users.ts` 의 `lockUserRows`). 그다음
- * 재확인(`recheckInstanceAdmin` — 요청자 행은 이미 쥐었고 자격 행 `KEY SHARE` 를 더한다)을 **쓰기 앞에** 둔다 — 비밀번호 바꾸기 · 재설정이
- * «사용자 행 → 세션» 이므로 사용자 행이 늘 첫 칸이다. 재확인이 잡은 잠금은 커밋까지 쥐므로 판정은 커밋 순간의 것이다(테마 라우트처럼 쓰기
- * 뒤에 두면 링크 행을 쥔 뒤 사용자 행을 기다려, 사용자 행 → 링크 행으로 잡는 비활성화와 고리가 선다).
+ * 쓰기마다 요청자의 세션을 붙들고 연 뒤(`system.ts`) **대상 행(`FOR NO KEY UPDATE`)과 요청자 행(`FOR SHARE`)을 id 순으로** 잡는다
+ * (`repos/users.ts` 의 `lockUserRows`). 그다음 재확인(`recheckInstanceAdmin`)을 **쓰기 앞에** 둔다 — 잡은 잠금을 커밋까지 쥐므로 판정은
+ * 커밋 순간의 것이다(테마 라우트처럼 쓰기 뒤에 두면 링크 행을 쥔 뒤 사용자 행을 기다려, 사용자 행 → 링크 행으로 잡는 비활성화와 고리가 선다).
+ *
+ * **남의 세션은 이 트랜잭션에서 지우지 않는다.** 관리자 둘이 서로를 비활성화하면 «내 세션 → 남의 세션» 으로 고리가 선다. 커밋한 다음에 지운다.
  *
  * **마지막 관리자** — 해제 · 비활성화는 요청자가 관리자이고 대상과 다를 때만 선다. 요청자 행을 `FOR SHARE` 로 쥔 채 재확인이 «관리자» 를
  * 보고 커밋하므로 커밋 순간에도 요청자는 관리자다 — 관리자가 0 이 되지 않는다. 서로를 동시에 해제하는 둘은 id 순 잠금에서 줄을 서고 뒤
@@ -22,7 +23,9 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { recheckInstanceAdmin, requireInstanceAdmin } from '../auth/admin'
-import { withTransaction, type DbHandle, type LoginDb } from '../db/tx'
+import { sessionCredential } from '../auth/roles'
+import { destroyUserSessions, holdSession } from '../auth/session'
+import type { DbHandle, LoginDb } from '../db/tx'
 import { conflict, notFound } from '../errors'
 import { parseParams } from '../http/parse'
 import { recordAdminAction } from '../repos/admin-audit'
@@ -37,6 +40,7 @@ import {
   type AdminUserRecord,
   type LockedUser,
 } from '../repos/users'
+import { withHeldSession } from '../system'
 import { closeSessionConnections } from '../ws/notify'
 
 const UserParams = z.object({ userId: z.uuid() })
@@ -102,7 +106,7 @@ export function adminUserRoutes() {
         const target = await lockTarget(trx, request, actorId, userId)
         if (!target.active) throw conflict(ALREADY_INACTIVE)
         if (target.isInstanceAdmin && (await activeAdminCount(trx)) <= 1) throw conflict(LAST_ADMIN)
-        const { revokedLinks, endedSessions } = await deactivateUser(trx, target, actorId)
+        const { revokedLinks } = await deactivateUser(trx, target, actorId)
         const ownerless = await trx
           .selectFrom('project_members as mine')
           .select((eb) => eb.fn.countAll<string>().as('n'))
@@ -121,10 +125,12 @@ export function adminUserRoutes() {
             ),
           )
           .executeTakeFirstOrThrow()
-        return { user: await userView(trx, userId), revokedLinks, ownerlessProjects: Number(ownerless.n), endedSessions }
-      })
-      for (const sessionId of result.endedSessions) closeSessionConnections(app, sessionId)
-      return { user: result.user, revokedLinks: result.revokedLinks, ownerlessProjects: result.ownerlessProjects }
+        return { user: await userView(trx, userId), revokedLinks, ownerlessProjects: Number(ownerless.n) }
+      }, sessionCredential(request).id)
+      // **막았다고 저장한 다음에 끊는다.** 같은 트랜잭션에서 지우면, 그 세션을 붙든 채 사용자 행을 기다리는 그 사람의 쓰기와 서로 기다린다.
+      // 둘 사이에 온 요청은 비활성 계정이라 401 이고, 이미 도는 쓰기는 이 삭제가 그 커밋을 기다린다.
+      for (const sessionId of await destroyUserSessions(app.db, userId)) closeSessionConnections(app, sessionId)
+      return result
     })
 
     app.post('/users/:userId/activate', { preHandler: app.requireAuth }, async (request) => {
@@ -135,7 +141,7 @@ export function adminUserRoutes() {
         if (target.active) throw conflict(ALREADY_ACTIVE)
         await activateUser(trx, target, actorId)
         return userView(trx, userId)
-      })
+      }, sessionCredential(request).id)
       return { user }
     })
 
@@ -148,7 +154,7 @@ export function adminUserRoutes() {
         if (target.isInstanceAdmin) throw conflict(ALREADY_ADMIN)
         await applyInstanceAdmin(trx, target, true, actorId)
         return userView(trx, userId)
-      })
+      }, sessionCredential(request).id)
       return { user }
     })
 
@@ -162,14 +168,14 @@ export function adminUserRoutes() {
         if ((await activeAdminCount(trx)) <= 1) throw conflict(LAST_ADMIN)
         const { revokedLinks } = await applyInstanceAdmin(trx, target, false, actorId)
         return { user: await userView(trx, userId), revokedLinks }
-      })
+      }, sessionCredential(request).id)
     })
 
     /** 재설정 링크 — 24 시간 · 한 번. 원문은 이 응답에만 있다. 그 사람의 안 쓴 앞 링크는 막힌다(`repos/password-resets.ts`). */
     app.post('/users/:userId/reset-links', { preHandler: app.requireAuth }, async (request, reply) => {
       const actorId = await requireInstanceAdmin(app.db, request)
       const { userId } = parseParams(UserParams, request.params)
-      const created = await withTransaction(app.db, async (trx) => {
+      const created = await withHeldSession(app.db, holdSession, sessionCredential(request).id, async (trx) => {
         const target = await lockTarget(trx, request, actorId, userId)
         if (!target.active) throw conflict(RESET_INACTIVE)
         const reset = await createPasswordReset(trx, { userId, createdBy: actorId })

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildTheme, CONFIG_FILE } from '@wirebound/theme-kit'
+import { holdSession } from '../src/auth/session'
 import { DEFAULT_SYSTEM_THEMES_DIR } from '../src/config'
 import { createDb, createPool } from '../src/db/client'
 import { grantAppLogin, migrateAll, migrateTo, NO_MIGRATIONS } from '../src/db/migrate'
@@ -100,7 +101,7 @@ export default async function setup(): Promise<void> {
     await prepareAppLogin(pool)
     // **시딩을 여기서 한 번 커밋해 둔다.** 안 해 두면 첫 `withApi` 앱이 제 트랜잭션 안에서 system-admin 을 넣고, 그 트랜잭션이 열린
     // 동안 풀 위에 선 다른 앱의 시딩이 같은 키에서 줄을 서 — 한 케이스가 두 앱을 세우면 스스로를 기다린다.
-    await createTenants(db, 'roles')(DEFAULT_ORG_ID).run((trx) => seedSystemThemes(trx, DEFAULT_SYSTEM_THEMES_DIR))
+    await createTenants(db, 'roles', holdSession)(DEFAULT_ORG_ID).run((trx) => seedSystemThemes(trx, DEFAULT_SYSTEM_THEMES_DIR))
   } catch (error) {
     // **DB가 없을 때 고치는 한 줄을 붙인다.** 워크트리마다 테스트 DB가 갈리므로
     // *"없는 DB를 가리킨 채 돌린다"*가 흔한 첫걸음이다.

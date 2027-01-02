@@ -10,6 +10,7 @@
 import { sql } from 'kysely'
 import { assertLocking } from '../db/locking'
 import { withTransaction, type LoginDb } from '../db/tx'
+import type { HoldSession } from '../tenant'
 import { hashTokenValue, randomTokenValue } from './token-hash'
 
 export interface SessionUser {
@@ -181,27 +182,40 @@ async function touchUserLastSeen(db: LoginDb, userId: string): Promise<void> {
  * 사용자의 활동이 아니다. 그것을 활동으로 세면 아무도 안 만지는 화면의 세션이 남의 편집만으로
  * 계속 살아난다.
  */
-export async function sessionIsLive(
-  db: LoginDb,
-  sessionId: string,
-  /**
-   * `'key-share'`면 그 세션 행을 `FOR KEY SHARE`로 잡는다 — 커밋 순간의 재확인만 쓴다(`auth/roles.ts`의 `recheckAtCommit`).
-   * 로그아웃의 `DELETE`와만 부딪히고, 요청마다 도는 `last_seen_at` 갱신(`resolveSession`)과는 안 부딪힌다.
-   */
-  lock: 'none' | 'key-share' = 'none',
-): Promise<boolean> {
-  // **`now()`가 아니라 `statement_timestamp()`다.** 트랜잭션 안의 `now()`는 그 트랜잭션이 열린 시각이다 — 커밋 순간의
-  // 재확인은 페이지 잠금을 기다린 **뒤**에 도므로, `now()`로 보면 기다리는 동안 다한 수명을 산 것으로 읽고 커밋한다
-  // (`test/guard-in-lock.test.ts`의 «세션 만료 시각이 지나면»). 트랜잭션 밖(방송의 `stillAllowed`)에서는 둘이 같다.
-  const query = db
+export async function sessionIsLive(db: LoginDb, sessionId: string): Promise<boolean> {
+  const row = await db
     .selectFrom('sessions')
     .select('id')
     .where('id', '=', sessionId)
-    .where('expires_at', '>', sql<Date>`statement_timestamp()`)
-  if (lock === 'key-share') assertLocking(db, 'sessionIsLive')
-  const row = await (lock === 'key-share' ? query.forKeyShare() : query).executeTakeFirst()
-
+    .where('expires_at', '>', sql<Date>`now()`)
+    .executeTakeFirst()
   return row !== undefined
+}
+
+/**
+ * 통하는 세션이면 트랜잭션이 끝날 때까지 지우지 못하게 붙든다(`tenant.ts` 의 `HoldSession`). 지우는 중이면 그 결과를 기다려 답한다.
+ * `FOR KEY SHARE` 라 로그아웃의 `DELETE` 와만 부딪히고, 요청마다 도는 `last_seen_at` 갱신과는 안 부딪힌다. 여럿이 함께 붙들 수 있다.
+ */
+export const holdSession: HoldSession = async (client, sessionId) => {
+  const { rows } = await client.query('SELECT id FROM sessions WHERE id = $1 AND expires_at > clock_timestamp() FOR KEY SHARE', [sessionId])
+  return rows.length === 1
+}
+
+/**
+ * 그 사람의 세션을 모두 잡는다. **세션을 지우는 트랜잭션이 맨 앞에서 부른다** — 세션으로 온 쓰기는 세션을 붙든 채 사용자 행을 기다릴 수
+ * 있어(관리자 쓰기), 사용자 행을 먼저 잡으면 둘이 서로 기다린다. id 순으로 잡는다 — 두 기기에서 함께 바꿔도 줄을 선다. 잡은 id 를 낸다.
+ */
+export async function lockUserSessions(trx: LoginDb, userId: string): Promise<Set<string>> {
+  assertLocking(trx, 'lockUserSessions')
+  const rows = await trx
+    .selectFrom('sessions')
+    .select('id')
+    .where('user_id', '=', userId)
+    .where('expires_at', '>', sql<Date>`clock_timestamp()`)
+    .orderBy('id')
+    .forUpdate()
+    .execute()
+  return new Set(rows.map((row) => row.id))
 }
 
 /** 세션 하나를 폐기한다(로그아웃). 존재하지 않는 토큰이어도 조용히 끝난다. */
@@ -209,7 +223,7 @@ export async function destroySession(db: LoginDb, token: string): Promise<void> 
   await db.deleteFrom('sessions').where('id', '=', hashSessionToken(token)).execute()
 }
 
-/** 한 사용자의 세션을 전부 폐기한다(재설정 — `db/reset-password.ts` 의 `replacePassword`). 지운 행의 id 를 낸다. */
+/** 한 사용자의 세션을 전부 폐기한다(재설정 · 비활성화). 지운 행의 id 를 낸다. 다른 행을 함께 고치면 먼저 `lockUserSessions` 로 잡는다. */
 export async function destroyUserSessions(db: LoginDb, userId: string): Promise<string[]> {
   const rows = await db.deleteFrom('sessions').where('user_id', '=', userId).returning('id').execute()
   return rows.map((row) => row.id)

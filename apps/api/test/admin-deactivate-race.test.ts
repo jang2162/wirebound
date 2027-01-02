@@ -18,7 +18,6 @@ import { getTestDb, resetRealData, signup, withProxiedRealApi, type SignedUpUser
 const db = getTestDb()
 const LOGIN_INSERT = 'insert into "sessions"'
 const ADMIN_RECHECK = '"is_instance_admin" from "users" where "id" = $1 for share'
-const SESSION_RECHECK = '"sessions" where "id" = $1 and "expires_at" > statement_timestamp() for key share'
 const INVITE_INSERT = 'insert into "invites"'
 
 beforeEach(resetRealData)
@@ -61,7 +60,7 @@ describe('견준 뒤 · 넣기 전의 로그인 × 비활성화', () => {
     })
   })
 
-  it('비활성화가 세션을 지우고 커밋 앞에 선 동안 로그인의 삽입이 돌면 — 그 커밋을 기다리고 401', async () => {
+  it('비활성화가 커밋 앞에 선 동안 로그인의 삽입이 돌면 — 그 커밋을 기다리고 401', async () => {
     await withProxiedRealApi(async (ctx) => {
       const me = await adminOf(ctx)
       const bob = await signup(ctx)
@@ -97,7 +96,7 @@ describe('비활성화 × 그 사람의 비밀번호 바꾸기 — 두 차례 �
       const me = await adminOf(ctx)
       const bob = await signup(ctx)
       const before = await deadlockCount(db)
-      const hold = ctx.proxy.holdQuery(SESSION_RECHECK)
+      const hold = ctx.proxy.holdQuery('delete from "sessions" where "user_id" = $1 and "id" <> $2')
       const changing = change(ctx, bob)
       await hold.held
       const holder = await heldBackend(db)
@@ -113,7 +112,7 @@ describe('비활성화 × 그 사람의 비밀번호 바꾸기 — 두 차례 �
     })
   })
 
-  it('비활성화가 사용자 행을 쥔 판 — 바꾸기가 그 행에서 줄을 서고, 비활성화 200 · 바꾸기 401(제 세션이 지워졌다)', async () => {
+  it('비활성화가 사용자 행을 쥔 판 — 바꾸기가 세션을 잡은 채 그 행에서 줄을 서고, 둘 다 끝나며 세션이 안 남는다', async () => {
     await withProxiedRealApi(async (ctx) => {
       const me = await adminOf(ctx)
       const bob = await signup(ctx)
@@ -126,7 +125,7 @@ describe('비활성화 × 그 사람의 비밀번호 바꾸기 — 두 차례 �
       const waited = await settledOrQueued(db, changing, holder, '"password_hash"')
       hold.release()
       const [res, changed] = await Promise.all([write, changing])
-      expect([res.statusCode, changed.statusCode]).toEqual([200, 401])
+      expect([res.statusCode, changed.statusCode]).toEqual([200, 204])
       expect(await isActive(bob.user.id)).toBe(false)
       expect(await sessionCount(bob.user.id)).toBe(0)
       expect((await deadlockCount(db)) - before).toBe(0)
@@ -183,7 +182,7 @@ describe('비활성화 × 그 사람이 낸 관리자 쓰기 — 두 차례 모�
 })
 
 describe('그 사람이 제 링크를 거두는 중 × 비활성화', () => {
-  it('거두기가 재확인 앞에 선 사이 비활성화가 끝나고, 거두기는 401/403 · 교착 0', async () => {
+  it('거두기가 제 세션을 붙든 채 재확인 앞에 선 사이 비활성화가 사용자 줄을 커밋하고, 세션은 거두기가 끝난 뒤 지운다 — 거두기 403 · 교착 0', async () => {
     await withProxiedRealApi(async (ctx) => {
       const me = await adminOf(ctx)
       const bob = await adminOf(ctx)
@@ -194,7 +193,7 @@ describe('그 사람이 제 링크를 거두는 중 × 비활성화', () => {
       await hold.held
       const holder = await heldBackend(db)
       const write = deactivate(ctx, me.cookie, bob.user.id)
-      const waited = await settledOrQueued(db, write, holder, '"invites"')
+      const waited = await settledOrQueued(db, write, holder, 'delete from "sessions"')
       hold.release()
       const [res, revoked] = await Promise.all([write, revoking])
       console.log(
@@ -209,8 +208,9 @@ describe('그 사람이 제 링크를 거두는 중 × 비활성화', () => {
       expect((await deadlockCount(db)) - before).toBe(0)
       expect(res.statusCode, res.body).toBe(200)
       expect(res.json().revokedLinks).toBe(1)
-      expect([401, 403]).toContain(revoked.statusCode)
-      expect(waited).toBe('settled')
+      expect(revoked.statusCode, revoked.body).toBe(403)
+      expect(await sessionCount(bob.user.id)).toBe(0)
+      expect(waited).toBe('queued')
     })
   })
 })

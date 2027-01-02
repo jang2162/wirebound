@@ -34,7 +34,7 @@ import {
   type RealApiContext,
   type SignedUpUser,
 } from './helpers'
-import { hashSessionToken } from '../src/auth/session'
+import { holdSession, hashSessionToken } from '../src/auth/session'
 import type { DbHandle } from '../src/db/tx'
 import { lockPageForEdit } from '../src/repos/pages'
 import { LOCK_TTL_MS, createLockStore } from '../src/lock/store'
@@ -573,7 +573,7 @@ describe('잠금 목록은 보내는 순간 짓는다', () => {
       const received: string[][] = []
       rooms.join({
         id: 'c-watch',
-        tenant: createTenants(ctx.db, 'roles')(DEFAULT_ORG_ID),
+        tenant: createTenants(ctx.db, 'roles', holdSession)(DEFAULT_ORG_ID),
         projectId: fx.project.id,
         room: roomOf({ orgId: DEFAULT_ORG_ID }, fx.project.id),
         userId: fx.bora.user.id,

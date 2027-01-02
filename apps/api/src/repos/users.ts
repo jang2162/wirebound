@@ -6,7 +6,6 @@
  */
 import { sql } from 'kysely'
 import { DatabaseError } from 'pg'
-import { destroyUserSessions } from '../auth/session'
 import { assertLocking } from '../db/locking'
 import { withTransaction, type DbHandle, type LoginDb } from '../db/tx'
 import { recordAdminAction } from './admin-audit'
@@ -154,12 +153,12 @@ export interface LockedUser {
  * **id 순인 까닭** — 관리자 둘이 서로를 해제 · 비활성화하면 둘 다 «요청자 행 + 대상 행» 을 잡는다. 요청자부터 잡으면 «A: A → B · B: B →
  * A» 로 고리다. id 순이면 둘이 같은 행에서 줄을 서고, 뒤 요청은 앞 커밋 뒤의 값을 본다(재확인이 403 · 대상이 이미 바뀌어 409).
  *
- * **사용자 행이 관리자 쓰기의 첫 잠금이다** — 재확인(`auth/admin.ts` 의 `recheckInstanceAdmin`)이 «사용자 행 → 자격» 이고, 비밀번호
- * 바꾸기 · 재설정이 «사용자 행 → 세션» 이다. 그 뒤에 링크 · 세션 · 토큰 · 프로젝트 행을 잡는다. 링크를 잡는 쓰기(가입 · 거두기 · 재설정
+ * **요청자의 세션 다음이 사용자 행이다**(`auth/admin.ts` 의 `recheckInstanceAdmin`) — 비밀번호 바꾸기 · 재설정도 «세션 → 사용자 행» 이다.
+ * 그 뒤에 링크 · 토큰 · 프로젝트 행을 잡는다. 링크를 잡는 쓰기(가입 · 거두기 · 재설정
  * 쓰기)는 만든 사람의 행을 잠그지 않고 읽는다(`repos/invites.ts` · `repos/password-resets.ts` 머리말 «잠금»).
  *
  * **`FOR UPDATE` 가 아니라 `FOR NO KEY UPDATE` 다** — 그 사람이 낸 편집 · 코멘트의 FK 검사(`KEY SHARE`)와 안 부딪혀, 비활성화가 그 사람의
- * 진행 중인 쓰기를 사용자 행에서 기다리지 않는다(세션 `DELETE` 에서 기다린다 — 그 쓰기가 사용자 행을 기다리지 않으니 고리가 없다).
+ * 진행 중인 쓰기를 사용자 행에서 기다리지 않는다(커밋한 뒤의 세션 `DELETE` 에서 기다린다).
  */
 export async function lockUserRows(trx: LoginDb, rows: { id: string; mode: 'update' | 'share' }[]): Promise<Map<string, LockedUser>> {
   assertLocking(trx, 'lockUserRows')
@@ -240,16 +239,12 @@ export async function setInstanceAdmin(
 /**
  * **비활성화의 몸통** — 부르는 쪽(`routes/admin-users.ts`)이 대상 행을 `'update'` 로 잡고(`lockUserRows`) 조건을 봤다. 표시를 세우고
  * 관리자 표시를 지우고(spec «비활성화하면 관리자 표시도 지운다»), 그 사람이 만든 링크를 거두고, 그 사람에게 만든 재설정 링크를 막고,
- * 세션 · API 토큰을 전부 지운다. 지운 세션 id 를 낸다 — 커밋 뒤 부르는 쪽이 그 WS 를 닫는다(`ws/notify.ts` 의 `closeSessionConnections`).
+ * API 토큰을 전부 지운다. 세션은 커밋한 다음에 부르는 쪽이 지운다(`routes/admin-users.ts` 머리말 «남의 세션은»).
  *
- * **세션 · 토큰은 사용자 행 뒤다**(`lockUserRows` 머리말). 토큰은 id 순으로 잡는다 — 여러 토큰 행을 잡는 다른 자리(전부 폐기 · 프로젝트
+ * **토큰은 사용자 행 뒤다**(`lockUserRows` 머리말). 토큰은 id 순으로 잡는다 — 여러 토큰 행을 잡는 다른 자리(전부 폐기 · 프로젝트
  * 삭제 · 멤버 제거)와 같은 순서다(`repos/api-tokens.ts` 의 `deleteAllUserTokens`).
  */
-export async function deactivateUser(
-  trx: DbHandle,
-  target: LockedUser,
-  actorId: string,
-): Promise<{ revokedLinks: number; endedSessions: string[] }> {
+export async function deactivateUser(trx: DbHandle, target: LockedUser, actorId: string): Promise<{ revokedLinks: number }> {
   assertLocking(trx, 'deactivateUser')
   await trx
     .updateTable('users')
@@ -258,7 +253,6 @@ export async function deactivateUser(
     .execute()
   const revokedLinks = await revokeLinksMadeBy(trx, target.id)
   await blockResetsFor(trx, target.id)
-  const endedSessions = await destroyUserSessions(trx, target.id)
   const tokens = await deleteAllUserTokens(trx, target.id)
   await recordAdminAction(trx, {
     action: 'user.deactivate',
@@ -268,12 +262,11 @@ export async function deactivateUser(
       targetName: target.name,
       targetEmail: target.email,
       revokedLinks,
-      sessions: endedSessions.length,
       tokens,
       ...(target.isInstanceAdmin ? { wasAdmin: true } : {}),
     },
   })
-  return { revokedLinks, endedSessions }
+  return { revokedLinks }
 }
 
 /** **다시 활성화** — 표시만 지운다. 비밀번호 · 관리자 표시는 그대로다(관리자는 비활성화가 이미 지웠다). 부르는 쪽이 대상 행을 잡았다. */

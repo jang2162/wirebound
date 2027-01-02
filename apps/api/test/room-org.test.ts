@@ -1,6 +1,6 @@
 /** 룸과 잠금은 조직마다 따로다 — 다른 조직이 같은 프로젝트 ID 를 대도 닿지 않는다. 방송 하나의 권한 확인은 연결 수와 무관한 질의 하나다. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { hashSessionToken } from '../src/auth/session'
+import { holdSession, hashSessionToken } from '../src/auth/session'
 import { createLockStore } from '../src/lock/store'
 import { createTenants, DEFAULT_ORG_ID } from '../src/tenant'
 import { createBroadcaster } from '../src/ws/broadcast'
@@ -24,7 +24,7 @@ describe('조직마다 따로인 룸', () => {
       const received: string[] = []
       const closed: string[] = []
       const join = (id: string, orgId: string): RoomConnection => {
-        const tenant = createTenants(ctx.db, 'roles')(orgId)
+        const tenant = createTenants(ctx.db, 'roles', holdSession)(orgId)
         const connection: RoomConnection = {
           id,
           tenant,
@@ -62,7 +62,7 @@ describe('조직마다 따로인 룸', () => {
       const project = await createProject(ctx, owner.cookie)
       const { rooms, broadcast } = ctx.app.realtime
       let received = 0
-      const tenant = createTenants(ctx.app.db as never, 'roles')(DEFAULT_ORG_ID)
+      const tenant = createTenants(ctx.app.db as never, 'roles', holdSession)(DEFAULT_ORG_ID)
       for (let i = 0; i < 50; i += 1) {
         rooms.join({
           id: `c${i}`,

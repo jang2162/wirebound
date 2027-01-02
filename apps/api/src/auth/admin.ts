@@ -37,12 +37,11 @@ export async function requireInstanceAdmin(db: LoginDb, request: FastifyRequest)
  *
  * - `users.is_instance_admin` 을 `FOR SHARE` 로 읽는다 — 거짓이면 403. `admin revoke` 는 그 행을 고치는 `UPDATE` 라 둘이 줄을 선다:
  *   강등이 먼저 커밋되면 여기서 거짓을 읽고 쓰기가 되돌아간다. 여기가 먼저 잡으면 강등이 이 커밋을 기다린다.
- * - 자격(세션 행)을 `recheckCredential` 로 본다 — 로그아웃했으면 401.
+ * - 자격(세션)은 트랜잭션을 열 때 이미 붙들었다(`recheckCredential` 이 그것을 본다) — 로그아웃했으면 401 로 시작도 못 한다.
  *
- * **사용자 행 → 자격 차례다.** 사용자 행을 고치고 그 사람의 세션을 지우는 쓰기(비밀번호 바꾸기 `routes/auth.ts` 의 `/password` ·
- * 재설정 명령 `db/reset-password.ts`)가 «사용자 행 → 세션» 으로 잡는다. 여기가 «자격 → 사용자 행» 이면 같은 사람의 다른 세션이 낸
- * 관리자 쓰기와 고리가 서서 한쪽이 교착(40P01)으로 500 이다([api] `auth-password-review.test.ts`). 사용자 행을 먼저 잡으면 둘이
- * 거기서 줄을 선다 — 이 쓰기가 먼저면 바꾸기가 이 커밋을 기다리고, 바꾸기가 먼저면 여기서 지워진 세션을 보고 401 로 되돌아간다.
+ * **세션 → 사용자 행 차례다.** 세션을 지우면서 사용자 행을 고치는 쓰기(비밀번호 바꾸기 · 재설정)도 세션을 먼저 잡는다
+ * (`auth/session.ts` 의 `lockUserSessions`). 거꾸로 잡는 자리가 하나라도 있으면 같은 사람의 다른 세션이 낸 관리자 쓰기와 고리가 서서
+ * 한쪽이 교착(40P01)으로 500 이다([api] `auth-password-review.test.ts`).
  */
 export async function recheckInstanceAdmin(trx: LoginDb, request: FastifyRequest): Promise<void> {
   assertLocking(trx, 'recheckInstanceAdmin')

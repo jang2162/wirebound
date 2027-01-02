@@ -2,11 +2,10 @@
  * **C3 리뷰 — 비밀번호 바꾸기의 겹친 판 · 한도 키**(`docs/superpowers/plans/2026-09-30-c3-review.md` · 대응
  * `docs/superpowers/plans/2026-09-30-c3-fix-report.md`). 구현 쪽 케이스는 `auth-password.test.ts` 가 갖는다 — 여기는 리뷰가 세운 판이다.
  *
- * **잠금 차례.** 비밀번호 바꾸기(`src/routes/auth.ts` 의 `/password`)와 재설정 명령(`src/db/reset-password.ts`)은 «사용자 행(`UPDATE` —
- * `FOR NO KEY UPDATE`) → 같은 사람의 세션 `DELETE`» 로 잡는다. 관리자 쓰기의 재확인(`src/auth/admin.ts` 의 `recheckInstanceAdmin`)도
- * «사용자 행 `FOR SHARE` → 자격(세션 `KEY SHARE`)» 이라 둘이 사용자 행에서 줄을 선다. 그 재확인이 «자격 → 사용자 행» 이던 판에서는 같은
- * 관리자의 다른 세션(B)이 낸 업로드 · 숨김과 고리가 서서 한쪽이 40P01 로 죽었다 — «재확인 앞» 판이 그 값(바꾸기 500 · 명령이 던짐)으로
- * 죽는다. FK 검사의 `KEY SHARE`(코멘트 · 스냅샷 · 토큰 · 멤버 · 업로드의 `uploaded_by`)는 `FOR NO KEY UPDATE` 와 안 부딪힌다 — «FK
+ * **잠금 차례는 세션 → 사용자 행이다.** 세션으로 온 쓰기는 트랜잭션을 열 때 제 세션을 붙들고(`src/tenant.ts` 의 `holding`), 관리자 쓰기는
+ * 그다음 사용자 행을 `FOR SHARE` 로 본다. 비밀번호 바꾸기(`src/routes/auth.ts` 의 `/password`)와 재설정 명령(`src/db/reset-password.ts`)도
+ * 그 사람의 세션을 먼저 잡고(`lockUserSessions`) 사용자 행을 고친다. 둘 가운데 하나라도 «사용자 행 → 세션» 이면 같은 관리자의 다른
+ * 세션(B)이 낸 업로드 · 숨김과 고리가 서서 한쪽이 40P01 로 죽는다. FK 검사의 `KEY SHARE`(코멘트 · 스냅샷 · 토큰 · 멤버 · 업로드의 `uploaded_by`)는 `FOR NO KEY UPDATE` 와 안 부딪힌다 — «FK
  * 삽입은 안 기다린다» 가 값으로 잰다.
  *
  * 판은 B 의 관리자 쓰기를 한 질의 앞에 붙잡고(`holdQuery`) 바꾸기 · 재설정을 보낸 뒤, 그것이 끝났는지 B 의 백엔드 뒤에 줄 섰는지
@@ -34,7 +33,7 @@ import { manifestOf, packed } from './theme-fixtures'
 const db = getTestDb()
 const NEW_PASSWORD = 'newpassword5678'
 const ADMIN_RECHECK = '"is_instance_admin" from "users" where "id" = $1 for share'
-const SESSION_RECHECK = '"sessions" where "id" = $1 and "expires_at" > statement_timestamp() for key share'
+const SESSION_HOLD = 'FROM sessions WHERE id = $1'
 
 async function adminOf(ctx: TestContext): Promise<SignedUpUser> {
   const me = await signup(ctx)
@@ -173,13 +172,12 @@ describe('비밀번호 바꾸기 · 재설정 × 다른 세션의 관리자 쓰�
   ]
 
   /**
-   * **재확인 앞 — 관리자 쓰기가 사용자 행 `FOR SHARE` 앞에 선 판**(리뷰가 R1 을 잰 자리). 관리자 재확인이 «자격 → 사용자 행» 이던
-   * 판에서는 B 가 이 자리에서 제 세션을 쥐고 있어, 사용자 행을 쥔 바꾸기 · 재설정의 세션 `DELETE` 가 B 를 기다리고 B 는 사용자 행에서
-   * 그것을 기다려 고리다(40P01 — 바꾸기 500 · 재설정 명령이 던짐). 차례가 «사용자 행 → 자격» 이면 B 는 여기서 아무 세션도 안 쥐어
-   * 바꾸기는 기다리지 않고 204, B 는 지워진 세션을 재확인에서 보고 401 로 되돌아간다.
+   * **관리자 쓰기가 제 세션을 붙든 채 사용자 행 앞에 선 판.** 바꾸기 · 재설정은 그 세션에서 줄을 서고 사용자 행은 아직 안 쥐었다 — 그래서
+   * 고리가 없다. 놓으면 관리자 쓰기가 커밋하고, 바꾸기가 그 뒤에 비밀번호를 고치고 B 의 세션까지 지운다. 세션을 나중에 잡게 바꾸면
+   * 이 판이 40P01 로 죽는다.
    */
   for (const [kind, writer] of CASES) {
-    it(`${writer === 'password' ? '비밀번호 바꾸기' : '재설정 명령'} × 같은 관리자의 다른 세션이 ${kind === 'upload' ? '업로드' : '숨김'} 재확인 앞에 선 판 — 안 기다리고 204, 그 쓰기는 401 로 안 남는다`, async () => {
+    it(`${writer === 'password' ? '비밀번호 바꾸기' : '재설정 명령'} × 같은 관리자의 다른 세션이 ${kind === 'upload' ? '업로드' : '숨김'} 을 쓰는 판 — 그 커밋을 기다리고 둘 다 끝난다`, async () => {
       await withProxiedRealApi(async (ctx) => {
         const { alice, second } = await standUp(ctx, kind)
         const hold = ctx.proxy.holdQuery(ADMIN_RECHECK)
@@ -187,57 +185,9 @@ describe('비밀번호 바꾸기 · 재설정 × 다른 세션의 관리자 쓰�
         await hold.held
         const holder = await heldBackend()
         const change = userRowWrite(ctx, writer, alice)
-        const waited = await settledOrQueued(change, holder)
+        await waitQueued(holder, 'from "sessions" where "user_id"')
         hold.release()
         const [changed, res] = await Promise.all([change.catch((error: unknown) => `threw: ${String(error)}`), write])
-        console.log(
-          `[order-before ${kind}/${writer}]`,
-          changed,
-          '| admin write',
-          res.statusCode,
-          '| waited',
-          waited,
-          '| sessions',
-          await sessionCount(alice.user.id),
-        )
-        expect(changed).toBe(204)
-        expect(res.statusCode, res.body).toBe(401)
-        expect(waited).toBe('settled')
-        expect(await adminWriteLanded(kind)).toBe(false)
-        expect(await sessionCount(alice.user.id)).toBe(writer === 'password' ? 1 : 0)
-      })
-    })
-  }
-
-  /**
-   * **사용자 행을 쥔 뒤 — 관리자 쓰기가 사용자 행 `FOR SHARE` 를 잡고 세션 재확인(`… for key share`)에 선 판.** 고친 차례가 연 판이다:
-   * 바꾸기 · 재설정의 `update "users"` 가 B 뒤에 줄 선다(사슬로 본다). 놓으면 B 가 제 세션을 잡고 커밋하고, 바꾸기 · 재설정이 그 뒤에
-   * 사용자 행을 고치고 B 의 세션까지 지운다 — 고리가 없다. 옛 차례에서는 B 가 이 자리에서 사용자 행을 안 쥐어 판이 안 선다(«줄 서지
-   * 않았다»로 던진다 — 판 카나리아).
-   */
-  for (const [kind, writer] of CASES) {
-    it(`${writer === 'password' ? '비밀번호 바꾸기' : '재설정 명령'} × 같은 관리자의 다른 세션이 ${kind === 'upload' ? '업로드' : '숨김'} 의 사용자 행을 쥔 판 — 그 커밋을 기다리고 둘 다 끝난다`, async () => {
-      await withProxiedRealApi(async (ctx) => {
-        const { alice, second } = await standUp(ctx, kind)
-        const hold = ctx.proxy.holdQuery(SESSION_RECHECK)
-        const write = adminWrite(ctx, kind, second)
-        await hold.held
-        const holder = await heldBackend()
-        const started = Date.now()
-        const change = userRowWrite(ctx, writer, alice)
-        await waitQueued(holder, 'update "users"')
-        hold.release()
-        const [changed, res] = await Promise.all([change.catch((error: unknown) => `threw: ${String(error)}`), write])
-        console.log(
-          `[order-after ${kind}/${writer}]`,
-          changed,
-          '| admin write',
-          res.statusCode,
-          '| took',
-          Date.now() - started,
-          'ms | sessions',
-          await sessionCount(alice.user.id),
-        )
         expect(changed).toBe(204)
         expect(res.statusCode, res.body).toBe(kind === 'upload' ? 201 : 200)
         expect(await adminWriteLanded(kind)).toBe(true)
@@ -246,33 +196,26 @@ describe('비밀번호 바꾸기 · 재설정 × 다른 세션의 관리자 쓰�
     })
   }
 
-  /**
-   * **고친 차례가 연 판의 나머지 쌍 — 사용자 행을 잡는 강등(`setInstanceAdmin` — 그 행을 `FOR NO KEY UPDATE` 로 먼저 잡고 고친 뒤 그 사람이
-   * 만든 링크 행을 거둔다)과 세션 행을 지우는 로그아웃(한 문장).** 업로드는 링크 행을 안 잡아 고리는 못 만든다 — 기다림의 모양만 잰다. 강등은 관리자 쓰기가 쥔 사용자 행 `FOR SHARE` 뒤에 줄 서고 그 커밋을
-   * 기다린다(«여기가 먼저 잡으면 강등이 이 커밋을 기다린다» — `src/auth/admin.ts`). 로그아웃은 B 가 아직 제 세션을 안 쥐어 안 기다리고,
-   * B 는 재확인에서 지워진 세션을 보고 401 이다.
-   */
-  it('강등 × 같은 관리자의 업로드가 사용자 행을 쥔 판 — 강등이 그 커밋을 기다리고 업로드 201 · 강등 뒤 관리자 아님', async () => {
+  /** 강등은 사용자 행만 잡는다 — 먼저 커밋되면 그 쓰기가 재확인에서 거짓을 읽고 403 이다. */
+  it('강등 × 같은 관리자의 업로드가 재확인 앞에 선 판 — 강등이 먼저 끝나고 업로드는 403 으로 안 남는다', async () => {
     await withProxiedRealApi(async (ctx) => {
       const { alice, second } = await standUp(ctx, 'upload')
-      const hold = ctx.proxy.holdQuery(SESSION_RECHECK)
+      const hold = ctx.proxy.holdQuery(ADMIN_RECHECK)
       const write = adminWrite(ctx, 'upload', second)
       await hold.held
-      const holder = await heldBackend()
-      const revoke = setInstanceAdmin(db, alice.user.email, false)
-      await waitQueued(holder, 'for no key update')
+      expect(await setInstanceAdmin(db, alice.user.email, false)).toBe('changed')
       hold.release()
-      const [revoked, res] = await Promise.all([revoke, write])
-      expect(res.statusCode, res.body).toBe(201)
-      expect(revoked).toBe('changed')
+      const res = await write
+      expect(res.statusCode, res.body).toBe(403)
+      expect(await adminWriteLanded('upload')).toBe(false)
       expect(await isInstanceAdmin(db, alice.user.id)).toBe(false)
     })
   })
 
-  it('로그아웃 × 같은 관리자의 업로드가 사용자 행을 쥔 판 — 로그아웃은 안 기다리고 204, 업로드는 401 로 안 남는다', async () => {
+  it('로그아웃 × 그 세션의 업로드가 도는 판 — 로그아웃이 그 커밋을 기다리고 업로드 201 · 로그아웃 204', async () => {
     await withProxiedRealApi(async (ctx) => {
       const { second } = await standUp(ctx, 'upload')
-      const hold = ctx.proxy.holdQuery(SESSION_RECHECK)
+      const hold = ctx.proxy.holdQuery(ADMIN_RECHECK)
       const write = adminWrite(ctx, 'upload', second)
       await hold.held
       const holder = await heldBackend()
@@ -280,10 +223,10 @@ describe('비밀번호 바꾸기 · 재설정 × 다른 세션의 관리자 쓰�
       const waited = await settledOrQueued(logout, holder)
       hold.release()
       const [out, res] = await Promise.all([logout, write])
-      expect(waited).toBe('settled')
+      expect(waited).toBe('queued')
       expect(out.statusCode).toBe(204)
-      expect(res.statusCode, res.body).toBe(401)
-      expect(await adminWriteLanded('upload')).toBe(false)
+      expect(res.statusCode, res.body).toBe(201)
+      expect(await adminWriteLanded('upload')).toBe(true)
     })
   })
 })
@@ -312,21 +255,33 @@ describe('비밀번호 바꾸기 × 다른 사람 · FK — 안 기다린다', (
   })
 
   /**
-   * **FK 삽입은 안 막힌다** — 비밀번호 바꾸기가 사용자 행을 쥔 동안(재확인 질의에 붙잡음) 같은 사람의 다른 세션이 프로젝트를
-   * 만든다(`project_members.user_id` FK 의 `KEY SHARE`). `UPDATE` 가 `FOR UPDATE` 로 잡았으면 여기서 선다.
+   * **FK 삽입은 안 막힌다** — 비밀번호 바꾸기가 사용자 행을 쥔 동안(다른 세션을 지우는 질의에 붙잡음) 그 사람의 토큰이 스냅샷을
+   * 만든다(`snapshots.created_by` FK 의 `KEY SHARE`). `UPDATE` 가 `FOR UPDATE` 로 잡았으면 여기서 선다.
    */
-  it('비밀번호 바꾸기가 사용자 행을 쥔 동안 같은 사람의 FK 삽입(프로젝트 만들기)은 안 기다린다', async () => {
+  it('비밀번호 바꾸기가 사용자 행을 쥔 동안 그 사람의 토큰이 낸 FK 삽입(스냅샷의 만든 사람)은 안 기다린다', async () => {
     await withProxiedRealApi(async (ctx) => {
       const alice = await signup(ctx)
-      const second = await anotherSession(ctx, alice)
-      const hold = ctx.proxy.holdQuery('"sessions" where "id" = $1 and "expires_at" > statement_timestamp() for key share')
+      const project = await createProject(ctx, alice.cookie)
+      const token = (
+        await ctx.app.inject({
+          method: 'POST',
+          url: `/api/projects/${project.id}/tokens`,
+          cookies: alice.cookie,
+          payload: { name: '에이전트' },
+        })
+      ).json().value as string
+      const hold = ctx.proxy.holdQuery('delete from "sessions"')
       const passwordChange = changePassword(ctx, alice.cookie, alice.password)
       await hold.held
       const started = Date.now()
-      const project = await createProject(ctx, second)
-      const took = Date.now() - started
-      console.log('[fk] create project took', took, 'ms')
-      expect(project.id).toBeTruthy()
+      const made = await ctx.app.inject({
+        method: 'POST',
+        url: `/api/projects/${project.id}/snapshots`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: { tag: '바꾸는-동안' },
+      })
+      expect(made.statusCode, made.body).toBe(201)
+      expect(Date.now() - started).toBeLessThan(3_000)
       hold.release()
       expect((await passwordChange).statusCode).toBe(204)
     })
@@ -474,12 +429,12 @@ describe('비밀번호 바꾸기 × 지운 세션이 들고 있던 쓰기', () =
     return (await db.selectFrom('projects').select('name').where('id', '=', projectId).executeTakeFirstOrThrow()).name
   }
 
-  it('세션 재확인 앞에 선 쓰기 — 바꾸기는 안 기다리고 204, 그 쓰기는 401 이고 안 남는다', async () => {
+  it('세션을 붙들기 앞에 선 쓰기 — 바꾸기는 안 기다리고 204, 그 쓰기는 401 이고 안 남는다', async () => {
     await withProxiedRealApi(async (ctx) => {
       const alice = await signup(ctx)
       const project = await createProject(ctx, alice.cookie, { name: '처음 이름' })
       const second = await anotherSession(ctx, alice)
-      const hold = ctx.proxy.holdQuery(SESSION_RECHECK)
+      const hold = ctx.proxy.holdQuery(SESSION_HOLD)
       const write = rename(ctx, second, project.id, '늦은 이름')
       await hold.held
       const pw = await changePassword(ctx, alice.cookie, alice.password)
@@ -491,7 +446,7 @@ describe('비밀번호 바꾸기 × 지운 세션이 들고 있던 쓰기', () =
     })
   })
 
-  it('세션을 잡은 뒤(멤버 재확인)에 선 쓰기 — 바꾸기가 그 커밋을 기다리고, 쓰기 200 · 바꾸기 204 · 그 세션은 끝난다', async () => {
+  it('세션을 붙든 채 멤버 재확인에 선 쓰기 — 바꾸기가 그 커밋을 기다리고, 쓰기 200 · 바꾸기 204 · 그 세션은 끝난다', async () => {
     await withProxiedRealApi(async (ctx) => {
       const alice = await signup(ctx)
       const project = await createProject(ctx, alice.cookie, { name: '처음 이름' })
@@ -501,7 +456,7 @@ describe('비밀번호 바꾸기 × 지운 세션이 들고 있던 쓰기', () =
       await hold.held
       const holder = await heldBackend()
       const passwordChange = changePassword(ctx, alice.cookie, alice.password)
-      await waitQueued(holder, 'delete from "sessions"')
+      await waitQueued(holder, 'from "sessions" where "user_id"')
       hold.release()
       const [res, pw] = await Promise.all([write, passwordChange])
       expect(res.statusCode, res.body).toBe(200)

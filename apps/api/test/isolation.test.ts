@@ -7,6 +7,7 @@ import { withAllOrgs, withSystem } from '@sillplate/db'
 import { sql } from 'kysely'
 import type { Pool } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { holdSession } from '../src/auth/session'
 import { createDb, createPool } from '../src/db/client'
 import { grantAppLogin, migrateAll } from '../src/db/migrate'
 import type { DbHandle } from '../src/db/tx'
@@ -102,7 +103,7 @@ describe.each(['roles', 'single'] as const)('%s', (mode) => {
   let userId: string
   let mine: Map<string, Row>
   let theirs: Map<string, Row>
-  const inOrg = <T>(orgId: string, work: (trx: DbHandle) => Promise<T>) => createTenants(it_.app, mode)(orgId).run(work)
+  const inOrg = <T>(orgId: string, work: (trx: DbHandle) => Promise<T>) => createTenants(it_.app, mode, holdSession)(orgId).run(work)
   /** `work` 를 돌리고 되돌린다. 다음 케이스가 같은 줄을 쓴다. */
   const undone = async (orgId: string, work: (trx: DbHandle) => Promise<void>) => {
     const undo = new Error('undo')
