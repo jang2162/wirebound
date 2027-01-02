@@ -153,6 +153,24 @@ function rootAnswers(accepts: string[]): string[] {
   return run.stdout.trim().split('\n')
 }
 
+/** 입구가 화면의 주소마다 주는 머리. */
+function screenHeaders(paths: string[]): string[] {
+  const script = [
+    'set -e; mkdir -p /srv; echo HTML > /srv/index.html; cat > /tmp/Caddyfile',
+    'caddy start --config /tmp/Caddyfile --adapter caddyfile > /dev/null 2>&1',
+    'for path; do wget -S -q -O /dev/null "http://127.0.0.1$path" 2>&1 | grep -iE "content-security|referrer" | sort | tr -d "\\r" | tr "\\n" " "; echo; done',
+  ].join('\n')
+  const run = spawnSync('docker', ['run', '--rm', '-i', '-e', 'TRUSTED_PROXIES=', caddyImage(), 'sh', '-c', script, 'sh', ...paths], {
+    encoding: 'utf8',
+    input: readFileSync(join(ROOT, 'docker/web/Caddyfile'), 'utf8'),
+  })
+  if (run.error !== undefined || run.status !== 0) throw new Error(`입구에 못 물었다: ${run.error?.message ?? run.stderr}`)
+  return run.stdout
+    .trim()
+    .split('\n')
+    .map((line) => line.trim().replace(/\s+/g, ' ').toLowerCase())
+}
+
 /** `/api/*` 를 받는 경로의 reverse_proxy 처리기. 하나뿐인지 센다. */
 function apiProxy(caddy: CaddyJson): CaddyHandler {
   const servers = Object.values(caddy.apps.http.servers)
@@ -262,6 +280,11 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
       ['*/*', 'HTML'],
     ]
     expect(rootAnswers(cases.map(([accept]) => accept))).toEqual(cases.map(([, want]) => want))
+  })
+
+  it('화면은 다른 사이트의 틀에 들지 않는다 — 로그인과 CLI 로그인 승인을 모르고 누르게 하는 길이다', () => {
+    const want = "content-security-policy: frame-ancestors 'none' referrer-policy: same-origin"
+    expect(screenHeaders(['/', '/login', '/connect', '/projects/x'])).toEqual([want, want, want, want])
   })
 
   it('입구가 쥐는 상류 keep-alive 가 api 의 keepAliveTimeout(72s)보다 짧다', () => {
