@@ -16,6 +16,7 @@ import { MAX_OPS_PER_EDIT } from '@wirebound/schema'
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -225,8 +226,8 @@ describe('집합을 쥐고 갈아 끼운다', () => {
   it('셋을 청하면 셋 다 서고 룸의 목록에 세 줄이 선다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
 
       boraTab.send(setFrame(fx.page.id, ['n_a', 'n_b', 'n_c']))
 
@@ -241,8 +242,8 @@ describe('집합을 쥐고 갈아 끼운다', () => {
   it('집합을 줄이면 빠진 것만 놓이고 남은 것은 그대로다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ['n_a', 'n_b', 'n_c']))
       await locksUntil(watcher, (list) => list.length === 3, '셋')
 
@@ -258,8 +259,8 @@ describe('집합을 쥐고 갈아 끼운다', () => {
   it('빈 집합은 다 놓는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ['n_a', 'n_b']))
       await locksUntil(watcher, (list) => list.length === 2, '둘')
 
@@ -274,8 +275,8 @@ describe('집합을 쥐고 갈아 끼운다', () => {
   it('하나짜리 프레임(`nodeId`)은 그 하나의 집합이다 — 집합을 쥔 연결이 보내면 그것 하나로 갈아 끼운다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ['n_a', 'n_b']))
       await locksUntil(watcher, (list) => list.length === 2, '둘')
 
@@ -293,8 +294,8 @@ describe('집합을 쥐고 갈아 끼운다', () => {
   it('자기 집합 안의 조상과 자손은 견주지 않는다 — 둘 다 선다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
 
       boraTab.send(setFrame(fx.page.id, ['n_b', 'n_b1']))
 
@@ -307,8 +308,8 @@ describe('집합을 쥐고 갈아 끼운다', () => {
   it('같은 노드를 두 번 실어도 한 번 쥔다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
 
       boraTab.send(setFrame(fx.page.id, ['n_a', 'n_a', 'n_c']))
 
@@ -321,8 +322,8 @@ describe('집합을 쥐고 갈아 끼운다', () => {
   it('연결이 끊기면 집합 전부가 그 자리에서 풀린다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ['n_a', 'n_b', 'n_c']))
       await locksUntil(watcher, (list) => list.length === 3, '셋')
 
@@ -346,8 +347,8 @@ describe('하트비트', () => {
     try {
       await withRealApi(async (ctx) => {
         const fx = await board(ctx)
-        const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-        const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+        const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+        const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
         boraTab.send(setFrame(fx.page.id, ['n_a', 'n_b'], 1))
         await locksUntil(watcher, (list) => list.length === 2, '둘')
         await watcher.quiet()
@@ -381,9 +382,9 @@ describe('하트비트', () => {
       await withRealApi(async (ctx) => {
         const fx = await board(ctx)
         const snapshotId = await snapshotWithCInsideA(ctx, fx)
-        const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-        const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
-        const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie.wb_session))
+        const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+        const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
+        const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie[SESSION_COOKIE]))
         boraTab.send(setFrame(fx.page.id, ['n_a'], 1))
         dahyeTab.send(setFrame(fx.page.id, ['n_c', 'n_b'], 1))
         await locksUntil(watcher, (list) => list.length === 3, '셋')
@@ -430,9 +431,9 @@ describe('하트비트의 경주', () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
       const snapshotId = await snapshotWithCInsideA(ctx, fx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ['n_a'], 1))
       dahyeTab.send(setFrame(fx.page.id, ['n_c', 'n_b'], 1))
       await locksUntil(watcher, (list) => list.length === 3, '셋')
@@ -472,9 +473,9 @@ describe('부분 거절', () => {
   it('셋 가운데 하나를 남이 쥐었으면 둘만 서고 `lock-denied`에는 그 하나만 실린다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie[SESSION_COOKIE]))
       dahyeTab.send(setFrame(fx.page.id, ['n_b1']))
       await locksWith(watcher, 'n_b1')
 
@@ -502,9 +503,9 @@ describe('부분 거절', () => {
   it('거절이 와도 앞서 쥔 것 가운데 집합에 남은 것은 쥔 채다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ['n_a']))
       dahyeTab.send(setFrame(fx.page.id, ['n_c']))
       await locksUntil(watcher, (list) => list.length === 2, '둘')
@@ -521,9 +522,9 @@ describe('부분 거절', () => {
   it('새로 드는 것이 모두 막히고 남는 것이 없으면 아무것도 안 쥔다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ['n_c']))
       dahyeTab.send(setFrame(fx.page.id, ['n_a', 'n_b']))
       await locksUntil(watcher, (list) => list.length === 3, '셋')
@@ -542,7 +543,7 @@ describe('규격', () => {
     let code = 0
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
       boraTab.send(raw.replaceAll('PAGE', fx.page.id))
       code = (await boraTab.waitClosed()).code
     })
@@ -563,8 +564,8 @@ describe('규격', () => {
 
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ids(MAX_OPS_PER_EDIT)))
       const all = await locksUntil(watcher, (list) => list.length === MAX_OPS_PER_EDIT, '상한까지')
       expect(all).toHaveLength(MAX_OPS_PER_EDIT)
@@ -593,9 +594,9 @@ describe('겹치는 집합의 경주', () => {
   it('두 연결이 겹치는 집합을 함께 청해도 겹친 잠금은 서지 않고, 진 쪽은 겹친 노드만 거절된다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie[SESSION_COOKIE]))
       const row = await holdPageRow(db, fx.page.id)
 
       boraTab.send(setFrame(fx.page.id, ['n_a', 'n_b'], 1))
@@ -659,8 +660,8 @@ describe('편집 커밋과 집합 획득', () => {
   it('커밋 직전의 편집이 옮겨 넣은 서브트리와 겹치는 노드만 거절되고 나머지는 선다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       boraTab.send(setFrame(fx.page.id, ['n_c']))
       await locksWith(dahyeTab, 'n_c')
 
@@ -715,8 +716,8 @@ describe('2차 방어', () => {
   it('집합을 쥔 사람의 노드 하나에 닿는 묶음은 묶음째 423 이다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie.wb_session))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie[SESSION_COOKIE]))
       dahyeTab.send(setFrame(fx.page.id, ['n_a', 'n_b']))
       await locksUntil(watcher, (list) => list.length === 2, '둘')
       const page = await getTestDb()

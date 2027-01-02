@@ -20,6 +20,7 @@ import {
 } from '../src/services/lost-commit'
 import type { ServerFrame } from '../src/ws/protocol'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -91,8 +92,8 @@ async function fixture(ctx: ProxiedRealApi) {
   await addMember(ctx, project.id, peer.user.id, 'editor')
   const menu = await createMenuNode(ctx, owner.cookie, project.id)
   const page = await createPage(ctx, owner.cookie, project.id, menu.id)
-  const author = await joinRoom(ctx.port, project.id, owner.cookie.wb_session)
-  const watcher = await joinRoom(ctx.port, project.id, peer.cookie.wb_session)
+  const author = await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE])
+  const watcher = await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE])
   await author.waitFor('joined')
   await watcher.waitFor('joined')
   return {

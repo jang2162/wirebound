@@ -20,6 +20,7 @@
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -129,7 +130,7 @@ async function fixture(ctx: RealApiContext): Promise<Fx> {
     payload: { tag: 'base' },
   })
   if (snapshot.statusCode !== 201) throw new Error(`스냅샷 실패 (${snapshot.statusCode}): ${snapshot.body}`)
-  const holderTab = await joinRoom(ctx.port, project.id, holder.cookie.wb_session)
+  const holderTab = await joinRoom(ctx.port, project.id, holder.cookie[SESSION_COOKIE])
   opened.push(holderTab)
   return {
     owner,

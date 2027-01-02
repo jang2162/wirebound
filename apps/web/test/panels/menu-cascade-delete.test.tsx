@@ -174,7 +174,7 @@ describe('하위가 있는 메뉴의 삭제 — 확인 상자', () => {
     await open()
     askDelete('회원관리')
     // 위험 색은 실브라우저가 잰다(`build-test/menu-cascade-delete.test.ts`).
-    const warning = within(dialog()).getByText(cascadeWarning(3)).parentElement!.parentElement
+    const warning = within(dialog()).getByText(cascadeWarning(3)).closest('.ui\\:bg-danger-soft')
     expect(warning!.querySelector('svg')).not.toBeNull()
     expect(warning!.querySelector('svg')!.closest('[aria-hidden="true"]')).not.toBeNull()
     const confirm = within(dialog()).getByRole('button', { name: MENU_DELETE_CONFIRM })

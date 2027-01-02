@@ -45,10 +45,10 @@ function callsFetch(source: string): boolean {
   return /\bio\s*\.\s*fetch\s*\(/.test(stripComments(source))
 }
 
-describe('요청을 내는 자리가 하나다 — 그래서 헤더를 빠뜨릴 수 없다', () => {
-  it('`io.fetch(` 를 부르는 파일이 `client.ts` 하나다', () => {
+describe('요청을 내는 자리가 둘이다 — 그래서 헤더를 빠뜨릴 수 없다', () => {
+  it('`io.fetch(` 를 부르는 파일이 `client.ts` 와 브라우저 승인(`connect.ts`)뿐이다', () => {
     const callers = sourceFiles().filter((file) => callsFetch(readFileSync(join(SRC, file), 'utf8')))
-    expect(callers).toEqual(['client.ts'])
+    expect(callers).toEqual(['client.ts', 'connect.ts'])
   })
 
   /**

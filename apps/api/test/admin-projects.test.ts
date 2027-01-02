@@ -49,9 +49,9 @@ describe('관리자 › 사용자 목록', () => {
       expect(res.statusCode, res.body).toBe(200)
       const users = new Map((res.json() as { id: string }[]).map((user) => [user.id, user]))
       expect(Object.keys(users.get(bob.user.id)!).sort()).toEqual(
-        ['active', 'createdAt', 'email', 'id', 'invite', 'isInstanceAdmin', 'lastSeenAt', 'name', 'projectCount'].sort(),
+        ['active', 'createdAt', 'email', 'id', 'invite', 'isInstanceAdmin', 'lastSeenAt', 'name', 'projectCount', 'secondFactor'].sort(),
       )
-      expect(users.get(bob.user.id)).toMatchObject({ active: false, projectCount: 2, invite: null })
+      expect(users.get(bob.user.id)).toMatchObject({ active: false, projectCount: 2, invite: null, secondFactor: false })
       expect(users.get(bob.user.id)).toHaveProperty('lastSeenAt', expect.any(String))
       expect(users.get(joinedId)).toMatchObject({ active: true, projectCount: 0, invite: { id: inviteId, name: '디자인팀' } })
       expect(users.get(me.user.id)).toMatchObject({ isInstanceAdmin: true })

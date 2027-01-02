@@ -11,7 +11,7 @@ import { ORG_LISTS, ORG_PREFIX, successorOf } from '../src/http/org-scope'
 import { ApiError, conflict, type ApiErrorCode } from '../src/errors'
 import { problemCode } from '../src/http/problem'
 import { guardMinOf } from './guarded-routes'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 const ORG = '/api/v1/orgs/default'
 const PROBLEM = /^application\/problem\+json/
@@ -169,7 +169,7 @@ describe('답의 모양', () => {
 })
 
 describe('나눠 주기', () => {
-  const walk = async (ctx: TestContext, url: string, cookie: { wb_session: string }) => {
+  const walk = async (ctx: TestContext, url: string, cookie: AuthCookie) => {
     const pages: { id: string }[][] = []
     let cursor: string | null = null
     do {

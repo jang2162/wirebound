@@ -15,7 +15,17 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MAX_JSON_NESTING } from '../src/services/nesting'
-import { createMenuNode, createPage, createProject, resetRealData, signup, withApi, withRealApi, type TestContext } from './helpers'
+import {
+  SESSION_COOKIE,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  withApi,
+  withRealApi,
+  type TestContext,
+} from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
 
 beforeEach(resetRealData)
@@ -111,7 +121,7 @@ describe('입구 — 깊이가 한도를 넘으면 400 이고 아무것도 안 �
   it('편집 `patch` 프레임 — 400 patch-error 가 오고 연결은 산다', async () => {
     await withRealApi(async (ctx) => {
       const w = await world(ctx)
-      const probe: WsProbe = await joinRoom(ctx.port, w.project.id, w.owner.cookie.wb_session)
+      const probe: WsProbe = await joinRoom(ctx.port, w.project.id, w.owner.cookie[SESSION_COOKIE])
       try {
         const before = await w.head()
 

@@ -5,7 +5,7 @@
  */
 import { OPTIONS_MAX } from '@wirebound/schema'
 import { describe, expect, it } from 'vitest'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 interface Board {
   owner: Awaited<ReturnType<typeof signup>>
@@ -49,7 +49,7 @@ async function board(ctx: TestContext): Promise<Board> {
   return { owner, viewer, projectId: project.id, pageId: page.id }
 }
 
-async function patch(ctx: TestContext, fx: Board, cookie: { wb_session: string }, ops: unknown[]) {
+async function patch(ctx: TestContext, fx: Board, cookie: AuthCookie, ops: unknown[]) {
   const head = await ctx.app.inject({ method: 'GET', url: `/api/projects/${fx.projectId}/pages/${fx.pageId}`, cookies: fx.owner.cookie })
   const baseSeq = (head.json() as { headSeq: number }).headSeq
   return ctx.app.inject({

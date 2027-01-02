@@ -36,6 +36,7 @@ import type { RegisteredRoute } from '../src/app'
 import { CLIENT_KIND_HEADER, CLIENT_KINDS, DEFAULT_CLIENT_KIND } from '../src/auth/actor'
 import { PROJECT_ID_PARAM } from '../src/auth/plugin'
 import {
+  type AuthCookie,
   createMenuNode,
   createPage,
   createProject,
@@ -821,7 +822,7 @@ describe('`:projectId` 라우트 전부가 나쁜 헤더를 핸들러 앞에서 
   }
 
   async function withRoutes(
-    fn: (args: { ctx: TestContext; routes: RegisteredRoute[]; projectId: string; cookie: { wb_session: string } }) => Promise<void>,
+    fn: (args: { ctx: TestContext; routes: RegisteredRoute[]; projectId: string; cookie: AuthCookie }) => Promise<void>,
   ): Promise<void> {
     const routes: RegisteredRoute[] = []
     await withApi(

@@ -20,6 +20,8 @@ import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { insertThemePackage } from '../src/repos/theme-packages'
 import {
+  type AuthCookie,
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -129,7 +131,7 @@ interface Scenario {
   after?: (ctx: ProxiedRealApi, b: Board) => Promise<void>
   /** 그 자리가 지워진 판이라 «내려간 사람» 의 가드 응답이 따로 없다 — 비멤버의 가드 응답(404)으로 견준다. */
   guardAlwaysNotFound?: boolean
-  send: (ctx: ProxiedRealApi, cookie: { wb_session: string }, b: Board) => Promise<Snap>
+  send: (ctx: ProxiedRealApi, cookie: AuthCookie, b: Board) => Promise<Snap>
 }
 
 async function headSeqOf(pageId: string): Promise<number> {
@@ -334,7 +336,7 @@ const TREE_LOCK = 'from "projects" where "id" = $1 for no key update'
 /** 프로젝트 행의 `KEY SHARE`(코멘트 수정 · 삭제의 첫 잠금). */
 const PROJECT_KEY_SHARE = 'from "projects" where "id" = $1 for key share'
 
-type Cookie = { wb_session: string }
+type Cookie = AuthCookie
 
 async function ok(res: { statusCode: number; body: string }, status: number): Promise<void> {
   expect(res.statusCode, res.body).toBe(status)
@@ -963,7 +965,7 @@ describe('WS patch — 가드 뒤에 빠진 사람의 프레임 (N41)', () => {
   /** 빠졌거나 내려간 밥의 프레임이 받은 `patch-*` 프레임과 연결의 끝. */
   async function wsRun(ctx: ProxiedRealApi, kind: Change, fail: Fail) {
     const b = await board(ctx, 'editor')
-    const probe = await joinRoom(ctx.port, b.projectId, b.bob.cookie.wb_session)
+    const probe = await joinRoom(ctx.port, b.projectId, b.bob.cookie[SESSION_COOKIE])
     opened.push(probe)
     await probe.waitFor('presence')
     if (fail === 'locked') await aliceHoldsRoot(ctx, b)

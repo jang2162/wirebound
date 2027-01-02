@@ -34,6 +34,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WIREBOUND_PAGE_VERSION, type PatchOp } from '@wirebound/schema'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -178,7 +179,7 @@ const CALL_SITES: LockSite[] = [
     checksLock: true,
     why: '편집의 본줄기가 WS로 들어오는 자리다. **REST와 같은 실패 봉투를 낸다** — 사용자가 보는 것이 접속 방식에 따라 갈리지 않는다',
     drive: async (ctx, fx) => {
-      const author = track(await joinRoom(ctx.port, fx.projectId, fx.actor.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.projectId, fx.actor.cookie[SESSION_COOKIE]))
       author.send(
         JSON.stringify({
           type: 'patch',
@@ -282,7 +283,7 @@ describe('표의 각 줄을 **남이 잠근 판에서** 지나가 본다', () =>
         const fx = await fixture(ctx)
         // **잠금이 실제로 섰다는 것을 확인한 뒤에 지나간다.** 프레임을 보내 놓고 곧바로
         // 편집하면 *"안 막혔다"*가 *"아직 안 잠겼다"*와 구분되지 않는다.
-        const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+        const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
         holderTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
         await locksWith(holderTab, 'n_b')
 
@@ -303,7 +304,7 @@ describe('막는 것은 **남의** 잠금이다', () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
       // 같은 사람이 **다른 탭**으로 잠근다. `holder`가 아니라 `actor`다.
-      const otherTab = track(await joinRoom(ctx.port, fx.projectId, fx.actor.cookie.wb_session))
+      const otherTab = track(await joinRoom(ctx.port, fx.projectId, fx.actor.cookie[SESSION_COOKIE]))
       otherTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
       await locksWith(otherTab, 'n_b')
 
@@ -326,7 +327,7 @@ describe('막는 것은 **남의** 잠금이다', () => {
   it('남이 잠근 서브트리 **밖**은 안 막힌다 — 잠금이 문서를 통째로 얼리지 않는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
       holderTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
       await locksWith(holderTab, 'n_b')
 
@@ -339,7 +340,7 @@ describe('막는 것은 **남의** 잠금이다', () => {
   it('여러 op 중 **뒤쪽 하나만** 잠긴 자리여도 막힌다 — 편집은 자기가 건드리는 자리를 전부 낸다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
       holderTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
       await locksWith(holderTab, 'n_b')
 
@@ -353,7 +354,7 @@ describe('막는 것은 **남의** 잠금이다', () => {
   it('`move`는 **뽑는 자리**만 잠겨 있어도 막힌다 — 포인터가 둘이다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
       holderTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
       await locksWith(holderTab, 'n_b')
 
@@ -367,7 +368,7 @@ describe('막는 것은 **남의** 잠금이다', () => {
   it('**다른 페이지**의 잠금은 이 페이지의 편집을 막지 않는다 — 노드 id는 페이지를 넘어 겹친다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
 
       // **같은 `nodeId`를 다른 `pageId`로 잠근다.** 서버는 `frame.pageId`가 그 프로젝트의
       // 페이지인지 보지 않으므로(문서를 읽어야 안다) 이 프레임은 그대로 선다 — 그것을
@@ -384,7 +385,7 @@ describe('막는 것은 **남의** 잠금이다', () => {
   it('그 대조 — **같은 페이지**의 같은 노드를 잠그면 막힌다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
 
       holderTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
       await locksWith(holderTab, 'n_b')
@@ -398,7 +399,7 @@ describe('막는 것은 **남의** 잠금이다', () => {
   it('읽을 수 없는 버전의 문서는 잠금이 아니라 **버전**으로 답한다 — 같은 부류다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
       holderTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
       await locksWith(holderTab, 'n_b')
 
@@ -428,7 +429,7 @@ describe('막는 것은 **남의** 잠금이다', () => {
   it('낡은 요청은 잠금이 아니라 낡음으로 답한다 — 겪지 않은 실패를 말하지 않는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
       holderTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
       await locksWith(holderTab, 'n_b')
 
@@ -451,8 +452,8 @@ describe('막는 것은 **남의** 잠금이다', () => {
   it('연결이 끊기면 다시 편집할 수 있다 — 설계서 「소프트 잠금」의 *"연결 종료 시 즉시 해제"*', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.projectId, fx.actor.cookie.wb_session))
-      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.projectId, fx.actor.cookie[SESSION_COOKIE]))
+      const holderTab = track(await joinRoom(ctx.port, fx.projectId, fx.holder.cookie[SESSION_COOKIE]))
       holderTab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: 'n_b' }))
       await locksWith(watcher, 'n_b')
 

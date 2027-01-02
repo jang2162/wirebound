@@ -25,6 +25,7 @@ import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withTransaction } from '../src/db/tx'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -34,6 +35,7 @@ import {
   signup,
   withRealApi,
   type TestContext,
+  dropSessions,
 } from './helpers'
 import { WsProbe, joinRoom, locksUntil, locksWith } from './ws-client'
 
@@ -73,7 +75,7 @@ describe('WS 핸드셰이크는 REST와 같은 쿠키·같은 가드다', () => 
       const project = await createProject(ctx, owner.cookie)
       const outsider = await signup(ctx)
 
-      const probe = track(WsProbe.open(ctx.port, project.id, outsider.cookie.wb_session))
+      const probe = track(WsProbe.open(ctx.port, project.id, outsider.cookie[SESSION_COOKIE]))
 
       expect(await probe.opened).toBe(false)
     })
@@ -86,7 +88,7 @@ describe('WS 핸드셰이크는 REST와 같은 쿠키·같은 가드다', () => 
       const viewer = await signup(ctx)
       await addMember(ctx, project.id, viewer.user.id, 'viewer')
 
-      const probe = track(await joinRoom(ctx.port, project.id, viewer.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, viewer.cookie[SESSION_COOKIE]))
       const joined = await probe.waitFor('joined')
 
       expect(joined.role).toBe('viewer')
@@ -99,8 +101,8 @@ describe('WS 핸드셰이크는 REST와 같은 쿠키·같은 가드다', () => 
       const owner = await signup(ctx)
       const project = await createProject(ctx, owner.cookie)
 
-      const first = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
-      const second = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
+      const first = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
+      const second = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
 
       const a = await first.waitFor('joined')
       const b = await second.waitFor('joined')
@@ -118,7 +120,7 @@ describe('WS 핸드셰이크는 REST와 같은 쿠키·같은 가드다', () => 
       // 소켓을 열지 않는 평범한 GET이다. **상태 코드를 볼 수 있는 유일한 경로**라
       // 설계서 「권한 모델」의 404/403 규칙이 이 라우트에도 그대로 걸렸는지 여기서 읽는다.
       const res = await fetch(`http://127.0.0.1:${ctx.port}/api/projects/${project.id}/ws`, {
-        headers: { cookie: `wb_session=${outsider.cookie.wb_session}` },
+        headers: { cookie: `${SESSION_COOKIE}=${outsider.cookie[SESSION_COOKIE]}` },
       })
 
       expect(res.status).toBe(404)
@@ -132,7 +134,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const project = await createProject(ctx, owner.cookie)
-      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
 
       await deleteSessions(ctx, owner.user.id)
       probe.send(JSON.stringify({ type: 'ping' }))
@@ -145,9 +147,10 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
   /**
    * **닫기가 도는 프레임을 기다리는 동안에도 잠금은 곧바로 놓는다**(`ws/routes.ts`의 «권한이 해제되었습니다» 갈래의
    * `releaseLocksOf`). 페이지 행에 줄 선 편집이 있으면 소켓은 그 답 뒤에야 닫히므로 닫힘 이벤트의 해제를 기다리면 그만큼 남의
-   * 화면에 «편집 중»이 남는다. 로그아웃 · 제거는 알림 자리에서 먼저 놓으므로 이 줄은 **세션 행만 지운 판**이 소유한다.
+   * 화면에 «편집 중»이 남는다. 로그아웃 · 제거는 알림 자리에서 먼저 놓으므로 이 줄은 **기한만 지난 판**이 소유한다.
+   * 세션을 지우는 쪽은 그 편집의 커밋을 기다리므로(`logout-realtime.test.ts`) 이 판을 세우지 못한다.
    */
-  it('세션을 지운 뒤 편집이 행에 선 채 프레임을 보내면 잠금은 곧바로 놓고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
+  it('세션의 기한이 지난 뒤 편집이 행에 선 채 프레임을 보내면 잠금은 곧바로 놓고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const peer = await signup(ctx)
@@ -162,8 +165,8 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
         payload: { schema: { version: 5, root: { id: 'n_root', type: 'Page', children: [{ id: 'n_a', type: 'Text', props: {} }] } } },
       })
       expect(put.statusCode, put.body).toBe(200)
-      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, project.id, peer.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE]))
       probe.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeId: 'n_a' }))
       await locksWith(watcher, 'n_a')
 
@@ -198,7 +201,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
           { timeout: 5_000 },
         )
 
-        await deleteSessions(ctx, owner.user.id)
+        await expireSessions(owner.user.id)
         probe.send(JSON.stringify({ type: 'ping' }))
         // 편집이 행에 서 있는 동안 — 잠금은 1초 안에 빠지고, 소켓은 아직 열려 있다.
         const started = Date.now()
@@ -209,7 +212,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
         release()
         await holder
       }
-      expect(await probe.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_held', status: 401 })
+      expect(await probe.waitFor('patch-ack')).toMatchObject({ clientOpId: 'op_held' })
       expect((await probe.waitClosed(1_000)).code).toBe(4403)
     })
   })
@@ -219,7 +222,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
    * 지나가며 회수한다. 소켓은 줄 선 편집의 답 뒤에 닫고, 잠금 · 참가자 목록은 곧바로 거둔다 — 닫힘 이벤트를 기다리면 그 편집이
    * 끝날 때까지 남의 화면에 «편집 중»과 그 사람이 남는다.
    */
-  it('세션을 지운 뒤 편집이 행에 선 채 남의 방송이 지나가면 잠금 · 참가자는 곧바로 거두고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
+  it('세션의 기한이 지난 뒤 편집이 행에 선 채 남의 방송이 지나가면 잠금 · 참가자는 곧바로 거두고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const peer = await signup(ctx)
@@ -234,8 +237,8 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
         payload: { schema: { version: 5, root: { id: 'n_root', type: 'Page', children: [{ id: 'n_a', type: 'Text', props: {} }] } } },
       })
       expect(put.statusCode, put.body).toBe(200)
-      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, project.id, peer.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE]))
       probe.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeId: 'n_a' }))
       await locksWith(watcher, 'n_a')
 
@@ -270,11 +273,11 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
           { timeout: 5_000 },
         )
 
-        await deleteSessions(ctx, owner.user.id)
+        await expireSessions(owner.user.id)
         // 남(peer)이 탭을 하나 더 열어 방송(presence)을 일으킨다 — 그 방송이 세션 없는 연결을 회수한다. 회수된 쪽은 아무것도
         // 안 보낸다.
         const started = Date.now()
-        track(await joinRoom(ctx.port, project.id, peer.cookie.wb_session))
+        track(await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE]))
         await locksUntil(watcher, (list) => list.length === 0, 'n_a 풀림')
         await vi.waitFor(
           () => {
@@ -292,7 +295,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
         release()
         await holder
       }
-      expect(await probe.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_held_b', status: 401 })
+      expect(await probe.waitFor('patch-ack')).toMatchObject({ clientOpId: 'op_held_b' })
       expect(await probe.waitClosed(1_000)).toEqual({ code: 4403, reason: '권한이 해제되었습니다' })
     })
   })
@@ -305,7 +308,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const project = await createProject(ctx, owner.cookie)
-      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
 
       probe.send(JSON.stringify({ type: 'ping' }))
 
@@ -320,7 +323,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
       const project = await createProject(ctx, owner.cookie)
       const viewer = await signup(ctx)
       await addMember(ctx, project.id, viewer.user.id, 'viewer')
-      const probe = track(await joinRoom(ctx.port, project.id, viewer.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, viewer.cookie[SESSION_COOKIE]))
 
       await db.deleteFrom('project_members').where('project_id', '=', project.id).where('user_id', '=', viewer.user.id).execute()
       probe.send(JSON.stringify({ type: 'ping' }))
@@ -334,7 +337,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const project = await createProject(ctx, owner.cookie)
-      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
 
       probe.send('{ 이것은 JSON이 아니다')
 
@@ -351,7 +354,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const project = await createProject(ctx, owner.cookie)
-      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
 
       probe.send(JSON.stringify({ type: '없는프레임', ops: [] }))
 
@@ -373,7 +376,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const project = await createProject(ctx, owner.cookie)
-      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
 
       probe.send(JSON.stringify({ type: 'patch', ops: [] }))
 
@@ -384,5 +387,10 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
 })
 
 async function deleteSessions(ctx: TestContext, userId: string): Promise<void> {
-  await ctx.db.deleteFrom('sessions').where('user_id', '=', userId).execute()
+  await dropSessions(ctx.db, userId)
+}
+
+/** 기한만 지나게 한다. 도는 쓰기가 붙든 세션이어도 기다리지 않는다. */
+async function expireSessions(userId: string): Promise<void> {
+  await sql`update core.session set expires_at = now() - interval '1 second' where user_id = ${userId}`.execute(db)
 }

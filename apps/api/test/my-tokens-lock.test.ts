@@ -37,7 +37,17 @@ import { sql } from 'kysely'
 import { hashTokenValue, randomTokenValue } from '../src/auth/token-hash'
 import { tokenIsLive } from '../src/repos/api-tokens'
 import { withTransaction } from '../src/db/tx'
-import { addMember, createProject, getTestDb, resetRealData, signup, withRealApi, type RealApiContext, type SignedUpUser } from './helpers'
+import {
+  type AuthCookie,
+  addMember,
+  createProject,
+  getTestDb,
+  resetRealData,
+  signup,
+  withRealApi,
+  type RealApiContext,
+  type SignedUpUser,
+} from './helpers'
 
 const db = getTestDb()
 
@@ -133,7 +143,7 @@ async function holdToken(tokenId: string): Promise<{ release: () => Promise<void
 
 type Reply = { status: number; body: string }
 
-function fire(ctx: RealApiContext, method: 'DELETE' | 'POST', url: string, cookie: { wb_session: string }): Promise<Reply> {
+function fire(ctx: RealApiContext, method: 'DELETE' | 'POST', url: string, cookie: AuthCookie): Promise<Reply> {
   return ctx.app.inject({ method, url, cookies: cookie }).then((res) => ({ status: res.statusCode, body: res.body }))
 }
 

@@ -18,7 +18,7 @@ import { DEFAULT_ORG_ID } from '../src/tenant'
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { CURRENT_DOCUMENT_VERSION } from '@wirebound/schema'
-import { addMember, createProject, getTestDb, resetRealData, signup, withRealApi } from './helpers'
+import { SESSION_COOKIE, addMember, createProject, getTestDb, resetRealData, signup, withRealApi } from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
 
 const db = getTestDb()
@@ -82,7 +82,7 @@ it('메뉴 500 · 페이지 2000 — 신호 크기 · 방송 한 번 · 다시 �
     for (const viewer of viewers) await addMember(ctx, project.id, viewer.user.id, 'viewer')
     const probes: WsProbe[] = []
     try {
-      for (const viewer of viewers) probes.push(await joinRoom(ctx.port, project.id, viewer.cookie.wb_session))
+      for (const viewer of viewers) probes.push(await joinRoom(ctx.port, project.id, viewer.cookie[SESSION_COOKIE]))
 
       const start = performance.now()
       const renamed = await ctx.app.inject({
@@ -96,7 +96,7 @@ it('메뉴 500 · 페이지 2000 — 신호 크기 · 방송 한 번 · 다시 �
       const broadcastMs = performance.now() - start
 
       const base = `http://127.0.0.1:${ctx.port}/api/projects/${project.id}/tree`
-      const cookie = `wb_session=${owner.cookie.wb_session}`
+      const cookie = `${SESSION_COOKIE}=${owner.cookie[SESSION_COOKIE]}`
       const reads: { ms: number; bytes: number; rev: number }[] = []
       for (let index = 0; index < READS; index += 1) {
         const began = performance.now()
@@ -107,7 +107,9 @@ it('메뉴 500 · 페이지 2000 — 신호 크기 · 방송 한 번 · 다시 �
       const median = [...reads].sort((a, b) => a.ms - b.ms)[Math.floor(READS / 2)]!
       const burstStart = performance.now()
       await Promise.all(
-        viewers.map(async (viewer) => (await fetch(base, { headers: { cookie: `wb_session=${viewer.cookie.wb_session}` } })).text()),
+        viewers.map(async (viewer) =>
+          (await fetch(base, { headers: { cookie: `${SESSION_COOKIE}=${viewer.cookie[SESSION_COOKIE]}` } })).text(),
+        ),
       )
       const burstMs = performance.now() - burstStart
 

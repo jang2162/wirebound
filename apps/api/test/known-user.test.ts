@@ -6,9 +6,10 @@
 import net from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/app'
-import { KNOWN_USER_HEADER, KNOWN_USER_QUERY, SESSION_USER_CHANGED } from '../src/auth/plugin'
+import { KNOWN_USER_HEADER, KNOWN_USER_QUERY, SESSION_USER_CHANGED, CHANGES_ACCOUNT } from '../src/auth/plugin'
 import { createDb, createPool } from '../src/db/client'
 import {
+  SESSION_COOKIE,
   TEST_DATABASE_URL,
   addMember,
   createMenuNode,
@@ -20,6 +21,9 @@ import {
   testConfig,
   withRealApi,
   type TestContext,
+  cookieHeader,
+  ORIGIN,
+  signIn,
 } from './helpers'
 import { startFaultProxy } from './pg-fault-proxy'
 
@@ -161,7 +165,7 @@ describe('WS 핸드셰이크 — 쿼리의 사용자가 쿠키의 사용자와 �
             .map((id) => `${KNOWN_USER_QUERY}=${encodeURIComponent(id)}`)
             .join('&')}`
     const socket = new WebSocket(`ws://127.0.0.1:${port}/api/projects/${projectId}/ws${query}`, {
-      headers: { cookie: `wb_session=${token}` },
+      headers: { cookie: cookieHeader(token) },
     } as never)
     const opened = await new Promise<boolean>((resolve) => {
       socket.addEventListener('open', () => resolve(true), { once: true })
@@ -179,7 +183,7 @@ describe('WS 핸드셰이크 — 쿼리의 사용자가 쿠키의 사용자와 �
   it('다르면 안 열리고, 같거나 없으면 열린다', async () => {
     await withRealApi(async (ctx) => {
       const { alice, bob, project } = await fixture(ctx)
-      const token = bob.cookie.wb_session
+      const token = bob.cookie[SESSION_COOKIE]
       expect(await handshake(ctx.port, project.id, token, alice.user.id)).toBe(false)
       expect(await handshake(ctx.port, project.id, token, bob.user.id)).toBe(true)
       expect(await handshake(ctx.port, project.id, token)).toBe(true)
@@ -193,7 +197,7 @@ describe('WS 핸드셰이크 — 쿼리의 사용자가 쿠키의 사용자와 �
   it('쿼리 knownUser 가 둘 이상이면 안 열린다 — 둘이 같아도', async () => {
     await withRealApi(async (ctx) => {
       const { alice, bob, project } = await fixture(ctx)
-      const token = bob.cookie.wb_session
+      const token = bob.cookie[SESSION_COOKIE]
       expect(await handshake(ctx.port, project.id, token, [bob.user.id, alice.user.id])).toBe(false)
       expect(await handshake(ctx.port, project.id, token, [bob.user.id, bob.user.id])).toBe(false)
     })
@@ -217,8 +221,8 @@ describe('WS 핸드셰이크 — 쿼리의 사용자가 쿠키의 사용자와 �
       if (address === null || typeof address === 'string') throw new Error('포트를 열지 못했습니다')
       const { bob, project } = await fixture({ app, db })
 
-      proxy.dropOnQuery('from "sessions"')
-      const answer = await rawUpgrade(address.port, `/api/projects/${project.id}/ws`, bob.cookie.wb_session)
+      proxy.dropOnQuery('from "core"."session"')
+      const answer = await rawUpgrade(address.port, `/api/projects/${project.id}/ws`, bob.cookie[SESSION_COOKIE])
       expect(proxy.fired).toBe(true)
       expect(answer.status).toMatch(/^HTTP\/1\.1 503 /)
       expect(answer.closed).toBe(true)
@@ -228,6 +232,45 @@ describe('WS 핸드셰이크 — 쿼리의 사용자가 쿠키의 사용자와 �
       await db.destroy()
       await proxy.close()
     }
+  })
+})
+
+/**
+ * 비밀번호 · 2단계 인증 · 패스키를 바꾸는 것은 로그인 꾸러미의 라우트다. 계정이 바뀐 탭이 앞 사람의 화면에서 뒤 사람의 계정을 바꾸지 못하게
+ * 같은 확인을 건다.
+ */
+describe('로그인 꾸러미의 라우트', () => {
+  /** 그 사람의 계정을 바꾸지 않거나(로그인 · 첫 설정 · 복구 · 로그아웃), 승인하는 계정을 꾸러미가 스스로 견주는 것(CLI 승인) */
+  const FREE =
+    /^\/api\/auth\/(session|sign-in(\/second-factor)?|sign-out|setup(\/check)?|recover(\/check)?|passkeys\/sign-in(\/options)?|connect\/(start|finish|review|approve|deny))$/
+
+  it('주소마다 확인하거나, 하지 않아도 되는 것으로 적혀 있다 — 꾸러미를 올리면 새 주소가 여기서 걸린다', async () => {
+    await withApi(async ({ app }) => {
+      const paths = app.logins.routes.map((route) => route.path)
+      expect(paths.length).toBeGreaterThan(20)
+      expect(paths.filter((path) => CHANGES_ACCOUNT.test(path) === FREE.test(path))).toEqual([])
+    })
+  })
+
+  it('다른 사람을 아는 탭이면 409 이고 아무것도 안 바뀐다 — 같은 사람이거나 모르면 지나간다', async () => {
+    await withApi(async (ctx) => {
+      const alice = await signup(ctx)
+      const bob = await signup(ctx)
+      const change = (knownUser?: string) =>
+        ctx.app.inject({
+          method: 'POST',
+          url: '/api/auth/change-password',
+          cookies: bob.cookie,
+          headers: { origin: ORIGIN, ...(knownUser === undefined ? {} : { [KNOWN_USER_HEADER]: knownUser }) },
+          payload: { currentPassword: bob.password, newPassword: 'orange-tray-4471' },
+        })
+      const refused = await change(alice.user.id)
+      expect([refused.statusCode, refused.json().reason]).toEqual([409, 'session_user_changed'])
+      const read = await ctx.app.inject({ url: '/api/auth/security', cookies: bob.cookie, headers: { [KNOWN_USER_HEADER]: alice.user.id } })
+      expect(read.statusCode).toBe(409)
+      expect((await signIn(ctx, bob.user.email, bob.password)).statusCode).toBe(200)
+      expect((await change(bob.user.id)).statusCode).toBe(204)
+    })
   })
 })
 
@@ -253,7 +296,7 @@ function rawUpgrade(port: number, path: string, token: string, wait = 3000): Pro
     socket.on('error', () => undefined)
     socket.write(
       `GET ${path} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
-        `Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nCookie: wb_session=${token}\r\n\r\n`,
+        `Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nCookie: ${cookieHeader(token)}\r\n\r\n`,
     )
   })
 }

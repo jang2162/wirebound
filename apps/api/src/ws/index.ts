@@ -11,6 +11,7 @@ import type { FastifyInstance } from 'fastify'
 import { LOCK_SWEEP_MS, createLockStore, type LockStore } from '../lock/store'
 import { createBroadcaster, type Broadcaster } from './broadcast'
 import { releaseLocksOf } from './lock'
+import { closeDeadConnections } from './notify'
 import { InMemoryRoomRegistry, type RoomRegistry } from './rooms'
 import type { RoomKey } from './room-key'
 
@@ -60,6 +61,9 @@ function cutUnansweredClosesAfter(app: FastifyInstance, graceMs: number): void {
   })
 }
 
+/** 열린 연결의 세션이 아직 통하는지 묻는 간격 */
+const SESSION_CHECK_MS = 60_000
+
 /**
  * `@fastify/websocket`을 붙이고 룸·브로드캐스터를 만들어 `app.realtime`에 건다.
  *
@@ -99,6 +103,7 @@ export async function registerRealtime(app: FastifyInstance): Promise<void> {
   const broadcast = createBroadcaster(
     rooms,
     locks,
+    (sessionIds) => app.logins.live(sessionIds),
     (error, connection) =>
       app.log.warn(
         { err: error, projectId: connection.projectId, connectionId: connection.id },
@@ -117,5 +122,13 @@ export async function registerRealtime(app: FastifyInstance): Promise<void> {
   // **읽는 자가 없는 방도 만료가 걷혀야 알린다** — 스위퍼는 걷기만 한다(알림은 위 한 갈래). `unref` — 이것 때문에 프로세스가 남지 않는다.
   const sweeper = setInterval(() => locks.sweep(), LOCK_SWEEP_MS)
   sweeper.unref()
-  app.addHook('onClose', async () => clearInterval(sweeper))
+  // 서버 명령이 끊은 세션, 기한이 지난 세션은 이 프로세스에 알려 오지 않는다. 물어서 닫는다.
+  const watcher = setInterval(() => {
+    void closeDeadConnections(app).catch((error: unknown) => app.log.warn({ err: error }, '열린 연결의 로그인을 확인하지 못했습니다'))
+  }, SESSION_CHECK_MS)
+  watcher.unref()
+  app.addHook('onClose', async () => {
+    clearInterval(sweeper)
+    clearInterval(watcher)
+  })
 }

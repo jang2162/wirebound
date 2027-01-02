@@ -3,7 +3,7 @@
  * `docs/superpowers/plans/2026-10-31-ac-report.md` «결정과 이유» 2 · 3).
  *
  * - **재확인을 지난 뒤 · 커밋 전의 강등.** 관리자 쓰기를 재확인 **뒤**의 문장 앞에 붙잡고, 다른 관리자의 해제 · 비활성화나 서버 명령의
- *   해제(`setInstanceAdmin` — `db/admin.ts` 가 부르는 함수)를 보낸다. 강등은 요청자 행(`FOR SHARE`)에서 줄을 서고, 쓰기가 먼저
+ *   해제(`setInstanceAdmin` — `cli.ts` 가 부르는 함수)를 보낸다. 강등은 요청자 행(`FOR SHARE`)에서 줄을 서고, 쓰기가 먼저
  *   커밋된 뒤에 커밋된다 — 그래서 강등이 그 쓰기가 남긴 링크까지 거둔다. 반대 차례(강등이 먼저 행을 쥔 판)는 쓰기가 403 으로 안 남는다.
  * - **셋이 고리로 서로를 해제 · 비활성화.** 관리자 셋(id 순 a < b < c)이 a→b · b→c · c→a(또는 거꾸로)로 겹친 판. 한 요청을 재확인 앞에
  *   붙잡고 나머지 둘이 그 뒤 사슬로 줄 선 것을 본 뒤 놓는다. 관리자가 남는지 · 교착(`pg_stat_database.deadlocks`)이 0 인지 센다.
@@ -13,7 +13,7 @@
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setInstanceAdmin } from '../src/repos/users'
-import { admin, adminOf, deadlockCount, heldBackend, queueBehind, settledOrQueued } from './accounts-fixtures'
+import { admin, adminOf, deadlockCount, heldBackend, queueBehind, settledOrQueued, GOOD_PASSWORD, recover } from './accounts-fixtures'
 import { getTestDb, resetRealData, signup, withProxiedRealApi, type SignedUpUser } from './helpers'
 import type { DbHandle } from '../src/db/tx'
 
@@ -75,7 +75,7 @@ describe('재확인을 지난 뒤 · 커밋 전의 강등 — 강등이 그 커�
       const command = setInstanceAdmin(db, amy.user.email, false)
       const waited = await settledOrQueued(db, command, holder, 'for no key update')
       hold.release()
-      const [made, outcome] = await Promise.all([writing, command])
+      const [made, { outcome }] = await Promise.all([writing, command])
       console.log('[rv-ac 1a cli]', waited, made.statusCode, outcome)
       expect(waited).toBe('queued')
       expect(made.statusCode).toBe(201)
@@ -101,8 +101,7 @@ describe('재확인을 지난 뒤 · 커밋 전의 강등 — 강등이 그 커�
       expect(waited).toBe('queued')
       expect([made.statusCode, res.statusCode]).toEqual([201, 200])
       expect(res.json().revokedLinks).toBe(1)
-      const link = await ctx.app.inject({ method: 'GET', url: `/api/auth/resets/${made.json().token}` })
-      expect(link.statusCode).toBe(404)
+      expect((await recover(ctx, made.json().url, GOOD_PASSWORD)).statusCode).toBe(401)
     })
   })
 
@@ -114,7 +113,7 @@ describe('재확인을 지난 뒤 · 커밋 전의 강등 — 강등이 그 커�
       let changed!: (outcome: string) => void
       const ran = new Promise<string>((resolve) => (changed = resolve))
       const command = db.transaction().execute(async (trx) => {
-        changed(await setInstanceAdmin(trx as unknown as DbHandle, amy.user.email, false))
+        changed((await setInstanceAdmin(trx as unknown as DbHandle, amy.user.email, false)).outcome)
         await gate
       })
       expect(await ran).toBe('changed')
@@ -236,7 +235,7 @@ describe('셋이 고리로 서로를 해제 · 비활성화 — 관리자가 남
     expect(got).toEqual({ codes: [200, 200, 403], admins: [0], deadlocks: 0, queued: 2 })
   })
 
-  it('비활성화만의 거꾸로 고리 a⊘c · c⊘b · b⊘a(a⊘c 를 붙잡음) — [200, 401, 200] · 남은 관리자 b · 교착 0', async () => {
+  it('비활성화만의 거꾸로 고리 a⊘c · c⊘b · b⊘a(a⊘c 를 붙잡음) — [200, 403, 200] · 남은 관리자 b · 교착 0', async () => {
     const got = await ring(
       [
         { actor: 0, target: 2, act: 'deactivate' },
@@ -249,7 +248,7 @@ describe('셋이 고리로 서로를 해제 · 비활성화 — 관리자가 남
     expect(got.queued).toBe(2)
     expect(got.deadlocks).toBe(0)
     expect(got.admins.length).toBeGreaterThanOrEqual(1)
-    // 가운데 요청은 401 이다 — 요청자 c 가 앞 비활성화로 세션을 잃었고, 재확인은 자격을 관리자 판정보다 먼저 던진다.
-    expect(got).toEqual({ codes: [200, 401, 200], admins: [1], deadlocks: 0, queued: 2 })
+    // 가운데 요청은 403 이다 — 요청자 c 의 세션은 이 쓰기가 붙들고 있어 아직 살아 있지만, 앞 비활성화가 관리자 표시를 지웠다.
+    expect(got).toEqual({ codes: [200, 403, 200], admins: [1], deadlocks: 0, queued: 2 })
   })
 })

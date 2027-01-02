@@ -13,12 +13,12 @@
  * | `http/error-handler.ts`가 `NulByteError`를 옮기지 않는다(500) | 여기 열 · 가져오기의 *"제목에 NUL이 있으면 …"*(api 전량에서 그 열하나뿐) |
  */
 import { describe, expect, it } from 'vitest'
-import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 const NUL = String.fromCharCode(0)
 
 interface World {
-  cookie: { wb_session: string }
+  cookie: AuthCookie
   projectId: string
   menuId: string
   pageId: string

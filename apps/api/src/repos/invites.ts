@@ -23,7 +23,8 @@ import { sql } from 'kysely'
 import { hashTokenValue, randomTokenValue } from '../auth/token-hash'
 import { assertLocking } from '../db/locking'
 import type { LoginDb } from '../db/tx'
-import { insertUser, type UserRecord } from './users'
+import type pg from 'pg'
+import type { Logins } from '../auth/logins'
 
 export type InviteKind = 'single' | 'multi'
 export type InviteState = 'usable' | 'expired' | 'revoked' | 'used-up'
@@ -152,7 +153,7 @@ export async function revokeInvitesBy(trx: LoginDb, userId: string): Promise<num
   return rows.length
 }
 
-/** 원문으로 링크를 찾아 **지금 쓸 수 있으면** 그 id. 잠그지 않는다 — 가입이 scrypt 를 돌기 전에 못 쓰는 링크를 거른다. */
+/** 원문으로 링크를 찾아 **지금 쓸 수 있으면** 그 id. 잠그지 않는다 — 가입이 비밀번호를 해시하기 전에 못 쓰는 링크를 거른다. */
 export async function findUsableInvite(db: LoginDb, token: string): Promise<string | null> {
   const row = await db
     .selectFrom('invites as i')
@@ -164,37 +165,42 @@ export async function findUsableInvite(db: LoginDb, token: string): Promise<stri
   return row.id
 }
 
-export interface InviteSignup {
-  inviteId: string
-  inviteName: string
-  createdBy: string
-  user: UserRecord
-}
-
 /**
- * **링크로 계정을 만든다** — 링크 행 `FOR UPDATE` → 쓸 수 있는지(머리말 «쓸 수 있는가») → 사용자 삽입(`invite_id`). 못 쓰면
- * `InviteUnusableError`, 이메일이 있으면 `DuplicateEmailError`(`insertUser`). 기록 · 세션은 부르는 쪽이 같은 트랜잭션에서 남긴다.
+ * **링크로 계정을 만든다** — 링크 행 `FOR UPDATE` → 쓸 수 있는지(머리말 «쓸 수 있는가») → 계정(로그인 꾸러미) → 이 앱의 줄과 기록. 못 쓰면
+ * `InviteUnusableError`, 이메일이 있거나 비밀번호가 규칙에 어긋나면 꾸러미의 `HttpProblem` 이다. 부르는 쪽이 연 트랜잭션에서 돈다 — 던지면
+ * 되돌려 아무것도 남지 않는다.
  */
 export async function signupWithInvite(
-  trx: LoginDb,
-  input: { token: string; email: string; name: string; passwordHash: string },
-): Promise<InviteSignup> {
-  assertLocking(trx, 'signupWithInvite')
-  const invite = await trx
-    .selectFrom('invites')
-    .select(['id', 'name', 'created_by'])
-    .where('token_hash', '=', hashTokenValue(input.token))
-    .forUpdate()
-    .executeTakeFirst()
+  client: pg.ClientBase,
+  logins: Pick<Logins, 'createAccount'>,
+  input: { token: string; email: string; name: string; password: string },
+): Promise<{ id: string }> {
+  const { rows } = await client.query<{ id: string; name: string; createdBy: string }>(
+    'SELECT id, name, created_by AS "createdBy" FROM public.invites WHERE token_hash = $1 FOR UPDATE',
+    [hashTokenValue(input.token)],
+  )
+  const invite = rows[0]
   if (invite === undefined) throw new InviteUnusableError()
   // 잡은 **뒤** 새 문장으로 본다 — 기다리는 동안 앞 가입이 커밋됐으면 이 읽기가 그 사람을 센다(머리말 «잠금»).
-  const state = await trx
-    .selectFrom('invites as i')
-    .innerJoin('users as maker', 'maker.id', 'i.created_by')
-    .select([STATE_SQL.as('state'), 'maker.is_instance_admin as makerAdmin', 'maker.deactivated_at as makerOff'])
-    .where('i.id', '=', invite.id)
-    .executeTakeFirstOrThrow()
-  if (state.state !== 'usable' || !state.makerAdmin || state.makerOff !== null) throw new InviteUnusableError()
-  const user = await insertUser(trx, { email: input.email, name: input.name, passwordHash: input.passwordHash, inviteId: invite.id })
-  return { inviteId: invite.id, inviteName: invite.name, createdBy: invite.created_by, user }
+  const usable = await client.query(
+    `SELECT FROM public.invites i JOIN public.users maker ON maker.id = i.created_by
+     WHERE i.id = $1 AND i.revoked_at IS NULL AND i.expires_at > statement_timestamp()
+       AND maker.is_instance_admin AND maker.deactivated_at IS NULL
+       AND NOT (i.kind = 'single' AND EXISTS (SELECT FROM public.users u WHERE u.invite_id = i.id))`,
+    [invite.id],
+  )
+  if (usable.rowCount !== 1) throw new InviteUnusableError()
+  const { id, passwordHash } = await logins.createAccount(client, { email: input.email, name: input.name, password: input.password })
+  await client.query('INSERT INTO public.users (id, email, name, password_hash, invite_id) VALUES ($1, $2, $3, $4, $5)', [
+    id,
+    input.email,
+    input.name,
+    passwordHash,
+    invite.id,
+  ])
+  await client.query(
+    `INSERT INTO public.admin_audit (action, actor_id, target_user_id, invite_id, detail) VALUES ('invite.signup', $1, $1, $2, $3)`,
+    [id, invite.id, { inviteName: invite.name, targetName: input.name, targetEmail: input.email, inviteCreatedBy: invite.createdBy }],
+  )
+  return { id }
 }

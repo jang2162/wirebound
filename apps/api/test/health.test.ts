@@ -6,10 +6,11 @@ import { createDb, createPool } from '../src/db/client'
 import { readinessOf } from '../src/db/migrate'
 import { badRequest, conflict, forbidden, notFound, unauthenticated, validationFailed } from '../src/errors'
 import { replyWithEnvelope } from '../src/http/error-handler'
-import { getTestDb, TEST_DATABASE_URL, testConfig, withApi } from './helpers'
+import { getTestDb, TEST_DATABASE_URL, testConfig, withApi, TEST_SECRETS } from './helpers'
 import { startFaultProxy } from './pg-fault-proxy'
 
 const testEnv = {
+  ...TEST_SECRETS,
   DATABASE_URL: 'postgres://wirebound:wirebound@127.0.0.1:5433/wirebound_test',
   NODE_ENV: 'test',
 }
@@ -27,11 +28,20 @@ describe('loadConfig', () => {
   })
 
   it('옛 이름이 있으면 새 이름을 모두 말하고 뜨지 않는다 — 새 이름이 함께 있어도', () => {
-    const old = { ...testEnv, SESSION_TTL_HOURS: '24', SEED_USER_EMAIL: 'me@example.com', WIREBOUND_SESSION_TTL_HOURS: '24' }
+    const old = { ...testEnv, SESSION_TTL_HOURS: '24', SESSION_COOKIE_NAME: 'mine', WIREBOUND_SESSION_TTL_HOURS: '24' }
     expect(() => loadConfig(old)).toThrow(/이름이 변경되었습니다: SESSION_TTL_HOURS → WIREBOUND_SESSION_TTL_HOURS/)
-    expect(() => loadConfig(old)).toThrow(/이름이 변경되었습니다: SEED_USER_EMAIL → WIREBOUND_SEED_USER_EMAIL/)
+    expect(() => loadConfig(old)).toThrow(/이름이 변경되었습니다: SESSION_COOKIE_NAME → WIREBOUND_SESSION_COOKIE_NAME/)
     // compose 는 안 적은 값을 빈 글자로 넘긴다
-    expect(loadConfig({ ...testEnv, SEED_USER_EMAIL: '' }).port).toBe(3001)
+    expect(loadConfig({ ...testEnv, SESSION_COOKIE_NAME: '' }).port).toBe(3001)
+  })
+
+  it('첫 계정의 변수가 남아 있으면 지우라고 경고한다 — 비밀번호의 값은 말하지 않는다', () => {
+    for (const key of ['WIREBOUND_SEED_USER_PASSWORD', 'SEED_USER_PASSWORD']) {
+      const warnings: string[] = []
+      loadConfig({ ...testEnv, [key]: 'the-old-first-password' }, (line) => warnings.push(line))
+      expect(warnings).toEqual([expect.stringContaining(`${key}은(는) 더 이상 쓰지 않습니다. 이 줄을 지우세요`)])
+      expect(warnings.join()).not.toContain('the-old-first-password')
+    }
   })
 
   it('cloud 로는 뜨지 않는다', () => {
@@ -143,7 +153,18 @@ describe('상태 확인과 공개 설정', () => {
   it('/api/config 는 공개로 표시한 값만 내고, 답마다 요청 ID 가 붙는다', async () => {
     await withApi(async ({ app }) => {
       const res = await app.inject({ method: 'GET', url: '/api/config', headers: { 'x-request-id': 'abc-1' } })
-      expect([res.statusCode, res.json()]).toEqual([200, testConfig().publicValues])
+      expect([res.statusCode, res.json()]).toEqual([
+        200,
+        {
+          ...testConfig().publicValues,
+          auth: {
+            setup: { required: false },
+            methods: ['password'],
+            secondFactors: expect.arrayContaining(['totp']),
+            singleAccount: false,
+          },
+        },
+      ])
       expect(res.headers['x-request-id']).toBe('abc-1')
       const other = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { 'x-request-id': '한 줄\n더' } })
       expect(other.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/)

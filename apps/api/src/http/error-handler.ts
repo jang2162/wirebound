@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { HttpProblem } from '@sillplate/http'
 import { DbConnectionLostError } from '../db/connection-loss'
 import { NulByteError } from '../db/nul-guard'
 import { ProjectGoneError } from '../repos/projects'
@@ -109,12 +110,34 @@ export function replyWithEnvelope(error: unknown, request: FastifyRequest, reply
   reply.status(status).send({ error: { code, message, ...(issues ? { issues } : {}) }, ...extra })
 }
 
+/** 로그인 꾸러미가 거절한 것에 사람이 읽을 글이 없을 때 */
+const PROBLEM_TEXT: Readonly<Record<number, string>> = {
+  401: '로그인이 필요합니다',
+  403: '다른 주소의 화면이나 암호화되지 않은 연결에서 보낸 요청이라 거절했습니다. 서버의 공개 주소로 접속하세요.',
+}
+
+/** 로그인 꾸러미(`@sillplate/auth`)가 던진 거절을 이 API 의 모양으로 옮긴다. */
+function problemFailure({ status, reason, userMessage, errors }: HttpProblem): Failure {
+  const code = (Object.keys(ERROR_STATUS) as ApiErrorCode[]).find((key) => ERROR_STATUS[key] === status) ?? 'bad-request'
+  return {
+    status,
+    code,
+    message: userMessage ?? PROBLEM_TEXT[status] ?? '요청을 처리하지 못했습니다',
+    ...(errors === undefined
+      ? {}
+      : { issues: errors.map((error) => ({ path: error.path, code: error.code, message: error.userMessage ?? error.message })) }),
+    ...(reason === undefined ? {} : { reason }),
+  }
+}
+
 /** 서버의 고장이면 원본을 로그에 남긴다. 답에는 까닭을 싣지 않는다. */
 export function failureOf(error: unknown, request: FastifyRequest): Failure {
   if (error instanceof ApiError) {
     const { status, code, message, issues, extra } = error
     return { status, code, message, issues, extra }
   }
+
+  if (error instanceof HttpProblem && error.status < 500) return problemFailure(error)
 
   const statusCode = statusCodeOf(error)
   if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {

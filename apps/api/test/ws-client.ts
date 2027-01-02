@@ -15,6 +15,7 @@
  * *"안 온다"*를 재려면 창이 필요하다. 그 창이 없으면 *"룸이 다르면 못 받는다"*가
  * *"아직 안 왔다"*와 구분되지 않는다.
  */
+import { cookieHeader } from './helpers'
 import type { ServerFrame } from '../src/ws/protocol'
 
 export interface CloseInfo {
@@ -69,9 +70,14 @@ export class WsProbe {
   }
 
   static open(port: number, projectId: string, token?: string): WsProbe {
+    return WsProbe.openWith(port, projectId, token ? cookieHeader(token) : undefined)
+  }
+
+  /** `Cookie` 머리를 그대로 준다 — 0.3 의 쿠키로 붙을 때 쓴다. */
+  static openWith(port: number, projectId: string, cookie?: string): WsProbe {
     const url = `ws://127.0.0.1:${port}/api/projects/${projectId}/ws`
     // `headers`는 표준 `WebSocket` 생성자에 없는 undici 확장이라 타입에 없다.
-    const socket = token ? new WebSocket(url, { headers: { cookie: `wb_session=${token}` } } as never) : new WebSocket(url)
+    const socket = cookie ? new WebSocket(url, { headers: { cookie } } as never) : new WebSocket(url)
     return new WsProbe(socket)
   }
 

@@ -7,12 +7,23 @@ import { insertApiToken } from '../src/repos/api-tokens'
 import { INACTIVE_MEMBER } from '../src/routes/members'
 import { SELF_DEACTIVATE } from '../src/routes/admin-users'
 import { WS_CLOSE } from '../src/ws/protocol'
-import { admin, adminOf, auditActions, joinWith, makeInvite } from './accounts-fixtures'
-import { addMember, createProject, resetRealData, signup, withApi, withRealApi, type SignedUpUser, type TestContext } from './helpers'
+import { admin, adminOf, auditActions, GOOD_PASSWORD, joinWith, makeInvite, recover } from './accounts-fixtures'
+import {
+  SESSION_COOKIE,
+  addMember,
+  createProject,
+  resetRealData,
+  signup,
+  withApi,
+  withRealApi,
+  type SignedUpUser,
+  type TestContext,
+  signIn,
+} from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
 
 function login(ctx: TestContext, email: string, password: string) {
-  return ctx.app.inject({ method: 'POST', url: '/api/auth/login', payload: { email, password }, remoteAddress: '10.3.3.3' })
+  return signIn(ctx, email, password, { remoteAddress: '10.3.3.3' })
 }
 
 const deactivate = (ctx: TestContext, cookie: SignedUpUser['cookie'], userId: string) =>
@@ -38,7 +49,7 @@ describe('비활성화 — 거절', () => {
 })
 
 describe('비활성화 — 그 사람이 하던 것이 다 끊긴다', () => {
-  it('로그인은 틀린 비밀번호와 같은 401 몸 · 쿠키 401 · API 토큰 401', async () => {
+  it('로그인은 비밀번호가 맞을 때만 비활성이라 알리고 들이지 않는다 · 쿠키 401 · API 토큰 401', async () => {
     await withApi(async (ctx) => {
       const me = await adminOf(ctx)
       const bob = await signup(ctx)
@@ -54,8 +65,9 @@ describe('비활성화 — 그 사람이 하던 것이 다 끊긴다', () => {
 
       const wrong = await login(ctx, bob.user.email, 'not-the-password')
       const right = await login(ctx, bob.user.email, bob.password)
-      expect(right.statusCode).toBe(401)
-      expect(right.body).toBe(wrong.body)
+      expect([wrong.statusCode, right.statusCode]).toEqual([401, 403])
+      expect(wrong.body).not.toContain('비활성')
+      expect(right.json().userMessage).toBe('비활성화된 계정입니다. 관리자에게 문의하세요.')
       expect(right.cookies).toEqual([])
       expect((await ctx.app.inject({ method: 'GET', url: '/api/auth/me', cookies: bob.cookie })).statusCode).toBe(401)
       expect((await viaToken()).statusCode).toBe(401)
@@ -80,12 +92,7 @@ describe('비활성화 — 그 사람이 하던 것이 다 끊긴다', () => {
       expect(res.statusCode, res.body).toBe(200)
       expect(res.json().revokedLinks).toBe(2)
       expect((await joinWith(ctx, multi.token)).statusCode).toBe(404)
-      const useReset = await ctx.app.inject({
-        method: 'POST',
-        url: `/api/auth/resets/${reset.json().token}`,
-        payload: { password: 'brandnew1234' },
-      })
-      expect(useReset.statusCode).toBe(404)
+      expect((await recover(ctx, reset.json().url, GOOD_PASSWORD)).statusCode).toBe(401)
       const states = (await admin(ctx, me.cookie, 'GET', '/invites')).json().map((item: { state: string }) => item.state)
       expect(states.sort()).toEqual(['revoked', 'used-up'])
     })
@@ -112,11 +119,11 @@ describe('비활성화 — 열린 연결이 닫힌다(리뷰 초점 2)', () => {
       const me = await adminOf(ctx)
       const bob = await signup(ctx)
       const project = await createProject(ctx, bob.cookie)
-      const probe = await joinRoom(ctx.port, project.id, bob.cookie.wb_session)
+      const probe = await joinRoom(ctx.port, project.id, bob.cookie[SESSION_COOKIE])
       try {
         expect((await deactivate(ctx, me.cookie, bob.user.id)).statusCode).toBe(200)
         expect(await probe.waitClosed(2_000)).toMatchObject({ code: WS_CLOSE.revoked })
-        const again = WsProbe.open(ctx.port, project.id, bob.cookie.wb_session)
+        const again = WsProbe.open(ctx.port, project.id, bob.cookie[SESSION_COOKIE])
         try {
           expect(await again.opened).toBe(false)
         } finally {

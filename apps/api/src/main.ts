@@ -2,7 +2,9 @@ import { pathToFileURL } from 'node:url'
 import { ConfigError } from '@sillplate/config'
 import { createProbeDb, MigrationError } from '@sillplate/db'
 import { buildApp } from './app'
-import { prepareUnlockSocket, unlockSocketPlace, UnlockSocketRefused } from './auth/unlock-socket'
+import { adoptUsers, lacksAdmin } from './accounts/adopt'
+import { unlockAfterUpgrade } from './accounts/rollback'
+import { COMMAND } from './auth/logins'
 import { loadConfig } from './config'
 import { errorText } from './error-text'
 import { createDb, createPool, verifyDbTimeLimits } from './db/client'
@@ -40,7 +42,11 @@ async function serve(afterStop: () => Promise<void>): Promise<void> {
   await assertSchemaVersion(db, config.databaseUrl, (message) => console.warn(message))
   await assertCoreSchema(pool, config.databaseUrl)
   try {
-    await listen(config, db, afterStop)
+    await unlockAfterUpgrade(pool)
+    // `migrate` 뒤에 앞 서버가 바꾼 비밀번호와 만든 계정을 마저 옮긴다.
+    await adoptUsers(pool, (line) => console.warn(line))
+    const withoutAdmin = await lacksAdmin(pool)
+    await listen(config, db, afterStop, withoutAdmin)
   } catch (error) {
     // **빈 DB 로 죽은 것이면 그렇게 말한다**. 워크트리마다 컨테이너를 띄우면
     // **빈 볼륨으로 뜨는 것이 정상 경로**가 되는데, 원문(`relation … does not exist` 따위)은
@@ -61,6 +67,7 @@ async function listen(
   config: ReturnType<typeof loadConfig>,
   db: ReturnType<typeof createDb>,
   afterStop: () => Promise<void>,
+  withoutAdmin: boolean,
 ): Promise<void> {
   const probe = createProbeDb({ DATABASE_URL: config.databaseUrl })
   const app = await buildApp({
@@ -74,27 +81,18 @@ async function listen(
     ),
   })
 
+  if (withoutAdmin) app.log.warn(`활성 서비스 관리자가 없습니다. 한 사람을 지정하세요: ${COMMAND} admin grant <이메일이나 사용자 이름>`)
+  // 첫 설정이 끝나지 않은 서버면 링크를 낸다. **로거를 거치지 않는다** — 키가 로그를 모으는 곳과 트레이스로 나간다.
+  await app.logins.announceSetup((line) => process.stdout.write(`${line}\n`))
+  // 여기까지 마친 다음에 신호를 받는다 — DB 를 쓰는 사이에 신호가 오면 DB 를 먼저 닫아 오류로 끝난다.
+
   // 신호 셋을 받아 도는 요청을 끝까지 답한 뒤 닫는다 — 한도와 그 까닭은 `shutdown.ts`의 머리말.
   app.addHook('onClose', async () => {
     await probe.close()
     await afterStop()
   })
   closeOnSignals(app, db)
-  const unlockSocket = prepareUnlockSocket(app)
-
   await app.listen({ host: config.host, port: config.port })
-  // **로그인 막힘을 푸는 입구를 연다** — TCP 포트를 쥔 뒤에 연다. 같은 HOST · PORT 의 api 는 TCP 에서 먼저 막히고, 자리에 남은
-  // 소켓은 붙어 보고 가른다(`auth/unlock-socket.ts` 머리말 «여는 것은»). 못 열어도 api 는 그대로 뜬다 — 풀기만 못 한다.
-  const place = unlockSocketPlace(config)
-  try {
-    await unlockSocket.open(place.path, place.dir)
-    app.log.info(`로그인 제한 해제용 소켓: ${place.path}`)
-  } catch (error) {
-    if (!(error instanceof UnlockSocketRefused)) throw error
-    app.log.warn(
-      `로그인 제한 해제용 소켓을 열지 않습니다: ${error.message}. 제한된 로그인은 시간이 지나거나 api를 다시 시작해야 해제됩니다`,
-    )
-  }
   // **어느 DB를 보는지 말한다**. 바로 위에서 fastify가 찍는 줄은 포트만
   // 말하므로, 워크트리를 여럿 띄운 사람이 터미널을 나란히 놓고 가를 수 있는 값이 없다.
   // 자격 문자열은 안 찍는다 — `describeDatabaseTarget`이 그것을 지킨다.

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withTransaction } from '../src/db/tx'
 import { WS_CLOSE } from '../src/ws/protocol'
 import {
+  SESSION_COOKIE,
   addMember,
   authCookie,
   createMenuNode,
@@ -21,6 +22,9 @@ import {
   signup,
   withRealApi,
   type RealApiContext,
+  cookieOf,
+  signIn,
+  sessionIdOf,
 } from './helpers'
 import { WsProbe, joinRoom, locksUntil, locksWith } from './ws-client'
 
@@ -39,9 +43,7 @@ function track(probe: WsProbe): WsProbe {
 
 /** 같은 사람의 두 번째 로그인 — 다른 세션이다. */
 async function loginAgain(ctx: RealApiContext, email: string, password: string): Promise<string> {
-  const res = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', payload: { email, password } })
-  expect(res.statusCode, res.body).toBe(200)
-  return res.cookies.find((cookie) => cookie.name === 'wb_session')!.value
+  return cookieOf(await signIn(ctx, email, password))[SESSION_COOKIE]
 }
 
 async function scene(ctx: RealApiContext) {
@@ -73,15 +75,15 @@ async function scene(ctx: RealApiContext) {
   const otherSession = await loginAgain(ctx, owner.user.email, owner.password)
 
   // 로그아웃할 세션의 탭 둘 · 같은 사람의 다른 세션 · 남.
-  const leaving = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
-  const leavingTwin = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
+  const leaving = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
+  const leavingTwin = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
   const staying = track(await joinRoom(ctx.port, project.id, otherSession))
-  const watcher = track(await joinRoom(ctx.port, project.id, peer.cookie.wb_session))
+  const watcher = track(await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE]))
   leaving.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeId: 'n_a' }))
   staying.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeId: 'n_b' }))
   await locksWith(watcher, 'n_a')
   await locksWith(watcher, 'n_b')
-  return { owner, peer, project, page, otherSession, leaving, leavingTwin, staying, watcher }
+  return { owner, peer, project, page, seq: put.json().headSeq as number, otherSession, leaving, leavingTwin, staying, watcher }
 }
 
 describe('로그아웃', () => {
@@ -121,7 +123,7 @@ describe('로그아웃', () => {
       fx.watcher.send(JSON.stringify({ type: 'ping' }))
       await fx.watcher.waitFor('pong')
       // 로그아웃한 세션의 쿠키로는 다시 못 붙는다(세션 행이 없다).
-      const again = track(WsProbe.open(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const again = track(WsProbe.open(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       expect(await again.opened).toBe(false)
       // 다른 세션은 REST 도 그대로다.
       const me = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', cookies: authCookie(fx.otherSession) })
@@ -130,11 +132,10 @@ describe('로그아웃', () => {
   })
 
   /**
-   * **편집이 잠금에 선 채 로그아웃하면** 잠금 목록은 곧바로 비고, 소켓은 그 편집의 답(401) 뒤에 닫힌다
-   * (`RoomConnection.closeWhenIdle`). 곧바로 닫으면 확정된 거절이 «모름»이 된다. 페이지 행을 테스트 트랜잭션으로 쥐어
-   * 편집을 세운다 — 자격 확인은 이미 지났다.
+   * **편집이 잠금에 선 채 로그아웃하면** 로그아웃이 그 편집의 커밋을 기다린다 — «로그아웃했습니다» 라고 답한 뒤에 저장되는 것이 없다. 편집한
+   * 사람은 답(`patch-ack`)을 받고, 그다음 잠금이 풀리고 소켓이 닫힌다. 페이지 행을 테스트 트랜잭션으로 쥐어 편집을 세운다.
    */
-  it('편집이 잠금에 선 채 로그아웃하면 잠금은 곧바로 놓고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
+  it('편집이 잠금에 선 채 로그아웃하면 그 편집이 저장된 다음에 로그아웃되고, 잠금을 놓고 소켓을 닫는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await scene(ctx)
       const db = getTestDb()
@@ -147,6 +148,19 @@ describe('로그아웃', () => {
         held()
         await released
       })
+      const waiting = async (atLeast: number): Promise<void> => {
+        await vi.waitFor(
+          async () => {
+            const { rows } = await sql<{ n: number }>`
+            select count(*)::int as n from pg_stat_activity
+             where pid <> pg_backend_pid() and datname = current_database() and wait_event_type = 'Lock'
+          `.execute(db)
+            expect(rows[0]!.n).toBeGreaterThanOrEqual(atLeast)
+          },
+          { timeout: 5_000 },
+        )
+      }
+      let logout
       try {
         await holding
         fx.leaving.send(
@@ -154,99 +168,44 @@ describe('로그아웃', () => {
             type: 'patch',
             pageId: fx.page.id,
             clientOpId: 'op_out',
-            baseSeq: 1,
+            baseSeq: fx.seq,
             ops: [{ op: 'add', path: '/root/children/-', value: { id: 'n_x', type: 'Text', props: {} } }],
           }),
         )
-        // 그 편집이 페이지 행에서 기다린다.
-        await vi.waitFor(
-          async () => {
-            const { rows } = await sql<{ n: number }>`
-            select count(*)::int as n from pg_stat_activity
-             where pid <> pg_backend_pid() and datname = current_database() and wait_event_type = 'Lock'
-          `.execute(db)
-            expect(rows[0]!.n).toBeGreaterThanOrEqual(1)
-          },
-          { timeout: 5_000 },
-        )
-
-        const res = await ctx.app.inject({ method: 'POST', url: '/api/auth/logout', cookies: fx.owner.cookie })
-        expect(res.statusCode, res.body).toBe(204)
-        const started = Date.now()
-        const locks = await locksUntil(fx.watcher, (list) => !list.some((lock) => lock.nodeId === 'n_a'), 'n_a 풀림')
-        expect(Date.now() - started).toBeLessThan(1_000)
-        expect(locks.map((lock) => lock.nodeId)).toEqual(['n_b'])
-        // 편집이 아직 도는 동안은 안 닫는다(쌍둥이 탭은 도는 것이 없어 곧바로 닫힌다).
-        expect(await fx.leavingTwin.waitClosed(1_000)).toMatchObject({ code: WS_CLOSE.revoked })
+        await waiting(1)
+        logout = ctx.app.inject({ method: 'POST', url: '/api/auth/logout', cookies: fx.owner.cookie })
+        await waiting(2)
         expect(fx.leaving.closeInfo).toBeNull()
       } finally {
         release()
         await holder
       }
-      expect(await fx.leaving.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_out', status: 401, code: 'unauthenticated' })
-      expect(await fx.leaving.waitClosed(1_000)).toMatchObject({ code: WS_CLOSE.revoked })
+      expect(await fx.leaving.waitFor('patch-ack')).toMatchObject({ clientOpId: 'op_out' })
+      expect((await logout).statusCode).toBe(204)
+      const locks = await locksUntil(fx.watcher, (list) => !list.some((lock) => lock.nodeId === 'n_a'), 'n_a 풀림')
+      expect(locks.map((lock) => lock.nodeId)).toEqual(['n_b'])
+      expect(await fx.leaving.waitClosed(1_000)).toEqual({ code: WS_CLOSE.revoked, reason: '로그아웃했습니다' })
+      expect(await fx.leavingTwin.waitClosed(1_000)).toMatchObject({ code: WS_CLOSE.revoked })
     })
   })
 
-  /**
-   * **그 사이 그 연결이 새 프레임을 보내도** 소켓은 줄 선 편집의 답 뒤에 닫는다 — 새 프레임은 자격 확인에서 세션 없음을 보고
-   * 회수로 가는데, 그 갈래도 `closeWhenIdle`로 닫는다(`ws/routes.ts`의 «권한이 해제되었습니다»). 웹은 25초마다 `ping`을, 잠금
-   * 하트비트로 `lock`을 다시 보내므로 편집이 페이지 행에 오래 서는 판에서 닿는다. 닫힘 사유는 먼저 정한 것(로그아웃)이 남는다.
-   */
-  for (const [kind, frameOf] of [
-    ['ping', () => ({ type: 'ping' })],
-    ['lock', (pageId: string) => ({ type: 'lock', pageId, nodeId: 'n_a' })],
-  ] as const) {
-    it(`편집이 잠금에 선 채 로그아웃한 뒤 그 연결이 ${kind} 를 보내도, 소켓은 그 편집의 답 뒤에 닫는다`, async () => {
-      await withRealApi(async (ctx) => {
-        const fx = await scene(ctx)
-        const db = getTestDb()
-        let release!: () => void
-        const released = new Promise<void>((resolve) => (release = resolve))
-        let held!: () => void
-        const holding = new Promise<void>((resolve) => (held = resolve))
-        const holder = withTransaction(db, async (trx) => {
-          await trx.selectFrom('pages').select('id').where('id', '=', fx.page.id).forUpdate().execute()
-          held()
-          await released
-        })
-        try {
-          await holding
-          fx.leaving.send(
-            JSON.stringify({
-              type: 'patch',
-              pageId: fx.page.id,
-              clientOpId: 'op_out',
-              baseSeq: 1,
-              ops: [{ op: 'add', path: '/root/children/-', value: { id: 'n_x', type: 'Text', props: {} } }],
-            }),
-          )
-          await vi.waitFor(
-            async () => {
-              const { rows } = await sql<{ n: number }>`
-              select count(*)::int as n from pg_stat_activity
-               where pid <> pg_backend_pid() and datname = current_database() and wait_event_type = 'Lock'
-            `.execute(db)
-              expect(rows[0]!.n).toBeGreaterThanOrEqual(1)
-            },
-            { timeout: 5_000 },
-          )
-
-          const res = await ctx.app.inject({ method: 'POST', url: '/api/auth/logout', cookies: fx.owner.cookie })
-          expect(res.statusCode, res.body).toBe(204)
-          fx.leaving.send(JSON.stringify(frameOf(fx.page.id)))
-          // 새 프레임의 자격 확인이 끝날 창. 편집은 아직 행에 서 있다 — 소켓은 열려 있어야 한다.
-          await fx.leaving.quiet()
-          expect(fx.leaving.closeInfo).toBeNull()
-        } finally {
-          release()
-          await holder
-        }
-        expect(await fx.leaving.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_out', status: 401, code: 'unauthenticated' })
-        expect(await fx.leaving.waitClosed(1_000)).toEqual({ code: WS_CLOSE.revoked, reason: '로그아웃했습니다' })
+  /** 방송은 받는 사람의 연결이 든 조직으로 권한을 잰다 — 그 조직이 세션을 붙들면 한 사람의 로그아웃이 방 전체의 방송을 막는다. */
+  it('먼저 들어온 사람이 로그아웃한 뒤에도 남은 사람에게 편집이 보인다', async () => {
+    await withRealApi(async (ctx) => {
+      const fx = await scene(ctx)
+      const db = getTestDb()
+      // 로그아웃의 닫기를 거치지 않고 세션만 사라진 판(다른 인스턴스 · 명령이 지웠다).
+      await sql`delete from core.session where id = ${await sessionIdOf(db, fx.owner.cookie)}`.execute(db)
+      const res = await ctx.app.inject({
+        method: 'PATCH',
+        url: `/api/projects/${fx.project.id}/pages/${fx.page.id}/ops`,
+        cookies: fx.peer.cookie,
+        payload: { baseSeq: fx.seq, ops: [{ op: 'add', path: '/root/children/-', value: { id: 'n_y', type: 'Text', props: {} } }] },
       })
+      expect(res.statusCode, res.body).toBe(200)
+      expect(await fx.staying.waitFor('page-changed')).toMatchObject({ pageId: fx.page.id })
     })
-  }
+  })
 
   it('남의 세션이 로그아웃해도 내 연결 · 잠금은 그대로다', async () => {
     await withRealApi(async (ctx) => {

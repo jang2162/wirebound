@@ -25,6 +25,7 @@ import type { ServerFrame } from '../src/ws/protocol'
 import { withTransaction } from '../src/db/tx'
 import { CASCADE_SAFETY_KEEP } from '../src/services/menu-cascade'
 import {
+  SESSION_COOKIE,
   createMenuNode,
   createPage,
   createProject,
@@ -657,7 +658,7 @@ describe('메뉴 연쇄 삭제와 겹친 페이지 편집(WS patch)', () => {
       for (let round = 0; round < ROUNDS; round += 1) {
         for (const order of ['cascade-first', 'edit-first'] as const) {
           const b = await board(ctx)
-          const probe: WsProbe = await joinRoom(ctx.port, b.projectId, b.owner.cookie.wb_session)
+          const probe: WsProbe = await joinRoom(ctx.port, b.projectId, b.owner.cookie[SESSION_COOKIE])
           try {
             const head = await db.selectFrom('pages').select('head_seq').where('id', '=', b.p1).executeTakeFirstOrThrow()
             const clientOpId = `op-${round}-${order}`

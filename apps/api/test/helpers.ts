@@ -5,13 +5,15 @@ import type { Pool } from 'pg'
 import { buildApp, type BuildAppOptions } from '../src/app'
 import type { ApiConfig } from '../src/config'
 import { loadConfig } from '../src/config'
-import { DEFAULT_DB_TIME_LIMITS, createDb, createPool, type DbTimeLimits } from '../src/db/client'
-import { seedUser } from '../src/db/seed-user'
+import { adoptUsers } from '../src/accounts/adopt'
+import { DEFAULT_SCRYPT_PARAMS, hashPassword } from '../src/auth/password'
+import { DEFAULT_DB_TIME_LIMITS, createDb, createPool, loginPoolOf, type DbTimeLimits } from '../src/db/client'
 import type { DbHandle } from '../src/db/tx'
 import type { ProjectRole } from '../src/db/types'
 import { DEFAULT_ORG_ID } from '../src/tenant'
 import { startFaultProxy, type FaultProxy } from './pg-fault-proxy'
 import { resolveTestDatabaseUrlFrom } from './test-database-url'
+import { poolOfTransaction } from './trx-pool'
 
 /**
  * 테스트가 붙을 DB. **워크트리마다 다를 수 있다** — 규칙과 그 이유는
@@ -63,6 +65,17 @@ export async function closeTestDb(): Promise<void> {
   appDb = undefined
 }
 
+/** 서버가 꼭 찾는 비밀값. 시험에서만 쓴다. */
+export const TEST_SECRETS = {
+  AUTH_SECRET: 'auth-secret-for-tests-0123456789abcdef',
+  SECRET_ENCRYPTION_KEYS: `k1:${Buffer.alloc(32, 7).toString('base64')}`,
+}
+
+/** 그 핸들에 로그인 꾸러미가 쓸 풀. 되돌리는 하네스면 그 트랜잭션이다. */
+export function poolOf(db: DbHandle): Pool {
+  return db.isTransaction ? poolOfTransaction(db) : loginPoolOf(db)
+}
+
 /** `WIREBOUND_PASSWORD_SCRYPT_N`을 1024로 낮춘 테스트용 `ApiConfig`.
  * 기본값(32768)은 scrypt 해시 한 번에 50ms 이상 걸려, 로그인이 등장하는
  * 테스트마다 그 비용이 누적되면 스위트 전체가 느려진다. */
@@ -71,6 +84,7 @@ export function testConfig(): ApiConfig {
     NODE_ENV: 'test',
     DATABASE_URL: TEST_DATABASE_URL,
     WIREBOUND_PASSWORD_SCRYPT_N: '1024',
+    ...TEST_SECRETS,
   })
 }
 
@@ -147,6 +161,7 @@ export async function withApi(fn: (ctx: TestContext) => Promise<void>, options?:
       await sql`select set_config('app.org_id', ${DEFAULT_ORG_ID}, true)`.execute(trx)
       const app = await buildApp({
         db: trx,
+        pool: poolOf(trx),
         config: options?.config ?? testConfig(),
         loggerStream: options?.loggerStream,
         onRoute: options?.onRoute,
@@ -204,7 +219,7 @@ export interface WithRealApiOptions {
  * 실커밋 하네스가 쓰는 청소. **`withApi`(롤백 하네스)를 쓰는 파일은 부르지 않는다.**
  *
  * `projects` 삭제가 `menu_nodes`·`pages`·`revisions`·`comments`·`snapshots`·`modules`까지
- * CASCADE로 데려가고, `users` 삭제가 `sessions`를 데려간다. 초대 · 재설정 링크 · 관리자 기록은 따로 지운다(아래).
+ * CASCADE로 데려가고, `users` 삭제가 `sessions`를 데려간다. 로그인의 표(`core`)에서도 계정을 지운다. 초대 · 재설정 링크 · 관리자 기록은 따로 지운다(아래).
  * **TRUNCATE가 아니다** — 그 명령은 테이블 전체에 ACCESS EXCLUSIVE 잠금을 잡아 같은 DB를 보는 다른
  * 커넥션을 이유 없이 세운다. 두 줄의 DELETE로 이 부류의 파일이 만드는 것이 전부 간다는 것은
  * `real-api-harness.test.ts`가 실제로 세어 고정한다 — 그 파일에 후보 셋을 가른 표도 있다.
@@ -221,6 +236,7 @@ export async function resetRealData(): Promise<void> {
   await db.deleteFrom('password_resets').execute()
   await db.deleteFrom('invites').execute()
   await db.deleteFrom('users').execute()
+  await sql`delete from core."user"`.execute(db)
 }
 
 /**
@@ -301,17 +317,44 @@ export async function withProxiedRealApi(fn: (ctx: ProxiedRealApi) => Promise<vo
   }
 }
 
-/** 세션 쿠키 이름. 운영·테스트 설정 모두 기본값(`wb_session`)을 바꾸지 않으므로 여기서 고정한다. */
-const SESSION_COOKIE_NAME = 'wb_session'
+/** 시험 설정(`testConfig` 의 공개 주소)에서 로그인 꾸러미가 쓰는 세션 쿠키의 이름. */
+export const SESSION_COOKIE = 'wirebound-3001.session_token'
 
-/** 토큰 원문을 `app.inject({ cookies })`에 바로 쓸 수 있는 객체로 만든다. */
-export function authCookie(token: string): { wb_session: string } {
-  return { [SESSION_COOKIE_NAME]: token }
+/** 시험 설정의 공개 주소. 화면이 보낸 요청이면 `Origin` 이 이것이다. */
+export const ORIGIN = 'http://localhost:3001'
+
+/** `app.inject({ cookies })`에 바로 넘긴다. */
+export type AuthCookie = { [SESSION_COOKIE]: string }
+
+/** 세션 쿠키의 값을 `app.inject({ cookies })`에 바로 쓸 수 있는 객체로 만든다. */
+export function authCookie(token: string): AuthCookie {
+  return { [SESSION_COOKIE]: token }
+}
+
+/** 소켓에 직접 적는 `Cookie` 머리. 값에 `=` 이 들어 있어 그대로 적으면 잘린다. */
+export const cookieHeader = (token: string): string => `${SESSION_COOKIE}=${encodeURIComponent(token)}`
+
+/** 응답의 세션 쿠키. 없으면 던진다. */
+export function cookieOf(res: { cookies: { name: string; value: string }[] }): AuthCookie {
+  const token = res.cookies.find((cookie) => cookie.name === SESSION_COOKIE)?.value
+  if (!token) throw new Error('응답에 세션 쿠키가 없습니다')
+  return authCookie(token)
+}
+
+/** 웹의 로그인. 응답을 그대로 낸다. */
+export function signIn(ctx: Pick<TestContext, 'app'>, login: string, password: string, options: { remoteAddress?: string } = {}) {
+  return ctx.app.inject({
+    method: 'POST',
+    url: '/api/auth/sign-in',
+    headers: { origin: ORIGIN },
+    payload: { login, password },
+    ...options,
+  })
 }
 
 export interface SignedUpUser {
   user: { id: string; email: string; name: string }
-  cookie: { wb_session: string }
+  cookie: AuthCookie
   password: string
 }
 
@@ -323,14 +366,8 @@ let signupCounter = 0
  * (모듈 스코프 카운터) — `withApi`가 테스트마다 롤백하므로 파일 간 충돌은 없지만,
  * 한 테스트 안에서 여러 사용자를 만드는 경우가 흔해 그 안에서도 겹치면 안 된다.
  *
- * **이름이 `signup`이지만 가입 라우트는 없다.** 직접 `insertUser`를 부르지 않고 프로덕션
- * 경로를 그대로 거친다 — 그래야 비밀번호 해시·세션 발급까지 운영이 하는 그대로 거친다.
- * 계정을 만드는 프로덕션 경로는 `db/seed-user.ts`의 `seedUser`이고(마이그레이션 뒤에
- * `migrate`가 부르는 바로 그 함수), 세션을 내는 프로덕션 경로는 `POST /api/auth/login`이다.
- * **그래서 둘을 잇는다:**
- *
- * 1. `seedUser` — 비밀번호 해시와 삽입. 운영에서도 계정은 이 함수로만 생긴다.
- * 2. `POST /api/auth/login` — 세션 발급. **시딩은 쿠키를 안 낸다**(HTTP 요청이 아니다).
+ * **쓰던 서버의 계정이 들어오는 길을 그대로 지난다** — `users` 에 줄을 넣고, `migrate` 가 부르는 것(`adoptUsers`)으로 로그인의 표에 옮기고,
+ * 웹의 로그인으로 세션을 받는다. 비밀번호의 규칙은 새로 정할 때만 걸리므로 짧거나 흔한 비밀번호도 된다.
  *
  * **호출자 쪽 계약** — 돌려주는 것은 `{ user, cookie, password }` 셋이고, 첫 `inject`가
  * Fastify 인스턴스를 부팅시킨다(`roles.test.ts`가 그 순서에 기대고 있다).
@@ -348,31 +385,49 @@ export async function signup(
   const name = overrides?.name ?? `사용자${signupCounter}`
   const password = overrides?.password ?? 'password1234'
 
-  const outcome = await seedUser(ctx.db, { email, name, password }, testConfig().passwordScryptN)
-  if (outcome.kind !== 'created') {
-    throw new Error(`signup 픽스처가 실패했습니다: 계정을 만들지 못했습니다 (${outcome.kind}: ${email})`)
-  }
-
-  const res = await ctx.app.inject({
-    method: 'POST',
-    url: '/api/auth/login',
-    payload: { email, password },
-  })
-
+  const user = await addAccount(ctx.db, { email, name, password })
+  const res = await signIn(ctx, email, password)
   if (res.statusCode !== 200) {
     throw new Error(`signup 픽스처가 실패했습니다 (status ${res.statusCode}): ${res.body}`)
   }
+  return { user, cookie: cookieOf(res), password }
+}
 
-  const token = res.cookies.find((c) => c.name === SESSION_COOKIE_NAME)?.value
-  if (!token) {
-    throw new Error('signup 픽스처가 실패했습니다: 응답에 세션 쿠키가 없습니다')
-  }
+/** 그 사람의 세션을 표에서 바로 지운다 — 이 프로세스가 모르게 끊긴 판(서버 명령 · 다른 프로세스)이다. */
+export async function dropSessions(db: DbHandle, userId: string): Promise<void> {
+  await sql`delete from core.session where user_id = ${userId}`.execute(db)
+}
 
-  return {
-    user: res.json(),
-    cookie: authCookie(token),
-    password,
-  }
+/** 살아 있는 세션의 번호. */
+export async function sessionIds(db: DbHandle, userId: string): Promise<string[]> {
+  const { rows } = await sql<{ id: string }>`select id from core.session where user_id = ${userId} order by created_at`.execute(db)
+  return rows.map((row) => row.id)
+}
+
+/** 그 쿠키의 세션 번호(`request.sessionId`). 쿠키의 값은 «세션의 토큰.서명» 이다. */
+export async function sessionIdOf(db: DbHandle, cookie: AuthCookie): Promise<string> {
+  const { rows } = await sql<{ id: string }>`select id from core.session where token = ${cookie[SESSION_COOKIE].split('.')[0]}`.execute(db)
+  if (rows[0] === undefined) throw new Error('세션이 없습니다')
+  return rows[0].id
+}
+
+/** 계정만 만든다. 로그인은 하지 않는다. */
+export async function addAccount(
+  db: DbHandle,
+  input: { email: string; name: string; password: string; admin?: boolean },
+): Promise<{ id: string; email: string; name: string; isInstanceAdmin: boolean }> {
+  const row = await db
+    .insertInto('users')
+    .values({
+      email: input.email,
+      name: input.name,
+      password_hash: await hashPassword(input.password, { ...DEFAULT_SCRYPT_PARAMS, N: testConfig().passwordScryptN }),
+      is_instance_admin: input.admin ?? false,
+    })
+    .returning(['id', 'email', 'name', 'is_instance_admin as isInstanceAdmin'])
+    .executeTakeFirstOrThrow()
+  await adoptUsers(poolOf(db), () => {})
+  return row
 }
 
 export interface CreatedProject {
@@ -392,7 +447,7 @@ let projectCounter = 0
  */
 export async function createProject(
   ctx: TestContext,
-  cookie: { wb_session: string },
+  cookie: AuthCookie,
   overrides?: Partial<{ name: string; slug: string }>,
 ): Promise<CreatedProject> {
   projectCounter += 1
@@ -442,7 +497,7 @@ let menuNodeCounter = 0
  */
 export async function createMenuNode(
   ctx: TestContext,
-  cookie: { wb_session: string },
+  cookie: AuthCookie,
   projectId: string,
   input?: Partial<{ parentId: string | null; title: string }>,
 ): Promise<CreatedMenuNode> {
@@ -485,7 +540,7 @@ let pageCounter = 0
  */
 export async function createPage(
   ctx: TestContext,
-  cookie: { wb_session: string },
+  cookie: AuthCookie,
   projectId: string,
   menuNodeId: string,
   input?: Partial<{ title: string; description: string }>,

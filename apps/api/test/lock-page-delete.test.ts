@@ -20,6 +20,7 @@
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -56,8 +57,8 @@ async function world(ctx: RealApiContext, beforeGone?: (made: { owner: SignedUpU
   const keep = await createPage(ctx, owner.cookie, project.id, menu.id, { title: '남는 페이지' })
   await beforeGone?.({ owner, projectId: project.id })
   const gone = await createPage(ctx, owner.cookie, project.id, menu.id, { title: '지울 페이지' })
-  const ownerTab = await joinRoom(ctx.port, project.id, owner.cookie.wb_session)
-  const boraTab = await joinRoom(ctx.port, project.id, bora.cookie.wb_session)
+  const ownerTab = await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE])
+  const boraTab = await joinRoom(ctx.port, project.id, bora.cookie[SESSION_COOKIE])
   opened.push(ownerTab, boraTab)
   const rootOf = async (pageId: string): Promise<string> =>
     (

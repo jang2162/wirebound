@@ -17,7 +17,7 @@ export interface UsersTable {
   name: string
   password_hash: string
   created_at: Generated<Date>
-  /** 서비스 관리자(`0019-theme-packages`). 바꾸는 길은 `db/admin.ts` 명령 · 시딩 · 관리자 API(`routes/admin-users.ts`)다. */
+  /** 서비스 관리자(`0019-theme-packages`). 바꾸는 길은 서버 명령(`cli.ts` 의 `admin …`) · 첫 설정 · 관리자 API(`routes/admin-users.ts`)다. */
   is_instance_admin: Generated<boolean>
   /** 비활성 표시(`0034-accounts`). `null` 이면 활성이다. */
   deactivated_at: ColumnType<Date | null, Date | null | undefined, Date | null>

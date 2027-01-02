@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { readWbtheme, type ThemeManifest } from '@wirebound/themes'
 import { insertThemePackage, setThemePackageHidden } from '../src/repos/theme-packages'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -370,8 +371,8 @@ describe('방송 — theme-changed', () => {
   it('저장 뒤 룸의 viewer 와 보낸 사람의 다른 연결이 받는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const viewer = await joinRoom(ctx.port, fx.projectId, fx.viewer.cookie.wb_session)
-      const ownerOther = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie.wb_session)
+      const viewer = await joinRoom(ctx.port, fx.projectId, fx.viewer.cookie[SESSION_COOKIE])
+      const ownerOther = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE])
       opened.push(viewer, ownerOther)
       const res = await put(ctx, fx, fx.owner, {
         themeId: 'system-admin',
@@ -397,7 +398,7 @@ describe('방송 — theme-changed', () => {
   it('거절된 저장(409)은 방송하지 않는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const viewer = await joinRoom(ctx.port, fx.projectId, fx.viewer.cookie.wb_session)
+      const viewer = await joinRoom(ctx.port, fx.projectId, fx.viewer.cookie[SESSION_COOKIE])
       opened.push(viewer)
       expect((await put(ctx, fx, fx.owner, { themeId: 'system-admin', version: V, tokens: {}, rev: 7 })).statusCode).toBe(409)
       // 조용한 창을 지난 뒤 받은 것 전부를 본다 — `quiet()` 의 반환은 창 안의 것뿐이라 답보다 먼저 닿은 프레임을 못 본다.

@@ -44,7 +44,7 @@ function buildExportRuntime(): void {
 }
 
 /**
- * **왕복 전에 테스트 DB 를 비운다** — 앞 실행이 어디까지 올렸든 빈 DB 에서 시작한다. sillplate 의 `core` 스키마는 남긴다.
+ * **왕복 전에 테스트 DB 를 비운다** — 앞 실행이 어디까지 올렸든 빈 DB 에서 시작한다.
  *
  * **지우는 DB 가 테스트 DB 임을 값으로 확인한다** — 연결한 DB 의 이름이 `TEST_DATABASE_URL` 의 것이고 `_test` 로 끝나야 한다. 아니면 던진다
  * (설정이 갈려 사람의 DB 를 가리키는 판에서 설계서를 지우지 않는다).
@@ -59,7 +59,9 @@ async function emptyTestDatabase(pool: ReturnType<typeof createPool>): Promise<v
       `테스트 DB 가 아닌 곳를 비우려 했습니다: 연결 ${String(actual)} · TEST_DATABASE_URL ${expected} — 이름이 같고 _test 로 끝나야 합니다`,
     )
   }
-  await pool.query('drop schema public cascade; create schema public; grant usage on schema public to public')
+  await pool.query(
+    'drop schema if exists core cascade; drop schema public cascade; create schema public; grant usage on schema public to public',
+  )
 }
 
 /**
@@ -100,7 +102,7 @@ export default async function setup(): Promise<void> {
     await prepareAppLogin(pool)
     // **시딩을 여기서 한 번 커밋해 둔다.** 안 해 두면 첫 `withApi` 앱이 제 트랜잭션 안에서 system-admin 을 넣고, 그 트랜잭션이 열린
     // 동안 풀 위에 선 다른 앱의 시딩이 같은 키에서 줄을 서 — 한 케이스가 두 앱을 세우면 스스로를 기다린다.
-    await createTenants(db, 'roles')(DEFAULT_ORG_ID).run((trx) => seedSystemThemes(trx, DEFAULT_SYSTEM_THEMES_DIR))
+    await createTenants(db, 'roles', async () => false)(DEFAULT_ORG_ID).run((trx) => seedSystemThemes(trx, DEFAULT_SYSTEM_THEMES_DIR))
   } catch (error) {
     // **DB가 없을 때 고치는 한 줄을 붙인다.** 워크트리마다 테스트 DB가 갈리므로
     // *"없는 DB를 가리킨 채 돌린다"*가 흔한 첫걸음이다.

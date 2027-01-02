@@ -9,6 +9,7 @@ import { withTransaction, type DbHandle } from '../db/tx'
 import { deleteMemberTokens, deleteStaleMemberTokens, lockMemberTokens } from './api-tokens'
 import type { ProjectRole } from '../db/types'
 import { currentOrg } from '../tenant'
+import { accountLabel } from '../accounts/no-email'
 
 export interface MemberRecord {
   userId: string
@@ -100,7 +101,7 @@ export async function lockOwnerIds(trx: DbHandle, projectId: string): Promise<Se
 
 /**
  * 프로젝트의 멤버 목록을 이메일·이름과 함께 조회한다. `password_hash`는 애초에
- * select 절에 없다 — `auth/session.ts`의 `resolveSession`과 같은 이유로, 나중에
+ * select 절에 없다 — `auth/session.ts`의 `touchActiveUser`와 같은 이유로, 나중에
  * `users`에 컬럼이 늘어나도 `selectAll()`이 아니므로 실수로 민감한 값이 새지 않는다.
  *
  * `invited_at` 오름차순으로 정렬한다 — 먼저 초대된 멤버(대개 owner)가 먼저 보인다.
@@ -120,12 +121,12 @@ export async function listMembers(db: DbHandle, projectId: string): Promise<Memb
     ])
     .orderBy('project_members.invited_at', 'asc')
     .execute()
-  return rows.map(({ deactivatedAt, ...row }) => ({ ...row, active: deactivatedAt === null }))
+  return rows.map(({ deactivatedAt, ...row }) => ({ ...row, email: accountLabel(row.email), active: deactivatedAt === null }))
 }
 
 /**
  * 이미 가입한 사용자를 프로젝트 멤버로 추가한다. 호출자(`routes/members.ts`)가
- * `repos/users.ts`의 `findUserByEmail`로 먼저 사용자를 찾아 그 레코드를 넘긴다 —
+ * `repos/users.ts`의 `findUserByLogin`으로 먼저 사용자를 찾아 그 레코드를 넘긴다 —
  * 이 함수는 이메일을 모르고, "이미 가입한 사용자만 초대 대상"이라는 규칙도 몰라도 된다.
  *
  * **이미 멤버인지 먼저 읽고, 멤버면 토큰을 건드리지 않고 409 다**(`DuplicateMemberError`). 아래 토큰 지우기는 행을 `FOR UPDATE`로
@@ -263,7 +264,14 @@ export async function updateMemberRole(
       .where('id', '=', userId)
       .executeTakeFirstOrThrow()
 
-    return { userId, email: user.email, name: user.name, role, invitedAt: updated.invited_at, active: user.deactivated_at === null }
+    return {
+      userId,
+      email: accountLabel(user.email),
+      name: user.name,
+      role,
+      invitedAt: updated.invited_at,
+      active: user.deactivated_at === null,
+    }
   })
 }
 

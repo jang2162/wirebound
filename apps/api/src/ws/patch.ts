@@ -76,7 +76,7 @@ export async function handlePatchFrame(app: FastifyInstance, connection: RoomCon
   try {
     // **COMMIT 답을 잃으면 그 자리에서 확인한다** — REST 와 같은 함수다(`services/lost-commit.ts`).
     settled = await runEditTransaction(
-      connection.tenant,
+      connection.tenant.holding(connection.sessionId),
       frame.pageId,
       async (trx) => {
         // **설계서 「정방향 흐름」의 순서다** — 권한 확인(`ws/routes.ts`)이 이미 지났고, 적용 전에 잠금을 본다. **판정은 이 트랜잭션 안에서
@@ -153,7 +153,7 @@ export async function handlePatchFrame(app: FastifyInstance, connection: RoomCon
       seq: outcome.seq,
       ops: frame.ops,
       warnings: outcome.warnings,
-      origin: { connectionId: connection.id, sessionId: connection.sessionId },
+      origin: { connectionId: connection.id, userId: connection.userId },
       // 이 경로에서는 연결이 곧 발신자라 제외가 언제나 성립한다. 그래도 싣는 것은 **프레임의
       // 모양을 진입점에 따라 가르지 않기 위해서**다 — 받는 쪽이 어느 경로로 만들어진
       // 프레임인지 알 필요가 없어야 한다.

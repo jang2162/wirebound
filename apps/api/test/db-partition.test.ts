@@ -51,10 +51,10 @@ import { sql } from 'kysely'
 import type { PoolClient } from 'pg'
 import { buildApp } from '../src/app'
 import { loadConfig } from '../src/config'
-import { hashSessionToken } from '../src/auth/session'
 import { DEFAULT_DB_TIME_LIMITS, createDb, createPool, verifyDbTimeLimits, type DbTimeLimits } from '../src/db/client'
 import { DbConnectionLostError } from '../src/db/connection-loss'
 import {
+  SESSION_COOKIE,
   TEST_DATABASE_URL,
   createMenuNode,
   createPage,
@@ -64,6 +64,7 @@ import {
   signup,
   testConfig,
   type TestContext,
+  TEST_SECRETS,
 } from './helpers'
 import { createLockStore } from '../src/lock/store'
 import { createBroadcaster } from '../src/ws/broadcast'
@@ -272,7 +273,7 @@ describe('클라이언트 소켓 — TCP keepalive', () => {
 
 describe('설정 — 값은 한 자리에서 온다', () => {
   it('시간 제한 셋은 env 로 바꾼다 — 없으면 기본값이고 0 은 싣지 않는다', () => {
-    const base = { NODE_ENV: 'test', DATABASE_URL: TEST_DATABASE_URL }
+    const base = { NODE_ENV: 'test', ...TEST_SECRETS, DATABASE_URL: TEST_DATABASE_URL }
     // 기본값은 셋 다 켜져 있다 — 0 이면 아무도 env 를 안 준 운영에서 이 설정이 통째로 꺼진다. 수 자체의 근거는 `createPool` 머리말.
     expect(Object.values(DEFAULT_DB_TIME_LIMITS).every((ms) => ms > 0)).toBe(true)
     expect(loadConfig(base).dbTimeLimits).toEqual(DEFAULT_DB_TIME_LIMITS)
@@ -297,7 +298,7 @@ describe('설정 — 값은 한 자리에서 온다', () => {
 })
 
 describe('설정 — env 값의 범위', () => {
-  const base = { NODE_ENV: 'test', DATABASE_URL: TEST_DATABASE_URL }
+  const base = { NODE_ENV: 'test', ...TEST_SECRETS, DATABASE_URL: TEST_DATABASE_URL }
 
   it('시간 제한 env 를 비우면(KEY=) 기본값이다 — .env.example 의 «비우면 기본값»과 같은 말', () => {
     expect(
@@ -481,21 +482,26 @@ describe('방송 — 권한을 못 재면 그 프레임을 건너뛰고 아무�
       for (let i = 0; i < 6; i++) {
         rooms.join({
           id: `c${i}`,
-          tenant: createTenants(db, 'roles')(DEFAULT_ORG_ID),
+          tenant: createTenants(db, 'roles', async () => true)(DEFAULT_ORG_ID),
           projectId: project.id,
           room: roomOf({ orgId: DEFAULT_ORG_ID }, project.id),
           userId: owner.user.id,
           userName: owner.user.name,
-          sessionId: hashSessionToken(owner.cookie.wb_session),
+          sessionId: 'session',
           membershipEpoch: 0,
           send: () => received.push(`c${i}`),
           close: () => closed.push(`c${i}`),
           closeWhenIdle: () => closed.push(`c${i}`),
         })
       }
-      const broadcaster = createBroadcaster(rooms, createLockStore(), (error, connection) => {
-        skipped.push([connection.id, error instanceof DbConnectionLostError])
-      })
+      const broadcaster = createBroadcaster(
+        rooms,
+        createLockStore(),
+        async (ids) => new Set(ids),
+        (error, connection) => {
+          skipped.push([connection.id, error instanceof DbConnectionLostError])
+        },
+      )
       const send = () =>
         within(
           broadcaster.send(roomOf({ orgId: DEFAULT_ORG_ID }, project.id), { type: 'pong' }).catch((error: unknown) => error),

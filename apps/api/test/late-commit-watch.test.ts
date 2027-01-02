@@ -25,7 +25,16 @@
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { LOST_COMMIT_LATE_POLL_MS, LOST_COMMIT_PROBE_MS } from '../src/services/lost-commit'
-import { createProject, getTestDb, resetRealData, signup, withProxiedRealApi, type ProxiedRealApi, type SignedUpUser } from './helpers'
+import {
+  SESSION_COOKIE,
+  createProject,
+  getTestDb,
+  resetRealData,
+  signup,
+  withProxiedRealApi,
+  type ProxiedRealApi,
+  type SignedUpUser,
+} from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
 
 const db = getTestDb()
@@ -80,7 +89,7 @@ describe('늦은 커밋 지켜보기 — 확인 질의가 답을 못 받는 판'
   it('잃은 트리 쓰기 10 — 지켜보기는 칸 하나까지 · 남의 프로젝트 GET 200 · 조건이 풀리면 곧 신호', async () => {
     await withProxiedRealApi(async (ctx) => {
       const w = await world(ctx)
-      const room = await joinRoom(ctx.port, w.projectId, w.owner.cookie.wb_session)
+      const room = await joinRoom(ctx.port, w.projectId, w.owner.cookie[SESSION_COOKIE])
       opened.push(room)
       await room.waitFor('joined')
       const swallow = ctx.proxy.swallowQueries(PROBE)

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { formatCommentToken, type PageDocument } from '@wirebound/schema'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 function doc(): PageDocument {
   return {
@@ -39,7 +39,7 @@ async function setup(ctx: TestContext) {
   return { owner, project, menu, list, detail }
 }
 
-async function comment(ctx: TestContext, cookie: { wb_session: string }, projectId: string, pageId: string, nodeId: string, body: string) {
+async function comment(ctx: TestContext, cookie: AuthCookie, projectId: string, pageId: string, nodeId: string, body: string) {
   const res = await ctx.app.inject({
     method: 'POST',
     url: `/api/projects/${projectId}/pages/${pageId}/comments`,
@@ -50,7 +50,7 @@ async function comment(ctx: TestContext, cookie: { wb_session: string }, project
   return (res.json() as { comment: { id: string } }).comment
 }
 
-async function index(ctx: TestContext, cookie: { wb_session: string }, projectId: string) {
+async function index(ctx: TestContext, cookie: AuthCookie, projectId: string) {
   return ctx.app.inject({ method: 'GET', url: `/api/projects/${projectId}/comments/index`, cookies: cookie })
 }
 

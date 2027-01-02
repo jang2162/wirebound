@@ -19,6 +19,7 @@
  * 3. **기본값** — 개발 compose(`docker/dev/compose.yaml`)와 `.env.example` 이 **같은 수**를 드는가.
  *    이 둘은 실행할 수 없어 인구조사로 잰다. **주석을 걷고 센다.**
  */
+import { TEST_SECRETS } from './helpers'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -108,7 +109,7 @@ describe('규칙 — POSTGRES_PORT 와 접속 문자열의 포트가 같은가',
  * 글자를 세지 않고 실제로 부를 수 있다.
  */
 describe('배선 ① — 서버가 뜨기 전에 죽는가 (loadConfig)', () => {
-  const 기본환경 = { NODE_ENV: 'test' as const }
+  const 기본환경 = { NODE_ENV: 'test' as const, ...TEST_SECRETS }
 
   it('어긋나면 **던진다** — 조용히 뜨면 남의 DB 를 열어 놓고 "잘 떴다"고 읽는다', () => {
     expect(() => loadConfig({ ...기본환경, DATABASE_URL: 로컬('5433'), POSTGRES_PORT: '5443' })).toThrow(/POSTGRES_PORT=5443/)
@@ -133,6 +134,7 @@ describe('배선 ① — 서버가 뜨기 전에 죽는가 (loadConfig)', () => 
     expect(() =>
       loadConfig({
         ...기본환경,
+        ...TEST_SECRETS,
         DATABASE_URL: 로컬('5443'),
         TEST_DATABASE_URL: 로컬('5433', 'wirebound_test'),
         POSTGRES_PORT: '5443',

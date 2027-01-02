@@ -16,7 +16,17 @@ import {
   type PageDocument,
   type PatchOp,
 } from '@wirebound/schema'
-import { addMember, createMenuNode, createPage, createProject, resetRealData, signup, withRealApi, type RealApiContext } from './helpers'
+import {
+  SESSION_COOKIE,
+  addMember,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  withRealApi,
+  type RealApiContext,
+} from './helpers'
 import { WsProbe, joinRoom, locksWith } from './ws-client'
 
 beforeEach(resetRealData)
@@ -118,7 +128,7 @@ describe('PUT …/schema — 통째 교체가 상태 목록을 싣는다', () =>
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
       const before = (await read(ctx, fx)).schema
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
 
       const res = await put(ctx, fx, statefulDoc())
       expect(res.statusCode, res.body).toBe(200)
@@ -133,7 +143,7 @@ describe('PUT …/schema — 통째 교체가 상태 목록을 싣는다', () =>
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
       expect((await put(ctx, fx, statefulDoc())).statusCode).toBe(200)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       const stateful = (await read(ctx, fx)).schema
 
       const plain = { version: CURRENT_DOCUMENT_VERSION, layout: 'blank', root: { id: 'n_root', type: 'Page', children: [] } }
@@ -371,7 +381,7 @@ describe('상태 삭제의 연쇄 — WS 편집 하나', () => {
       expect((await put(ctx, fx, statefulDoc())).statusCode).toBe(200)
       const now = await read(ctx, fx)
       const result = removeViewStateOps(now.schema, 's_admin')!
-      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       author.send(JSON.stringify({ type: 'patch', pageId: fx.page.id, clientOpId: 'op_drop', baseSeq: now.headSeq, ops: result.ops }))
       const ack = (await author.waitFor('patch-ack')) as unknown as { seq: number; inverse: PatchOp[] }
       const after = (await read(ctx, fx)).schema
@@ -396,7 +406,7 @@ describe('상태 삭제의 연쇄 — WS 편집 하나', () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
       expect((await put(ctx, fx, statefulDoc())).statusCode).toBe(200)
-      const peerTab = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const peerTab = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       peerTab.send(JSON.stringify({ type: 'lock', pageId: fx.page.id, nodeId: 'n_ok' }))
       await locksWith(peerTab, 'n_ok')
 

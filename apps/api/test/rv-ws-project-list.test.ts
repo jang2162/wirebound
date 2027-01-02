@@ -10,7 +10,7 @@
 import pg from 'pg'
 import { sql } from 'kysely'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 interface ListItem {
   id: string
@@ -19,14 +19,14 @@ interface ListItem {
   updatedAt: string
 }
 
-async function list(ctx: TestContext, cookie: { wb_session: string }): Promise<ListItem[]> {
+async function list(ctx: TestContext, cookie: AuthCookie): Promise<ListItem[]> {
   const res = await ctx.app.inject({ method: 'GET', url: '/api/projects', cookies: cookie })
   expect(res.statusCode).toBe(200)
   return res.json()
 }
 
 /** 목록 요청 하나가 낸 질의 수 — `pg.Client.prototype.query` 호출 수. */
-async function queriesOfList(ctx: TestContext, cookie: { wb_session: string }): Promise<{ count: number; items: ListItem[] }> {
+async function queriesOfList(ctx: TestContext, cookie: AuthCookie): Promise<{ count: number; items: ListItem[] }> {
   const spy = vi.spyOn(pg.Client.prototype, 'query')
   try {
     const items = await list(ctx, cookie)

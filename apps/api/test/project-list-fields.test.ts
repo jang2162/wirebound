@@ -6,7 +6,16 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PatchOp } from '@wirebound/schema'
-import { createMenuNode, createPage, createProject, resetRealData, signup, withRealApi, type RealApiContext } from './helpers'
+import {
+  type AuthCookie,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  withRealApi,
+  type RealApiContext,
+} from './helpers'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -21,7 +30,7 @@ interface ListItem {
   updatedAt: string
 }
 
-async function list(ctx: RealApiContext, cookie: { wb_session: string }): Promise<ListItem[]> {
+async function list(ctx: RealApiContext, cookie: AuthCookie): Promise<ListItem[]> {
   const res = await ctx.app.inject({ method: 'GET', url: '/api/projects', cookies: cookie })
   expect(res.statusCode).toBe(200)
   return res.json()

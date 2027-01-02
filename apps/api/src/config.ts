@@ -3,6 +3,8 @@ import { isIP } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import {
   ConfigError,
+  encryptionConfig,
+  type EncryptionValues,
   checkConfig,
   coreBase,
   env,
@@ -13,6 +15,7 @@ import {
   type ConfigFragment,
   type ConfigIssue,
 } from '@sillplate/config'
+import { authConfig } from '@sillplate/auth/config'
 import { dbConfig } from '@sillplate/db'
 import { telemetryConfig } from '@sillplate/telemetry/config'
 import { z } from 'zod'
@@ -30,6 +33,10 @@ export interface ApiConfig {
   port: number
   /** 사람들이 여는 주소. 끝의 `/` 는 뗀 값이다. */
   publicUrl: string
+  /** 로그인 쿠키에 서명하는 키 */
+  authSecret: string
+  /** 인증 앱의 비밀값을 암호화하는 키. 첫 키로 잠그고 모두로 푼다. */
+  encryptionKeys: EncryptionValues['SECRET_ENCRYPTION_KEYS']
   databaseUrl: string
   databasePoolMax: number
   /** 뜨면서 마이그레이션을 먼저 돌린다. DB 로그인을 나눈 배포에서는 못 쓴다 — 앱의 로그인에는 그 권한이 없다. */
@@ -52,7 +59,7 @@ export interface ApiConfig {
   dbTimeLimits: DbTimeLimits
   /**
    * **믿는 앞단의 주소**(IP · CIDR). 비면 아무도 안 믿는다 — 요청의 주소(`request.ip`)는 소켓 주소다. 차 있으면 그 주소에서 온 요청은
-   * `X-Forwarded-For` 가 적은 주소를 쓴다(Fastify 의 `trustProxy`). 읽는 자는 로그인 제한의 주소 키다(`auth/login-limit.ts` 머리말).
+   * `X-Forwarded-For` 가 적은 주소를 쓴다(Fastify 의 `trustProxy`). 읽는 자는 로그인 꾸러미의 시도 제한과, CLI 의 요청이 https 로 왔는지 보는 자리다.
    */
   trustProxy: string[]
   /**
@@ -210,7 +217,7 @@ function trustProxyItemError(item: string): string | undefined {
  * **실패 방향이 한쪽이다.** 판정은 판독기의 답이라, 모든 점을 믿는 목록만 거절한다 — IPv4 전부를 믿는 목록은 끝을 잘못 읽어도 모든 점을
  * 믿으므로 늘 거절된다(거짓 초록이 없다). 끝을 잘못 읽으면 빈 칸이 있는 목록을 거절할 수 있다(거짓 빨강 — 기동이 문장으로 멈춘다).
  * IPv4 클라이언트는 두 꼴로 오지만(`a.b.c.d` · 이중 스택 소켓의 `::ffff:a.b.c.d`) 판독기가 둘을 같은 IPv4 로 바꿔 견주므로 한 꼴만 묻는다 —
- * 받은 목록의 빈 칸이 두 꼴 모두 제 주소인지는 `test/login-limit.test.ts` «항목의 합에 빈 칸이 있으면 …»이 실물 Fastify 로 잰다.
+ * 받은 목록의 빈 칸이 두 꼴 모두 제 주소인지는 `test/trust-proxy.test.ts` «항목의 합에 빈 칸이 있으면 …»이 실물 Fastify 로 잰다.
  */
 function trustsAllIPv4(items: string[]): boolean {
   const trusts = fastifyTrust(items)
@@ -285,6 +292,8 @@ const core: ConfigFragment[] = [
     PUBLIC_URL: { selfhostDefault: 'http://localhost:3001' },
   }),
   dbConfig,
+  authConfig,
+  encryptionConfig,
   telemetryConfig,
 ]
 
@@ -298,7 +307,7 @@ const service = z.object({
     { description: '배포 형태. 이 버전은 selfhost 만 된다.', public: 'deploymentMode' },
   ),
   NODE_ENV: env(z.enum(['development', 'test', 'production']).default('development'), {
-    description: 'production 이면 세션 쿠키에 Secure 가 붙는다(development, test, production). 배포 이미지는 production 이다.',
+    description: 'development, test, production. 배포 이미지는 production 이다.',
   }),
   LOG_LEVEL: env(z.enum(LOG_LEVELS).optional(), {
     description: '로그 수준(fatal, error, warn, info, debug, trace, silent). 비우면 info 다.',
@@ -313,23 +322,14 @@ const service = z.object({
     description: '개발 DB(pnpm db)가 여는 호스트 포트. 있으면 DATABASE_URL 의 포트와 견주고, 어긋나면 뜨지 않는다.',
     example: '5433',
   }),
-  WIREBOUND_SESSION_COOKIE_NAME: env(z.string().default('wb_session'), { description: '세션 쿠키의 이름.' }),
+  WIREBOUND_SESSION_COOKIE_NAME: env(z.string().default('wb_session'), {
+    description: '0.3 까지의 세션 쿠키 이름. 그때 로그인한 브라우저를 알아보는 데만 쓴다. 바꾸거나 지우면 그 로그인이 끊긴다.',
+  }),
   WIREBOUND_SESSION_TTL_HOURS: env(numericEnv('WIREBOUND_SESSION_TTL_HOURS').default(720), {
-    description: '로그인이 유지되는 시간(시간 단위).',
+    description: '로그인이 유지되는 시간(시간 단위). 마지막으로 쓴 때부터 센다.',
   }),
   WIREBOUND_PASSWORD_SCRYPT_N: env(numericEnv('WIREBOUND_PASSWORD_SCRYPT_N').default(32768), {
     description: '비밀번호 해시(scrypt)의 비용 N.',
-  }),
-  WIREBOUND_SEED_USER_EMAIL: env(z.string().optional(), {
-    description: '최초 계정의 이메일. migrate 가 만들고, 이미 있으면 그대로 둔다. 비밀번호와 함께 준다.',
-    example: 'me@example.com',
-  }),
-  WIREBOUND_SEED_USER_NAME: env(z.string().optional(), { description: '최초 계정의 이름. 비우면 이메일의 앞부분을 쓴다.' }),
-  WIREBOUND_SEED_USER_PASSWORD: env(z.string().optional(), { description: '최초 계정의 비밀번호(8–200자).', secret: true }),
-  WIREBOUND_SEED_USER_ADMIN: env(z.string().optional(), {
-    description:
-      '1 이면 새로 만드는 계정을 서비스 관리자로 만든다. 새로 세운 서버의 첫 계정에는 1 을 적는다. 이미 있는 계정은 바꾸지 않는다.',
-    example: '1',
   }),
   WIREBOUND_ASSET_FILE_MAX_BYTES: env(atLeastOneEnv('WIREBOUND_ASSET_FILE_MAX_BYTES', DEFAULT_ASSET_LIMITS.fileBytes), {
     description: '올리는 이미지 하나의 한도(바이트). 이미지는 DB 에 저장된다.',
@@ -382,13 +382,23 @@ export const RENAMED: Readonly<Record<string, string>> = Object.fromEntries(
     .map((key) => [key.slice('WIREBOUND_'.length), key]),
 )
 
+/** 없어진 변수. 남아 있으면 경고한다 — 적어 둔 비밀번호로 계정이 생긴다고 믿게 두지 않는다. */
+const RETIRED: Readonly<Record<string, string>> = Object.fromEntries(
+  ['WIREBOUND_SEED_USER', 'SEED_USER'].flatMap((prefix) =>
+    ['EMAIL', 'NAME', 'PASSWORD', 'ADMIN'].map((key) => [
+      `${prefix}_${key}`,
+      '이 줄을 지우세요. 첫 관리자는 서버 로그에 나오는 링크나 wirebound-server admin create로 만듭니다',
+    ]),
+  ),
+)
+
 type Env = Readonly<Record<string, string | undefined>>
 type Warn = (message: string) => void
 const warnToStderr: Warn = (message) => console.warn(`경고: ${message}`)
 
 /** 던지지 않고 틀린 것을 모두 모아 돌려준다 — `config check` 와 아래 둘이 쓴다. */
 export function checkServerConfig(source: Env): CheckResult<typeof service> {
-  const result = checkConfig({ core, service, env: source })
+  const result = checkConfig({ core, service, env: source, retired: RETIRED })
   const extra: ConfigIssue[] = Object.entries(RENAMED)
     .filter(([old]) => source[old])
     .map(([old, now]) => ({ key: old, message: `환경 변수의 이름이 변경되었습니다: ${old} → ${now}. 새 이름으로 수정하세요` }))
@@ -404,14 +414,16 @@ export function checkServerConfig(source: Env): CheckResult<typeof service> {
 }
 
 /** core 조각은 값의 타입을 지워 내보낸다. 위에서 고른 조각과 같은 모양을 여기서만 적는다. */
-type Values = z.output<typeof service> & {
-  DATABASE_URL: string
-  DATABASE_POOL_MAX: number
-  MIGRATE_ON_START: boolean
-  PUBLIC_URL: string
-  HOST: string
-  PORT: number
-}
+type Values = z.output<typeof service> &
+  EncryptionValues & {
+    AUTH_SECRET: string
+    DATABASE_URL: string
+    DATABASE_POOL_MAX: number
+    MIGRATE_ON_START: boolean
+    PUBLIC_URL: string
+    HOST: string
+    PORT: number
+  }
 
 function checked(source: Env, onWarning: Warn): Values {
   const result = checkServerConfig(source)
@@ -428,6 +440,8 @@ export function loadConfig(source: Env = process.env, onWarning: Warn = warnToSt
     host: data.HOST,
     port: data.PORT,
     publicUrl: data.PUBLIC_URL,
+    authSecret: data.AUTH_SECRET,
+    encryptionKeys: data.SECRET_ENCRYPTION_KEYS,
     databaseUrl: data.DATABASE_URL,
     databasePoolMax: data.DATABASE_POOL_MAX,
     migrateOnStart: data.MIGRATE_ON_START,
@@ -453,13 +467,4 @@ export function loadConfig(source: Env = process.env, onWarning: Warn = warnToSt
     },
     publicValues: publicConfig(data, schema),
   }
-}
-
-/** 최초 계정의 네 값(`db/seed-user.ts` 의 `readSeedUserEnv` 가 읽는 꼴). `migrate` 만 부른다 — 비밀번호가 서버의 설정에 실리지 않는다. */
-export function loadSeedEnv(source: Env = process.env): Record<string, string | undefined> {
-  const data = checked(source, () => {})
-  return Object.fromEntries(Object.entries(data).filter(([key]) => key.startsWith('WIREBOUND_SEED_USER_'))) as Record<
-    string,
-    string | undefined
-  >
 }

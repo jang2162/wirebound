@@ -3,6 +3,7 @@ import { CURRENT_DOCUMENT_VERSION, type PatchOp } from '@wirebound/schema'
 import { withTransaction } from '../src/db/tx'
 import { insertRevision } from '../src/repos/revisions'
 import {
+  type AuthCookie,
   addMember,
   createMenuNode,
   createPage,
@@ -69,7 +70,7 @@ function opsUrl(fx: Fixture): string {
  * 계약을 어긴 본문(필드 누락, 선언 안 된 키, 없는 op 종류)을 보내야 하는데, 여기에
  * 타입을 붙이면 그 케이스들이 컴파일되지 않는다.
  */
-function patchOps(ctx: TestContext, fx: Fixture, payload: unknown, cookie: { wb_session: string } | undefined, url = opsUrl(fx)) {
+function patchOps(ctx: TestContext, fx: Fixture, payload: unknown, cookie: AuthCookie | undefined, url = opsUrl(fx)) {
   return ctx.app.inject({ method: 'PATCH', url, cookies: cookie, payload: payload as never })
 }
 
@@ -572,7 +573,7 @@ function revisionsUrl(fx: Fixture, query = ''): string {
   return `/api/projects/${fx.project.id}/pages/${fx.page.id}/revisions${query}`
 }
 
-function getRevisions(ctx: TestContext, url: string, cookie: { wb_session: string } | undefined) {
+function getRevisions(ctx: TestContext, url: string, cookie: AuthCookie | undefined) {
   return ctx.app.inject({ method: 'GET', url, cookies: cookie })
 }
 

@@ -21,6 +21,7 @@ import type { PatchOp } from '@wirebound/schema'
 import { CLIENT_KIND_HEADER } from '../src/auth/actor'
 import type { ServerFrame } from '../src/ws/protocol'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -76,7 +77,7 @@ async function fixture(ctx: RealApiContext): Promise<Fixture> {
   if (issued.statusCode !== 201) throw new Error(`토큰 발급 픽스처가 실패했습니다: ${issued.body}`)
   const token = (issued.json() as { value: string }).value
 
-  const viewer = await joinRoom(ctx.port, project.id, viewerUser.cookie.wb_session)
+  const viewer = await joinRoom(ctx.port, project.id, viewerUser.cookie[SESSION_COOKIE])
   opened.push(viewer)
   return {
     owner,
@@ -187,7 +188,7 @@ describe('page-changed 는 actor 를 싣지 않는다 — 입구마다', () => {
   it('WS patch 프레임(세션 — 토큰은 핸드셰이크를 못 지난다)', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const author = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie.wb_session)
+      const author = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE])
       opened.push(author)
       author.send(
         JSON.stringify({ type: 'patch', pageId: fx.pageId, baseSeq: await headSeqOf(fx.pageId), ops: addNode(), clientOpId: 'op_frame' }),

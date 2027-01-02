@@ -18,12 +18,13 @@ If you use [mise](https://mise.jdx.dev/), `mise trust && mise install` sets up N
 Run these from the repository root, in this order:
 
 ```bash
-cp apps/api/.env.example apps/api/.env
+cp apps/api/.env.example apps/api/.env   # fill in AUTH_SECRET and SECRET_ENCRYPTION_KEYS
 pnpm install
 pnpm db up -d
 pnpm db port postgres 5432
 pnpm build
-WIREBOUND_SEED_USER_EMAIL=<YOUR_EMAIL> WIREBOUND_SEED_USER_PASSWORD='<PASSWORD>' WIREBOUND_SEED_USER_ADMIN=1 pnpm --filter @wirebound/api migrate
+pnpm --filter @wirebound/api migrate
+pnpm --filter @wirebound/api server admin create <USERNAME>   # asks for a password
 ```
 
 - `pnpm db …` wraps the development Compose file `docker/dev/compose.yaml`. The plain `docker compose` at the root is the production stack.
@@ -37,7 +38,7 @@ pnpm --filter @wirebound/api dev
 pnpm --filter @wirebound/web dev
 ```
 
-Open the address printed by the second command (default `http://localhost:5173/`) and sign in with the seed account.
+Open the address printed by the second command (default `http://localhost:5173/`) and sign in with that account.
 The procedure and every failure you may meet are in 「세우기 — 다섯 걸음」 and 「띄우기」.
 
 ## Run the checks

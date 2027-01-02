@@ -54,29 +54,19 @@ pnpm db port postgres 5432                        # 포트를 찍어야 한다 �
 # 4. packages/* 를 빌드한다 — 건너뛰지 마라
 pnpm build
 
-# 5. 마이그레이션을 올리면서 **첫 계정을 만든다** — 다른 사람은 그 뒤 초대 링크로 들어온다
-WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-비밀번호' \
-  pnpm --filter @wirebound/api migrate
+# 5. 마이그레이션을 올리고 **첫 계정을 만든다** — 다른 사람은 그 뒤 초대 링크로 들어온다
+pnpm --filter @wirebound/api migrate
+pnpm --filter @wirebound/api server admin create me     # 비밀번호를 숨겨 묻는다(12자부터)
 ```
 
-> **5번의 두 환경변수가 새로 세운 서버에서 첫 계정을 만드는 길이다.** 공개 가입 경로는
-> 없다 — 그 뒤의 사람은 **서비스 관리자가 만든 초대 링크**(`/invite/…`)를 열어 스스로 계정을 만든다
-> (`apps/api/README.md` «계정 — 초대 · 비활성화 · 재설정 · 기록»). 그래서 첫 계정은 관리자로 만든다 —
-> `WIREBOUND_SEED_USER_ADMIN=1` 을 함께 준다(이미 있는 계정이면 `pnpm --filter @wirebound/api admin grant <이메일>`). 값을 비우고 돌리면
-> 마이그레이션만 올리고 *"최초 계정을 만들지 않았습니다"*을 한 줄 찍는다(그때 로그인할 계정이 없다).
+> **1번에서 `apps/api/.env` 의 `AUTH_SECRET` 과 `SECRET_ENCRYPTION_KEYS` 를 채운다** — 비면 서버도 `migrate` 도 안 뜬다. 만드는 명령은 그 파일의
+> 주석에 있다.
 >
-> **`apps/api/.env` 에 적어도 된다**(그 파일은 gitignore 된다 — `migrate` 가 읽는다).
-> **`.env.example` 에는 적지 마라** — 그 파일은 커밋된다. 그래서 템플릿의 세 줄은
-> 값이 비어 있고, `apps/api/test/env-example-census.test.ts` 가 그것을 잰다.
+> **첫 계정은 화면으로도 만든다.** 계정이 하나도 없는 서버는 뜰 때 첫 설정 링크(`<PUBLIC_URL>/setup#…`)를 API 터미널에 찍는다. 놓쳤으면
+> `pnpm --filter @wirebound/api server setup key` 로 새로 만든다. 첫 계정은 서비스 관리자다.
 >
-> **다시 돌려도 안전하다.** 그 이메일이 이미 있으면 그대로 두고 **비밀번호를 덮어쓰지
-> 않는다** — 비밀번호를 잊었으면 「비밀번호를 잊었다」 절이다. **값을 바꿔 다시 돌리면 계정이 하나 는다** — 서버에 손이 닿는 사람이
-> 사람을 더 만드는 길이다(멤버 초대는 이미 계정이 있는 사람만 대상이다 · 보통은 초대 링크를 쓴다). 이름을 정하려면
-> `WIREBOUND_SEED_USER_NAME` 을 함께 준다(비우면 이메일의 로컬 파트를 쓴다).
->
-> **이메일 형식이나 비밀번호 길이(8자 이상)가 어긋나면 종료 1 이고, 무엇이 됐고 무엇이
-> 안 됐는지 말한다** — 마이그레이션은 이미 올라간 뒤다. **비밀번호는 어느 갈래에서도
-> 안 찍힌다.**
+> 공개 가입 경로는 없다 — 그 뒤의 사람은 **서비스 관리자가 만든 초대 링크**(`/invite/…`)를 열어 스스로 계정을 만든다
+> (`apps/api/README.md` «계정 — 초대 · 비활성화 · 재설정 · 기록»).
 
 **이 기계에서 잰 값**
 
@@ -84,7 +74,7 @@ WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-�
 |---|---|---|
 | `pnpm install` | **1.2초** | 패키지 수는 명령의 끝 줄이 말한다. **pnpm 스토어가 이미 따뜻한 기계다** — 처음 받는 기계는 내려받는 시간이 더 든다. `wireb` 관련 `WARN` 둘이 나오는데 **정상이다**(「`pnpm install`이 `wireb` 때문에 경고를 낸다」) |
 | `pnpm build` | **4.2초** | `packages/*` 의 `dist` 와 `system-themes/*` 의 `.wbtheme` |
-| `migrate` | **1.5초** | 빈 DB 에 마이그레이션 전부(`ls apps/api/src/db/migrations/0*.ts \| wc -l` 개)를 올린 값이다. **시딩은 안 켠 값이다** — 켜면 scrypt 해시 한 번이 더 든다 |
+| `migrate` | **1.5초** | 빈 DB 에 마이그레이션 전부(`ls apps/api/src/db/migrations/0*.ts \| wc -l` 개)를 올린 값이다 |
 
 다시 재려면 각 걸음 앞에 `time` 을 붙인다.
 
@@ -138,12 +128,10 @@ pnpm --filter @wirebound/web dev
 
 두 번째 터미널이 낸 주소(기본 `http://localhost:5173/`)를 브라우저에서 연다. **로그인
 화면이 첫 화면이고 공개 회원가입 화면은 없다**(가입은 관리자가 준 초대 링크로만 된다) — 「세우기」 절 5번에서 만든 계정으로 로그인해 프로젝트를 만든다.
-계정을 안 만들었으면 지금 만든다(그 명령 하나면 되고, 서버를 내릴 필요도 없다):
+계정을 안 만들었으면 API 터미널에 나온 첫 설정 링크를 연다.
 
-```bash
-WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-비밀번호' \
-  pnpm --filter @wirebound/api migrate
-```
+**로그인은 `PUBLIC_URL` 의 주소로 연 화면에서만 된다.** 에디터가 다른 포트로 떴거나 `127.0.0.1` 로 열었으면 로그인이 거절된다 — `apps/api/.env` 의
+`PUBLIC_URL` 을 연 주소와 같게 하고 API 를 다시 띄운다.
 
 **에디터가 `/api`를 API 서버로 프록시한다** — 그래야 세션 쿠키가 same-origin 으로 실리고
 서버에 CORS 설정이 필요 없다. **그 대상은 `apps/api/.env`의 `PORT`를 따라간다** —
@@ -209,7 +197,7 @@ git 워크트리를 여럿 두고 각자 서버를 띄우면 **부딪히는 자�
 | 운영 DB | **조용하다.** 한쪽 마이그레이션이 다른 쪽 스키마를 바꾼다 | `DATABASE_URL` 의 **포트와 DB 이름** |
 | 테스트 DB | **조용하다.** 동시에 `pnpm test` 를 돌리면 서로의 판을 지운다 | `TEST_DATABASE_URL` |
 | 에디터 → API | **가장 조용하다.** B 의 화면이 A 의 API 에 붙는다 | (자동 — `PORT` 를 따라간다) |
-| 세션 쿠키 | **조용하다.** 쿠키는 포트를 가르지 않아서 한 브라우저로 B 에 로그인하면 A 의 세션이 덮인다 | `WIREBOUND_SESSION_COOKIE_NAME` |
+| 로그인 | 에디터의 포트가 `PUBLIC_URL` 과 다르면 로그인이 거절된다 — **시끄럽다.** 세션 쿠키의 이름은 `PUBLIC_URL` 의 포트를 따라 저절로 갈린다 | `PUBLIC_URL` |
 
 **컨테이너를 가른다.** 워크트리마다 `pnpm db up -d` 를 자기 체크아웃에서 친다 —
 컨테이너 이름도 볼륨도 **프로젝트 이름(체크아웃 디렉터리 이름)을 따라 저절로 갈린다**(「컨테이너를 못 찾는다」).
@@ -239,7 +227,8 @@ cp apps/api/.env.example apps/api/.env
 #      DATABASE_URL=…<포트>/wb_<이름>                 ← 포트를 위와 같게
 #      TEST_DATABASE_URL=…<포트>/wb_<이름>_test       ← 주석 처리되어 있다. 주석을 푼다
 #      PORT=3002                                     ← 워크트리마다 다른 수
-#      WIREBOUND_SESSION_COOKIE_NAME=wb_session_3002           ← PORT 를 붙인다 — 에디터는 손댈 곳이 없다
+#      PUBLIC_URL=http://localhost:<에디터 포트>       ← 에디터를 여는 주소. vite 가 포트를 올려 떴으면 그 수다
+#    AUTH_SECRET 과 SECRET_ENCRYPTION_KEYS 도 채운다
 
 # 4. 이 워크트리의 컨테이너를 띄운다 — 이 디렉터리에서(또는 pnpm -C <워크트리> db …)
 pnpm db up -d
@@ -250,9 +239,9 @@ pnpm db port postgres 5432          # <포트> 를 찍어야 한다 — 종료 1
 pnpm db exec postgres psql -U wirebound -d postgres -c 'CREATE DATABASE wb_<이름>;'
 pnpm db exec postgres psql -U wirebound -d postgres -c 'CREATE DATABASE wb_<이름>_test;'
 
-# 6. 마이그레이션 — 계정도 여기서 만든다(「세우기」 절 5번과 같다)
-WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-비밀번호' \
-  pnpm --filter @wirebound/api migrate
+# 6. 마이그레이션과 첫 계정(「세우기」 절 5번과 같다)
+pnpm --filter @wirebound/api migrate
+pnpm --filter @wirebound/api server admin create me
 ```
 
 > **워크트리마다 DB 가 다르므로 계정도 워크트리마다 따로 만든다.** 옆 워크트리에서 만든
@@ -330,13 +319,13 @@ apps/api/.env에서 두 포트를 같게 수정하세요. 직접 설치한 Postg
 
 에디터를 안 열고 확인하고 싶을 때. 아래는 **이 기계에서 그대로 돌려 본 것**이다.
 
-**링크 없이는 계정을 못 만든다** — 가입은 관리자가 만든 초대 링크로만 된다(`apps/api/README.md` «계정 — …»). 첫 계정은 「세우기」 절 5번의 `migrate` 가 그 자리이고,
+**링크 없이는 계정을 못 만든다** — 가입은 관리자가 만든 초대 링크로만 된다(`apps/api/README.md` «계정 — …»). 첫 계정은 「세우기」 절 5번에서 만들고,
 아래는 **그렇게 만든 계정으로 로그인**해서 시작한다.
 
 ```bash
 B=http://127.0.0.1:3001
-curl -c /tmp/wb.txt -X POST $B/api/auth/login -H 'content-type: application/json' \
-  -d '{"email":"me@example.com","password":"고른-비밀번호"}'
+curl -c /tmp/wb.txt -X POST $B/api/auth/sign-in -H 'content-type: application/json' \
+  -H "origin: http://localhost:5173" -d '{"login":"me","password":"고른-비밀번호"}'   # origin 은 PUBLIC_URL 과 같아야 한다
 curl -b /tmp/wb.txt -X POST $B/api/projects -H 'content-type: application/json' \
   -d '{"name":"첫 설계서","slug":"first"}'
 ```
@@ -718,25 +707,18 @@ pnpm db exec postgres psql -U wirebound -d postgres -c 'CREATE DATABASE wireboun
 
 ### 6.6 에디터가 뜨는데 로그인이 안 된다 / 목록이 비어 있다
 
-**갈래 다섯이고 가르는 법이 다르다.** ⓞ · ⓐ · ⓑ · ⓓ 는 *"로그인이 안 된다"*이고 ⓒ 는
+**갈래 여섯이고 가르는 법이 다르다.** ⓞ · ⓐ · ⓑ · ⓓ · ⓔ 는 *"로그인이 안 된다"*이고 ⓒ 는
 *"로그인은 되는데 목록만 비어 있다"*이다.
 
-**ⓞ 그 계정이 애초에 없다.** **공개 가입 화면이 없으므로**
-첫 계정은 「세우기」 절 5번의 `migrate` 로만 생긴다(다른 사람은 그 뒤 관리자가 만든 초대 링크로 가입한다) — 그 걸음에서 환경변수를 안 준 사람은 **DB 에
-사용자가 0명**인 채로 로그인 화면을 보고 있다.
-
-**가르는 법.** `migrate` 를 돌린 터미널이 그때 무엇을 했는지 한 줄로 말했다:
-*"최초 계정을 만들지 않았습니다. 만들려면 다음을 설정하세요: WIREBOUND_SEED_USER_EMAIL, WIREBOUND_SEED_USER_PASSWORD"*. 그 줄을
-지나쳤으면 지금 다시 돌려도 된다(**이미 있는 계정은 안 건드린다**):
+**ⓞ 그 계정이 애초에 없다.** 첫 계정은 첫 설정 링크나 `admin create` 로만 생긴다(「세우기」 절 5번). 계정이 하나도 없는 서버는 뜰 때 API 터미널에
+첫 설정 링크를 찍는다 — 그 줄이 있으면 이 갈래다. 있는 계정은 이렇게 본다:
 
 ```bash
-WIREBOUND_SEED_USER_EMAIL=me@example.com WIREBOUND_SEED_USER_PASSWORD='고른-비밀번호' \
-  pnpm --filter @wirebound/api migrate
+pnpm --filter @wirebound/api server admin list
 ```
 
-**이 갈래는 아래 ⓑ 와 화면에서 똑같이 보인다** — 둘 다 *"이메일 또는 비밀번호가
-올바르지 않습니다"* 다(로그인은 *"없는 계정"* 과 *"틀린 비밀번호"* 를 구분하지 않는다 —
-설계서 「권한 모델」). 그래서 화면이 아니라 터미널에서 가른다.
+**이 갈래는 아래 ⓑ 와 화면에서 똑같이 보인다** — 로그인은 *"없는 계정"* 과 *"틀린 비밀번호"* 를 구분하지 않는다(설계서 「권한 모델」). 그래서
+화면이 아니라 터미널에서 가른다.
 
 **ⓐ API 서버가 안 떠 있다(또는 다른 포트에 떠 있다).** 프록시 대상은 `apps/api/.env`를
 따라가므로 **손으로 어긋나게 만들 수는 없지만**, `.env`를 고치고 **에디터를 다시 안 띄우면**
@@ -771,154 +753,27 @@ A 의 사용자를 돌려줬고 **B 의 API 는 그 로그인을 0 번 봤다.**
 사라진 것이 아니라 **다른 이름의 볼륨**에 있다(「컨테이너를 못 찾는다」 절의 ⓒ). **`사용 중인 DB:` 줄의
 `마이그레이션 N건` 이 0 이 아니면 이 갈래다** — 0 이면 서버가 아예 안 떴을 것이다.
 
-**ⓓ *"로그인 시도가 너무 많습니다. N분 뒤 다시 시도하세요."*.** 로그인은 시도 수를 센다 — 15분 안에 **한 계정이 10 번**, **한
-주소가 30 번** 넘게 시도하면 그 창이 지날 때까지 옳은 비밀번호도 429 다(규칙은 `apps/api/README.md` 「로그인 시도 제한」 절).
-틀린 비밀번호를 여러 번 친 사람 · 스크립트가 흔한 까닭이고, 남이 내 이메일로 틀리게 보내도 이 갈래다. 비밀번호를 바꾸는
-명령(「비밀번호를 잊었다」 절)은 이 기록을 안 지운다.
-**앞단 뒤에 띄웠는데 모두가 이 문장을 본다**면 `TRUST_PROXY` 를 안 적은 것이다(「앞단(리버스 프록시)이 지킬 조건」). 배포 compose 는
-`TRUST_PROXY` 를 스스로 짓는다 — 그 판이면 입구 앞 프록시를 `.env` 의 `TRUSTED_PROXIES` 에 안 적은 것이다(`docs/guides/deploy-docker.md` 「믿는 앞단」).
+**ⓓ 시도가 너무 많다고 나온다.** 로그인은 시도 수를 센다. 15분 뒤 저절로 풀린다(규칙은 `apps/api/README.md` 「로그인 시도 제한」 절). 로그인에
+성공했던 브라우저는 따로 세어 남의 실패로 막히지 않는다. 기다릴 수 없으면 API 를 다시 띄운다 — 기록은 메모리에 있다.
+**앞단 뒤에 띄웠는데 모두가 이 문장을 본다**면 `TRUST_PROXY` 를 안 적은 것이다(「앞단(리버스 프록시)이 지킬 조건」). 배포 compose 는 `TRUST_PROXY` 를
+스스로 짓는다 — 그때는 입구 앞 프록시를 `.env` 의 `TRUSTED_PROXIES` 에 안 적은 것이다(`docs/guides/deploy-docker.md` 「믿는 앞단」).
 
-**푸는 길은 셋이다 — 기다리기 · 명령 · api 재기동.** 기록은 api 의 메모리에 있다. 명령은 서버에 손이 닿는 사람이 **그 api 를 띄운
-루트(같은 `apps/api/.env` 의 `HOST` · `PORT`)에서 · 그 api 를 띄운 사용자 · 같은 환경(`XDG_RUNTIME_DIR` · `TMPDIR`)으로** 친다 —
-준 계정(또는 주소)의 기록만 걷는다. 재기동은 모두의 기록을 비운다(두드리는 쪽의 것까지).
-
-```bash
-pnpm --filter @wirebound/api unlock-login me@example.com
-```
-
-```
-로그인 제한을 해제할 api: HOST 127.0.0.1 · PORT 3001 (/var/folders/…/T/wirebound-501/api-127.0.0.1-3001.sock)
-계정 me@example.com — 최근 시도 10건을 삭제했습니다. 제한된 상태였습니다(그대로 두면 15분 뒤 해제됩니다)
-해제한 뒤에도 ‘로그인 시도가 너무 많습니다’가 나오면 그 사용자의 주소가 제한된 것입니다. --address <주소>로 해제하세요.
-```
-
-- **문장은 계정과 주소를 안 가른다.** 계정을 풀었는데 또 이 문장이면 그 사람의 주소(한 사무실이 한 주소로 나오는 판)가 30 번에
-  닿은 것이다 — `unlock-login --address 203.0.113.7`. IPv6 는 /64 로 묶어 세므로 그 안의 아무 주소나 주면 된다(출력이 센 키
-  `2001:db8:1:2::/64` 를 말한다). 둘을 한 번에 줘도 된다(`unlock-login me@example.com --address 203.0.113.7`).
-- **이메일은 로그인처럼 맞춘다**(대소문자) · **계정이 DB 에 있는지는 안 본다** — 기록의 키가 이메일 글자라서다. 기록이 없으면
-  `최근 시도가 없어 제한되지 않은 상태였습니다` 다(이메일을 잘못 쳤거나 이미 풀렸다).
-- **남이 아직 두드리고 있으면 곧 다시 막힌다** — 푼 것은 그 쪽에게도 한도만큼 다시 댈 자리를 준다. 푼 것이 두드리는 쪽의 답에
-  보이는 것(«누가 이 이메일을 풀었다»)도 이 명령의 대가다(`apps/api/src/auth/login-limit.ts` 머리말 «막힘을 푸는 명령»).
-- **여러 번 쳐도 결과가 같다**(두 번째는 0 건) — 끊겼거나 답을 못 받았으면 다시 친다.
-
-**풀지 않고 끝나는 갈래는 «변경한 것은 없습니다»를 말하고 종료 1 이다:**
-
-| 갈래 | 무엇이 보이나 |
-|---|---|
-| 이 기계에 그 `HOST` · `PORT` 의 api 가 없다 · 입구를 안 열었다 · api 와 환경이 갈렸다 | `api의 제한 해제용 소켓이 없습니다. …` — api 가 떠 있으면 그 기동 로그의 `로그인 제한 해제용 소켓을 열지 않습니다: …` 줄이 까닭(남의 디렉터리 · 남에게 열린 디렉터리 · 같은 `HOST` · `PORT` 의 다른 api 가 그 자리에서 듣고 있음 · 경로가 너무 김 · 자리에 디렉터리가 있음)을 말한다. 떠 있는 api 는 `로그인 제한 해제용 소켓: <경로>` 를 찍는다 — 명령의 첫 줄 경로와 견준다. 경로의 앞이 다르면 api 를 띄운 셸과 `XDG_RUNTIME_DIR` · `TMPDIR` 가 다른 것이다 |
-| 입구의 자리를 믿을 수 없다(공유 `/tmp` 에서 남이 `wirebound-<uid>` 를 먼저 만들었다 · 남에게 열림 · 심볼릭 링크 · 소켓이 아님 · 주인이 남) | `소켓의 위치를 신뢰할 수 없어 보내지 않았습니다. <까닭>` — 명령은 거기 붙지 않는다(이메일을 안 보낸다). api 도 같은 까닭으로 입구를 안 열었다. 그 디렉터리를 치우거나(남의 것이면 그 주인 · 관리자가) `XDG_RUNTIME_DIR` 가 있는 로그인 세션에서 api 와 명령을 함께 띄운다 |
-| api 가 죽고 소켓 파일만 남았다 | `api가 실행 중이 아닙니다(소켓 파일만 남아 있습니다)` — 다시 띄우면 기록은 비어 있고, 뜨는 api 가 그 파일을 지우고 연다 |
-| api 를 띄운 사용자가 아니다 | `소켓에 접근할 권한이 없습니다. api를 실행한 사용자로 다시 실행하세요` |
-| 이메일 · 주소 형식이 아니다 | `api가 거절했습니다(400): …` |
-| api 의 답에 보낸 키의 결과가 없다 | `api의 응답에 요청한 대상의 결과가 없어 제한이 해제됐는지 확인하지 못했습니다` — 그 자리에서 답한 것이 이 명령과 같은 판의 api 가 아니다 |
-| 인자가 어긋난다(대상 없음 · 이메일 둘 · 모르는 옵션) | 사용법 줄과 그 까닭 |
-
-**보낸 뒤 답을 잃으면 종료 1 이고 `제한이 해제됐는지 확인하지 못했습니다` 다** — 다시 친다. **Ctrl-C · 터미널을 닫아도 명령은 터미널을 안
-건드린다** — 비밀 값을 묻지 않아 표준입력을 안 읽고 원시 모드로 바꾸지 않는다. 명령 뒤에 붙여 넣은 줄은 명령이 끝난 뒤 셸이 다음
-명령으로 돌린다.
-
-> **재는 법** — 워크트리의 api 를 `pnpm start` 로 띄우고 틀린 로그인 10 번으로 계정을 막은 뒤(옳은 비밀번호 429), 대화형 셸을
-> pty 로 띄워 사람처럼 친다: zsh · bash 에 한 줄씩 친 판 · 명령과 뒤 줄(`echo AFTER-$((1+1))`)을 **한 번에 쓴 판 · 16바이트씩
-> 125ms 로 나눠 쓴 판 · 브래킷 붙여넣기 뒤 Enter** — 매 판 뒤 옳은 비밀번호가 200 이고 `AFTER-2` 가 명령 뒤에 돈다. Ctrl-C ·
-> 전경 그룹 SIGHUP 을 명령이 뜨는 중에 보낸 판은 429 그대로이고 뒤의 `stty -a` 가 `isig icrnl echo`, `read` 가 Enter 로 끝난다.
-> `--address 127.0.0.1`(서로 다른 이메일 30 번으로 주소를 막은 뒤) · api 를 정상 종료한 뒤(소켓 없음) · api 의 node 를 SIGKILL 한
-> 뒤(소켓 파일만 남음) · 남은 파일 위로 다시 띄운 뒤 · `pnpm dev` 의 tsx watch 가 다시 띄운 뒤를 같은 식으로 친다. 명령 쪽 값은
-> `apps/api/test/login-unlock.test.ts` 가 진짜 소켓으로 함께 잰다. **남이 자리를 먼저 차지한 판은 root 가 아니면 파일로 못 세우므로**
-> Linux 컨테이너(`node:22-slim`)에 비루트 사용자 둘을 만들어 잰다 — 다른 사용자가 `/tmp/wirebound-<uid>` 를 먼저 만들고(777 디렉터리 ·
-> 심볼릭 링크) 그 안에서 가짜 소켓으로 들을 때 api 는 입구를 안 열고 명령은 종료 1 로 끝나며 그 소켓이 받은 본문이 0 이어야 한다.
-> `XDG_RUNTIME_DIR` 를 준 판은 같은 선점 아래서도 풀린다.
+**ⓔ 웹은 되는데 `wireb login` 만 403 이다.** 공개 주소가 `https` 인데 앞단이 `https` 라고 넘긴 것을 믿지 않는 것이다. 위와 같은 값을 고친다.
 
 ### 6.7 비밀번호를 잊었다
 
-**잊은 비밀번호를 혼자 되찾는 길은 없다** — «계정 설정»의 «비밀번호 바꾸기»(`POST /api/auth/password`)는 지금
-비밀번호를 알아야 한다. 길은 둘이다 — **서비스 관리자가 재설정 링크를 만들어 건넨다**(24 시간 · 한 번 — `POST /api/admin/users/:userId/reset-links`,
-받은 사람이 `/reset/…` 을 열어 새 비밀번호를 정한다 · `apps/api/README.md` «계정 — …»), 또는 서버에 손이 닿는 사람이 명령 하나로 바꾼다
-(관리자가 없거나 관리자 자신이 잊었을 때) — **그 서버가 읽는
-`apps/api/.env` 가 있는 루트**(그 서버를 띄운 저장소나 워크트리)에서 친다. 명령은 그 `.env` 의 `DATABASE_URL` 로 붙고,
-첫 줄에 어느 DB 인지 말한다.
+길은 둘이다. 둘 다 24 시간 동안 한 번 쓰는 링크(`/recover#…`)를 만들고, 받은 사람이 그 링크에서 새 비밀번호를 정한다.
+
+- **서비스 관리자가** 관리자 화면의 사용자 목록에서 만들어 건넨다.
+- **서버에 손이 닿는 사람이** 명령으로 만든다 — 그 서버가 읽는 `apps/api/.env` 가 있는 루트에서 친다:
 
 ```bash
-pnpm --filter @wirebound/api reset-password me@example.com
+pnpm --filter @wirebound/api server admin reset-link me@example.com              # 이메일이나 사용자 이름
+pnpm --filter @wirebound/api server admin reset-link me@example.com --reset-2fa  # 인증 앱도 잃었으면
 ```
 
-```
-비밀번호 재설정 대상 DB: 127.0.0.1:5433/wirebound
-me@example.com 의 새 비밀번호(8–200자, 친 글자는 안 보인다):
-한 번 더:
-비밀번호를 변경했습니다: me@example.com. 로그인 세션 1개를 삭제했습니다.
-API 토큰(wireb login) 2개는 그대로 유지됩니다:
-  «설계서» (5e06dfcd-…) 2개: «CI», «노트북»
-이전 비밀번호가 유출됐으면 이 토큰도 폐기하세요. 새 비밀번호로 로그인해 ‘계정 설정’ 화면(/account)의 API 토큰에서 폐기합니다.
-```
-
-- **비밀번호는 명령이 터미널에서 숨겨 묻는다** — 인자 · 환경변수 · 파이프로는 안 받는다(셋 다 셸 기록이나 `ps` 에 남는
-  길이다). 표준입력이 터미널이 아니면 묻지 않고 끝난다. 해시도 명령 글자에 안 실린다.
-- **서버와 같은 규칙 · 같은 함수를 지난다** — 이메일은 서버처럼 소문자로 맞추고, 비밀번호는 정하는 규칙(완성형(NFC)으로 맞춘
-  판이 8–200자)을 먼저 지난다. 해시 비용도 서버의 `WIREBOUND_PASSWORD_SCRYPT_N` 이다. **완성형으로 맞춰 해시하므로** 한글을 조합형으로 쳐도
-  (붙여넣기 · 입력기에 따라 온다) 로그인이 받는다 — 맞추기 전에 정한 비밀번호도 그때 친 꼴 · 완성형 · 조합형으로 받는다.
-- **그 사람의 세션을 함께 지운다** — 옛 비밀번호로 로그인해 둔 브라우저는 다시 로그인해야 한다. 서버는 내리지 않아도 된다.
-- **`wireb login` 으로 받은 API 토큰은 지우지 않고 센다** — 프로젝트마다 이름 · id · 수와 토큰 이름을 찍는다(토큰 원문은
-  안 찍는다). **잊어서 바꾼 것이면 그대로 두면 된다** — 그 사람의 CLI 가 계속 돈다. 멤버가 아닌 프로젝트의 토큰은
-  `(지금은 멤버가 아니라 쓸 수 없지만, 다시 멤버가 되면 쓸 수 있습니다)` 가 붙는다. 제거가 그 프로젝트 토큰을 지우므로 이 줄은 그 전에
-  빠진 사람의 옛 행 · 경합에 남은 행에만 뜬다.
-
-**옛 비밀번호가 새어서 바꾼 것이면 토큰도 거둔다.** 세션만 지워서는 못 쫓아낸다 — 토큰은 세션으로 만들고 발급자의 역할을
-그대로 가지므로, 옛 비밀번호를 쥔 사람이 세션 하나로 멤버인 프로젝트마다 토큰을 남겼을 수 있다(재설정 뒤에도 그 토큰의
-요청은 200 이다). 명령은 «잊었다»와 «새었다»를 가르지 못해 거두는 것은 사람이 한다 — **새 비밀번호로 로그인해
-사이드바의 «계정»(`/account` — 에디터 안이면 머리의 `…` → «계정 설정»)의 «API 토큰» 절에서 «전부 폐기»를 누른다.** 그 절은 그 계정의 토큰을 **프로젝트를 가리지 않고**
-보여 준다 — 멤버에서 빠진 프로젝트의 토큰(지금은 404 지만 다시 멤버가 되면 사는 것)도 `멤버가 아닌 프로젝트 (<id>)` 로
-뜬다(그 프로젝트의 이름은 안 보인다 — 빠진 뒤의 이름이 새지 않게). 하나씩 거둘 수도 있고, 폐기는 두 번 누른다(확정). 자기
-CLI 의 토큰도 함께 거두므로 끝나면 `wireb login` 을 다시 한다.
-
-화면 없이 거두려면 같은 일을 하는 API 가 있다 — `GET /api/auth/tokens` · `DELETE /api/auth/tokens/<id>` ·
-`DELETE /api/auth/tokens`(전부). **세션으로만 부른다**(토큰으로 부르면 401 — 토큰으로 토큰을 거두지 않는다).
-계약은 `apps/api/README.md` 의 «API 토큰».
-
-> **재는 법** — 일회용 계정으로 옛 비밀번호 세션에서 토큰 셋을 만들고 → 명령으로 바꾸고(출력에 3개) → 그 토큰의
-> `GET /api/projects/<id>` 가 200 인지 → 독립 헤드리스 Chrome 에서 새 비밀번호로 로그인해 사이드바의 «계정»으로
-> 토큰 절을 열고 → «전부 폐기» → «토큰 전부 폐기 확정» → `토큰 3개를 폐기했습니다` · 그 토큰 401 × 3 · 화면에
-> `만든 API 토큰이 없습니다` 를 본다. 명령 쪽 값은 `apps/api/test/reset-password.test.ts` 가, 화면 · API 의 값은
-> `apps/web/test/routes/tokens.test.tsx` · `apps/api/test/my-tokens.test.ts` 가 함께 잰다.
-
-**바꾸지 않고 끝나는 갈래가 전부 «변경한 것은 없습니다»를 말하고 종료 코드가 0 이 아니다:**
-
-| 갈래 | 무엇이 보이나 |
-|---|---|
-| 그 이메일의 계정이 이 DB 에 없다 | `이 DB에 없는 계정입니다: …` — **비밀번호를 묻지도 않는다.** 다른 체크아웃의 DB 를 보고 있는지 첫 줄로 가른다(「에디터가 뜨는데 로그인이 안 된다」 절의 ⓞ · ⓑ) |
-| 빈 값 · 빈 줄에서 Ctrl-D | `비밀번호를 입력하지 않았습니다` |
-| Ctrl-C | `취소했습니다` · 종료 코드 130 |
-| 8자 미만 · 200자 초과 | `비밀번호는 8–200자여야 합니다(입력한 값은 N자)` — 둘째를 묻지 않는다. **글자 수는 완성형(NFC)으로 맞춘 판의 UTF-16 단위다** — 이모지 하나가 2자, 조합형 `ㅎ ㅏ ㄴ` 은 1자다 |
-| 두 번 친 값이 다르다 | `새 비밀번호가 서로 다릅니다` |
-| 인자가 둘 이상 | 이메일 둘이면 `이메일은 한 번에 하나만 받습니다`, 아니면 `인수는 이메일 하나만 받습니다 …` — 인자를 되찍지 않는다. 앞의 `--`(`reset-password -- me@example.com`)는 인자로 안 센다 |
-| DB 에 못 닿는다 · 쓰는 도중에 끊긴다 | `DB에서 계정을 조회하지 못했습니다(…)` · `DB에 저장하지 못했습니다(…)` — 커밋 전이라 아무것도 안 바뀌었다 |
-
-**DB 가 커밋에 답하지 못하면 종료 1 이고 `변경됐는지 확인하지 못했습니다` 다** — 커밋이 DB 에 닿았는지 명령이 모른다. 새 비밀번호로
-로그인해 보고, 안 되면 다시 친다.
-
-**통째로 붙여 넣어도 된다 — 물음이 뜨기 전에 다 도착하면.** 명령은 묻기 전에 **입력이 0.3초 동안 조용해질 때까지** 온 것을
-버리고 `(묻기 전에 입력한 N자는 무시했습니다)` 를 찍는다 — 명령 줄 뒤에 딸려 온 줄(빈 줄 · 주석 · 다음 명령)이 비밀번호로
-먹히지도, 명령으로 돌지도 않는다. 터미널이 붙여넣기를 조각으로 나눠 천천히 보내도(iTerm2 «Paste Slowly» — 16바이트씩
-125ms) 조각 사이가 0.3초보다 짧으면 통째로 버린다. **물음이 뜬 뒤에 도착한 것은 답이다** — 그때부터 온 줄은 비밀번호로
-읽힌다(두 번 치기 · 8자 하한이 대개 걸러 «변경한 것은 없습니다»로 끝난다).
-
-**물음이 뜨기 전에 친 글자는 화면에 보인다.** 명령이 뜨는 동안(`tsx` 기동 — 이 기계에서 Enter 부터 첫 줄까지 약 1.8초)은
-터미널이 아직 되비춤을 켠 채다 — 되비춤을 끄는 것은 명령의 코드이고 그 코드는 그 뒤에 돈다. 그 글자는 셸 기록에는 안 남고
-버려지지만(위) 화면 · 스크롤백에 남는다. **물음을 보고 친다.**
-
-> **재는 법** — 대화형 셸을 pty 로 띄워 사람처럼 친다(zsh · bash, 한 줄씩 친 판 · 명령과 뒤 줄들을 통째로 붙여 넣은 판을
-> **한 번에 쓴 판과 16바이트씩 125ms 로 나눠 쓴 판** · 물음 전에 글자당 80ms 로 미리 친 판 · Ctrl-D · Ctrl-C · 7자 · 두 값이
-> 다름 · 물음에서 전경 그룹에 SIGHUP(뒤에 `stty -a` 가 `isig icrnl` 이고 `read` 가 Enter 로 끝나야 한다) · 둘째 물음에서
-> 그 DB 컨테이너를 `docker stop`). 각 판 뒤에 DB 의 해시를 새 · 옛 비밀번호로 `verifyPassword` 하고 그 사람의 세션 수를
-> 센다. 셸 기록 파일과 둘째 물음에서 찍은 `ps -Eww -axo pid,command` 에서 비밀번호를 찾는다(없어야 한다). 바꾸지 않는
-> 갈래의 값은 `apps/api/test/reset-password.test.ts` 가 가짜 터미널로 함께 잰다.
-
-**`migrate` 를 새 비밀번호로 다시 돌려도 안 바뀐다** — 시딩은 이미 있는 이메일을 건너뛰고
-*"이미 있어 그대로 둡니다 … (비밀번호는 변경하지 않습니다)"* 를 찍는다(「세우기」 절 5번).
-
-**`users` 행을 지우고 다시 시딩하지 마라.** 그 사람이 코멘트 · 스냅샷 · 모듈을 남겼으면 FK 가
-막아 삭제가 실패하고(`violates foreign key constraint "comments_author_id_fkey"`), 남긴 것이 없어
-지워지면 **멤버십이 함께 지워진다** — 그 사람이 owner 였던 프로젝트는 멤버가 0 이 되고, 다시 시딩한
-계정의 목록은 빈다(이 기계에서 쟀다: 멤버 0 · `GET /api/projects` → `[]`).
+비밀번호를 정하면 그 사람의 세션은 모두 끊기고, `wireb login` 으로 받은 토큰은 그대로다. 옛 비밀번호가 유출됐으면 «계정 설정» 에서 토큰도 폐기한다.
+아무도 들어가지 못하면 `server admin create <사용자 이름>` 으로 새 관리자를 만든다.
 
 ### 6.8 카드를 캔버스로 끌어도 안 놓인다
 
@@ -1147,7 +1002,7 @@ pnpm test:browser  # 그 가운데 에디터를 실브라우저로 모는 판만
 
 ```bash
 # 저장소 뿌리에서
-cp .env.example .env      # POSTGRES_PASSWORD · WIREBOUND_SEED_USER_* 를 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
+cp .env.example .env      # POSTGRES_PASSWORD · PUBLIC_URL · AUTH_SECRET · SECRET_ENCRYPTION_KEYS 를 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
 docker compose up -d --build
 ```
 
@@ -1161,16 +1016,15 @@ docker compose up -d --build
 | 무엇 | 필요 | 안 하면 무엇이 보이나 (쟀다) |
 |---|---|---|
 | **Node ≥ 22.18** | `pnpm build` 의 tsdown 이 `tsdown.config.ts` 를 Node 의 타입 벗기기(`process.features.typescript` — 22.18 부터 기본)로 읽는다. 그것이 없으면 `unrun` 으로 읽으려 하는데 이 저장소에 없다 | 22.17 은 설치 0 · **빌드 1**(`Failed to import module "unrun"`) — api 가 `@wirebound/schema/dist` 를 못 찾아 안 뜬다. 22.18 · 24.10 은 빌드 0. 더 낮으면 먼저 다른 데서 죽는다 — 22.13 이하는 `corepack enable` 뒤 `pnpm` 이 `Cannot find matching keyid`(22.14 는 된다), 22.9 는 빌드가 `Cannot find module '@rolldown/binding-linux-arm64-gnu'`(바인딩의 `engines` 가 안 맞아 pnpm 이 조용히 건너뛴다), 22.8 은 `node: bad option: --env-file-if-exists=…` 로 모든 스크립트가 죽는다 |
-| **devDependencies 까지 설치** | `start` · `migrate` · `reset-password` · `unlock-login` 이 `tsx`(devDependency)로 돈다 — 내보내기 워커 스레드도 tsx 로더로 `.ts` 를 싣는다(`apps/api/src/services/export-worker.ts` 의 `tsxEsmLoader`) | `pnpm install --prod` 뒤 `pnpm --filter @wirebound/api start` → `sh: 1: tsx: not found` |
+| **devDependencies 까지 설치** | `start` · `migrate` · `server` 가 `tsx`(devDependency)로 돈다 — 내보내기 워커 스레드도 tsx 로더로 `.ts` 를 싣는다(`apps/api/src/services/export-worker.ts` 의 `tsxEsmLoader`) | `pnpm install --prod` 뒤 `pnpm --filter @wirebound/api start` → `sh: 1: tsx: not found` |
 | **`pnpm build`** | 「테스트는 통과하는데 서버만 안 뜬다」 절과 같은 까닭 | — |
 | **`HOST=0.0.0.0`** | 기본값이 `127.0.0.1` 이다 | 컨테이너 포트를 열어도 **밖에서 안 닿는다**(호스트 `curl` 000 · 컨테이너 안 200) |
 | **마이그레이션을 먼저** | api 는 뜰 때 마이그레이션을 올리지 않는다 — 코드가 아는 것과 견주기만 한다(`apps/api/src/db/schema-version.ts`) | **뒤처진 DB 면 안 뜬다** — 종료 1 · 한 줄(`이 DB에 적용하지 않은 마이그레이션이 있습니다(… · 미적용: 0015-…). 적용한 뒤 서버를 시작하세요: pnpm --filter @wirebound/api migrate`). 빈 DB 도 안 뜬다(「띄우기」 절). 코드가 모르는 것이 올라간 DB(더 새 코드가 올렸다)면 경고 한 줄을 찍고 뜬다. **순서: `migrate` → 새 api** — compose 의 `migrate` 서비스가 그 순서다 |
-| **`NODE_ENV=production` 이면 TLS** — 앞에 선 프록시가 끝낸다 | 세션 쿠키에 `Secure` 가 붙는다(`apps/api/src/auth/plugin.ts`) | http 로 연 화면에서 **로그인 200 인데 바로 다음 `/api/auth/me` 가 401** — 브라우저가 쿠키를 안 받는다(쿠키 0). `http://127.0.0.1` 은 Chrome 이 안전한 출처로 봐 된다 — **그래서 로컬에서는 안 보인다.** 헤드리스 Chrome 에 `--host-resolver-rules=MAP wb.test 127.0.0.1` 로 `http://wb.test` 를 열어 쟀다. `development` 면 둘 다 200 |
+| **`PUBLIC_URL` 이 `https` 면 TLS** — 앞에 선 프록시가 끝낸다 | 세션 쿠키에 `Secure` 가 붙고, 암호화되지 않은 연결로 온 로그인을 거절한다(`@sillplate/auth`) | 프록시가 `https` 라고 넘긴 것을 api 가 믿지 않으면 웹은 되고 `wireb login` 은 403 이다 — `docs/guides/deploy-docker.md` 「믿는 앞단」 |
 | **PID 1 아래의 node 가 신호를 받는다** — pnpm 을 거치지 않는다 | `pnpm` 을 거치면 `SIGTERM` 이 서버의 정상 종료에 안 닿는다. 이미지는 `node --import tsx src/main.ts` 다 — tsx CLI 가 아니라서 부모 감시(`apps/api/src/shutdown.ts` 의 `launchedByTsxCli`)는 안 돈다 | `docker stop` 에 종료 코드 1(`--init` 이면 143) · «종료합니다» 줄 0 · **도는 요청이 소켓째 끊긴다**(`UND_ERR_SOCKET`) |
 | **init 을 둔다** — 이미지의 PID 1 은 `tini` | chromium 이 남긴 자식을 node 가 안 거둔다 | node 가 PID 1 이면 pptx 그림 한 번마다 `headless_shell` **좀비가 둘씩 쌓인다**(5번 → 10). tini 면 0 |
 | **터미널 밖에서 띄운다**(compose · 서비스 관리자) — `nohup` 으로는 창 닫기에서 못 지킨다 | api 는 `SIGHUP` 을 «닫아라»로 받는다(`apps/api/README.md` 「끄기」 절) — `nohup` 이 건 무시를 그 처리기가 덮는다 | macOS pty 의 bash 에서 `nohup node --import tsx src/main.ts > log 2>&1 &`(`nohup pnpm start` 도) 뒤 창(pty master)을 닫으면 «SIGHUP 수신. 서버를 종료합니다»로 끝난다 |
 | **끄는 쪽의 한도가 api 의 한도보다 길다** | `SIGTERM` 을 받은 api 는 도는 요청(그리던 pptx 포함)을 끝까지 답하고 끝낸다 — 한도 30s(`apps/api/README.md` 「끄기」 절). 배포 compose 는 api · web 의 `stop_grace_period` 를 40s 로 둔다(기본 10s) | 끄는 쪽의 한도가 먼저 오면 그 뒤는 SIGKILL 이라 도는 응답이 끊긴다. 브라우저는 안 남는다 |
-| **로그인 막힘을 푸는 명령은 api 가 든 그 컨테이너 · 그 사용자로** | 명령은 api 의 유닉스 소켓(`<바탕>/wirebound-<uid>/api-<HOST>-<PORT>.sock` — 바탕은 `XDG_RUNTIME_DIR`, 없으면 `TMPDIR` · `/tmp`)으로 보낸다(`apps/api/src/auth/unlock-socket.ts` 머리말). 이미지에서는 `/tmp/wirebound-1000/api-0.0.0.0-3001.sock` 이다 — `/tmp` 는 `node` 가 쓸 수 있고, `HOST` · `PORT` 는 이미지의 `ENV` 라 `docker compose exec` 셸도 같은 값을 본다. api 기동 로그의 `로그인 제한 해제용 소켓: <경로>` 줄이 그 자리다 | 다른 사용자(`exec -u root`) · 다른 컨테이너(`run --rm api …`) · 다른 `HOST`(`exec -e HOST=127.0.0.1`)로 치면 `api의 제한 해제용 소켓이 없습니다. …` · 종료 1 · 아무것도 안 바뀐다 |
 | **로그는 표준출력** | api 는 표준출력에 pino JSON 을 쓴다. compose 는 json-file 드라이버에 20MB × 5 로 돌린다 — 안 돌리면 서버 디스크를 다 먹는다. api 는 로그를 못 써도 멈추지 않는다(`apps/api/src/log-destination.ts`) | — |
 
 Node 판을 재는 법 — 저장소 뿌리에서 `git archive HEAD | docker run -i --rm node:<판>-slim sh -c 'mkdir /app && cd /app && tar xf - &&
@@ -1223,7 +1077,7 @@ compose 가 여는 포트 — 있으면 접속 문자열과 포트가 맞는지 
 | **WS 유휴 제한이 25초보다 길다** | 에디터가 25초마다 `ping` 한다(`apps/web/src/realtime/connection.ts` 의 `DEFAULT_HEARTBEAT_MS`) | 둘 다. 상류 응답을 기다리는 제한을 두면 가장 긴 내보내기보다 길게 둔다(장 수에 비례한다 — `apps/api/README.md` 「화면 이미지를 그리는 조건」) |
 | **클라이언트의 끊음을 상류로 전한다** | 사용자가 창을 닫거나 형식을 바꾸면 api 가 그 일을 버려야 칸이 돌아온다. **이미 브라우저에 넘긴 그리기는 끝까지 돌고 버려진다**(`apps/api/src/services/export-worker.ts` 머리말 «칸이 둘이다») | 둘 다. 입구는 Caddy 의 기본값이 전한다 |
 | **상류 keep-alive 유휴가 72초보다 짧다** | Fastify 의 `keepAliveTimeout` 기본값이 72s 다(`apps/api/src/app.ts` 의 닫기 주석) — 앞단이 상류 연결을 그보다 오래 두고 다시 쓰면 api 가 막 닫은 연결에 요청을 실을 수 있다 | 입구(api 의 바로 앞). `keepalive 60s` 로 둔다 — 값은 `apps/api/build-test/deploy-compose.test.ts` 가 잰다. 경주 자체는 안 쟀다 |
-| **api 는 바로 앞단 하나만 믿고, 그 앞단은 `X-Forwarded-For` 를 포트 없는 클라이언트 주소 하나로 넘긴다** — 클라이언트가 닿는 대역은 믿지 않는다 | 로그인 시도 제한이 요청의 주소로 센다(`apps/api/README.md` 「로그인 시도 제한」 절) — 안 지키면 모두가 앞단 하나의 주소로 세어 제한이 서버 전체에 한 벌로 걸리거나, 클라이언트가 지은 주소가 키가 된다. api 는 머리를 **오른쪽 끝부터** 읽어 믿는 앞단이 아닌 첫 항목을 주소로 삼는다. 포트가 붙으면 떼고 IP 가 아니면 앞단의 주소로 센다(`apps/api/src/auth/login-limit.ts` 의 `addressKey`) | api 의 `TRUST_PROXY` = 입구의 고정 주소(`EDGE_IP`). 입구는 `TRUSTED_PROXIES` 의 프록시에게서만 머리를 이어받아 오른쪽부터 고른 주소 하나로 새로 적는다(비우면 머리를 버리고 소켓 주소). 프록시는 받은 머리에 덧붙이거나 새로 적는다 — 그대로 넘기지 않는다. 잰 값은 `docs/guides/deploy-docker.md` 「믿는 앞단」 · 「잰 값」 |
+| **api 는 바로 앞단 하나만 믿고, 그 앞단은 `X-Forwarded-For` 를 포트 없는 클라이언트 주소 하나로 넘긴다** — 클라이언트가 닿는 대역은 믿지 않는다 | 로그인 시도 제한이 요청의 주소로 센다(`apps/api/README.md` 「로그인 시도 제한」 절) — 안 지키면 모두가 앞단 하나의 주소로 세어 제한이 서버 전체에 한 벌로 걸리거나, 클라이언트가 지은 주소가 키가 된다. api 는 머리를 **오른쪽 끝부터** 읽어 믿는 앞단이 아닌 첫 항목을 주소로 삼는다. `X-Forwarded-Proto` 도 같은 값으로 믿는다 | api 의 `TRUST_PROXY` = 입구의 고정 주소(`EDGE_IP`). 입구는 `TRUSTED_PROXIES` 의 프록시에게서만 머리를 이어받아 오른쪽부터 고른 주소 하나로 새로 적는다(비우면 머리를 버리고 소켓 주소). 프록시는 받은 머리에 덧붙이거나 새로 적는다 — 그대로 넘기지 않는다. 잰 값은 `docs/guides/deploy-docker.md` 「믿는 앞단」 · 「잰 값」 |
 | **맨 앞의 프록시가 클라이언트의 진짜 주소를 본다** | 맨 앞이 보는 주소가 하나면 위 줄을 지켜도 모두가 한 주소다 | 각자의 프록시. 이 기계(Colima)의 게시 포트로는 못 지켰다 — 그 가이드의 「이 문서가 안 잰 것」 |
 | 본문 크기 | — | Caddy 문서상 기본 상한이 없다 — api 의 `bodyLimit`(1MiB)이 413 을 낸다. nginx 의 기본 `client_max_body_size 1m` 은 api 의 상한과 같다 |
 | 끄는 동안 도는 응답 | compose 는 web 을 api 보다 먼저 끈다 | 입구. `grace_period 35s` — api 의 30s 보다 길고 web 의 `stop_grace_period` 40s 보다 짧다(`deploy-compose.test.ts` 가 잰다) |

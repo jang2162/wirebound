@@ -5,7 +5,7 @@
 import { DEFAULT_ORG_ID } from '../src/tenant'
 import { describe, expect, it } from 'vitest'
 import { CODE_GROUPS_MAX, CODE_ITEMS_MAX } from '@wirebound/schema'
-import { addMember, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createProject, signup, withApi, type TestContext } from './helpers'
 
 async function fixture(ctx: TestContext) {
   const owner = await signup(ctx)
@@ -17,8 +17,7 @@ async function fixture(ctx: TestContext) {
   await addMember(ctx, project.id, viewer.user.id, 'viewer')
   const base = `/api/projects/${project.id}/codes`
   const as =
-    (who: { cookie: { wb_session: string } }) =>
-    (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: Record<string, unknown>) =>
+    (who: { cookie: AuthCookie }) => (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: Record<string, unknown>) =>
       ctx.app.inject({ method, url: `${base}${url}`, cookies: who.cookie, ...(payload === undefined ? {} : { payload }) })
   return { project, base, owner: as(owner), editor: as(editor), viewer: as(viewer), outsider: as(outsider) }
 }

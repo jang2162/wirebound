@@ -9,7 +9,7 @@
 import { strFromU8, unzipSync } from 'fflate'
 import type { PageDocument } from '@wirebound/schema'
 import { describe, expect, it } from 'vitest'
-import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 function subpage(rootId: string, label: string): PageDocument {
   return {
@@ -19,7 +19,7 @@ function subpage(rootId: string, label: string): PageDocument {
   } as PageDocument
 }
 
-async function putSchema(ctx: TestContext, cookie: { wb_session: string }, projectId: string, pageId: string, schema: PageDocument) {
+async function putSchema(ctx: TestContext, cookie: AuthCookie, projectId: string, pageId: string, schema: PageDocument) {
   const res = await ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,
@@ -50,7 +50,7 @@ async function fixture(ctx: TestContext) {
   return { cookie: user.cookie, projectId: project.id, menuId: menu.id, listId: list.id, detailId: detail.id }
 }
 
-async function zipOf(ctx: TestContext, cookie: { wb_session: string }, projectId: string, format: 'html' | 'pptx') {
+async function zipOf(ctx: TestContext, cookie: AuthCookie, projectId: string, format: 'html' | 'pptx') {
   const res = await ctx.app.inject({ method: 'GET', url: `/api/projects/${projectId}/export?format=${format}`, cookies: cookie })
   expect(res.statusCode).toBe(200)
   return unzipSync(new Uint8Array(res.rawPayload))

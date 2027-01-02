@@ -20,6 +20,7 @@ import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withTransaction } from '../src/db/tx'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -99,10 +100,10 @@ describe('membership-changed — 누구에게 가나', () => {
   it('역할이 바뀐 사람의 연결 전부가 받고, 룸의 다른 사람은 안 받는다 — 역할 값은 안 싣는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const tabA = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie.wb_session))
-      const tabB = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie.wb_session))
-      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const viewerTab = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie.wb_session))
+      const tabA = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie[SESSION_COOKIE]))
+      const tabB = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie[SESSION_COOKIE]))
+      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const viewerTab = track(await joinRoom(ctx.port, fx.project.id, fx.onlooker.cookie[SESSION_COOKIE]))
 
       expect(await setRole(ctx, fx, fx.target.user.id, 'viewer')).toBe(200)
 
@@ -121,7 +122,7 @@ describe('membership-changed — 누구에게 가나', () => {
   it('거절된 변경(마지막 owner 강등 409)은 아무에게도 안 간다 — 알림은 커밋 뒤다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       expect(await setRole(ctx, fx, fx.owner.user.id, 'editor')).toBe(409)
 
@@ -141,8 +142,8 @@ describe('바뀌는 순간의 잠금과 연결', () => {
   it('강등이 그 사람의 잠금을 놓는다 — 잠금을 쥘 수 있는 역할(owner)로 바뀌면 그대로다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie.wb_session))
-      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie[SESSION_COOKIE]))
+      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       targetTab.send(lockFrame(fx.page.id, 'n_card'))
       await locksWith(ownerTab, 'n_card')
@@ -167,8 +168,8 @@ describe('바뀌는 순간의 잠금과 연결', () => {
   it('제거는 알리고 그 사람의 잠금을 놓는다 — 연결은 방송 때의 회수로 닫힌다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie.wb_session))
-      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie[SESSION_COOKIE]))
+      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       targetTab.send(lockFrame(fx.page.id, 'n_card'))
       await locksWith(ownerTab, 'n_card')
@@ -193,7 +194,7 @@ describe('바뀌는 순간의 잠금과 연결', () => {
   it('제거 뒤 그 연결이 ping 을 보내도 줄 선 편집은 404 를 받은 뒤 닫힌다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie.wb_session))
+      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie[SESSION_COOKIE]))
       const put = await ctx.app.inject({
         method: 'PUT',
         url: `/api/projects/${fx.project.id}/pages/${fx.page.id}/schema`,
@@ -256,8 +257,8 @@ describe('바뀌는 순간의 잠금과 연결', () => {
   it('잠금을 쥔 채 제거돼도 줄 선 편집은 404 를 받은 뒤 닫힌다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie.wb_session))
-      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie[SESSION_COOKIE]))
+      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       const put = await ctx.app.inject({
         method: 'PUT',
         url: `/api/projects/${fx.project.id}/pages/${fx.page.id}/schema`,
@@ -333,8 +334,8 @@ describe('자격을 본 뒤 hold 전에 끼는 강등', () => {
   it('강등이 그 창에 끼면 `lock` 프레임은 잡지 않는다 — 대조: 끼지 않으면 잡는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie.wb_session))
-      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie[SESSION_COOKIE]))
+      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       const { broadcast, locks } = ctx.app.realtime
       const real = broadcast.stillAllowed
@@ -396,8 +397,8 @@ describe('자격을 본 뒤 hold 전에 끼는 강등', () => {
   it('editor → owner · 같은 역할의 PATCH 가 그 창에 끼어도 하트비트는 쥔 잠금을 놓지 않는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie.wb_session))
-      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const targetTab = track(await joinRoom(ctx.port, fx.project.id, fx.target.cookie[SESSION_COOKIE]))
+      const ownerTab = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       targetTab.send(lockFrame(fx.page.id, 'n_card'))
       await locksWith(ownerTab, 'n_card')
 

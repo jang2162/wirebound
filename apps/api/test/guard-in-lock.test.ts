@@ -34,12 +34,13 @@
  * 삭제의 CASCADE 와 고리를 안 만드는지(프로젝트 행 → 자기 행 → 멤버 행)를 다섯 판(E4 · E5 · E6 · E8 · E9)으로, 코멘트 수정이 코멘트 행을
  * 지우는 두 쓰기 · 역할 변경과 3자 고리를 안 만드는지(프로젝트 행 → 페이지 행 → 멤버 행 → 코멘트 행)를 두 판(F3 · F3′)으로 잰다.
  */
-import { DEFAULT_ORG_ID } from '../src/tenant'
+import { randomUUID } from 'node:crypto'
+import { createTenants, DEFAULT_ORG_ID, type Tenant } from '../src/tenant'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import type { RegisteredRoute } from '../src/app'
 import { withTransaction, type DbHandle } from '../src/db/tx'
-import { findMembership } from '../src/auth/roles'
+import { findMembership, recheckAtCommit } from '../src/auth/roles'
 import { lockOwnerIds, updateMemberRole } from '../src/repos/members'
 import { insertMenuNode } from '../src/repos/menu'
 import { lockPageForEdit } from '../src/repos/pages'
@@ -47,6 +48,8 @@ import { lockProjectTree } from '../src/repos/projects'
 import { lockProjectForRestore } from '../src/repos/snapshots'
 import { MIN_ROLE_FOR_FRAME } from '../src/ws/protocol'
 import {
+  SESSION_COOKIE,
+  getAppDb,
   addMember,
   createMenuNode,
   createPage,
@@ -60,6 +63,7 @@ import {
   withRealApi,
   type RealApiContext,
   type SignedUpUser,
+  sessionIdOf,
 } from './helpers'
 import { joinRoom, type WsProbe } from './ws-client'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
@@ -405,7 +409,7 @@ const PROBES: Probe[] = [
     bobRole: 'editor',
     lockPage: (fx) => fx.pageId,
     prepare: async (ctx, fx) => {
-      const socket = await joinRoom(ctx.port, fx.projectId, fx.bob.cookie.wb_session)
+      const socket = await joinRoom(ctx.port, fx.projectId, fx.bob.cookie[SESSION_COOKIE])
       // 참가 알림의 자격 확인이 끝난 뒤여야 한다 — `ws-patch.test.ts`의 `settleJoin`과 같은 이유.
       await socket.waitFor('presence')
       return { socket }
@@ -505,7 +509,7 @@ async function holdPageLock(projectId: string, pageId: string): Promise<{ releas
 }
 
 /** 쓰기가 잠금에 쥐인 동안 밥에게 일어나는 것 — 권한이 줄거나(`role` · `member`) 요청의 자격이 죽는다(`logout` · `revoke`). */
-type Demotion = 'role' | 'member' | 'logout' | 'revoke' | 'expire'
+type Demotion = 'role' | 'member' | 'logout' | 'revoke'
 
 /**
  * 앨리스가 밥을 **API 로** 내린다 — 역할 한 단계(editor → viewer · owner → editor) 또는 멤버에서 뺀다. `logout` · `revoke`는
@@ -514,15 +518,6 @@ type Demotion = 'role' | 'member' | 'logout' | 'revoke' | 'expire'
  */
 async function demote(ctx: RealApiContext, fx: Fx, bobRole: BobRole, kind: Demotion): Promise<number> {
   const url = `/api/projects/${fx.projectId}/members/${fx.bob.user.id}`
-  if (kind === 'expire') {
-    // **세션의 수명이 잠금을 기다리는 동안 다한다** — 만료 시각을 곧(200ms 뒤)으로 당기고 그 시각이 지날 때까지 기다린다. 쓰기의
-    // 트랜잭션은 그보다 **먼저** 열렸다 — 그 트랜잭션의 `now()`로 보면 아직 산 세션이다. 답할 상태 코드가 없는 일이라 0 이다.
-    await sql`update sessions set expires_at = clock_timestamp() + interval '200 milliseconds' where user_id = ${fx.bob.user.id}`.execute(
-      db,
-    )
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    return 0
-  }
   if (kind === 'logout') {
     return (await ctx.app.inject({ method: 'POST', url: '/api/auth/logout', cookies: fx.bob.cookie })).statusCode
   }
@@ -609,7 +604,7 @@ async function runHeld(ctx: RealApiContext, probe: Probe, kind: Demotion | null)
  * 가드가 같은 판에서 내는 것 — 역할이 모자라면 403, 멤버가 아니면 404(`requireProjectRole`의 표), 자격이 죽었으면 401
  * (`projectGuard`의 «로그인하지 않았으면»).
  */
-const REFUSED: Record<Demotion, number> = { role: 403, member: 404, logout: 401, revoke: 401, expire: 401 }
+const REFUSED: Record<Demotion, number> = { role: 403, member: 404, logout: 401, revoke: 401 }
 
 describe('페이지 잠금에 쥐인 쓰기 — 커밋 순간의 권한으로 판정한다', () => {
   for (const probe of PROBES) {
@@ -728,54 +723,51 @@ describe('토큰 요청도 커밋 순간의 권한으로 판정한다', () => {
 })
 
 /**
- * **자격이 잠금을 기다리는 동안 죽으면 401 — 가드가 로그인하지 않은 요청에 내는 값이다.** 가드는 자격(세션 · 토큰)을 핸들러 앞에서
- * 한 번 본다. 쓰기가 잠금에 쥐인 동안 그 사람이 로그아웃하거나 토큰을 폐기해도 역할 · 멤버십은 그대로라, 재확인이 멤버 행만
- * 보면 풀린 뒤 **죽은 자격으로 커밋된다.** 그래서 재확인이 같은 트랜잭션에서 요청의 세션 · 토큰 행도 본다
- * (`auth/roles.ts`의 `recheckAtCommit` — REST 와 WS 가 같은 함수다).
+ * **자격은 커밋할 때까지 산 것이다.** 가드는 자격(세션 · 토큰)을 핸들러 앞에서 한 번 본다. 쓰기가 잠금에 쥐인 동안 그 사람이 로그아웃하거나
+ * 토큰을 폐기해도 역할 · 멤버십은 그대로라, 재확인이 멤버 행만 보면 풀린 뒤 **죽은 자격으로 커밋된다.**
  *
- * **로그아웃 · 폐기는 쓰기의 잠금 대기에 막히지 않는다** — 쓰기는 재확인 **전**이라 그 행을 아직 안 쥐었다(`…WhileHeld`).
- * 재확인이 그 행을 잡는 것은 커밋까지다(`FOR KEY SHARE` — 로그아웃의 `DELETE`와만 부딪힌다).
+ * - **세션** — 트랜잭션을 여는 순간부터 붙든다(`tenant.ts` 의 `holding`). 로그아웃이 이 쓰기를 기다린다: 쓰기가 커밋된 다음에 204 다.
+ * - **토큰** — 재확인에서 잡는다(`tokenIsLive` — `FOR KEY SHARE`). 그 전의 폐기는 안 기다리고, 이 쓰기가 401 이다.
  *
- * 세 판은 자격이 사는 자리가 갈린다 — 요청의 쿠키(REST) · 연결이 든 세션(WS) · 토큰. 대조(자격이 살아 있으면 커밋)는 표의 같은 판이
- * 소유한다(`코멘트 게시 (번호를 붙인다 …)` · `WS patch 프레임` · 위 `토큰 요청도 …`의 대조).
+ * 세션의 두 판은 자격이 사는 자리가 갈린다 — 요청의 쿠키(REST) · 연결이 든 세션(WS).
  */
-describe('자격이 잠금을 기다리는 동안 죽으면 401 — 커밋 순간에 세션 · 토큰도 본다', () => {
-  for (const [label, kind] of [
-    [BARE_COMMENT, 'logout'],
-    [WS_PATCH, 'logout'],
-  ] as const) {
-    it(`${label}: 잠금에 쥐인 채 로그아웃하면 풀린 뒤 401 — 아무것도 안 바뀐다`, async () => {
-      await withRealApi(async (ctx) => {
-        const outcome = await runHeld(ctx, probeLabeled(label), kind)
-        expect(outcome.demotedWhileHeld, '로그아웃이 쓰기의 잠금 대기에 막혔다').toBe(true)
-        expect(outcome.demotionStatus).toBe(204)
-        expect(outcome.status, outcome.body).toBe(REFUSED[kind])
-        expect(outcome.after).toEqual(outcome.before)
-      })
-    }, 60_000)
-  }
-
-  /**
-   * **세션의 수명(TTL)이 잠금을 기다리는 동안 다해도 401 이다.** 만료는 행을 지우지 않는다 — 시각이 지날 뿐이다. 생사의
-   * 술어(`sessionIsLive`)가 트랜잭션 안의 `now()`로 보면 그것은 **트랜잭션이 열린 시각**(잠금 대기 전)이라 이미 지난 만료를
-   * 산 것으로 읽고 커밋한다. 혼자 죽는 변조: `sessionIsLive`의 시각을 `statement_timestamp()`에서 `now()`로 되돌린다.
-   */
+describe('자격이 잠금을 기다리는 동안 — 로그아웃은 그 쓰기를 기다리고, 폐기된 토큰의 쓰기는 401', () => {
   for (const label of [BARE_COMMENT, WS_PATCH] as const) {
-    it(`${label}: 잠금에 쥐인 채 세션 만료 시각이 지나면 풀린 뒤 401 — 아무것도 안 바뀐다`, async () => {
+    it(`${label}: 잠금에 쥐인 채 로그아웃하면 로그아웃이 기다린다 — 커밋된 다음에 204`, async () => {
       await withRealApi(async (ctx) => {
-        const outcome = await runHeld(ctx, probeLabeled(label), 'expire')
-        expect(outcome.demotedWhileHeld).toBe(true)
-        expect(outcome.status, outcome.body).toBe(REFUSED.expire)
-        expect(outcome.after).toEqual(outcome.before)
+        const outcome = await runHeld(ctx, probeLabeled(label), 'logout')
+        expect(outcome.demotedWhileHeld, '로그아웃이 도는 쓰기를 앞질렀다').toBe(false)
+        expect(outcome.status, outcome.body).toBeLessThan(300)
+        expect(outcome.demotionStatus).toBe(204)
+        expect(outcome.after).not.toEqual(outcome.before)
       })
     }, 60_000)
   }
 
+  /** 라우트가 세션을 붙들지 않고 재확인까지 오면 커밋하지 않는다 — 새 라우트가 빠뜨려도 조용히 저장되지 않는다. */
+  it('세션을 붙들지 않은 트랜잭션의 재확인은 던진다 — 아무것도 안 바뀐다', async () => {
+    await withRealApi(async (ctx) => {
+      const fx = await fixture(ctx, 'editor')
+      const credential = { kind: 'session' as const, id: await sessionIdOf(db, fx.bob.cookie) }
+      const tenant = createTenants(getAppDb(), 'roles', ctx.app.logins.hold)(DEFAULT_ORG_ID)
+      const write = (on: Tenant) =>
+        on.run(async (trx) => {
+          await trx.updateTable('projects').set({ description: '빠뜨린 저장' }).where('id', '=', fx.projectId).execute()
+          await recheckAtCommit(trx, { projectId: fx.projectId, userId: fx.bob.user.id, min: 'editor', scopeProjectId: null, credential })
+        })
+      await expect(write(tenant)).rejects.toThrow('요청한 세션을 붙들지 않은 트랜잭션')
+      await expect(write(tenant.holding(randomUUID()))).rejects.toMatchObject({ status: 401 })
+      const described = async () =>
+        (await db.selectFrom('projects').select('description').where('id', '=', fx.projectId).executeTakeFirstOrThrow()).description
+      expect(await described()).not.toBe('빠뜨린 저장')
+      await write(tenant.holding(credential.id))
+      expect(await described()).toBe('빠뜨린 저장')
+    })
+  }, 60_000)
+
   /**
-   * **재확인 뒤의 로그아웃은 이 커밋을 기다린다** — 재확인이 세션 행을 `FOR KEY SHARE`로 잡는 까닭이다. 재확인 뒤에 기다림이
-   * 남는 쓰기는 코멘트 수정이다(프로젝트 행 → 페이지 행 → 재확인 → 코멘트 행 — `routes/comments.ts`). 코멘트 행을 쥔 채 밥의
-   * 수정을 세우고 밥이 로그아웃하면: 잡으면 로그아웃이 수정의 커밋까지 서고(수정 200 이 먼저), 안 잡으면 로그아웃 204 가 먼저
-   * 끝나고 **그 뒤에 죽은 세션의 수정이 커밋된다.** 혼자 죽는 변조: `sessionIsLive`의 `'key-share'` 갈래가 행을 안 잡는다.
+   * **재확인 뒤에 기다림이 남는 쓰기도 같다** — 코멘트 수정이다(프로젝트 행 → 페이지 행 → 재확인 → 코멘트 행 — `routes/comments.ts`).
+   * 혼자 죽는 변조: 꾸러미의 `holdSession` 이 `FOR KEY SHARE` 를 안 건다.
    */
   it('재확인을 지나 코멘트 행에 선 수정 — 그동안의 로그아웃은 그 커밋을 기다린다(수정 200 → 로그아웃 204)', async () => {
     await withRealApi(async (ctx) => {
@@ -2903,8 +2895,7 @@ describe('프로젝트 잠금에 쥐인 쓰기 — 커밋 순간의 권한으로
 const NOT_LOCKED: Record<string, string> = {
   'POST /api/auth/login': '프로젝트 밖 — 세션 행만 쓴다',
   'POST /api/auth/logout': '프로젝트 밖 — 세션 행만 지운다',
-  'POST /api/auth/password':
-    '프로젝트 밖 — 사용자 행의 `password_hash` 를 고치고(`NO KEY UPDATE` — FK 의 `KEY SHARE` 와 안 부딪힌다) 같은 사람의 다른 세션 행을 지운다. 페이지 · 복원 · 트리 · 프로젝트 삭제(CASCADE) 뒤에서 안 선다. 같은 사람의 다른 세션이 낸 쓰기가 재확인(`KEY SHARE`)부터 커밋까지 그 세션 행을 쥔 동안은 선다 — 그 쓰기의 커밋까지다',
+  'POST /api/auth/password': '프로젝트 밖 — 늘 409 다(열어 둔 0.3 의 화면)',
   'POST /api/projects': '새 프로젝트 — 남이 쥘 수 있는 행이 아직 없다',
   'PATCH /api/projects/:projectId/members/:userId':
     '멤버 행 — FK 열을 안 바꾸는 UPDATE 는 프로젝트 행을 안 잡고, 그 행을 가리키는 FK 가 없다(프로젝트 삭제 뒤에는 서지만 404)',
@@ -2934,8 +2925,8 @@ const NOT_LOCKED: Record<string, string> = {
     '프로젝트 밖 — `theme_packages` 행 하나의 `hidden_at` 만 고친다. 그 행을 가리키는 프로젝트의 FK 는 키를 안 바꾸는 UPDATE 에 안 선다. 커밋 직전에 자격 · 관리자 표시를 다시 본다(업로드와 같은 `recheckInstanceAdmin`)',
   'POST /api/auth/invites/:token/signup':
     '프로젝트 밖 — 초대 행 하나를 `FOR UPDATE` 로 잡고 사용자 · 기록 · 세션 행을 넣는다(`repos/invites.ts` 머리말 «잠금»). 프로젝트 행 · 페이지 행을 안 잡는다',
-  'POST /api/auth/resets/:token':
-    '프로젝트 밖 — 대상의 사용자 행(`NO KEY UPDATE`) → 재설정 행 → 그 사람의 세션 행 삭제(`repos/password-resets.ts` 머리말 «잠금»). 프로젝트 행을 안 잡는다',
+  'POST /api/auth/resets/:token': '프로젝트 밖 — 늘 409 다(열어 둔 0.3 의 화면)',
+  'POST /api/auth/resets/:token/recovery': '프로젝트 밖 — 로그인의 표에 링크 하나를 넣는다',
   'POST /api/admin/invites': '프로젝트 밖 — 재확인(요청자 사용자 행 `SHARE` · 자격) 뒤 초대 행 하나를 넣는다',
   'POST /api/admin/invites/:inviteId/revoke': '프로젝트 밖 — 재확인 뒤 초대 행 하나를 `FOR UPDATE` 로 잡고 고친다',
   'POST /api/admin/users/:userId/deactivate':
@@ -2952,13 +2943,22 @@ const NOT_LOCKED: Record<string, string> = {
 /** Fastify 가 등록한 쓰기 라우트 — `METHOD /api/…`. */
 async function registeredWrites(): Promise<string[]> {
   const routes: RegisteredRoute[] = []
-  await withApi(async () => {}, { onRoute: legacyRoutes(routes) })
-  return routes.flatMap((route) =>
-    route.method
-      .split(',')
-      .filter((method) => method !== 'GET' && method !== 'HEAD')
-      .map((method) => `${method} ${route.url}`),
+  // 로그인 꾸러미의 라우트는 뺀다 — 좁히지 않은 연결로 로그인의 표와 사용자 행만 보고 조직의 표를 잡지 않는다.
+  const shared = new Set<string>()
+  await withApi(
+    async ({ app }) => {
+      for (const route of app.logins.routes) shared.add(route.path)
+    },
+    { onRoute: legacyRoutes(routes) },
   )
+  return routes
+    .filter((route) => !shared.has(route.url))
+    .flatMap((route) =>
+      route.method
+        .split(',')
+        .filter((method) => method !== 'GET' && method !== 'HEAD')
+        .map((method) => `${method} ${route.url}`),
+    )
 }
 
 /** WS 로 받는 프레임 종류 — `WS <type>`. */

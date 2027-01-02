@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { insertApiToken } from '../src/repos/api-tokens'
 import { setInstanceAdmin } from '../src/repos/users'
 import { adminOf, admin, auditActions } from './accounts-fixtures'
-import { createProject, getTestDb, resetRealData, signup, withApi, withProxiedRealApi, type TestContext } from './helpers'
+import { type AuthCookie, createProject, getTestDb, resetRealData, signup, withApi, withProxiedRealApi, type TestContext } from './helpers'
 import { manifestOf, packed } from './theme-fixtures'
 
 const ADMIN_RECHECK = '"is_instance_admin" from "users" where "id" = $1 for share'
 
-function upload(ctx: TestContext, cookie: { wb_session: string }, themeId: string) {
+function upload(ctx: TestContext, cookie: AuthCookie, themeId: string) {
   return ctx.app.inject({
     method: 'POST',
     url: '/api/admin/theme-packages',

@@ -18,7 +18,17 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { containsLoneSurrogate } from '../src/db/nul-guard'
-import { createMenuNode, createPage, createProject, resetRealData, signup, withApi, withRealApi, type TestContext } from './helpers'
+import {
+  SESSION_COOKIE,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  withApi,
+  withRealApi,
+  type TestContext,
+} from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
 
 // WS 케이스가 실제로 커밋한다(`withRealApi`) — 남기면 다른 파일의 가입 픽스처가 겹친다.
@@ -80,7 +90,7 @@ describe('jsonb 로 가는 입구의 외짝은 400 이고 아무것도 안 바�
   it('편집 `patch` 프레임', async () => {
     await withRealApi(async (ctx) => {
       const w = await world(ctx)
-      const probe: WsProbe = await joinRoom(ctx.port, w.project.id, w.owner.cookie.wb_session)
+      const probe: WsProbe = await joinRoom(ctx.port, w.project.id, w.owner.cookie[SESSION_COOKIE])
       try {
         const before = await w.head()
 

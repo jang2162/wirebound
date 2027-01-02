@@ -13,7 +13,7 @@ import { WIREBOUND_PAGE_VERSION, type PageJson } from '@wirebound/schema'
 import type { DbHandle } from '../src/db/tx'
 import { listComments } from '../src/repos/comments'
 import { importPage as runImport } from '../src/services/page-import'
-import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 /** 파일 하나. 파일의 id는 **일부러 `n_` 형식이 아니다** — 재발급을 눈으로 가르기 위해서다. */
 function file(patch: Partial<PageJson> = {}): PageJson {
@@ -39,7 +39,7 @@ function file(patch: Partial<PageJson> = {}): PageJson {
 interface Fixture {
   projectId: string
   menuNodeId: string
-  cookie: { wb_session: string }
+  cookie: AuthCookie
 }
 
 async function fixture(ctx: TestContext): Promise<Fixture> {

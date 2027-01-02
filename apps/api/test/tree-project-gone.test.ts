@@ -17,7 +17,17 @@ import { sql } from 'kysely'
 import { WIREBOUND_PAGE_VERSION, type PageJson } from '@wirebound/schema'
 import { withTransaction } from '../src/db/tx'
 import { deleteProject, lockProjectRow } from '../src/repos/projects'
-import { createMenuNode, createPage, createProject, getTestDb, resetRealData, signup, withRealApi, type RealApiContext } from './helpers'
+import {
+  type AuthCookie,
+  createMenuNode,
+  createPage,
+  createProject,
+  getTestDb,
+  resetRealData,
+  signup,
+  withRealApi,
+  type RealApiContext,
+} from './helpers'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -43,7 +53,7 @@ async function waitForLockWaiter(): Promise<void> {
 
 interface Board {
   ctx: RealApiContext
-  cookie: { wb_session: string }
+  cookie: AuthCookie
   projectId: string
   menuId: string
   pageId: string

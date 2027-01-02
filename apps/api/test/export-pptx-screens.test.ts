@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
 import { SCREEN_FAILURES_HEADER, SCREENLESS_HEADER } from '../src/routes/export'
 import { SCREEN_PATH_FAILED } from '../src/services/export-pptx'
 import { NO_KOREAN_FONT, type ScreenBatch, type ScreenJob, type ScreenRenderer, type ScreenResult } from '../src/services/screen-render'
-import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 /** 진짜 1×1 PNG 바이트. `packages/exporter/test/pptx.test.ts`가 같은 것을 든다. */
 const PNG_1X1 = Uint8Array.from([
@@ -61,13 +61,7 @@ function allOk(): FakeRenderer {
   return new FakeRenderer((requests) => ({ results: requests.map(() => ok()), fontWarning: null }))
 }
 
-async function putSchema(
-  ctx: TestContext,
-  cookie: { wb_session: string },
-  projectId: string,
-  pageId: string,
-  schema: PageDocument,
-): Promise<void> {
+async function putSchema(ctx: TestContext, cookie: AuthCookie, projectId: string, pageId: string, schema: PageDocument): Promise<void> {
   const res = await ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,
@@ -91,7 +85,7 @@ function doc(rootId: string, buttonId: string, label: string): PageDocument {
 }
 
 interface Fixture {
-  cookie: { wb_session: string }
+  cookie: AuthCookie
   projectId: string
   /** 슬라이드에 실릴 순서 그대로의 번들 이름들. */
   titles: string[]

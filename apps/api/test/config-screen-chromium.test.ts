@@ -13,11 +13,13 @@
  * `screen-renderer-census.test.ts`가 센다. 여기서 재는 것은 **그 앞 단계** — env에서 값이
  * 어떤 모양으로 `ApiConfig`에 앉는가다.
  */
+import { TEST_SECRETS } from './helpers'
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../src/config'
 
 const BASE = {
   NODE_ENV: 'test',
+  ...TEST_SECRETS,
   DATABASE_URL: 'postgres://wirebound:wirebound@127.0.0.1:5433/wirebound_test',
 } as const
 

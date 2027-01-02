@@ -6,7 +6,17 @@
  */
 import type { PageDocument } from '@wirebound/schema'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createMenuNode, createPage, createProject, resetRealData, signup, withRealApi, type TestContext } from './helpers'
+import {
+  type AuthCookie,
+  SESSION_COOKIE,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  withRealApi,
+  type TestContext,
+} from './helpers'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -27,13 +37,7 @@ function bigDocument(prefix: string): PageDocument {
   }
 }
 
-async function putSchema(
-  ctx: TestContext,
-  cookie: { wb_session: string },
-  projectId: string,
-  pageId: string,
-  schema: PageDocument,
-): Promise<void> {
+async function putSchema(ctx: TestContext, cookie: AuthCookie, projectId: string, pageId: string, schema: PageDocument): Promise<void> {
   const res = await ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,
@@ -63,7 +67,7 @@ describe('형식을 빨리 바꾸면 — 끊긴 미리보기의 자리', () => {
       await createPage(ctx, user.cookie, small.id, smallMenu.id, { title: 's' })
       const bigUrl = `http://127.0.0.1:${ctx.port}/api/projects/${project.id}/export/preview`
       const smallUrl = `http://127.0.0.1:${ctx.port}/api/projects/${small.id}/export/preview?format=html`
-      const headers = { cookie: `wb_session=${user.cookie.wb_session}` }
+      const headers = { cookie: `${SESSION_COOKIE}=${user.cookie[SESSION_COOKIE]}` }
       const statuses: number[] = []
       for (const abortMs of [1, 5]) {
         for (let round = 0; round < 4; round++) {

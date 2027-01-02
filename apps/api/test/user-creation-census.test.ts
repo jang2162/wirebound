@@ -1,38 +1,20 @@
 /**
- * **사용자 행을 만드는 자리 인구조사 — *"계정을 만드는 길은 둘이다"*를 드는 자.**
+ * **사용자 행을 만드는 자리 인구조사.** 계정을 만드는 길은 셋이다 — 첫 설정과 서버 명령(`admin create`. 둘 다 로그인 꾸러미가 `saveAccount` 로
+ * 이 앱의 줄을 넣는다, `auth/logins.ts`), 관리자가 만든 초대 링크로 하는 가입(`repos/invites.ts` 의 `signupWithInvite` ←
+ * `routes/invite-signup.ts`)이다. 링크 없이 계정을 만드는 웹 · API 길은 두지 않는다(spec
+ * `docs/superpowers/specs/2026-10-31-workspace-admin-design.md` «비목표»).
  *
- * 둘은 서버 운영자의 시딩(`db/seed-user.ts` — 마이그레이션 뒤)과 관리자가 만든 초대 링크로 하는 가입(`repos/invites.ts` 의
- * `signupWithInvite` ← `routes/invite-signup.ts`)이다(spec `docs/superpowers/specs/2026-10-31-workspace-admin-design.md` «비목표» — 링크 없이
- * 계정을 만드는 웹 · API 길은 두지 않는다).
+ * 지키는 것은 *"링크 없이는 계정이 안 생긴다"*이지 *"그 경로 하나가 없다"*가 아니다 — 가입을 다른 이름의 라우트로 세워도 여기서 걸리게 넣는 SQL 과
+ * 그것을 부르는 자를 함께 센다.
  *
- * **이 파일이 없으면 변이 셋이 살아남는다** — 셋 다 *"변이가 공허하다"*가 아니라
- * **런타임에서 관측이 바뀌는데** 아무도 안 죽는다:
- *
- * - 링크 없는 가입을 `/register` 라는 **다른 이름**으로 세우면 api 케이스가 **전부 초록인 채**
- *   `POST /api/auth/register` 가 201 을 내고 `users` 가 하나 는다. `auth-routes.test.ts`
- *   의 404 셋이 드는 것은 **성질이 아니라 글자**다 — `/signup` 이라는 이름 하나만 본다.
- *   지키는 것은 *"링크 없이는 계정이 안 생긴다"*이지 *"그 경로 하나가 없다"*가 아니다.
- * - `migrate.ts` 의 `direction === 'latest'` 를 지우면 `migrate:down` 이 계정을 만드는데
- *   **아무도 안 죽는다**(아래 「`migrate:down` 은 계정을 안 건드린다」 묶음이 닫는다).
- * - 픽스처가 `seedUser` 를 안 지나고 직접 삽입해도 **아무도 안 죽는다**(아래 「픽스처가
- *   프로덕션 경로를 지난다」 묶음이 닫는다).
- *
- * **목록을 손으로 적지 않는다.** 분모는 `source-census.ts` 가 `src/` 전체를 재귀로 훑어
- * 만들고, **주석을 걷은 뒤에 센다**(`stripComments`) — 안 걷으면 *"옳은 줄을 주석에
- * 남기고 아래에서 뒤집는"* 우회가 통째로 지나간다.
- *
- * **왜 층마다 세는가.** 한 층만 재면 그 위로 우회할 수 있다 — `insertUser` 만 재면 새
- * 라우트가 `seedUser` 를 부르면 되고, `seedUser` 만 재면 raw SQL 을 쓰면 된다. 그래서
- * **SQL → repo → 시딩 → CLI 사슬 전체**를 층마다 잠근다.
+ * **목록을 손으로 적지 않는다.** 분모는 `source-census.ts` 가 `src/` 전체를 재귀로 훑어 만들고, **주석을 걷은 뒤에 센다**(`stripComments`).
  */
 import { readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-import { seedAfterMigration } from '../src/db/migrate'
 import { callSitesByFile, SRC_ROOT, sourceFiles, stripComments } from './source-census'
-import { withApi } from './helpers'
 
 /** `src/` 의 파일 하나를 **주석을 걷어** 읽는다. */
 function sourceOf(relative: string): string {
@@ -53,7 +35,7 @@ describe('분모가 헛돌지 않는다 — 카나리아', () => {
   it('`src/` 를 실제로 훑는다', () => {
     // 분모가 비면 아래가 빈 문자열에서 초록이 된다 — 그 부류를 막는다.
     expect(sourceFiles().length).toBeGreaterThan(30)
-    expect(sourceFiles()).toContain('db/seed-user.ts')
+    expect(sourceFiles()).toContain('auth/logins.ts')
     expect(sourceFiles()).toContain('repos/users.ts')
   })
 
@@ -62,115 +44,44 @@ describe('분모가 헛돌지 않는다 — 카나리아', () => {
   })
 
   it('**주석을 실제로 걷는다** — 안 걷으면 아래 표가 통째로 무의미하다', () => {
-    // `insertUser` 를 **주석으로만** 언급하는 파일이 있다. 그것들이 호출자로 세어지면
-    // 안 된다 — 아래 단언이 *"언급한 파일 > 호출자"*로 그 차이를 잰다.
-    const mentionedAnywhere = sourceFiles().filter((relative) => readFileSync(join(SRC_ROOT, relative), 'utf8').includes('insertUser'))
-    expect(mentionedAnywhere.length).toBeGreaterThan(Object.keys(callSites('insertUser')).length)
+    // `signupWithInvite` 를 주석에서만 말하거나 정의하는 파일이 호출자로 세어지면 안 된다.
+    const mentionedAnywhere = sourceFiles().filter((relative) =>
+      readFileSync(join(SRC_ROOT, relative), 'utf8').includes('signupWithInvite'),
+    )
+    expect(mentionedAnywhere.length).toBeGreaterThan(Object.keys(callSites('signupWithInvite')).length)
   })
 })
 
 describe('계정을 만드는 사슬 — 층마다 호출자가 정해져 있다', () => {
-  it('`users` 에 INSERT 하는 SQL 은 `repos/users.ts` 한 곳이다', () => {
-    expect(filesContaining("insertInto('users')")).toEqual(['repos/users.ts'])
-  })
-
-  it('**`insertUser` 를 부르는 자는 시딩과 초대 가입 둘이다** — 이름을 바꾼 셋째 길도 여기서 걸린다', () => {
-    // 이름이 무엇이든(`/signup`·`/register`·`POST /api/users`) 계정을 만들려면 이 사슬을
-    // 지나야 한다. 새 호출자가 생기면 여기서 죽는다.
-    expect(callSites('insertUser')).toEqual({ 'db/seed-user.ts': 1, 'repos/invites.ts': 1 })
+  it('`users` 에 INSERT 하는 SQL 은 첫 설정 · 명령의 `saveAccount` 와 초대 가입 둘이다', () => {
+    expect(filesContaining("insertInto('users')")).toEqual([])
+    expect(sourceFiles().filter((relative) => /insert\s+into\s+(public\.)?users\b/i.test(sourceOf(relative)))).toEqual([
+      'auth/logins.ts',
+      'repos/invites.ts',
+    ])
   })
 
   it('초대 가입의 몸통(`signupWithInvite`)을 부르는 자는 가입 라우트 하나다 — 링크를 건너뛰는 호출자가 없다', () => {
-    // 링크 행을 잡고 쓸 수 있는지 본 뒤에야 `insertUser` 에 닿는다(`repos/invites.ts`). 그 함수를 부르는 둘째 자리가 생기면 여기서 죽는다.
     expect(callSites('signupWithInvite')).toEqual({ 'routes/invite-signup.ts': 1 })
   })
 
-  it('`seedUser`·`seedUserFromEnv` 를 부르는 자도 `db/seed-user.ts` 안뿐이다', () => {
-    // 한 층 위로 우회하는 길(`seedUser` 를 라우트가 부르는 것)을 막는다.
-    expect(callSites('seedUser')).toEqual({ 'db/seed-user.ts': 1 })
-    expect(callSites('seedUserFromEnv')).toEqual({ 'db/seed-user.ts': 1 })
+  it('로그인 꾸러미의 계정 만들기를 부르는 자도 초대 가입 하나다', () => {
+    expect(sourceFiles().filter((relative) => /\.(createAccount|createAdmin)\(/.test(sourceOf(relative)))).toEqual(['repos/invites.ts'])
   })
 
-  it('`runSeedStep`·`seedAfterMigration` 을 부르는 자는 `db/migrate.ts` 뿐이다 — 뒤의 것은 명령과 `MIGRATE_ON_START` 둘이다', () => {
-    // 파일이 아니라 **횟수**까지 고정한다 — 같은 파일 안에 두 번째 시딩 경로가 생기는
-    // 것도 막아야 한다.
-    expect(callSites('runSeedStep')).toEqual({ 'db/migrate.ts': 1 })
-    expect(callSites('seedAfterMigration')).toEqual({ 'db/migrate.ts': 2 })
-  })
-
-  it('비밀번호를 해시하는 자는 시딩 · 재설정 명령 · 로그인의 더미 해시 · 비밀번호 바꾸기 · 초대 가입 · 재설정 링크 여섯뿐이다', () => {
-    // `routes/auth.ts` 의 2건은 타이밍 방어용 `dummyHash` 와 `/password`(로그인한 사람이 지금 비밀번호를 견준 뒤 — 로그인 한도에 센다)다.
-    // `db/reset-password.ts` 는 서버에 손이 닿는 사람의 CLI 다. 초대 가입 · 재설정 링크는 관리자가 만든 링크 원문을 쥔 요청이다(로그인 한도에
-    // 센다). 라우트가 비밀번호를 한 번 더 해시하기 시작하면(=자격을 받는 새 표면) 그 수가 늘고 여기서 죽는다.
-    expect(callSites('hashPassword')).toEqual({
-      'db/reset-password.ts': 1,
-      'db/seed-user.ts': 1,
-      'routes/auth.ts': 2,
-      'routes/invite-signup.ts': 1,
-      'routes/password-reset.ts': 1,
-    })
-  })
-})
-
-describe('`migrate:down` 은 계정을 안 건드린다', () => {
-  const ENV = { WIREBOUND_SEED_USER_EMAIL: 'downtest@example.com', WIREBOUND_SEED_USER_PASSWORD: 'password1234' }
-  const TEST_SCRYPT_N = 1024
-
-  function sink(): { report: { log: (l: string) => void; error: (l: string) => void }; text: () => string } {
-    const lines: string[] = []
-    return { report: { log: (l) => lines.push(l), error: (l) => lines.push(l) }, text: () => lines.join('\n') }
-  }
-
-  it('`down` 이면 시딩이 아예 안 돈다 — 행도 없고 말도 없다', async () => {
-    await withApi(async ({ db }) => {
-      const out = sink()
-      expect(await seedAfterMigration('down', db, ENV, TEST_SCRYPT_N, out.report)).toBe(true)
-
-      expect(await db.selectFrom('users').selectAll().execute()).toHaveLength(0)
-      expect(out.text()).toBe('')
-    })
-  })
-
-  it('`latest` 면 돈다 — 대조. 이것이 없으면 위 케이스는 "아무것도 안 하는 함수"로도 통과한다', async () => {
-    await withApi(async ({ db }) => {
-      const out = sink()
-      expect(await seedAfterMigration('latest', db, ENV, TEST_SCRYPT_N, out.report)).toBe(true)
-
-      const rows = await db.selectFrom('users').select('email').execute()
-      expect(rows).toEqual([{ email: 'downtest@example.com' }])
-      expect(out.text()).toContain('downtest@example.com')
-    })
-  })
-
-  it('**CLI 가 자기 `direction` 을 그대로 넘긴다** — 그 자리에 `latest` 를 박으면 위 자가 잠든다', () => {
-    // 위 두 케이스는 함수를 직접 부르므로 **호출부가 무엇을 넘기는지는 못 본다.**
-    // 그 한 줄만 소스에서 센다(`screen-renderer-census.test.ts` 와 같은 결이다).
-    expect(sourceOf('db/migrate.ts')).toMatch(/\bseedAfterMigration\s*\(\s*direction\s*,/)
+  it('비밀번호를 해시하는 자는 로그인 꾸러미에 준 꼴 하나뿐이다 — 라우트가 따로 정하지 않는다', () => {
+    expect(callSites('hashPassword')).toEqual({ 'auth/logins.ts': 1 })
   })
 })
 
 describe('픽스처가 프로덕션 경로를 지난다', () => {
   const HELPERS = stripComments(readFileSync(new URL('./helpers.ts', import.meta.url), 'utf8'))
 
-  /**
-   * **행동으로는 못 잰다 — 그래서 소스를 센다.** 픽스처가 `seedUser` 를 부르든
-   * `hashPassword` + `insertUser` 를 직접 부르든 **만들어지는 행이 같다**(같은 두 줄이다).
-   * 관측이 갈리지 않으므로 어떤 행동 케이스도 그 둘을 구분할 수 없다.
-   *
-   * 그런데 `helpers.ts` 의 `signup` 머리말은 *"계정을 만드는 프로덕션 경로는 `seedUser` 이고
-   * 픽스처가 그것을 그대로 부른다"*를 **근거로** 적는다. 그 문장을 지키는 것이 이 케이스다.
-   */
-  it('`helpers.ts` 가 `seedUser` 를 부른다', () => {
-    expect(HELPERS).toMatch(/\bseedUser\s*\(/)
-    expect(HELPERS).toMatch(/import \{[^}]*seedUser[^}]*\} from '\.\.\/src\/db\/seed-user'/)
-  })
-
-  it('그리고 그 아래 층을 **건너뛰지 않는다** — 직접 삽입·직접 해시가 없다', () => {
-    // **글자가 아니라 정규식이다** — 걷은 주석은 공백으로 남으므로(`insertUser /* 직접 */ (` → `insertUser        (`)
-    // 글자 `insertUser(` 로 재면 주석 하나 · 줄바꿈 하나로 비켜 간다.
-    expect(HELPERS).not.toMatch(/\binsertInto\s*\(\s*['"`]users['"`]\s*\)/)
-    expect(HELPERS).not.toMatch(/\binsertUser\s*\(/)
-    expect(HELPERS).not.toMatch(/\bhashPassword\s*\(/)
+  /** 만들어지는 줄은 어느 길로 와도 같아 행동으로는 못 가른다 — 소스를 센다. */
+  it('`helpers.ts` 가 쓰던 서버를 옮기는 길(`adoptUsers`)과 웹의 로그인으로 계정을 세운다', () => {
+    expect(HELPERS).toContain('await adoptUsers(')
+    expect(HELPERS).toContain("url: '/api/auth/sign-in'")
+    expect(HELPERS).not.toMatch(/insert\s+into\s+core\./i)
   })
 })
 
@@ -201,7 +112,7 @@ describe('픽스처가 프로덕션 경로를 지난다', () => {
  *   세지 않는다(픽스처로도 위반으로도).
  * - **다른 이름의 길** — `register()` 가 `users` 에 직접 넣어도 이 자는 `signup` 이라는 이름만 본다.
  * - **`helpers.ts` 안의 다시 내보내기** — 모듈을 풀지 않으므로 `helpers.ts` 가 `export { signup } from '…'` 로 다른 모듈의
- *   함수를 내보내도 픽스처로 읽힌다. `helpers.ts` 자신이 `seedUser` 를 지나는지는 «픽스처가 프로덕션 경로를 지난다»가
+ *   함수를 내보내도 픽스처로 읽힌다. `helpers.ts` 자신이 프로덕션의 길을 지나는지는 «픽스처가 프로덕션 경로를 지난다»가
  *   그 파일의 글자로만 본다.
  *
  * `eval` · 조립한 이름처럼 구문 트리에 이름이 안 나오는 호출도 못 본다. 다른 모듈이 `./helpers` 를 다시 내보내고 거기서

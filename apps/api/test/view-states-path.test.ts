@@ -9,7 +9,17 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PatchOp } from '@wirebound/schema'
-import { addMember, createMenuNode, createPage, createProject, resetRealData, signup, withRealApi, type RealApiContext } from './helpers'
+import {
+  SESSION_COOKIE,
+  addMember,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  withRealApi,
+  type RealApiContext,
+} from './helpers'
 import { WsProbe, joinRoom, locksWith } from './ws-client'
 
 beforeEach(resetRealData)
@@ -178,8 +188,8 @@ describe('상태 목록 — 문서 경로 편집', () => {
   it('WS `patch` — 목록 편집이 patch-ack 으로 커밋되고 룸의 다른 연결이 그 ops 를 받는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const author = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       const ops: PatchOp[] = [{ op: 'add', path: '/viewStates', value: [ADMIN, GUEST] }]
 
       author.send(JSON.stringify({ type: 'patch', pageId: fx.page.id, clientOpId: 'op_states', baseSeq: 1, ops }))
@@ -208,7 +218,7 @@ describe('상태 목록 — 잠금 판정(Review Focus 1)', () => {
   it('남이 페이지 뿌리 · 노드를 잡고 있어도 목록 편집은 지나간다 — REST · WS', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       dahyeTab.send(JSON.stringify({ type: 'lock', pageId: fx.page.id, nodeId: 'n_root' }))
       await locksWith(dahyeTab, 'n_root')
 
@@ -218,7 +228,7 @@ describe('상태 목록 — 잠금 판정(Review Focus 1)', () => {
       expect((await patch(ctx, fx, fx.bora, 1, [{ op: 'add', path: '/viewStates', value: [ADMIN] }])).status).toBe(200)
       expect((await patch(ctx, fx, fx.bora, 2, [{ op: 'replace', path: '/viewStates/0/name', value: '운영자' }])).status).toBe(200)
 
-      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie.wb_session))
+      const boraTab = track(await joinRoom(ctx.port, fx.project.id, fx.bora.cookie[SESSION_COOKIE]))
       boraTab.send(
         JSON.stringify({
           type: 'patch',
@@ -236,7 +246,7 @@ describe('상태 목록 — 잠금 판정(Review Focus 1)', () => {
   it('같은 묶음 안의 노드 연산은 그대로 판정한다 — 남이 잡은 노드를 지우는 묶음은 목록 편집째 423 이다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session))
+      const dahyeTab = track(await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE]))
       dahyeTab.send(JSON.stringify({ type: 'lock', pageId: fx.page.id, nodeId: 'n_b1' }))
       await locksWith(dahyeTab, 'n_b1')
 

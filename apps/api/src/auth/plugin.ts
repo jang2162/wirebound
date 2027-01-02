@@ -2,8 +2,8 @@
  * 자격 하나를 `request.currentUser`로 바꾸는 Fastify 플러그인.
  *
  * **자격이 둘이다: 세션 쿠키와 API 토큰.**
- * WebSocket 핸드셰이크도 같은 쿠키로 인증해야 하므로(설계서 「권한 모델」), 세션 조회는
- * 캐시 없이 매 요청 DB를 direct hit한다 — `resolveSession`이 그 자체로 이미 그렇다.
+ * WebSocket 핸드셰이크도 같은 쿠키로 인증한다(설계서 「권한 모델」). 쿠키를 읽는 것은 로그인 꾸러미이고(`auth/logins.ts`), 캐시 없이 매 요청
+ * DB 를 본다.
  *
  * ---
  *
@@ -59,8 +59,8 @@
  * 잊는 순간 다시 401 이다. 여기서 던지면 **`currentUser === null`은 언제나 «자격이 없다»** 라서 그 자리들이 그대로
  * 참이다.
  *
- * **잃는 것** — DB 가 안 닿는 동안 **쿠키를 실은** 공개 라우트 요청도 실패한다. 공개 라우트는 로그인 · 초대 · 재설정이고 어차피 DB 가
- * 필요하다. sillplate 의 `/health` · `/ready` · `/api/config` 는 자격을 아예 안 본다.
+ * **잃는 것** — DB 가 안 닿는 동안 **쿠키를 실은** 공개 라우트 요청도 실패한다. 공개 라우트는 나간 CLI 의 로그인 · 초대 · 재설정이고 어차피
+ * DB 가 필요하다. sillplate 의 `/health` · `/ready` · `/api/config` 는 자격을 아예 안 본다.
  *
  * ---
  *
@@ -82,8 +82,9 @@
  * | 쿠키로 인증됐고 실린 id 가 **쿠키의 사용자와 같다** | 받는다 |
  * | 쿠키로 인증됐고 **다르다** | **409 `conflict` + 이슈 코드 `session-user-changed`** — 읽기도 쓰기도 핸드셰이크도 |
  * | 쿠키가 없다 · 만료 · 토큰 | 보지 않는다 — 401 은 가드가 낸다 |
- * | `GET /api/auth/me` · `POST /api/auth/login` | 보지 않는다 — `me`는 탭이 **쿠키의 사람을 알아내는** 길이고, 로그인은 쿠키를 바꾸는 요청이다 |
- * | `POST /api/auth/logout` | 보지 않는다 — **권리를 줄이는 쪽이다**(아래 «로그아웃을 막지 않는다») |
+ * | `GET /api/auth/me` · 로그인 | 보지 않는다 — `me`는 탭이 **쿠키의 사람을 알아내는** 길이고, 로그인은 쿠키를 바꾸는 요청이다 |
+ * | 로그아웃 | 보지 않는다 — **권리를 줄이는 쪽이다**(아래 «로그아웃을 막지 않는다») |
+ * | 비밀번호 · 2단계 인증 · 패스키를 보거나 바꾸는 꾸러미의 라우트 | **본다**(`CHANGES_ACCOUNT`) — 앞 사람의 화면에서 뒤 사람의 계정을 바꾼다 |
  * | 실린 id 가 **둘 이상**(쿼리 `knownUser`를 두 번) | **다르다**로 본다 — REST 머리 둘이 `, `로 이어져 409 인 것과 같다(`knownUserOf`) |
  *
  * **읽기도 거절한다.** 탭은 앞 사람의 화면(권리 · 초안 · 잠금)을 들고 있다 — 새 사람의 권리로 읽은 값을 앞 사람의 화면에
@@ -108,12 +109,16 @@
  * 같은 관례 — 웹은 문장으로 가르지 않는다).
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import fastifyCookie, { type CookieSerializeOptions } from '@fastify/cookie'
-import type { ApiConfig } from '../config'
+import fastifyCookie from '@fastify/cookie'
+import { sessionOf, toAuthRequest } from '@sillplate/auth/fastify'
+import { HttpProblem } from '@sillplate/http'
+import type { Pool } from 'pg'
 import { conflict, forbidden, unauthenticated, type ApiError } from '../errors'
 import { findApiTokenByValue } from '../repos/api-tokens'
+import type { Logins } from './logins'
+import { findCliSession } from './old-cli'
 import { changesState, fromAnotherOrigin } from './request-origin'
-import { hashSessionToken, resolveSession, type SessionUser } from './session'
+import { touchActiveUser, type SessionUser } from './session'
 
 /** 이 요청이 무엇으로 인증됐는가. 인증되지 않았으면 `null`이다. */
 export type AuthKind = 'session' | 'token'
@@ -153,6 +158,12 @@ export const SESSION_USER_CHANGED = 'session-user-changed'
  * 조용히 사라진다(`test/known-user.test.ts`의 로그아웃 · 로그인 · `me` 케이스가 죽는다).
  */
 const KNOWN_USER_EXEMPT = new Set(['GET /api/auth/me', 'POST /api/auth/login', 'POST /api/auth/logout'])
+
+/**
+ * 로그인 꾸러미의 라우트 가운데 로그인한 사람이 제 계정을 보거나 바꾸는 것. 로그인 · 로그아웃 · 첫 설정 · 복구는 그 사람의 계정을 바꾸지 않고,
+ * CLI 승인은 승인하는 계정을 화면에 보이고 꾸러미가 스스로 견준다. 꾸러미를 올리면 새 주소가 여기 드는지 본다(`test/known-user.test.ts` 가 센다).
+ */
+export const CHANGES_ACCOUNT = /^\/api\/auth\/(change-password|security|confirm|totp|recovery-codes|passkeys(?!\/sign-in))(\/|$)/
 
 /**
  * 요청이 실은 «탭이 아는 사용자» — 없으면 `null`(그때는 확인 없이 받는다). 머리가 먼저고, WS 핸드셰이크(`GET` · 패턴이
@@ -229,12 +240,9 @@ declare module 'fastify' {
     tokenActor: { tokenId: string; tokenName: string } | null
 
     /**
-     * 이 요청을 채운 **세션 행의 id**(`sessions.id` — 쿠키 원문의 sha256, `auth/session.ts`). 토큰으로
-     * 들어왔거나 자격이 없으면 `null`이다.
+     * 이 요청을 채운 **세션의 번호**. 토큰으로 들어왔거나 자격이 없으면 `null`이다. 쓰기가 이것을 커밋까지 붙든다(`tenant.ts` 의 `holding`).
      *
-     * **방송의 발신자 제외가 이것을 본다**(`ws/broadcast.ts`의 `sentBy`) — 요청이 실은 연결 id 가 **이
-     * 세션의** 연결일 때만 뺀다. 없으면(토큰) 아무도 안 뺀다. WS 연결이 드는 `RoomConnection.sessionId`와
-     * 같은 함수로 만든 값이다.
+     * 꼴이 셋이다(`auth/logins.ts` 의 `hold` 가 가른다) — 로그인 꾸러미의 세션, 쿠키를 줄 수 없는 WebSocket 이 드는 옛 세션, 나간 CLI 의 것.
      */
     sessionId: string | null
   }
@@ -245,20 +253,13 @@ declare module 'fastify' {
   }
 }
 
-/**
- * 세션 쿠키를 만들 때 라우트가 옵션을 직접 조립하지 않도록 한곳에 모아 둔다.
- * `secure`는 `NODE_ENV=production`일 때만 켠다 — 로컬 개발(http)에서까지 켜면
- * 브라우저가 쿠키를 아예 보내지 않아 로그인 직후 바로 로그아웃된 것처럼 보인다.
- */
-export function sessionCookieOptions(config: ApiConfig, expiresAt: Date): CookieSerializeOptions {
-  return {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: config.nodeEnv === 'production',
-    path: '/',
-    expires: expiresAt,
-  }
-}
+/** sillplate 가 단 라우트 — `/health` · `/ready` · `/api/config` 와 로그인 꾸러미의 `/api/auth/*`. */
+const isCoreRoute = (request: FastifyRequest): boolean =>
+  (request.routeOptions.config as { sillplateCore?: boolean } | undefined)?.sillplateCore === true
+
+/** 나간 CLI 의 쿠키가 통하는 라우트는 토큰 만들기 하나다. 로그아웃은 라우트가 따로 본다(`routes/auth.ts`). */
+const makesToken = (request: FastifyRequest): boolean =>
+  request.method === 'POST' && request.routeOptions.url?.endsWith('/:projectId/tokens') === true
 
 /**
  * 인증 플러그인을 `app`에 직접 등록한다. `app.register()`를 거치지 않고 받은
@@ -270,7 +271,7 @@ export function sessionCookieOptions(config: ApiConfig, expiresAt: Date): Cookie
  *
  * 순서가 중요하다: `app.db`가 이미 `decorate`돼 있어야 한다(`app.ts`가 그 순서를 지킨다).
  */
-export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig): Promise<void> {
+export async function registerAuthPlugin(app: FastifyInstance, logins: Logins, pool: Pool): Promise<void> {
   await app.register(fastifyCookie)
 
   app.decorateRequest('currentUser', null)
@@ -286,7 +287,7 @@ export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig
   // **«확인하지 못했다»면 던진다** — 머리말 «자격이 없다 · 확인하지 못했다».
   app.addHook('onRequest', async (request, reply) => {
     try {
-      await authenticate(request)
+      await authenticate(request, reply)
     } catch (caught) {
       // **이 훅이 던진 업그레이드는 여기서 닫는다**(`closeUpgradeAfterReply` — 409 · 503 · 500 전부).
       closeUpgradeAfterReply(request, reply)
@@ -295,10 +296,10 @@ export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig
   })
 
   /** 위 훅의 몸 — 자격 하나를 `request`에 채운다. **던지면** 훅이 업그레이드 소켓을 닫고 다시 던진다. */
-  async function authenticate(request: FastifyRequest): Promise<void> {
+  async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
     request.currentUser = null
-    // `/health` · `/ready` · `/api/config` 는 쿠키를 실어 불러도 DB 와 상관없이 답한다.
-    if ((request.routeOptions.config as { sillplateCore?: boolean } | undefined)?.sillplateCore) return
+    // `/health` · `/ready` · `/api/config` 는 쿠키를 실어 불러도 DB 와 상관없이 답한다. 로그인의 라우트는 꾸러미가 스스로 본다.
+    if (isCoreRoute(request)) return assertSameAccount(request, reply)
     request.authKind = null
     request.tokenProjectId = null
     request.tokenActor = null
@@ -320,21 +321,17 @@ export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig
       throw forbidden(FOREIGN_ORIGIN_MESSAGE)
     }
 
-    const cookie = foreign ? undefined : request.cookies[config.sessionCookieName]
-    if (cookie) {
-      // **잡지 않는다.** 이 조회가 던지는 것은 DB 오류뿐이다(만료는 SQL 조건이라 `null` · 쿠키 원문은 해시로만
-      // 질의에 실린다). 던지면 아래 토큰 갈래로도 넘어가지 않는다 — 쿠키가 먼저인데 그 쿠키를 모른다.
-      const user = await resolveSession(app.db, cookie)
-      if (user) {
-        // **요청한 탭이 다른 사람을 안다면 거절한다**(머리말 «요청한 탭이 아는 사용자»). 쿠키 갈래에서만 —
-        // 쿠키가 먼저이고, 쿠키가 없으면 견줄 «쿠키의 사용자»가 없다.
-        const changed = knownUserConflict(request, user.id)
-        if (changed !== null) throw changed
-        request.currentUser = user
-        request.authKind = 'session'
-        request.sessionId = hashSessionToken(cookie)
-        return
-      }
+    // **잡지 않는다.** 던지는 것은 DB 오류와 «다른 주소의 화면» 뿐이다. 던지면 아래 토큰 갈래로도 넘어가지 않는다 — 쿠키가 먼저인데 그 쿠키를 모른다.
+    const session = foreign ? null : await readSession(request, reply)
+    if (session !== null) {
+      // **요청한 탭이 다른 사람을 안다면 거절한다**(머리말 «요청한 탭이 아는 사용자»). 쿠키 갈래에서만 —
+      // 쿠키가 먼저이고, 쿠키가 없으면 견줄 «쿠키의 사용자»가 없다.
+      const changed = knownUserConflict(request, session.user.id)
+      if (changed !== null) throw changed
+      request.currentUser = session.user
+      request.authKind = 'session'
+      request.sessionId = session.id
+      return
     }
 
     const bearer = bearerValue(request.headers.authorization)
@@ -354,6 +351,40 @@ export async function registerAuthPlugin(app: FastifyInstance, config: ApiConfig
     request.tokenProjectId = principal.projectId
     // **설계서 「LLM 편집 경로」의 `actor_label='<토큰명>'`이 이 두 줄에 매여 있다**(`auth/actor.ts`).
     request.tokenActor = { tokenId: principal.tokenId, tokenName: principal.tokenName }
+  }
+
+  /** 쿠키로 알아본 활성 계정과 그 세션. 옛 쿠키로 온 요청이면 꾸러미가 새 세션을 만들고 그 쿠키를 답에 싣는다. */
+  async function readSession(request: FastifyRequest, reply: FastifyReply): Promise<{ id: string; user: SessionUser } | null> {
+    const asked = toAuthRequest(request)
+    let found: { id: string; userId: string } | null = null
+    if (request.headers.upgrade?.toLowerCase() === 'websocket') {
+      // 핸드셰이크의 답에는 쿠키를 실을 수 없다. 읽기만 하고, 아직 옛 쿠키면 그 세션의 번호를 든다.
+      const peeked = await logins.peekSession(asked)
+      const id = peeked === null ? null : (peeked.session?.id ?? (await logins.oldSessionId(asked)))
+      if (peeked !== null && id !== null) found = { id, userId: peeked.user.id }
+    } else {
+      const session = await sessionOf(logins, request, reply)
+      if (session !== null) found = { id: session.id, userId: session.user.id }
+      else if (makesToken(request)) found = await findCliSession(pool, asked)
+    }
+    if (found === null) return null
+    const user = await touchActiveUser(app.db, found.userId)
+    return user === null ? null : { id: found.id, user }
+  }
+
+  /** 로그인 꾸러미의 라우트에도 «요청한 탭이 아는 사용자» 를 건다. 그 라우트의 오류는 꾸러미의 모양(`reason`)으로 나간다. */
+  async function assertSameAccount(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+    if (!CHANGES_ACCOUNT.test(request.routeOptions.url ?? '') || knownUserOf(request) === null) return
+    const session = await sessionOf(logins, request, reply)
+    const changed = session === null ? null : knownUserConflict(request, session.user.id)
+    if (changed !== null)
+      throw new HttpProblem({
+        status: 409,
+        code: 'conflict',
+        title: 'Conflict',
+        reason: SESSION_USER_CHANGED.replaceAll('-', '_'),
+        userMessage: changed.message,
+      })
   }
 
   app.decorate('requireAuth', async (request: FastifyRequest, _reply: FastifyReply) => {

@@ -1,11 +1,15 @@
 import type { Writable } from 'node:stream'
 import type { ReadinessCheck } from '@sillplate/db'
 import { fastifyRequestIdOptions, registerCore } from '@sillplate/http/fastify'
-import Fastify, { type FastifyInstance } from 'fastify'
-import { createLoginLimiter, type LoginLimiter } from './auth/login-limit'
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
+import { registerAuth } from '@sillplate/auth/fastify'
+import type { Pool } from 'pg'
+import { createLogins, type Logins } from './auth/logins'
 import { registerAuthPlugin } from './auth/plugin'
+import { SAFE_METHODS } from './auth/request-origin'
 import { registerProjectRoleDecorator } from './auth/roles'
 import type { ApiConfig } from './config'
+import { loginPoolOf } from './db/client'
 import type { DbHandle, LoginDb } from './db/tx'
 import { registerErrorHandler } from './http/error-handler'
 import { LOG_MASK, logSafely, maskLinkTokens, serializeError, serializeNamedErrors, serializeRequest } from './http/log-mask'
@@ -45,7 +49,9 @@ import { backfillProjectThemes, seedSystemThemes } from './services/system-theme
 import { createSystem, type System } from './system'
 import { createTenants, DEFAULT_ORG_ID, readDbMode, type Tenant } from './tenant'
 import { registerRealtime } from './ws'
+import { closeDeadConnections, closeSessionConnections } from './ws/notify'
 import { wsRoutes } from './ws/routes'
+import { recordReset } from './repos/password-resets'
 import { decorateOrgRequest, legacyScope, ORG_PREFIX, orgScope } from './http/org-scope'
 import { ExportWorkerPool } from './services/export-worker'
 
@@ -59,11 +65,8 @@ declare module 'fastify' {
     db: LoginDb
     /** 조직을 가로지르는 관리자의 일만 쓴다(`system.ts`). */
     system: System
-    /**
-     * 이 앱의 로그인 시도 기록 — 앱마다 하나다(`auth/login-limit.ts` 머리말 «저장소는 프로세스 메모리다»). 로그인 라우트가 쓰고,
-     * 막힘을 푸는 입구(`auth/unlock-socket.ts` — `main.ts` 가 연다)가 푼다.
-     */
-    loginLimiter: LoginLimiter
+    /** 로그인 · 세션 · 2단계 인증 · CLI 승인(`auth/logins.ts`). */
+    logins: Logins
     /** 이 앱의 늦은 커밋 지켜보기 — 트리 쓰기가 답을 잃은 COMMIT 을 응답 뒤에도 본다(`services/lost-commit.ts`의 `createLateCommitWatch`). 앱을 닫을 때 걷는다. */
     lateCommits: LateCommitWatch
   }
@@ -71,6 +74,8 @@ declare module 'fastify' {
 
 export interface BuildAppOptions {
   db: DbHandle
+  /** 테스트 전용: 트랜잭션 하나를 로그인 꾸러미에 풀처럼 준다. 운영은 `db` 의 풀을 쓴다. */
+  pool?: Pool
   config: ApiConfig
   /**
    * 테스트 전용: pino가 쓸 목적지 스트림을 주입한다. 운영 코드(`main.ts`)는 절대
@@ -231,7 +236,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     ...fastifyRequestIdOptions,
     // 쓰기 오류(닫힌 터미널의 EIO)에 멈추지 않는 목적지를 건다 — 그 까닭은 `log-destination.ts`의 머리말.
     logger: { ...loggerOptions, stream: loggerStream ?? logDestination() },
-    // 믿는 앞단이 없으면 `request.ip`는 소켓 주소다 — 로그인 제한의 주소 키(`auth/login-limit.ts`)가 읽는다.
+    // 믿는 앞단이 없으면 `request.ip`는 소켓 주소다.
     trustProxy: config.trustProxy.length > 0 ? config.trustProxy : false,
   })
 
@@ -245,8 +250,27 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const mode = await readDbMode(db)
   if (mode === null) throw new Error('DB 모드가 정해지지 않았습니다. migrate를 먼저 실행하세요.')
-  const tenants = createTenants(db, mode)
-  const system = await createSystem(db)
+  const pool = options.pool ?? loginPoolOf(db)
+  const logins = createLogins({
+    pool,
+    config,
+    mode,
+    onSessionsEnded: (ids) => {
+      for (const id of ids) closeSessionConnections(app, id)
+    },
+    onEvent: async ({ action, outcome, user, method }) => {
+      app.log.info({ action, outcome, method, userId: user?.id }, '로그인 기록')
+      if (user === null || (action !== 'auth.account_recovered' && action !== 'auth.password_changed')) return
+      // 옛 쿠키로 연 연결은 `onSessionsEnded` 에 오지 않는다.
+      await closeDeadConnections(app, user.id).catch((error: unknown) => app.log.warn({ err: error }, '끊은 세션의 연결을 닫지 못했습니다'))
+      if (action !== 'auth.account_recovered') return
+      // 비밀번호는 이미 바뀌었다. 기록을 남기지 못했다고 그 사람에게 실패로 답하지 않는다.
+      await recordReset(app.db, user.id).catch((error: unknown) => app.log.error({ err: error }, '재설정 기록을 남기지 못했습니다'))
+    },
+    onWarning: (line) => app.log.warn(line),
+  })
+  const tenants = createTenants(db, mode, logins.hold)
+  const system = await createSystem(db, logins.hold)
 
   // 시스템 테마를 넣고 테마가 빈 프로젝트를 채운다 — 산출물이 없거나 이미 올린 판의 내용이 바뀌었으면 던져 기동을 멈춘다
   // (`services/system-themes.ts` 의 머리말). 한 트랜잭션이다 — 여러 판 가운데 뒤의 것이 걸리면 앞의 것도 안 남는다.
@@ -275,15 +299,22 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   app.decorate('db', db)
   app.decorate('system', system)
-  app.decorateRequest('tenant', { getter: () => tenant })
-  app.decorate('loginLimiter', createLoginLimiter())
+  // **세션으로 온 쓰기 요청이 여는 조직 트랜잭션은 모두 그 세션을 커밋까지 붙든다** — 라우트가 따로 부르지 않아 빠뜨릴 수 없다.
+  // 읽기와 WebSocket 의 업그레이드(GET)는 붙들지 않는다. 연결이 이 조직을 오래 들고 방송에 쓰므로, 붙들면 한 사람의 로그아웃이 방 전체의
+  // 방송을 막는다. 연결로 온 편집은 `ws/patch.ts` 가 따로 붙든다.
+  app.decorateRequest('tenant', {
+    getter(this: FastifyRequest) {
+      return this.sessionId && !SAFE_METHODS.has(this.method) ? tenant.holding(this.sessionId) : tenant
+    },
+  })
+  app.decorate('logins', logins)
   app.decorate('lateCommits', createLateCommitWatch(db))
   app.addHook('onClose', async () => app.lateCommits.stop())
   closeConnectionsAfterReplyWhileClosing(app)
-  // `/health` · `/ready` · `/api/config`. 뒤에 등록하는 라우트가 예약 경로와 겹치면 뜨지 않는다 — 지금의 로그인 주소만 뺀다.
+  // `/health` · `/ready` · `/api/config`. 뒤에 등록하는 라우트가 예약 경로와 겹치면 뜨지 않는다 — 나간 CLI 와 이 앱의 `/api/auth/*` 만 뺀다.
   // 루트의 오류 처리기도 이것이 단다. 이 앱의 라우트는 아래의 하위 플러그인에서 제 처리기를 쓴다.
   await registerCore(app, {
-    publicConfig: () => config.publicValues,
+    publicConfig: async () => ({ ...config.publicValues, ...(await logins.publicConfig()) }),
     readiness: options.readiness ?? [],
     notFoundHandler: false,
     allowReserved: ['/api/auth/*'],
@@ -293,7 +324,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     const body: unknown = request.body
     if (body !== null && typeof body === 'object' && !Buffer.isBuffer(body) && jsonNestingExceeds(body)) throw badRequest(TOO_DEEP_MESSAGE)
   })
-  await registerAuthPlugin(app, config)
+  // `/api/auth/*` 를 달고, 첫 설정을 마치기 전의 새 서버에서는 `/api/*` 를 모두 401 로 막는다.
+  await registerAuth(app, logins)
+  await registerAuthPlugin(app, logins, pool)
   registerProjectRoleDecorator(app)
   decorateOrgRequest(app)
   // 실시간 층. **인증·역할 데코레이터 뒤여야 한다** — WS 라우트가
@@ -315,7 +348,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     at: { projects: string; themes: string; themeAdmin: string; modules: string; assets: string; adminProjects: string },
   ): Promise<void> => {
     const projects = { prefix: at.projects }
-    await api.register(wsRoutes(config), projects)
+    await api.register(wsRoutes(), projects)
     await api.register(projectRoutes(), projects)
     await api.register(memberRoutes(), projects)
     await api.register(menuRoutes(), projects)
@@ -376,7 +409,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   // 계정과 서버의 일 — 조직 데이터가 아니다.
   await app.register(async (api) => {
     registerErrorHandler(api)
-    await api.register(authRoutes(config, app.loginLimiter), { prefix: '/api/auth' })
+    await api.register(authRoutes(config, pool), { prefix: '/api/auth' })
     // **로그인한 사람의 토큰 전부**는 프로젝트 밖(`/api/auth/tokens`)이다 — 멤버가 아닌 프로젝트의 토큰도 거둬야 한다
     // (`routes/tokens.ts`의 «내 토큰은 프로젝트를 가로지른다»).
     await api.register(myTokenRoutes(), { prefix: '/api/auth' })
@@ -384,8 +417,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     await api.register(adminUserRoutes(), { prefix: '/api/admin' })
     await api.register(adminInviteRoutes(), { prefix: '/api/admin' })
     await api.register(adminAuditRoutes(), { prefix: '/api/admin' })
-    await api.register(inviteSignupRoutes(config, app.loginLimiter), { prefix: '/api/auth' })
-    await api.register(passwordResetRoutes(config, app.loginLimiter), { prefix: '/api/auth' })
+    await api.register(inviteSignupRoutes(pool), { prefix: '/api/auth' })
+    await api.register(passwordResetRoutes(), { prefix: '/api/auth' })
   })
 
   return app

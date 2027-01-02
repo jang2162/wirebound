@@ -17,6 +17,7 @@ import type { ServerFrame } from '../src/ws/protocol'
 import { lockPageForEdit } from '../src/repos/pages'
 import { withTransaction } from '../src/db/tx'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -47,9 +48,9 @@ async function fixture(ctx: RealApiContext) {
   await addMember(ctx, project.id, reader.user.id, 'viewer')
   const menu = await createMenuNode(ctx, owner.cookie, project.id)
   const page = await createPage(ctx, owner.cookie, project.id, menu.id)
-  const author = await joinRoom(ctx.port, project.id, owner.cookie.wb_session)
-  const watcher = await joinRoom(ctx.port, project.id, peer.cookie.wb_session)
-  const viewer = await joinRoom(ctx.port, project.id, reader.cookie.wb_session)
+  const author = await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE])
+  const watcher = await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE])
+  const viewer = await joinRoom(ctx.port, project.id, reader.cookie[SESSION_COOKIE])
   const { connectionId } = await author.waitFor('joined')
   await watcher.waitFor('joined')
   await viewer.waitFor('joined')

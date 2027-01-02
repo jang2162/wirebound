@@ -41,6 +41,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LOST_COMMIT_PROBE_MS } from '../src/services/lost-commit'
 import type { ServerFrame } from '../src/ws/protocol'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -174,10 +175,10 @@ async function fixture(ctx: ProxiedRealApi) {
     },
   })
   expect(put.statusCode, put.body).toBe(200)
-  const author = await joinRoom(ctx.port, project.id, owner.cookie.wb_session)
-  const watcher = await joinRoom(ctx.port, project.id, peer.cookie.wb_session)
-  const viewerTab = await joinRoom(ctx.port, project.id, viewer.cookie.wb_session)
-  const outsider = await joinRoom(ctx.port, strangerProject.id, stranger.cookie.wb_session)
+  const author = await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE])
+  const watcher = await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE])
+  const viewerTab = await joinRoom(ctx.port, project.id, viewer.cookie[SESSION_COOKIE])
+  const outsider = await joinRoom(ctx.port, strangerProject.id, stranger.cookie[SESSION_COOKIE])
   return {
     owner,
     author,

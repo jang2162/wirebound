@@ -102,7 +102,7 @@ describe.each(['roles', 'single'] as const)('%s', (mode) => {
   let userId: string
   let mine: Map<string, Row>
   let theirs: Map<string, Row>
-  const inOrg = <T>(orgId: string, work: (trx: DbHandle) => Promise<T>) => createTenants(it_.app, mode)(orgId).run(work)
+  const inOrg = <T>(orgId: string, work: (trx: DbHandle) => Promise<T>) => createTenants(it_.app, mode, async () => true)(orgId).run(work)
   /** `work` 를 돌리고 되돌린다. 다음 케이스가 같은 줄을 쓴다. */
   const undone = async (orgId: string, work: (trx: DbHandle) => Promise<void>) => {
     const undo = new Error('undo')

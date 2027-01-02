@@ -8,9 +8,10 @@
  * `bin` 필드)를 빌드 결과물로 잰다.
  */
 import { createInterface } from 'node:readline'
+import { openBrowser, openWayBack } from '@sillplate/auth/connect/node'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { homedir } from 'node:os'
+import { homedir, hostname } from 'node:os'
 import type { HttpRequestInit, HttpResponse, Io } from './io'
 import { terminalSafe } from './terminal-safe'
 
@@ -65,6 +66,21 @@ export function createNodeIo(): Io {
       // 전역 `fetch`를 그대로 쓴다 — HTTP 클라이언트를 새로 들이지 않는다.
       // `Response`가 `HttpResponse`의 면을 이미 갖는다(`bytes()` 포함 — Node 22).
       return await fetch(url, init)
+    },
+    hostname: hostname(),
+    interactive: process.stdin.isTTY === true,
+    openUrl: (url) => openBrowser(url, { env: process.env }),
+    openWayBack,
+    prompt: async (label) => {
+      if (!process.stdin.isTTY) return null
+      const rl = createInterface({ input: process.stdin, output: process.stderr })
+      return await new Promise((resolve) => {
+        rl.question(label, (answer) => {
+          resolve(answer)
+          rl.close()
+        })
+        rl.once('close', () => resolve(null))
+      })
     },
     promptSecret: async (label) => {
       // **tty가 아니면 묻지 않는다.** CI에서 물으면 그 작업이 영원히 멈춘다.

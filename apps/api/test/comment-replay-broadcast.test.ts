@@ -17,6 +17,7 @@ import type { ServerFrame } from '../src/ws/protocol'
 import { lockPageForEdit } from '../src/repos/pages'
 import { withTransaction } from '../src/db/tx'
 import {
+  SESSION_COOKIE,
   addMember,
   getTestDb,
   createMenuNode,
@@ -42,8 +43,8 @@ async function fixture(ctx: ProxiedRealApi) {
   await addMember(ctx, project.id, peer.user.id, 'editor')
   const menu = await createMenuNode(ctx, owner.cookie, project.id)
   const page = await createPage(ctx, owner.cookie, project.id, menu.id)
-  const author = await joinRoom(ctx.port, project.id, owner.cookie.wb_session)
-  const watcher = await joinRoom(ctx.port, project.id, peer.cookie.wb_session)
+  const author = await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE])
+  const watcher = await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE])
   return {
     owner,
     peer,

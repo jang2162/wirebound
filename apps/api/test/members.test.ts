@@ -210,7 +210,7 @@ describe('POST /api/projects/:projectId/members', () => {
         payload: { email: 'never-signed-up@example.com', role: 'viewer' },
       })
       expect(res.statusCode).toBe(404)
-      expect(res.json().error.message).toBe('이 이메일의 사용자가 없습니다')
+      expect(res.json().error.message).toBe('이 이메일이나 사용자 이름의 사용자가 없습니다')
     })
   })
 

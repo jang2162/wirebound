@@ -23,14 +23,23 @@
  * 좁힌다. 여섯 자리 전부를 한 번에 떼면 전부 죽는다.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createMenuNode, createPage, createProject, resetRealData, signup, withRealApi, type RealApiContext } from './helpers'
+import {
+  type AuthCookie,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  withRealApi,
+  type RealApiContext,
+} from './helpers'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
 
 const ROUNDS = 30
 
-type Cookie = { wb_session: string }
+type Cookie = AuthCookie
 
 interface Board {
   ctx: RealApiContext

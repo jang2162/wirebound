@@ -8,6 +8,7 @@
  * **역할을 담지 않는다.** 이 파일이 아는 것은 *"누가"*(`user_id`)와 *"어느
  * 프로젝트"*(`project_id`)뿐이다 — 역할 판정은 요청 시점에 `auth/roles.ts`가 한다.
  */
+import { accountLabel } from '../accounts/no-email'
 import { sql } from 'kysely'
 import { hashTokenValue, randomTokenValue } from '../auth/token-hash'
 import { assertLocking } from '../db/locking'
@@ -302,14 +303,14 @@ export async function lockProjectTokens(trx: DbHandle, projectId: string): Promi
 /**
  * 원문으로 토큰을 찾아 그 주체를 낸다. 없으면 `null`이다.
  *
- * **만료 조건이 없다 — `resolveSession`과 갈리는 자리이고 의도한 것이다**(0011의 머리말).
+ * **만료 조건이 없다 — 세션과 갈리는 자리이고 의도한 것이다**(0011의 머리말).
  * 이 표에는 `expires_at`이 없고, 자격을 거두는 수단은 폐기(DELETE)와 멤버십 제거(그 프로젝트 토큰을 함께 지운다 —
  * `deleteMemberTokens`) 둘이다.
  *
- * **`password_hash`를 select하지 않는다** — `resolveSession`과 같은 이유로 `users`에서
+ * **`password_hash`를 select하지 않는다** — `auth/session.ts` 의 `touchActiveUser` 와 같은 이유로 `users`에서
  * 세 컬럼만 명시적으로 고른다.
  *
- * `last_used_at`을 갱신하는 것도 `resolveSession`이 `last_seen_at`을 만지는 것과 같은 자리다.
+ * `last_used_at`을 갱신하는 것도 `touchActiveUser`가 `last_seen_at`을 만지는 것과 같은 자리다.
  *
  * **갱신이 0 행이면 주체를 내지 않는다.** 앞의 `SELECT`는 잠그지 않으므로, 폐기(`deleteUserToken` · `deleteAllUserTokens` ·
  * 멤버 제거)가 그 행을 쥐고 있으면 행을 본 뒤 갱신이 폐기의 커밋을 기다렸다가 지워진 행에 0 행으로 끝난다. 그 결과를 안
@@ -331,6 +332,8 @@ export async function findApiTokenByValue(db: DbHandle, value: string): Promise<
       'users.name as name',
     ])
     .where('api_tokens.token_hash', '=', hash)
+    // 비활성화는 토큰을 지운다. 그 순간에 만들어지던 토큰이 남더라도 여기서 걸린다.
+    .where('users.deactivated_at', 'is', null)
     .executeTakeFirst()
 
   if (!row) return null
@@ -347,7 +350,7 @@ export async function findApiTokenByValue(db: DbHandle, value: string): Promise<
     tokenId: row.token_id,
     tokenName: row.token_name,
     projectId: row.project_id,
-    user: { id: row.user_id, email: row.email, name: row.name },
+    user: { id: row.user_id, email: accountLabel(row.email), name: row.name },
   }
 }
 

@@ -18,6 +18,7 @@ import { WIREBOUND_PAGE_VERSION } from '@wirebound/schema'
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -30,6 +31,7 @@ import {
   type ProxiedRealApi,
   type RealApiContext,
   type SignedUpUser,
+  dropSessions,
 } from './helpers'
 import { DB_WRITE_NOT_APPLIED_MESSAGE } from '../src/services/lost-commit'
 import { WsProbe, joinRoom } from './ws-client'
@@ -46,7 +48,7 @@ afterEach(() => {
 })
 
 async function join(ctx: RealApiContext, projectId: string, who: SignedUpUser): Promise<WsProbe> {
-  const probe = await joinRoom(ctx.port, projectId, who.cookie.wb_session)
+  const probe = await joinRoom(ctx.port, projectId, who.cookie[SESSION_COOKIE])
   opened.push(probe)
   return probe
 }
@@ -170,7 +172,7 @@ describe('받는 사람', () => {
       await addMember(ctx, fx.projectId, outsider.user.id, 'viewer')
       const expired = await join(ctx, fx.projectId, outsider)
       await db.deleteFrom('project_members').where('project_id', '=', fx.projectId).where('user_id', '=', fx.editor.user.id).execute()
-      await db.deleteFrom('sessions').where('user_id', '=', outsider.user.id).execute()
+      await dropSessions(db, outsider.user.id)
 
       await createMenuNode(ctx, fx.owner.cookie, fx.projectId, { title: '그 뒤 메뉴' })
 

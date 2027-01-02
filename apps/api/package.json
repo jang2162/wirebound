@@ -11,17 +11,15 @@
     "start": "tsx --env-file-if-exists=.env src/main.ts",
     "server": "tsx --env-file-if-exists=.env src/cli.ts",
     "migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts latest",
-    "migrate:down": "tsx --env-file-if-exists=.env src/db/migrate.ts down",
-    "reset-password": "tsx --env-file-if-exists=.env src/db/reset-password.ts",
-    "admin": "tsx --env-file-if-exists=.env src/db/admin.ts",
-    "unlock-login": "tsx --env-file-if-exists=.env src/auth/unlock-login.ts"
+    "migrate:down": "tsx --env-file-if-exists=.env src/db/migrate.ts down"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",
     "@fastify/websocket": "^11.3.0",
-    "@sillplate/config": "0.3.1",
-    "@sillplate/db": "0.2.2",
-    "@sillplate/http": "0.2.3",
+    "@sillplate/auth": "0.5.0",
+    "@sillplate/config": "0.3.3",
+    "@sillplate/db": "0.3.0",
+    "@sillplate/http": "0.3.0",
     "@sillplate/telemetry": "0.2.1",
     "@wirebound/exporter": "workspace:*",
     "@wirebound/schema": "workspace:*",
@@ -36,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@sillplate/testing": "0.1.6",
     "@types/node": "^26.1.2",
     "@types/pg": "^8.23.1",
     "@wirebound/mcp": "workspace:*",
