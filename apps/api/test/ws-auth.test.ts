@@ -145,9 +145,10 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
   /**
    * **닫기가 도는 프레임을 기다리는 동안에도 잠금은 곧바로 놓는다**(`ws/routes.ts`의 «권한이 해제되었습니다» 갈래의
    * `releaseLocksOf`). 페이지 행에 줄 선 편집이 있으면 소켓은 그 답 뒤에야 닫히므로 닫힘 이벤트의 해제를 기다리면 그만큼 남의
-   * 화면에 «편집 중»이 남는다. 로그아웃 · 제거는 알림 자리에서 먼저 놓으므로 이 줄은 **세션 행만 지운 판**이 소유한다.
+   * 화면에 «편집 중»이 남는다. 로그아웃 · 제거는 알림 자리에서 먼저 놓으므로 이 줄은 **기한만 지난 판**이 소유한다.
+   * 세션을 지우는 쪽은 그 편집의 커밋을 기다리므로(`logout-realtime.test.ts`) 이 판을 세우지 못한다.
    */
-  it('세션을 지운 뒤 편집이 행에 선 채 프레임을 보내면 잠금은 곧바로 놓고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
+  it('세션의 기한이 지난 뒤 편집이 행에 선 채 프레임을 보내면 잠금은 곧바로 놓고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const peer = await signup(ctx)
@@ -198,7 +199,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
           { timeout: 5_000 },
         )
 
-        await deleteSessions(ctx, owner.user.id)
+        await expireSessions(owner.user.id)
         probe.send(JSON.stringify({ type: 'ping' }))
         // 편집이 행에 서 있는 동안 — 잠금은 1초 안에 빠지고, 소켓은 아직 열려 있다.
         const started = Date.now()
@@ -209,7 +210,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
         release()
         await holder
       }
-      expect(await probe.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_held', status: 401 })
+      expect(await probe.waitFor('patch-ack')).toMatchObject({ clientOpId: 'op_held' })
       expect((await probe.waitClosed(1_000)).code).toBe(4403)
     })
   })
@@ -219,7 +220,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
    * 지나가며 회수한다. 소켓은 줄 선 편집의 답 뒤에 닫고, 잠금 · 참가자 목록은 곧바로 거둔다 — 닫힘 이벤트를 기다리면 그 편집이
    * 끝날 때까지 남의 화면에 «편집 중»과 그 사람이 남는다.
    */
-  it('세션을 지운 뒤 편집이 행에 선 채 남의 방송이 지나가면 잠금 · 참가자는 곧바로 거두고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
+  it('세션의 기한이 지난 뒤 편집이 행에 선 채 남의 방송이 지나가면 잠금 · 참가자는 곧바로 거두고, 소켓은 그 편집의 답 뒤에 닫는다', async () => {
     await withRealApi(async (ctx) => {
       const owner = await signup(ctx)
       const peer = await signup(ctx)
@@ -270,7 +271,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
           { timeout: 5_000 },
         )
 
-        await deleteSessions(ctx, owner.user.id)
+        await expireSessions(owner.user.id)
         // 남(peer)이 탭을 하나 더 열어 방송(presence)을 일으킨다 — 그 방송이 세션 없는 연결을 회수한다. 회수된 쪽은 아무것도
         // 안 보낸다.
         const started = Date.now()
@@ -292,7 +293,7 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
         release()
         await holder
       }
-      expect(await probe.waitFor('patch-error')).toMatchObject({ clientOpId: 'op_held_b', status: 401 })
+      expect(await probe.waitFor('patch-ack')).toMatchObject({ clientOpId: 'op_held_b' })
       expect(await probe.waitClosed(1_000)).toEqual({ code: 4403, reason: '권한이 해제되었습니다' })
     })
   })
@@ -385,4 +386,9 @@ describe('세션 행을 지우면 권한이 회수된다', () => {
 
 async function deleteSessions(ctx: TestContext, userId: string): Promise<void> {
   await ctx.db.deleteFrom('sessions').where('user_id', '=', userId).execute()
+}
+
+/** 기한만 지나게 한다. 도는 쓰기가 붙든 세션이어도 기다리지 않는다. */
+async function expireSessions(userId: string): Promise<void> {
+  await sql`update sessions set expires_at = now() - interval '1 second' where user_id = ${userId}`.execute(db)
 }

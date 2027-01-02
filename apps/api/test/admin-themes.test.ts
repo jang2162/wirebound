@@ -346,21 +346,6 @@ describe('강등과 겹친 업로드', () => {
     })
   })
 
-  it('가드 뒤 · 행 삽입 앞에서 로그아웃이 커밋되면 401 이고 행이 안 남는다', async () => {
-    await withProxiedRealApi(async (ctx) => {
-      const admin = await adminOf(ctx)
-      const hold = ctx.proxy.holdQuery('insert into "theme_packages"')
-      const pending = upload(ctx, admin.cookie, packed(manifestOf('raced', '1.0.0')))
-      await hold.held
-      const logout = await ctx.app.inject({ method: 'POST', url: '/api/auth/logout', cookies: admin.cookie })
-      expect(logout.statusCode).toBe(204)
-      hold.release()
-      const res = await pending
-      expect(res.statusCode, res.body).toBe(401)
-      expect(await db.selectFrom('theme_packages').select('theme_id').where('theme_id', '=', 'raced').execute()).toEqual([])
-    })
-  })
-
   it('숨김도 — 가드 뒤 · 고치기 앞에서 강등이 커밋되면 403 이고 그대로다', async () => {
     await withProxiedRealApi(async (ctx) => {
       const admin = await adminOf(ctx)

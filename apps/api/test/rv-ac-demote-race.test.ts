@@ -236,7 +236,7 @@ describe('셋이 고리로 서로를 해제 · 비활성화 — 관리자가 남
     expect(got).toEqual({ codes: [200, 200, 403], admins: [0], deadlocks: 0, queued: 2 })
   })
 
-  it('비활성화만의 거꾸로 고리 a⊘c · c⊘b · b⊘a(a⊘c 를 붙잡음) — [200, 401, 200] · 남은 관리자 b · 교착 0', async () => {
+  it('비활성화만의 거꾸로 고리 a⊘c · c⊘b · b⊘a(a⊘c 를 붙잡음) — [200, 403, 200] · 남은 관리자 b · 교착 0', async () => {
     const got = await ring(
       [
         { actor: 0, target: 2, act: 'deactivate' },
@@ -249,7 +249,7 @@ describe('셋이 고리로 서로를 해제 · 비활성화 — 관리자가 남
     expect(got.queued).toBe(2)
     expect(got.deadlocks).toBe(0)
     expect(got.admins.length).toBeGreaterThanOrEqual(1)
-    // 가운데 요청은 401 이다 — 요청자 c 가 앞 비활성화로 세션을 잃었고, 재확인은 자격을 관리자 판정보다 먼저 던진다.
-    expect(got).toEqual({ codes: [200, 401, 200], admins: [1], deadlocks: 0, queued: 2 })
+    // 가운데 요청은 403 이다 — 요청자 c 의 세션은 이 쓰기가 붙들고 있어 아직 살아 있지만, 앞 비활성화가 관리자 표시를 지웠다.
+    expect(got).toEqual({ codes: [200, 403, 200], admins: [1], deadlocks: 0, queued: 2 })
   })
 })
