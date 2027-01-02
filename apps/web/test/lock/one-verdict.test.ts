@@ -59,8 +59,8 @@ const CALLS_POINTER_VERDICT = /\bfindLockConflict\s*\(/
  */
 const CALLS_OPS_VERDICT = /\blockConflictOfOps\s*\(/
 const DECLARES_OPS_VERDICT = /export\s+function\s+lockConflictOfOps\s*\(/
-/** 잠금 소유자를 비교하는 자리 — 이것이 흩어지면 *"잠금 소유자는 사람이다"*가 자리 수만큼 다시 판정된다. */
-const COMPARES_OWNER = /\buserId\s*[!=]==/
+/** 잠금 소유자를 비교하는 자리 — 이것이 흩어지면 *"잠금 소유자는 사람이다"*가 자리 수만큼 다시 판정된다. 값이 있는지만 보는 것은 비교가 아니다. */
+const COMPARES_OWNER = /\buserId\s*[!=]==(?!\s*(?:null|undefined)\b)/
 /**
  * **살아 있는 잠금 목록을 손에 쥐는 자리**(서버).
  *
@@ -134,7 +134,9 @@ describe('판정은 한 벌이다', { timeout: 60_000 }, () => {
     // `Object.is`)로 맞추지 않는다 — 자를 속이는 것이지 뜻이 바뀌는 것이 아니다.
     // **`routes/admin-users.ts`도 판정한 예외다** — 관리자가 자기 자신을 비활성화 · 해제하는지(`userId === actorId`)를 본다. 그 파일은 잠금
     // 목록을 손에 쥐지 않는다(관리자 라우트 — 룸 · 잠금 표가 없다).
-    expect(filesMatching(API_SRC, COMPARES_OWNER)).toEqual(['routes/admin-users.ts', 'ws/notify.ts'])
+    // **`ws/broadcast.ts`와 `ws/rooms.ts`도 판정한 예외다** — 앞의 것은 편집을 보낸 사람의 연결에 그 편집을 되돌려 보내지 않으려고, 뒤의 것은
+    // 한 사람의 연결을 모으려고 본다. 둘 다 잠금의 소유자가 아니라 연결의 주인을 견준다.
+    expect(filesMatching(API_SRC, COMPARES_OWNER)).toEqual(['routes/admin-users.ts', 'ws/broadcast.ts', 'ws/notify.ts', 'ws/rooms.ts'])
     // **`settings/members-section.tsx`도 판정한 예외다** — 설정 페이지의 멤버 줄이 «이 줄이 나인가»(`member.userId === me`)를 본다(나를
     // 바꾸면 페이지가 역할을 다시 읽는다). 그 파일은 잠금 목록을 손에 쥐지 않는다(셸 밖 라우트 — 스토어 · 룸이 없다).
     expect(filesMatching(WEB_SRC, COMPARES_OWNER)).toEqual(['settings/members-section.tsx'])
