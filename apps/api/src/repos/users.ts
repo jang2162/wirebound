@@ -1,11 +1,11 @@
 /**
  * 사용자 저장소. SQL만 안다 — HTTP도 zod도 이 파일 밖의 일이다.
  *
- * `findUserByEmail`은 이미 소문자로 정규화된 이메일을 받는다고 가정한다(정규화는
- * `routes/auth.ts`의 zod `.transform()`이 담당하고, 이 파일은 그 결과를 그대로 쓴다).
+ * **계정을 만들고 비밀번호를 바꾸는 것은 로그인 꾸러미다**(`auth/logins.ts`). 여기서는 이 앱이 갖는 것(관리자 표시 · 비활성화)만 쓴다.
+ * 이 파일이 내는 `email` 은 모두 보일 이름표다(`accounts/no-email.ts`).
  */
 import { sql } from 'kysely'
-import { DatabaseError } from 'pg'
+import { accountLabel, isNoEmail, realEmail } from '../accounts/no-email'
 import { assertLocking } from '../db/locking'
 import { withTransaction, type DbHandle, type LoginDb } from '../db/tx'
 import { recordAdminAction } from './admin-audit'
@@ -19,102 +19,17 @@ export interface UserRecord {
   name: string
 }
 
-/** Postgres 유니크 위반 SQLSTATE. */
-const UNIQUE_VIOLATION = '23505'
-
 /**
- * `0001-users-sessions` 마이그레이션이 `email` 컬럼에 `.unique()`로 건 제약의
- * 이름. Postgres가 단일 컬럼 유니크 제약에 붙이는 기본 명명 규칙(`<table>_<column>_key`)을
- * 그대로 따른다 — 실제 DB에서 `\d users`로 확인했다.
- *
- * 오늘은 `users`의 유니크 제약이 이거 하나뿐이라 `23505` 코드만 봐도 이메일 중복이라고
- * 단정할 수 있지만, 나중에 다른 컬럼(예: 소셜 로그인 provider id)에 유니크 제약이
- * 추가되면 코드만으로는 어느 제약이 걸렸는지 구분할 수 없다 — 그 삽입도 `23505`를
- * 내기 때문이다. 제약 이름까지 맞춰 봐야 "정말 이메일 중복이 맞다"를 보장한다.
+ * 이메일이나 사용자 이름으로 사람을 찾는다(멤버 초대 · 서버 명령). `login` 은 소문자로 맞춘 값이다. 이메일이 없는 계정의 `users.email` 은 지어낸
+ * 값이라 그것으로는 찾지 않는다.
  */
-const USERS_EMAIL_UNIQUE_CONSTRAINT = 'users_email_key'
-
-/** 이메일이 이미 등록돼 있을 때 `insertUser`가 던진다. 라우트가 postgres 에러 코드를 직접 알 필요가 없도록 여기서 감싼다. */
-export class DuplicateEmailError extends Error {
-  constructor() {
-    super('이미 가입한 이메일입니다')
-    this.name = 'DuplicateEmailError'
-  }
-}
-
-function isEmailUniqueViolation(error: unknown): boolean {
-  return error instanceof DatabaseError && error.code === UNIQUE_VIOLATION && error.constraint === USERS_EMAIL_UNIQUE_CONSTRAINT
-}
-
-/**
- * 이메일로 사용자를 찾는다. `password_hash`까지 포함해 돌려준다 — 로그인 라우트가
- * 그 값을 그대로 `verifyPassword`에 넘겨야 하기 때문이다. (세션 조회 경로인
- * `resolveSession`은 반대로 해시를 절대 select하지 않는다 — 그쪽은 이미 인증된
- * 사용자를 다시 확인할 뿐 비밀번호를 검증할 필요가 없다.)
- */
-export async function findUserByEmail(
-  db: LoginDb,
-  email: string,
-): Promise<(UserRecord & { passwordHash: string; active: boolean }) | null> {
-  const row = await db
-    .selectFrom('users')
-    .select(['id', 'email', 'name', 'password_hash as passwordHash', 'deactivated_at as deactivatedAt'])
-    .where('email', '=', email)
-    .executeTakeFirst()
-
-  if (row === undefined) return null
-  return { id: row.id, email: row.email, name: row.name, passwordHash: row.passwordHash, active: row.deactivatedAt === null }
-}
-
-/**
- * 사용자를 만든다. 조회 후 삽입하지 않는다 — 그 사이에 경합이 생기면 유니크 위반이
- * 조회를 통과한 뒤에도 날 수 있다. 대신 삽입을 바로 시도하고, `email` 유니크 제약
- * 위반이면 `DuplicateEmailError`로 바꿔 던진다.
- *
- * `withTransaction`으로 감싼다 — 이 삽입 하나가 실패해도(유니크 위반) 그 실패가
- * 이 문장 안에서 회복되고, 이 함수를 호출한 바깥 트랜잭션(실제 요청이든 테스트
- * 하네스의 트랜잭션이든)은 계속 정상 상태로 남는다. 감싸지 않으면 Postgres가
- * 그 바깥 트랜잭션 전체를 aborted로 만들어, 이후의 모든 쿼리가 내용과 무관하게
- * `25P02`로 실패한다(`src/db/tx.ts` 참고).
- */
-export async function insertUser(
-  db: LoginDb,
-  input: { email: string; name: string; passwordHash: string; isInstanceAdmin?: boolean; inviteId?: string },
-): Promise<UserRecord> {
-  try {
-    return await withTransaction(db, (trx) =>
-      trx
-        .insertInto('users')
-        .values({
-          email: input.email,
-          name: input.name,
-          password_hash: input.passwordHash,
-          is_instance_admin: input.isInstanceAdmin ?? false,
-          invite_id: input.inviteId ?? null,
-        })
-        .returning(['id', 'email', 'name'])
-        .executeTakeFirstOrThrow(),
-    )
-  } catch (error) {
-    if (isEmailUniqueViolation(error)) {
-      throw new DuplicateEmailError()
-    }
-    throw error
-  }
-}
-
-/**
- * 그 사용자의 비밀번호 해시를 바꾼다(`POST /api/auth/password`). 그 행이 없으면 `false`. `UPDATE` 는 사용자 행을 잡는다 — 같은
- * 사람의 비밀번호 바꾸기 둘이 여기서 줄을 선다(차례의 까닭은 `routes/auth.ts` 의 `/password`).
- */
-export async function setPasswordHash(db: LoginDb, userId: string, passwordHash: string): Promise<boolean> {
-  const updated = await db
-    .updateTable('users')
-    .set({ password_hash: passwordHash })
-    .where('id', '=', userId)
-    .returning('id')
-    .executeTakeFirst()
-  return updated !== undefined
+export async function findUserByLogin(db: LoginDb, login: string): Promise<(UserRecord & { active: boolean }) | null> {
+  if (isNoEmail(login)) return null
+  const { rows } = await sql<{ id: string; email: string; name: string; active: boolean }>`
+    select u.id, u.email, u.name, u.deactivated_at is null as active
+    from public.users u join core."user" c on c.id = u.id
+    where ${login.includes('@') ? sql`u.email = ${login}` : sql`c.username = ${login}`}`.execute(db)
+  return rows[0] === undefined ? null : { ...rows[0], email: accountLabel(rows[0].email) }
 }
 
 /**
@@ -125,7 +40,7 @@ export async function setPasswordHash(db: LoginDb, userId: string, passwordHash:
  * 예외이므로 **500**이 된다. 먼저 세어 400/409로 옮기는 것이 이 함수의 쓸모다.
  *
  * **오늘 그 상태에 도달하는 경로는 0건이다** — `deleteFrom('users')`가 `src/` 전체에
- * 없다(이 파일에도 없다: `findUserByEmail`·`insertUser`뿐이다). 그래도 두는 이유는
+ * 없다(이 파일에도 없다). 그래도 두는 이유는
  * `services/restore.ts`의 6단계 주석에 있다: **payload는 이 표의 오늘 보장보다 오래 산다.**
  *
  * `ids`가 비어 있으면 질의를 돌지 않는다 — Kysely의 `in []`은 `false`로 컴파일되어
@@ -174,7 +89,7 @@ export async function lockUserRows(trx: LoginDb, rows: { id: string; mode: 'upda
     if (row !== undefined) {
       locked.set(id, {
         id: row.id,
-        email: row.email,
+        email: accountLabel(row.email),
         name: row.name,
         isInstanceAdmin: row.isInstanceAdmin,
         active: row.deactivatedAt === null,
@@ -184,13 +99,18 @@ export async function lockUserRows(trx: LoginDb, rows: { id: string; mode: 'upda
   return locked
 }
 
-/** 그 사람이 만든 아직 쓸 수 있는 링크(초대 · 재설정)를 거둔다 — 비활성화 · 관리자 해제. 거둔 수. */
-async function revokeLinksMadeBy(trx: LoginDb, userId: string): Promise<number> {
-  return (await revokeInvitesBy(trx, userId)) + (await blockResetsBy(trx, userId))
+/**
+ * 그 사람이 만든 아직 쓸 수 있는 링크(초대 · 재설정)를 거둔다 — 비활성화 · 관리자 해제. 거둔 수와, 재설정 링크의 대상이던 사람들을 낸다 —
+ * 그 링크의 열쇠는 로그인 꾸러미가 갖고 있어 부르는 쪽이 커밋한 다음에 거둔다(`revokeRecoveryLink`).
+ */
+async function revokeLinksMadeBy(trx: LoginDb, userId: string): Promise<{ count: number; resetsOf: string[] }> {
+  const invites = await revokeInvitesBy(trx, userId)
+  const resetsOf = await blockResetsBy(trx, userId)
+  return { count: invites + resetsOf.length, resetsOf }
 }
 
 /**
- * **관리자 표시를 바꾼다 — 지정 · 해제의 몸통**(API `routes/admin-users.ts` 와 명령 `db/admin.ts` 가 함께 부른다). 부르는 쪽이 대상 행을
+ * **관리자 표시를 바꾼다 — 지정 · 해제의 몸통**(API `routes/admin-users.ts` 와 명령 `cli.ts` 가 함께 부른다). 부르는 쪽이 대상 행을
  * `lockUserRows` 로 `'update'` 로 잡고 조건(활성 · 이미 그 값 아님)을 봤다. 해제면 그 사람이 만든 쓸 수 있는 링크를 거둔다. 기록을 남긴다
  * (`actorId` 가 `null` 이면 서버 명령). 거둔 링크 수를 낸다.
  */
@@ -199,40 +119,38 @@ export async function applyInstanceAdmin(
   target: LockedUser,
   value: boolean,
   actorId: string | null,
-): Promise<{ revokedLinks: number }> {
+): Promise<{ revokedLinks: number; resetsOf: string[] }> {
   assertLocking(trx, 'applyInstanceAdmin')
   await trx.updateTable('users').set({ is_instance_admin: value }).where('id', '=', target.id).execute()
-  const revokedLinks = value ? 0 : await revokeLinksMadeBy(trx, target.id)
+  const { count: revokedLinks, resetsOf } = value ? { count: 0, resetsOf: [] } : await revokeLinksMadeBy(trx, target.id)
   await recordAdminAction(trx, {
     action: value ? 'admin.grant' : 'admin.revoke',
     actorId,
     targetUserId: target.id,
     detail: { targetName: target.name, targetEmail: target.email, ...(value ? {} : { revokedLinks }) },
   })
-  return { revokedLinks }
+  return { revokedLinks, resetsOf }
 }
 
 /**
- * 서비스 관리자 표시를 바꾼다(`db/admin.ts` 명령). 이메일은 정규화된 값을 받는다(`findUserByEmail` 과 같다).
+ * 서비스 관리자 표시를 바꾼다(`cli.ts` 의 `admin grant` · `revoke`). 이메일이나 사용자 이름을 소문자로 맞춰 받는다.
  *
- * **한 트랜잭션 — 그 행을 `FOR NO KEY UPDATE` 로 잡고 바꾼다**(`applyInstanceAdmin`). 관리자 쓰기가 커밋 직전에 `FOR SHARE` 로 다시 읽는 것
+ * **한 트랜잭션 — 그 행을 `FOR NO KEY UPDATE` 로 잡고 바꾼다**(`applyInstanceAdmin`). 관리자 쓰기가 `FOR SHARE` 로 다시 읽는 것
  * (`auth/admin.ts` 의 `recheckInstanceAdmin`)과 줄을 선다 — 강등이 먼저 커밋되면 그 쓰기는 거짓을 읽고 되돌아간다. 해제는 API 와 같이 그
  * 사람의 링크를 거두고, 둘 다 기록에 «서버 명령» 으로 남는다. 비활성 계정은 지정하지 않는다(`'inactive'`).
  */
 export async function setInstanceAdmin(
   db: LoginDb,
-  email: string,
+  login: string,
   value: boolean,
-): Promise<'changed' | 'unchanged' | 'missing' | 'inactive'> {
+): Promise<{ outcome: 'changed' | 'unchanged' | 'missing' | 'inactive'; resetsOf: string[] }> {
   return withTransaction(db, async (trx) => {
-    const found = await trx.selectFrom('users').select('id').where('email', '=', email).executeTakeFirst()
-    if (found === undefined) return 'missing'
-    const target = (await lockUserRows(trx, [{ id: found.id, mode: 'update' }])).get(found.id)
-    if (target === undefined) return 'missing'
-    if (target.isInstanceAdmin === value) return 'unchanged'
-    if (value && !target.active) return 'inactive'
-    await applyInstanceAdmin(trx, target, value, null)
-    return 'changed'
+    const found = await findUserByLogin(trx, login)
+    const target = found === null ? undefined : (await lockUserRows(trx, [{ id: found.id, mode: 'update' }])).get(found.id)
+    if (target === undefined) return { outcome: 'missing', resetsOf: [] }
+    if (target.isInstanceAdmin === value) return { outcome: 'unchanged', resetsOf: [] }
+    if (value && !target.active) return { outcome: 'inactive', resetsOf: [] }
+    return { outcome: 'changed', resetsOf: (await applyInstanceAdmin(trx, target, value, null)).resetsOf }
   })
 }
 
@@ -244,14 +162,18 @@ export async function setInstanceAdmin(
  * **토큰은 사용자 행 뒤다**(`lockUserRows` 머리말). 토큰은 id 순으로 잡는다 — 여러 토큰 행을 잡는 다른 자리(전부 폐기 · 프로젝트
  * 삭제 · 멤버 제거)와 같은 순서다(`repos/api-tokens.ts` 의 `deleteAllUserTokens`).
  */
-export async function deactivateUser(trx: DbHandle, target: LockedUser, actorId: string): Promise<{ revokedLinks: number }> {
+export async function deactivateUser(
+  trx: DbHandle,
+  target: LockedUser,
+  actorId: string,
+): Promise<{ revokedLinks: number; resetsOf: string[] }> {
   assertLocking(trx, 'deactivateUser')
   await trx
     .updateTable('users')
     .set({ deactivated_at: sql<Date>`clock_timestamp()`, is_instance_admin: false })
     .where('id', '=', target.id)
     .execute()
-  const revokedLinks = await revokeLinksMadeBy(trx, target.id)
+  const { count: revokedLinks, resetsOf } = await revokeLinksMadeBy(trx, target.id)
   await blockResetsFor(trx, target.id)
   const tokens = await deleteAllUserTokens(trx, target.id)
   await recordAdminAction(trx, {
@@ -266,7 +188,7 @@ export async function deactivateUser(trx: DbHandle, target: LockedUser, actorId:
       ...(target.isInstanceAdmin ? { wasAdmin: true } : {}),
     },
   })
-  return { revokedLinks }
+  return { revokedLinks, resetsOf }
 }
 
 /** **다시 활성화** — 표시만 지운다. 비밀번호 · 관리자 표시는 그대로다(관리자는 비활성화가 이미 지웠다). 부르는 쪽이 대상 행을 잡았다. */
@@ -282,8 +204,7 @@ export async function activateUser(trx: LoginDb, target: LockedUser, actorId: st
 }
 
 /**
- * 관리자 화면의 사용자 한 줄. `lastSeenAt` 은 `users.last_seen_at` 과 그 사람의 세션 `last_seen_at` 중 늦은 것이다 — 사용자 행은 세션
- * 조회가 묶어서(1 분에 한 번) 고치므로(`auth/session.ts` 의 `resolveSession`) 살아 있는 세션의 값이 더 늦을 수 있다.
+ * 관리자 화면의 사용자 한 줄. `lastSeenAt` 은 1분에 한 번 적는다(`auth/session.ts` 의 `touchActiveUser`).
  */
 export interface AdminUserRecord {
   id: string
@@ -308,7 +229,7 @@ function adminUserRows(db: DbHandle) {
       'u.is_instance_admin as isInstanceAdmin',
       'u.deactivated_at as deactivatedAt',
       'u.created_at as createdAt',
-      sql<Date | null>`greatest(u.last_seen_at, (select max(s.last_seen_at) from sessions s where s.user_id = u.id))`.as('lastSeenAt'),
+      'u.last_seen_at as lastSeenAt',
       sql<string>`(select count(*) from project_members m where m.user_id = u.id)`.as('projectCount'),
       'i.id as inviteId',
       'i.name as inviteName',
@@ -320,7 +241,7 @@ type AdminUserRow = Awaited<ReturnType<ReturnType<typeof adminUserRows>['execute
 function toAdminUser(row: AdminUserRow): AdminUserRecord {
   return {
     id: row.id,
-    email: row.email,
+    email: accountLabel(row.email),
     name: row.name,
     isInstanceAdmin: row.isInstanceAdmin,
     active: row.deactivatedAt === null,
@@ -353,8 +274,18 @@ export async function isInstanceAdmin(db: LoginDb, userId: string, lock?: 'share
   return row?.is_instance_admin ?? false
 }
 
-/** 서비스 관리자 이메일 전부 — 이메일의 코드 포인트 순이다(콜레이션에 안 기댄다 · 출력이 기계마다 같다). */
-export async function listInstanceAdmins(db: LoginDb): Promise<string[]> {
-  const rows = await db.selectFrom('users').select('email').where('is_instance_admin', '=', true).execute()
-  return rows.map((row) => row.email).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+export interface AccountLine {
+  username: string
+  email: string | null
+  admin: boolean
+  active: boolean
+}
+
+/** `admin list` 가 보일 계정 전부. 관리자가 먼저이고 그 안에서는 이름 차례다. */
+export async function listAccounts(db: LoginDb): Promise<AccountLine[]> {
+  const { rows } = await sql<{ username: string; email: string; admin: boolean; active: boolean }>`
+    select c.username, u.email, u.is_instance_admin as admin, u.deactivated_at is null as active
+    from public.users u join core."user" c on c.id = u.id
+    order by u.is_instance_admin desc, c.username collate "C"`.execute(db)
+  return rows.map((row) => ({ ...row, email: realEmail(row.email) }))
 }

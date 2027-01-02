@@ -25,11 +25,12 @@ describe('.env.example', () => {
   })
 
   it('비밀의 값을 적지 않는다', () => {
-    expect(EXAMPLE).toMatch(/^#WIREBOUND_SEED_USER_PASSWORD=$/m)
+    expect(EXAMPLE).toMatch(/^AUTH_SECRET=$/m)
+    expect(EXAMPLE).toMatch(/^SECRET_ENCRYPTION_KEYS=$/m)
   })
 
   it('워크트리마다 갈라야 하는 값이 있고 `POSTGRES_PORT` 는 주석이 아니다 — compose 가 그 줄을 읽는다', () => {
-    for (const key of ['POSTGRES_PORT', 'DATABASE_URL', 'PORT', 'WIREBOUND_SESSION_COOKIE_NAME']) {
+    for (const key of ['POSTGRES_PORT', 'DATABASE_URL', 'PORT', 'PUBLIC_URL']) {
       expect(EXAMPLE).toMatch(new RegExp(`^${key}=.+`, 'm'))
     }
     expect(EXAMPLE).toMatch(/^#TEST_DATABASE_URL=/m)
@@ -47,10 +48,6 @@ describe('.env.example', () => {
       'EXPORT_RENDER_LIMIT',
       'PASSWORD_SCRYPT_N',
       'SCREEN_CHROMIUM_PATH',
-      'SEED_USER_ADMIN',
-      'SEED_USER_EMAIL',
-      'SEED_USER_NAME',
-      'SEED_USER_PASSWORD',
       'SESSION_COOKIE_NAME',
       'SESSION_TTL_HOURS',
       'SYSTEM_THEMES_DIR',

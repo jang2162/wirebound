@@ -4,11 +4,10 @@
  */
 import { sql } from 'kysely'
 import { describe, expect, it } from 'vitest'
-import { LOGIN_LIMIT } from '../src/auth/login-limit'
 import { hashTokenValue } from '../src/auth/token-hash'
-import { EMAIL_TAKEN, INVITE_UNUSABLE } from '../src/routes/invite-signup'
-import { admin, adminOf, auditActions, cookieOf, joinWith, makeInvite, tableContains } from './accounts-fixtures'
-import { signup, withApi, type TestContext } from './helpers'
+import { EMAIL_TAKEN, INVITE_UNUSABLE, TAKEN_LIMIT } from '../src/routes/invite-signup'
+import { admin, adminOf, auditActions, GOOD_PASSWORD, joinAndSignIn, joinWith, makeInvite, tableContains } from './accounts-fixtures'
+import { signup, withApi, type TestContext, cookieOf, signIn } from './helpers'
 
 function check(ctx: TestContext, token: string) {
   return ctx.app.inject({ method: 'GET', url: `/api/auth/invites/${token}` })
@@ -102,7 +101,7 @@ describe('못 쓰는 링크 넷 — 같은 404 · 같은 몸', () => {
 })
 
 describe('가입', () => {
-  it('201 — `/login` 과 같은 몸 · 세션 쿠키 · `/me` 200 · 사용자 행의 `invite_id` · 기록', async () => {
+  it('201 — 그 비밀번호로 로그인된다 · 세션은 주지 않는다 · 사용자 행의 `invite_id` · 기록', async () => {
     await withApi(async (ctx) => {
       const me = await adminOf(ctx)
       const { id, token } = await makeInvite(ctx, me.cookie, { name: '디자인팀' })
@@ -111,7 +110,8 @@ describe('가입', () => {
       expect(res.statusCode, res.body).toBe(201)
       const body = res.json()
       expect(body).toEqual({ id: body.id, email: 'new@example.com', name: '새 사람', isInstanceAdmin: false })
-      const mine = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', cookies: cookieOf(res) })
+      expect(res.cookies).toEqual([])
+      const mine = await ctx.app.inject({ url: '/api/auth/me', cookies: cookieOf(await signIn(ctx, 'new@example.com', GOOD_PASSWORD)) })
       expect(mine.statusCode).toBe(200)
       expect(mine.json().email).toBe('new@example.com')
       const row = await ctx.db
@@ -167,9 +167,11 @@ describe('가입', () => {
       const me = await adminOf(ctx)
       const { token } = await makeInvite(ctx, me.cookie)
       for (const payload of [
-        { email: 'a@example.com', name: '가', password: 'short12' },
-        { email: 'a@example.com', name: '', password: 'password1234' },
-        { email: 'a@example.com', name: '가', password: 'password1234', isInstanceAdmin: true },
+        { email: 'a@example.com', name: '가', password: 'short-11chr' },
+        { email: 'a@example.com', name: '가', password: 'password1234' },
+        { email: 'boss@noemail.invalid', name: '가', password: GOOD_PASSWORD },
+        { email: 'a@example.com', name: '', password: GOOD_PASSWORD },
+        { email: 'a@example.com', name: '가', password: GOOD_PASSWORD, isInstanceAdmin: true },
       ]) {
         const res = await ctx.app.inject({ method: 'POST', url: `/api/auth/invites/${token}/signup`, payload })
         expect(res.statusCode, JSON.stringify(payload)).toBe(400)
@@ -178,19 +180,28 @@ describe('가입', () => {
     })
   })
 
-  it('로그인 한도에 센다 — 한 주소에서 못 쓰는 링크를 한도만큼 대면 다음은 429, 옳은 링크도', async () => {
+  it('링크 하나로 누가 가입했는지 끝없이 대 보지 못한다 — 한도를 넘으면 429 이고, 다른 링크는 그대로다', async () => {
     await withApi(async (ctx) => {
       const me = await adminOf(ctx)
       const { token } = await makeInvite(ctx, me.cookie)
-      const address = '10.99.0.1'
-      for (let i = 0; i < LOGIN_LIMIT.perAddress; i += 1) {
-        expect((await joinWith(ctx, `bogus-${i}`, { email: `try${i}@example.com` }, address)).statusCode).toBe(404)
-      }
-      const limited = await joinWith(ctx, token, { email: 'late@example.com' }, address)
+      for (let i = 0; i < TAKEN_LIMIT; i += 1) expect((await joinWith(ctx, token, { email: me.user.email })).statusCode).toBe(409)
+      const limited = await joinWith(ctx, token, { email: 'late@example.com' })
       expect(limited.statusCode).toBe(429)
-      expect(limited.headers['retry-after']).toBeDefined()
-      // 다른 주소는 그대로 받는다 — 막은 것은 그 주소다.
-      expect((await joinWith(ctx, token, { email: 'late@example.com' }, '10.99.0.2')).statusCode).toBe(201)
+      expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0)
+      const other = await makeInvite(ctx, me.cookie)
+      expect((await joinWith(ctx, other.token, { email: 'late@example.com' })).statusCode).toBe(201)
+    })
+  })
+
+  it('비밀번호가 규칙에 어긋나면 까닭을 말하고 계정이 남지 않는다', async () => {
+    await withApi(async (ctx) => {
+      const me = await adminOf(ctx)
+      const { token } = await makeInvite(ctx, me.cookie, { kind: 'single' })
+      const res = await joinWith(ctx, token, { email: 'weak@example.com', password: 'password1234' })
+      expect(res.statusCode).toBe(400)
+      expect(res.json().error.issues[0].path).toBe('password')
+      expect(res.json().error.message).toMatch(/비밀번호/)
+      expect((await joinWith(ctx, token, { email: 'weak@example.com' })).statusCode).toBe(201)
     })
   })
 })
@@ -213,9 +224,9 @@ describe('거두기', () => {
     await withApi(async (ctx) => {
       const me = await adminOf(ctx)
       const { id, token } = await makeInvite(ctx, me.cookie)
-      const joined = await joinWith(ctx, token)
+      const cookies = await joinAndSignIn(ctx, token, { email: 'kept@example.com' })
       expect((await admin(ctx, me.cookie, 'POST', `/invites/${id}/revoke`)).statusCode).toBe(200)
-      expect((await ctx.app.inject({ method: 'GET', url: '/api/auth/me', cookies: cookieOf(joined) })).statusCode).toBe(200)
+      expect((await ctx.app.inject({ url: '/api/auth/me', cookies })).statusCode).toBe(200)
     })
   })
 })

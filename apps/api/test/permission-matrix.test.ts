@@ -10,7 +10,7 @@ import { insertSnapshot } from '../src/repos/snapshots'
 import { captureSnapshot } from '../src/services/snapshot-capture'
 import { SNAPSHOT_PAYLOAD_VERSION } from '@wirebound/themes'
 import { type GuardedRoute, guardMinOf, routeCensus } from './guarded-routes'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
 
 type Actor = ProjectRole | 'outsider' | 'anonymous'
@@ -44,11 +44,11 @@ interface Case {
    * `anonymous`에게는 주체가 없으므로 owner의 id가 온다. 그 행은 어차피 인증 훅에서
    * 끝나므로(401) 누구의 것인지가 결과를 바꾸지 않는다.
    */
-  setup?: (ctx: TestContext, projectId: string, ownerCookie: { wb_session: string }, actorUserId: string) => Promise<Record<string, string>>
+  setup?: (ctx: TestContext, projectId: string, ownerCookie: AuthCookie, actorUserId: string) => Promise<Record<string, string>>
 }
 
 /** ':nodeId'가 필요한 케이스(메뉴 수정·삭제)가 실행 전에 대상 메뉴 노드를 만든다. */
-const 메뉴하나 = async (ctx: TestContext, projectId: string, ownerCookie: { wb_session: string }): Promise<Record<string, string>> => ({
+const 메뉴하나 = async (ctx: TestContext, projectId: string, ownerCookie: AuthCookie): Promise<Record<string, string>> => ({
   nodeId: (await createMenuNode(ctx, ownerCookie, projectId, { title: '대상 메뉴' })).id,
 })
 
@@ -58,14 +58,14 @@ const 메뉴하나 = async (ctx: TestContext, projectId: string, ownerCookie: { 
  * `addMember` 문서와 같은 이유: 픽스처가 검사 대상 API에 의존하면 그 API가
  * 깨졌을 때 무관한 테스트가 전부 무너진다.
  */
-const 멤버하나 = async (ctx: TestContext, projectId: string, _ownerCookie: { wb_session: string }): Promise<Record<string, string>> => {
+const 멤버하나 = async (ctx: TestContext, projectId: string, _ownerCookie: AuthCookie): Promise<Record<string, string>> => {
   const target = await signup(ctx)
   await addMember(ctx, projectId, target.user.id, 'viewer')
   return { userId: target.user.id }
 }
 
 /** ':menuNodeId'가 필요한 케이스(페이지 생성)가 실행 전에 대상 메뉴 노드를 만든다. */
-const 페이지용메뉴 = async (ctx: TestContext, projectId: string, ownerCookie: { wb_session: string }): Promise<Record<string, string>> => ({
+const 페이지용메뉴 = async (ctx: TestContext, projectId: string, ownerCookie: AuthCookie): Promise<Record<string, string>> => ({
   menuNodeId: (await createMenuNode(ctx, ownerCookie, projectId, { title: '페이지용 메뉴' })).id,
 })
 
@@ -76,14 +76,14 @@ const 페이지용메뉴 = async (ctx: TestContext, projectId: string, ownerCook
  * 사람이 푼 뒤에야 비었다는 것을 안다). 그러면 허용된 역할도 4xx를 받아 `허용`을
  * 못 보인다 — `스냅샷 복원`이 `setup`을 요구하는 것과 같은 자리다.
  */
-const 내보낼페이지 = async (ctx: TestContext, projectId: string, ownerCookie: { wb_session: string }): Promise<Record<string, string>> => {
+const 내보낼페이지 = async (ctx: TestContext, projectId: string, ownerCookie: AuthCookie): Promise<Record<string, string>> => {
   const menu = await createMenuNode(ctx, ownerCookie, projectId, { title: '내보낼 메뉴' })
   await createPage(ctx, ownerCookie, projectId, menu.id, { title: '내보낼 페이지' })
   return {}
 }
 
 /** ':pageId'가 필요한 케이스(페이지 조회·수정·스키마 저장·삭제)가 실행 전에 대상 페이지를 만든다. */
-const 페이지하나 = async (ctx: TestContext, projectId: string, ownerCookie: { wb_session: string }): Promise<Record<string, string>> => {
+const 페이지하나 = async (ctx: TestContext, projectId: string, ownerCookie: AuthCookie): Promise<Record<string, string>> => {
   const menu = await createMenuNode(ctx, ownerCookie, projectId, { title: '대상 메뉴' })
   const page = await createPage(ctx, ownerCookie, projectId, menu.id, { title: '대상 페이지' })
   return { pageId: page.id }
@@ -93,11 +93,7 @@ const 페이지하나 = async (ctx: TestContext, projectId: string, ownerCookie:
  * ':nodeId'가 필요한 케이스(코멘트 생성)가 실행 전에 페이지와 그 루트 노드를 잡는다.
  * 서버가 빈 페이지를 만들 때 `Page` 루트 하나를 넣으므로 그 id가 코멘트를 달 대상이다.
  */
-const 코멘트용페이지 = async (
-  ctx: TestContext,
-  projectId: string,
-  ownerCookie: { wb_session: string },
-): Promise<Record<string, string>> => {
+const 코멘트용페이지 = async (ctx: TestContext, projectId: string, ownerCookie: AuthCookie): Promise<Record<string, string>> => {
   const menu = await createMenuNode(ctx, ownerCookie, projectId, { title: '대상 메뉴' })
   const page = await createPage(ctx, ownerCookie, projectId, menu.id, { title: '대상 페이지' })
   return { pageId: page.id, nodeId: (page.schema as { root: { id: string } }).root.id }
@@ -116,7 +112,7 @@ const 코멘트용페이지 = async (
 const 코멘트하나 = async (
   ctx: TestContext,
   projectId: string,
-  ownerCookie: { wb_session: string },
+  ownerCookie: AuthCookie,
   actorUserId: string,
 ): Promise<Record<string, string>> => {
   const menu = await createMenuNode(ctx, ownerCookie, projectId, { title: '대상 메뉴' })
@@ -141,7 +137,7 @@ const 코멘트하나 = async (
 const 스냅샷하나 = async (
   ctx: TestContext,
   projectId: string,
-  _ownerCookie: { wb_session: string },
+  _ownerCookie: AuthCookie,
   actorUserId: string,
 ): Promise<Record<string, string>> => ({
   snapshotId: (
@@ -169,7 +165,7 @@ const 스냅샷하나 = async (
 const 토큰하나 = async (
   ctx: TestContext,
   projectId: string,
-  _ownerCookie: { wb_session: string },
+  _ownerCookie: AuthCookie,
   actorUserId: string,
 ): Promise<Record<string, string>> => ({
   tokenId: (await insertApiToken(ctx.db, { projectId, userId: actorUserId, name: '지울 토큰' })).record.id,
@@ -184,7 +180,7 @@ const 토큰하나 = async (
 const 모듈하나 = async (
   ctx: TestContext,
   projectId: string,
-  _ownerCookie: { wb_session: string },
+  _ownerCookie: AuthCookie,
   actorUserId: string,
 ): Promise<Record<string, string>> => ({
   moduleId: (
@@ -243,7 +239,7 @@ const 그림하나 = async (ctx: TestContext, projectId: string): Promise<Record
 const 복원할스냅샷 = async (
   ctx: TestContext,
   projectId: string,
-  _ownerCookie: { wb_session: string },
+  _ownerCookie: AuthCookie,
   actorUserId: string,
 ): Promise<Record<string, string>> => {
   const outcome = await captureSnapshot(ctx.db, projectId)
@@ -817,7 +813,7 @@ describe('권한 매트릭스 (역할 × 엔드포인트)', () => {
           // ASCII 로컬 파트의 유효한 이메일로 둔다.)
           await signup(ctx, { email: 'invitee@example.com' })
 
-          let cookie: { wb_session: string } | undefined
+          let cookie: AuthCookie | undefined
           // **주체의 `userId`도 함께 든다** — 소유권이 걸린 리소스를 그 주체의 것으로
           // 만들어야 하는 setup이 있다(`코멘트하나`). `anonymous`에는 주체가 없으므로
           // owner의 id가 그대로 남는다.

@@ -7,12 +7,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import { hashTokenValue } from '../src/auth/token-hash'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 /** 토큰을 발급받아 `Authorization` 헤더 한 벌로 만든다. */
 async function issueToken(
   ctx: TestContext,
-  cookie: { wb_session: string },
+  cookie: AuthCookie,
   projectId: string,
   name = '테스트 토큰',
 ): Promise<{ id: string; value: string; header: { authorization: string } }> {

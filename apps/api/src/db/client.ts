@@ -294,13 +294,13 @@ function classifyingPool(pool: Pool): PostgresPool {
     if (known) return known
     /** 풀에 돌려주지 않는다 — 한 번 서면 그 클라이언트는 버려지므로 다시 내려갈 일이 없다. */
     let discard = false
-    const query = async (sql: string, parameters: ReadonlyArray<unknown>) => {
+    const query = async (sql: string, parameters: ReadonlyArray<unknown> = []) => {
       try {
         return await client.query(sql, [...parameters])
       } catch (error) {
         const failure = classifyQueryFailure(error, {
           connectionLost: lostClients.has(client),
-          settlesCommit: sql === KYSELY_COMMIT,
+          settlesCommit: sql.toLowerCase() === KYSELY_COMMIT,
         })
         if (failure instanceof DbConnectionLostError) lostClients.add(client)
         if (!(answeredByServer(error) && failure === error)) discard = true
@@ -350,6 +350,25 @@ export function createDb(pool: Pool): DbHandle {
 
 /** `createDb`가 만든 핸들의 풀 — `readWithin`이 연결을 버리려고 든다. 트랜잭션 핸들은 여기 없다. */
 const poolsOf = new WeakMap<DbHandle | LoginDb, Pool>()
+
+/**
+ * 로그인 꾸러미에 줄 풀 — `createDb` 가 받은 그 풀이고, 거절을 같은 눈으로 가른다(`classifyingPool`). 연결을 잃은 로그인도 503 이다.
+ * 꾸러미는 `connect` 와 `query` 만 쓴다. 트랜잭션 핸들에는 풀이 없다.
+ */
+export function loginPoolOf(db: DbHandle | LoginDb): Pool {
+  const pool = poolsOf.get(db)
+  if (pool === undefined) throw new Error('createDb 가 만든 핸들이 아닙니다')
+  const classified = classifyingPool(pool)
+  const query = async (text: string, values?: unknown[]): Promise<unknown> => {
+    const client = await classified.connect()
+    try {
+      return await client.query(text, values ?? [])
+    } finally {
+      client.release()
+    }
+  }
+  return { connect: classified.connect, query, options: pool.options } as unknown as Pool
+}
 
 /**
  * **풀에서 연결 하나를 빌려 읽기 하나를 `ms` 안에 돌린다 — 한도를 넘기면 그 연결을 버린다**(`release(true)`). 한도 안에 못

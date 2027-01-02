@@ -16,15 +16,9 @@
 import { describe, expect, it } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import type { PageDocument } from '@wirebound/schema'
-import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
-async function putSchema(
-  ctx: TestContext,
-  cookie: { wb_session: string },
-  projectId: string,
-  pageId: string,
-  schema: PageDocument,
-): Promise<void> {
+async function putSchema(ctx: TestContext, cookie: AuthCookie, projectId: string, pageId: string, schema: PageDocument): Promise<void> {
   const res = await ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,
@@ -55,7 +49,7 @@ function doc(rootId: string, buttonId: string, label: string, navigateTo?: strin
 }
 
 interface Fixture {
-  cookie: { wb_session: string }
+  cookie: AuthCookie
   projectId: string
   slug: string
   pageIds: Record<string, string>

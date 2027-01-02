@@ -4,7 +4,7 @@ import { holdIn, type HoldSession, readDbMode } from './tenant'
 
 /**
  * 조직을 가로지르는 트랜잭션. 조직의 격리를 우회하므로 부르는 자리를 `test/app-login.test.ts` 가 정해 둔 셋으로 묶는다:
- * 관리자의 사용자 목록과 상태 바꾸기, 관리자 기록 읽기, `reset-password` 명령이 보여 주는 남은 토큰.
+ * 관리자의 사용자 목록, 상태 바꾸기, 관리자 기록 읽기.
  *
  * 세션으로 온 쓰기는 `sessionId` 를 준다 — 그 세션을 커밋까지 붙든다(`tenant.ts` 의 `holding` 과 같다).
  */

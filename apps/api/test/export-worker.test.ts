@@ -36,7 +36,7 @@ import {
 import type { ExportJobSpec } from '../src/services/export-worker-protocol'
 import { bundleRootDirectory, zipBundle, zipParts } from '../src/services/export-zip'
 import type { ScreenBatch, ScreenJob, ScreenRenderer } from '../src/services/screen-render'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 /** 진짜 1×1 PNG 바이트. `test/export-pptx-screens.test.ts`가 같은 것을 든다. */
 const PNG_1X1 = Uint8Array.from([
@@ -99,13 +99,7 @@ function differingEntries(got: [string, Uint8Array][], want: [string, Uint8Array
   return got.filter(([, bytes], index) => Buffer.compare(Buffer.from(bytes), Buffer.from(want[index]![1])) !== 0).map(([name]) => name)
 }
 
-async function putSchema(
-  ctx: TestContext,
-  cookie: { wb_session: string },
-  projectId: string,
-  pageId: string,
-  schema: PageDocument,
-): Promise<void> {
+async function putSchema(ctx: TestContext, cookie: AuthCookie, projectId: string, pageId: string, schema: PageDocument): Promise<void> {
   const res = await ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,
@@ -117,7 +111,7 @@ async function putSchema(
 
 async function addComment(
   ctx: TestContext,
-  cookie: { wb_session: string },
+  cookie: AuthCookie,
   projectId: string,
   pageId: string,
   nodeId: string,
@@ -153,7 +147,7 @@ function button(rootId: string, buttonId: string, label: string, navigateTo: str
 /**
  * 견줄 것이 여럿인 설계서 — 메뉴 둘(하나는 자식) · 페이지 셋(설명 · 서로를 겨누는 링크 · 못 잇는 링크) · 코멘트 셋.
  */
-async function 설계서(ctx: TestContext, slug: string): Promise<{ cookie: { wb_session: string }; projectId: string; slug: string }> {
+async function 설계서(ctx: TestContext, slug: string): Promise<{ cookie: AuthCookie; projectId: string; slug: string }> {
   const user = await signup(ctx)
   const cookie = user.cookie
   const project = await createProject(ctx, cookie, { name: `설계서 ${slug}`, slug })
@@ -175,8 +169,8 @@ async function 설계서(ctx: TestContext, slug: string): Promise<{ cookie: { wb
  * 전체 한도를 채울 사람들 — 그 프로젝트의 viewer 들이다. **한 사람으로는 못 채운다**(사람마다 한도
  * `EXPORT_PERSON_JOB_LIMIT`). `i` 번째 요청은 `people[i % people.length]`가 보낸다.
  */
-async function 채울사람들(ctx: TestContext, projectId: string): Promise<{ wb_session: string }[]> {
-  const people: { wb_session: string }[] = []
+async function 채울사람들(ctx: TestContext, projectId: string): Promise<AuthCookie[]> {
+  const people: AuthCookie[] = []
   for (let i = 0; i < Math.ceil(EXPORT_JOB_LIMIT / EXPORT_PERSON_JOB_LIMIT); i++) {
     const person = await signup(ctx)
     await addMember(ctx, projectId, person.user.id, 'viewer')

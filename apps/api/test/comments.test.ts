@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { COMMENT_BODY_MAX_LENGTH, COMMENT_BODY_MIN_LENGTH, type PageDocument } from '@wirebound/schema'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 /** 노드 셋을 가진 문서. 번호가 여럿 붙는 케이스가 필요로 한다. */
 function docWithThree(): PageDocument {
@@ -29,7 +29,7 @@ function docWithThree(): PageDocument {
 }
 
 interface Fixture {
-  cookie: { wb_session: string }
+  cookie: AuthCookie
   userId: string
   userName: string
   projectId: string

@@ -32,6 +32,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PatchOp } from '@wirebound/schema'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -44,6 +45,7 @@ import {
   type CreatedProject,
   type RealApiContext,
   type SignedUpUser,
+  dropSessions,
 } from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
 
@@ -147,7 +149,7 @@ describe('patch 프레임에는 editor 이상이 필요하다', () => {
   it('에디터가 내면 통과한다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, {
         pageId: fx.page.id,
@@ -165,7 +167,7 @@ describe('patch 프레임에는 editor 이상이 필요하다', () => {
   it('뷰어가 내면 거절된다 — 그리고 문서가 안 바뀐다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.viewer.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.viewer.cookie[SESSION_COOKIE]))
       const before = await headSeqOf(fx.page.id)
 
       sendPatch(probe, {
@@ -190,7 +192,7 @@ describe('patch 프레임에는 editor 이상이 필요하다', () => {
   it('거절된 뷰어의 연결은 살아 있다 — 회수가 아니다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.viewer.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.viewer.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, {
         pageId: fx.page.id,
@@ -221,7 +223,7 @@ describe('patch 프레임에는 editor 이상이 필요하다', () => {
   it('회수된 연결이 patch를 내면 닫힌다 — 거절이 아니라 회수다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie[SESSION_COOKIE]))
       await settleJoin(probe)
 
       await db.deleteFrom('project_members').where('project_id', '=', fx.project.id).where('user_id', '=', fx.editor.user.id).execute()
@@ -241,10 +243,10 @@ describe('patch 프레임에는 editor 이상이 필요하다', () => {
   it('세션이 사라진 연결이 patch를 내도 닫힌다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie[SESSION_COOKIE]))
       await settleJoin(probe)
 
-      await ctx.db.deleteFrom('sessions').where('user_id', '=', fx.editor.user.id).execute()
+      await dropSessions(ctx.db, fx.editor.user.id)
       sendPatch(probe, {
         pageId: fx.page.id,
         baseSeq: await headSeqOf(fx.page.id),
@@ -264,7 +266,7 @@ describe('patch 프레임에는 editor 이상이 필요하다', () => {
   it('뷰어의 ping은 그대로 통과한다 — 음성 대조', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.viewer.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.viewer.cookie[SESSION_COOKIE]))
 
       probe.send(JSON.stringify({ type: 'ping' }))
 
@@ -282,7 +284,7 @@ describe('프레임 규격은 REST 본문에서 온다', () => {
   it('clientOpId가 없으면 프레임을 못 읽는다 — 나머지가 다 맞아도', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       const before = await headSeqOf(fx.page.id)
 
       probe.send(JSON.stringify({ type: 'patch', pageId: fx.page.id, baseSeq: before, ops: addNode('n_no_id') }))
@@ -299,7 +301,7 @@ describe('프레임 규격은 REST 본문에서 온다', () => {
   it('ops 상한이 REST와 같다 — 넘으면 프레임을 못 읽는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, {
         pageId: fx.page.id,
@@ -319,7 +321,7 @@ describe('프레임 규격은 REST 본문에서 온다', () => {
   it('상한 안의 여러 ops는 그대로 통과한다 — 음성 대조', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, {
         pageId: fx.page.id,
@@ -337,7 +339,7 @@ describe('ack가 되돌려 주는 것', () => {
   it('undo가 필요로 하는 것을 전부 싣는다 — REST 응답과 같은 값이다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       const baseSeq = await headSeqOf(fx.page.id)
 
       sendPatch(probe, { pageId: fx.page.id, baseSeq, ops: addNode('n_acked'), clientOpId: 'op_1' })
@@ -359,7 +361,7 @@ describe('ack가 되돌려 주는 것', () => {
   it('경고를 싣는다 — REST 응답만 나르면 접속 방식에 따라 갈린다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, {
         pageId: fx.page.id,
@@ -386,7 +388,7 @@ describe('ack가 되돌려 주는 것', () => {
   it('ack가 낸 편집마다 자기 clientOpId를 되돌려 준다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       const baseSeq = await headSeqOf(fx.page.id)
 
       // **한 번에 하나씩 보낸다.** 서버는 `baseSeq`가 `head_seq`와 정확히 같을 때만 받으므로
@@ -408,7 +410,7 @@ describe('실패는 봉투로 되돌아온다 — REST와 같은 표다', () => 
   it('baseSeq가 어긋나면 409다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, { pageId: fx.page.id, baseSeq: 99, ops: addNode('n_stale'), clientOpId: 'op_stale' })
 
@@ -422,7 +424,7 @@ describe('실패는 봉투로 되돌아온다 — REST와 같은 표다', () => 
   it('얹을 수 없는 ops도 409다 — 본문은 계약을 지켰다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, {
         pageId: fx.page.id,
@@ -439,7 +441,7 @@ describe('실패는 봉투로 되돌아온다 — REST와 같은 표다', () => 
   it('카탈로그를 어기면 422이고 issues가 실린다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, {
         pageId: fx.page.id,
@@ -462,7 +464,7 @@ describe('실패는 봉투로 되돌아온다 — REST와 같은 표다', () => 
   it('다른 프로젝트의 페이지는 이 연결로 못 고친다 — 404다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       const before = await headSeqOf(fx.otherPage.id)
 
       sendPatch(probe, {
@@ -485,7 +487,7 @@ describe('실패는 봉투로 되돌아온다 — REST와 같은 표다', () => 
   it('그 프로젝트 룸에 붙으면 같은 사람이 같은 페이지를 고친다 — 음성 대조', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.other.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.other.id, fx.owner.cookie[SESSION_COOKIE]))
 
       sendPatch(probe, {
         pageId: fx.otherPage.id,
@@ -514,7 +516,7 @@ describe('예상 밖 예외에도 낸 사람은 답을 받는다', () => {
   it('처리가 던져도 patch-error가 온다 — 매달아 두지 않는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       const realtime = ctx.app.realtime
       const original = realtime.broadcast.stillAllowed
       realtime.broadcast.stillAllowed = () => {
@@ -546,7 +548,7 @@ describe('예상 밖 예외에도 낸 사람은 답을 받는다', () => {
   it('ping이 던지면 아무것도 안 낸다 — 짝지을 것이 없다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const probe = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       const realtime = ctx.app.realtime
       const original = realtime.broadcast.stillAllowed
       realtime.broadcast.stillAllowed = () => {
@@ -570,8 +572,8 @@ describe('WS로 들어온 편집도 룸에 나간다', () => {
   it('남은 page-changed를 받고 낸 사람은 안 받는다 — 연결이 곧 발신자다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie[SESSION_COOKIE]))
 
       await sendBroadcastPatch(author, fx)
 
@@ -591,8 +593,8 @@ describe('WS로 들어온 편집도 룸에 나간다', () => {
   it('상대가 내면 이쪽이 받는다 — 음성 대조', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie[SESSION_COOKIE]))
 
       await sendBroadcastPatch(watcher, fx)
 
@@ -613,7 +615,7 @@ describe('WS로 들어온 편집도 룸에 나간다', () => {
   it('REST로 낸 편집의 프레임도 clientOpId를 나른다 — 헤더가 없어도', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie[SESSION_COOKIE]))
 
       const res = await ctx.app.inject({
         method: 'PATCH',
@@ -634,7 +636,7 @@ describe('WS로 들어온 편집도 룸에 나간다', () => {
   it('clientOpId 없이 낸 편집의 프레임에는 그 키가 없다 — 음성 대조', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie[SESSION_COOKIE]))
 
       const res = await ctx.app.inject({
         method: 'PATCH',
@@ -652,8 +654,8 @@ describe('WS로 들어온 편집도 룸에 나간다', () => {
   it('ack는 낸 사람에게만 간다 — 룸에 흘리지 않는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.editor.cookie[SESSION_COOKIE]))
 
       await sendBroadcastPatch(author, fx)
       await author.waitFor('patch-ack')

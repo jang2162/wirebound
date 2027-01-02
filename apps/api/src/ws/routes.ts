@@ -35,8 +35,6 @@
  */
 import type { FastifyInstance, FastifyPluginAsync, preHandlerHookHandler } from 'fastify'
 import { projectGuard } from '../auth/roles'
-import { hashSessionToken } from '../auth/session'
-import type { ApiConfig } from '../config'
 import { DbConnectionLostError } from '../db/connection-loss'
 import type { ProjectRole } from '../db/types'
 import { forbidden, internal, unauthenticated } from '../errors'
@@ -72,7 +70,7 @@ const MIN_ROLE_TO_JOIN: ProjectRole = 'viewer'
  * 101이 선 뒤 소켓 콜백의 쿠키 검사가 곧바로 닫는다: 핸드셰이크는 성공하고 연결만
  * 죽는 어중간한 상태다. 그래서 가드 **앞**에서 끊는다.
  *
- * 아래 소켓 콜백의 쿠키 검사를 지우지 않는다 — 그쪽은 `sessionId`를 만들어야 하고
+ * 아래 소켓 콜백의 세션 검사를 지우지 않는다 — 연결이 그 번호를 들어야 하고
  * (「권한 모델」의 *"세션 행을 지우면 권한도 즉시 회수된다"*), 마지막 방벽이기도 하다.
  *
  * **가드 앞에 도는 훅이라 허용 목록에 있다** — `test/pre-guard-hook-census.test.ts`가 참조로 견주려고 내보낸다.
@@ -83,7 +81,7 @@ export const requireSessionAuth: preHandlerHookHandler = async (request) => {
   }
 }
 
-export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
+export function wsRoutes(): FastifyPluginAsync {
   return async (app: FastifyInstance) => {
     const guards = [requireSessionAuth, projectGuard(MIN_ROLE_TO_JOIN)]
     app.get('/:projectId/ws', { websocket: true, preHandler: guards }, (socket, request) => {
@@ -97,8 +95,8 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
         throw unauthenticated()
       }
 
-      const token = request.cookies[config.sessionCookieName]
-      if (!token) {
+      const { sessionId } = request
+      if (sessionId === null) {
         socket.close(WS_CLOSE.unauthorized, '로그인이 필요합니다')
         return
       }
@@ -116,7 +114,7 @@ export function wsRoutes(config: ApiConfig): FastifyPluginAsync {
         orgAddress: request.orgAddress,
         userId: currentUser.id,
         userName: currentUser.name,
-        sessionId: hashSessionToken(token),
+        sessionId,
         membershipEpoch: 0,
         send: (payload) => socket.send(payload),
         close: (code, reason) => socket.close(code, reason),

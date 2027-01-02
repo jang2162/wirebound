@@ -8,8 +8,8 @@
  * `auth/roles.ts`의 `projectGuard` 하나가 전담한다 — 이 파일은 역할을 비교하지
  * 않는다(`request.projectRole`을 읽지도 않는다 — 성공 응답에 role이 필요 없다).
  *
- * 초대는 이미 가입한 사용자만 대상으로 한다 — 미가입 이메일은 `repos/users.ts`의
- * `findUserByEmail`이 `null`을 돌려주고, 그걸 여기서 404로 매핑한다. 이메일 발송은
+ * 초대는 이미 가입한 사용자만 대상으로 한다 — 미가입이면 `repos/users.ts`의
+ * `findUserByLogin`이 `null`을 돌려주고, 그걸 여기서 404로 매핑한다. 이메일 발송은
  * 하지 않는다.
  */
 import type { FastifyInstance } from 'fastify'
@@ -18,17 +18,20 @@ import { memberWriteRecheck, projectGuard, recheckProjectRole } from '../auth/ro
 import { badRequest, conflict, notFound } from '../errors'
 import { parseBody, parseParams } from '../http/parse'
 import { DuplicateMemberError, LastOwnerError, insertMember, listMembers, removeMember, updateMemberRole } from '../repos/members'
-import { findUserByEmail } from '../repos/users'
+import { findUserByLogin } from '../repos/users'
 import { lockProjectShared } from '../repos/projects'
 import { notifyMembershipChanged } from '../ws/notify'
 
 /**
- * `.email()`은 형식만 검증하고, 이메일 대소문자 무시는 이
- * `.transform()`이 담당한다 — `routes/auth.ts`의 `NormalizedEmail`과 정확히 같은
- * 규칙이다: 사용자는 이미 소문자로 정규화되어 저장돼 있으므로, 초대 이메일도
- * 같은 방식으로 소문자화하면 대소문자와 무관하게 같은 행을 찾는다.
+ * 이메일이나 사용자 이름. 둘 다 소문자로 저장하므로 대소문자와 무관하게 같은 사람을 찾는다. 이메일이 없는 계정(첫 관리자)은 사용자 이름으로만
+ * 찾을 수 있다. 본문의 이름이 `email` 인 것은 나간 CLI 가 그렇게 보내기 때문이다.
  */
-const NormalizedEmail = z.email().transform((value) => value.toLowerCase())
+const Login = z
+  .string()
+  .trim()
+  .min(1)
+  .max(254)
+  .transform((value) => value.toLowerCase())
 
 const Role = z.enum(['owner', 'editor', 'viewer'])
 
@@ -39,7 +42,7 @@ const MemberParams = z.object({ projectId: z.uuid(), userId: z.uuid() })
 
 /** `z.strictObject`라 선언되지 않은 키가 오면 그 자체로 400이다(`routes/auth.ts`·`routes/projects.ts`와 같은 관례). */
 const InviteBody = z.strictObject({
-  email: NormalizedEmail,
+  email: Login,
   role: Role,
 })
 
@@ -59,9 +62,9 @@ export function memberRoutes() {
       const { projectId } = parseParams(ProjectIdParams, request.params)
       const body = parseBody(InviteBody, request.body)
 
-      const user = await findUserByEmail(app.db, body.email)
+      const user = await findUserByLogin(app.db, body.email)
       if (!user) {
-        throw notFound('이 이메일의 사용자가 없습니다')
+        throw notFound('이 이메일이나 사용자 이름의 사용자가 없습니다')
       }
       // 꺼진 사람을 새로 들이는 것은 실수일 공산이 크다(spec `2026-10-31-workspace-admin-design.md` «비활성화»). 이미 멤버인 비활성
       // 사용자의 행은 그대로다.

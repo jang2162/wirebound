@@ -8,15 +8,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { installCatalog, validatePage, type PageDocument } from '@wirebound/schema'
-import { createMenuNode, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createProject, signup, withApi, type TestContext } from './helpers'
 
-async function makePage(
-  ctx: TestContext,
-  cookie: { wb_session: string },
-  projectId: string,
-  menuNodeId: string,
-  body: Record<string, unknown>,
-) {
+async function makePage(ctx: TestContext, cookie: AuthCookie, projectId: string, menuNodeId: string, body: Record<string, unknown>) {
   return ctx.app.inject({ method: 'POST', url: `/api/projects/${projectId}/pages`, cookies: cookie, payload: { menuNodeId, ...body } })
 }
 

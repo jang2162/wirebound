@@ -8,6 +8,7 @@
  * **이름은 읽을 때 조인한다** — 대상 칸에는 FK 가 없어(`0034-accounts` 머리말) 대상이 지워지면 조인이 비고, 그때 행동 때
  * `detail` 에 적어 둔 이름(`targetName` · `targetEmail` · `projectName` · `inviteName`)을 쓴다.
  */
+import { accountLabel } from '../accounts/no-email'
 import { sql } from 'kysely'
 import type { DbHandle, LoginDb } from '../db/tx'
 
@@ -44,7 +45,7 @@ export interface AuditEntry {
 
 export interface AuditRecord {
   action: AuditAction
-  /** `null` 은 서버 명령(`db/admin.ts`)이다. */
+  /** `null` 은 서버 명령(`cli.ts` 의 `admin …`)이다. */
   actorId: string | null
   targetUserId?: string
   projectId?: string
@@ -128,7 +129,7 @@ export async function listAdminActions(db: DbHandle, q: AuditQuery): Promise<{ e
           : {
               id: row.targetUserId,
               name: row.targetName ?? text(detail.targetName),
-              email: row.targetEmail ?? text(detail.targetEmail),
+              email: accountLabel(row.targetEmail ?? text(detail.targetEmail)),
             },
       project: row.projectId === null ? null : { id: row.projectId, name: row.projectName ?? text(detail.projectName) },
       invite: row.inviteId === null ? null : { id: row.inviteId, name: row.inviteName ?? text(detail.inviteName) },

@@ -29,17 +29,11 @@ import { describe, expect, it } from 'vitest'
 import type { PageDocument } from '@wirebound/schema'
 import { exportProjectBundle, EmptyProjectError } from '../src/services/export-bundle'
 import { readExportRuntime } from '../src/services/export-runtime'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, addMember, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
 
 /** 페이지 하나의 문서를 통째로 갈아 끼운다. `PUT .../schema`를 실제로 지난다. */
-async function putSchema(
-  ctx: TestContext,
-  cookie: { wb_session: string },
-  projectId: string,
-  pageId: string,
-  schema: PageDocument,
-): Promise<void> {
+async function putSchema(ctx: TestContext, cookie: AuthCookie, projectId: string, pageId: string, schema: PageDocument): Promise<void> {
   const res = await ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,
@@ -53,7 +47,7 @@ async function putSchema(
 
 async function addComment(
   ctx: TestContext,
-  cookie: { wb_session: string },
+  cookie: AuthCookie,
   projectId: string,
   pageId: string,
   nodeId: string,
@@ -94,7 +88,7 @@ function doc(rootId: string, buttonId: string, label: string, navigateTo?: strin
 
 interface Fixture {
   ctx: TestContext
-  cookie: { wb_session: string }
+  cookie: AuthCookie
   projectId: string
   pageIds: Record<string, string>
 }

@@ -46,6 +46,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { readdirSync } from 'node:fs'
 import { WIREBOUND_PAGE_VERSION, type PatchOp } from '@wirebound/schema'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -202,7 +203,7 @@ const CALL_SITES: CallSite[] = [
     drive: async (ctx, fx) => {
       // **좁게 훑으면 놓치는 자리다.** `routes`·`services`만 훑으면 `src/ws/`의
       // 호출자를 못 본다 — 그래서 범위가 `src/` 전체다.
-      const author = track(await joinRoom(ctx.port, fx.projectId, fx.owner.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE]))
       const row = await db.selectFrom('pages').select('head_seq').where('id', '=', fx.pageId).executeTakeFirstOrThrow()
       author.send(
         JSON.stringify({
@@ -317,7 +318,7 @@ describe('표의 각 줄을 실제로 지나가 본다', () => {
     it(`${site.broadcasts ? '알린다' : '안 알린다'} — ${site.label}`, async () => {
       await withRealApi(async (ctx) => {
         const fx = await fixture(ctx)
-        const watcher = track(await joinRoom(ctx.port, fx.projectId, fx.peer.cookie.wb_session))
+        const watcher = track(await joinRoom(ctx.port, fx.projectId, fx.peer.cookie[SESSION_COOKIE]))
 
         await site.drive(ctx, fx)
 

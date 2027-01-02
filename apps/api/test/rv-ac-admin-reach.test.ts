@@ -14,7 +14,7 @@ import type { RegisteredRoute } from '../src/app'
 import { PROJECT_ID_PARAM } from '../src/auth/plugin'
 import { insertApiToken } from '../src/repos/api-tokens'
 import { admin, adminOf } from './accounts-fixtures'
-import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 import { legacyRoutes } from './legacy-routes'
 
 const METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'] as const
@@ -55,7 +55,7 @@ describe('관리자 × 멤버가 아닌 프로젝트의 내용 라우트', () =>
       const notFound: string[] = []
       const other: Record<string, number> = {}
       for (const target of targets) {
-        const call = (cookie: { wb_session: string }) =>
+        const call = (cookie: AuthCookie) =>
           ctx.app.inject({
             method: target.method,
             url: fill(target.url, project.id),
@@ -137,7 +137,7 @@ describe('세션 전용 — 관리자의 API 토큰', () => {
       const adminTargets = routes.filter((route) => route.url.startsWith('/api/admin/')).flatMap(expand)
       const linkTargets = routes.filter((route) => /^\/api\/auth\/(invites|resets)\//.test(route.url)).flatMap(expand)
       expect(adminTargets.length).toBeGreaterThanOrEqual(15)
-      expect(linkTargets.length).toBe(4)
+      expect(linkTargets.length).toBe(5)
 
       const adminCodes: Record<string, number> = {}
       for (const target of adminTargets) {
@@ -159,7 +159,7 @@ describe('세션 전용 — 관리자의 API 토큰', () => {
             method: target.method,
             url: target.url.replace(':token', 'not-a-real-link'),
             headers,
-            payload: target.method === 'GET' ? undefined : { email: 'x@example.com', name: '엑스', password: 'password1234' },
+            payload: target.method === 'GET' ? undefined : { email: 'x@example.com', name: '엑스', password: 'orange-tray-4471' },
             remoteAddress: '10.99.0.1',
           })
         const withToken = await call(bearer)

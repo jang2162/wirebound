@@ -14,6 +14,7 @@ import { sql } from 'kysely'
 import { DB_WRITE_NOT_APPLIED_MESSAGE } from '../src/services/lost-commit'
 import type { ServerFrame } from '../src/ws/protocol'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -61,7 +62,7 @@ async function fixture(ctx: ProxiedRealApi) {
     },
   })
   expect(put.statusCode, put.body).toBe(200)
-  const watcher = await joinRoom(ctx.port, project.id, peer.cookie.wb_session)
+  const watcher = await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE])
   await watcher.waitFor('joined')
   return { owner, watcher, projectId: project.id, pageId: page.id, pageUrl }
 }

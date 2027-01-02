@@ -24,6 +24,7 @@
 import type { PatchOp } from '@wirebound/schema'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -93,8 +94,8 @@ async function board(ctx: RealApiContext) {
   if (issued.statusCode !== 201) throw new Error(`토큰 픽스처 실패 (${issued.statusCode}): ${issued.body}`)
   const token = (issued.json() as { value: string }).value
 
-  const boraTab = await joinRoom(ctx.port, project.id, bora.cookie.wb_session)
-  const dahyeTab = await joinRoom(ctx.port, project.id, dahye.cookie.wb_session)
+  const boraTab = await joinRoom(ctx.port, project.id, bora.cookie[SESSION_COOKIE])
+  const dahyeTab = await joinRoom(ctx.port, project.id, dahye.cookie[SESSION_COOKIE])
   opened.push(boraTab, dahyeTab)
   boraTab.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeId: 'n_b' }))
   await locksWith(dahyeTab, 'n_b')

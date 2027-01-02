@@ -21,6 +21,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PatchOp } from '@wirebound/schema'
 import {
+  SESSION_COOKIE,
   createMenuNode,
   createPage,
   createProject,
@@ -231,7 +232,7 @@ describe('설계서 「LLM 편집 경로」의 잠금 — 에이전트는 걸지
       const fx = await fixture(ctx)
 
       // **발급자 본인이 다른 탭(세션)으로 잠근다.** 토큰은 그 사람의 자격을 상속한다(설계서 「권한 모델」).
-      const tab = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie.wb_session)
+      const tab = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE])
       opened.push(tab)
       tab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: fx.nodes.a }))
       await locksWith(tab, fx.nodes.a)
@@ -262,7 +263,7 @@ describe('설계서 「LLM 편집 경로」의 잠금 — 에이전트는 걸지
       })
       expect(added.statusCode, added.body).toBe(201)
 
-      const tab = await joinRoom(ctx.port, fx.projectId, holder.cookie.wb_session)
+      const tab = await joinRoom(ctx.port, fx.projectId, holder.cookie[SESSION_COOKIE])
       opened.push(tab)
       tab.send(JSON.stringify({ type: 'lock', pageId: fx.pageId, nodeId: fx.nodes.a }))
       await locksWith(tab, fx.nodes.a)

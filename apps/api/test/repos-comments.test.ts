@@ -24,12 +24,12 @@ import {
   updateCommentBody,
 } from '../src/repos/comments'
 import { applyEdit } from '../src/services/edit-pipeline'
-import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 const NUL = String.fromCharCode(0)
 
 interface Fixture {
-  cookie: { wb_session: string }
+  cookie: AuthCookie
   userId: string
   userName: string
   projectId: string

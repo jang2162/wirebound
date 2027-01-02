@@ -26,6 +26,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WIREBOUND_PAGE_VERSION } from '@wirebound/schema'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -362,7 +363,7 @@ describe('표의 각 줄을 실제로 지나가 본다 — viewer 가 그 판의
         const from = await treeRev(ctx, fx)
         // 픽스처의 쓰기 다섯이 하나씩 올렸다 — 번호가 안 오르면 아래 «더 큰 번호»가 공허하다.
         expect(from).toBe(5)
-        const watcher = await joinRoom(ctx.port, fx.projectId, fx.viewer.cookie.wb_session)
+        const watcher = await joinRoom(ctx.port, fx.projectId, fx.viewer.cookie[SESSION_COOKIE])
         opened.push(watcher)
 
         await site.drive(ctx, fx)

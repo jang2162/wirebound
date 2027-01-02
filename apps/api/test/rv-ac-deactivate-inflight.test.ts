@@ -2,23 +2,23 @@
  * **RV-AC 리뷰 4 · 7 — 비활성화의 «즉시» 와 «마지막 접속» 갱신.**
  *
  * - **비활성화 커밋 순간에 그 사람이 이미 보내 둔 쓰기**(보고 `docs/superpowers/plans/2026-10-31-ac-report.md` «결정과 이유» 1 — «세션
- *   `DELETE` 에서 기다린다»). 쓰기가 재확인(자격 행 `KEY SHARE`)을 **지난 뒤** 비활성화가 오면 비활성화는 세션 `DELETE` 에서 그 쓰기의
+ *   `DELETE` 에서 기다린다»). 쓰기가 세션 붙들기(`KEY SHARE`)을 **지난 뒤** 비활성화가 오면 비활성화는 세션 `DELETE` 에서 그 쓰기의
  *   커밋을 기다린다 — 쓰기가 비활성화보다 먼저 커밋된다. 재확인 **앞**이면 비활성화가 먼저 커밋되고 쓰기는 지워진 세션을 보고 401 로 안
  *   남는다. 어느 쪽이든 «비활성화 커밋 뒤에 커밋된 그 사람의 쓰기» 는 없다. REST 코멘트(재확인 뒤)와 WS `patch`(재확인 앞)로 잰다.
- * - **«마지막 접속»(`users.last_seen_at`) 갱신은 사용자 행을 기다리지 않는다**(«결정» 6 · `src/auth/session.ts` 의 `touchUserLastSeen`).
+ * - **«마지막 접속»(`users.last_seen_at`) 갱신은 사용자 행을 기다리지 않는다**(«결정» 6 · `src/auth/session.ts` 의 `touchActiveUser`).
  *   다른 트랜잭션이 그 사람의 행을 `FOR SHARE`(관리자 재확인 · 로그인) · `FOR NO KEY UPDATE`(비밀번호 바꾸기 · 비활성화)로 쥔 동안 그 사람의
  *   요청이 인증에서 서지 않는다 — 건너뛰고 끝난다. 놓은 뒤의 요청이 고친다.
  */
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { admin, adminOf, deadlockCount, heldBackend, settledOrQueued } from './accounts-fixtures'
-import { createMenuNode, createPage, createProject, getTestDb, resetRealData, signup, withProxiedRealApi } from './helpers'
+import { SESSION_COOKIE, createMenuNode, createPage, createProject, getTestDb, resetRealData, signup, withProxiedRealApi } from './helpers'
 import { joinRoom } from './ws-client'
 
 const db = getTestDb()
 const COMMENT_INSERT = 'insert into "comments"'
-const SESSION_DELETE = 'delete from "sessions"'
-const SESSION_RECHECK = '"sessions" where "id" = $1 and "expires_at" > statement_timestamp() for key share'
+const SESSION_DELETE = 'FROM core.session WHERE user_id = $1'
+const SESSION_RECHECK = 'WHERE s.id = $1 AND s.expires_at > clock_timestamp()'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -69,7 +69,7 @@ describe('비활성화 × 그 사람이 이미 보내 둔 쓰기', () => {
       const headSeq = async () =>
         Number((await db.selectFrom('pages').select('head_seq').where('id', '=', page.id).executeTakeFirstOrThrow()).head_seq)
       const seq0 = await headSeq()
-      const socket = await joinRoom(ctx.port, project.id, bob.cookie.wb_session)
+      const socket = await joinRoom(ctx.port, project.id, bob.cookie[SESSION_COOKIE])
       try {
         const hold = ctx.proxy.holdQuery(SESSION_RECHECK)
         socket.send(

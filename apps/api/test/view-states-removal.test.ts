@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { removeViewStateOps, type PageDocument, type PatchOp } from '@wirebound/schema'
 import {
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -88,7 +89,7 @@ describe('보임이 가리키는 상태를 목록에서만 빼는 편집 — 저
   it('목록에서만 빼면 422 — 남의 잠금을 지나 그 노드를 감추지 않는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const dahyeTab = await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie.wb_session)
+      const dahyeTab = await joinRoom(ctx.port, fx.project.id, fx.dahye.cookie[SESSION_COOKIE])
       opened.push(dahyeTab)
       dahyeTab.send(JSON.stringify({ type: 'lock', pageId: fx.page.id, nodeId: 'n_ok' }))
       await locksWith(dahyeTab, 'n_ok')

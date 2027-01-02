@@ -34,13 +34,13 @@
  * 삭제의 CASCADE 와 고리를 안 만드는지(프로젝트 행 → 자기 행 → 멤버 행)를 다섯 판(E4 · E5 · E6 · E8 · E9)으로, 코멘트 수정이 코멘트 행을
  * 지우는 두 쓰기 · 역할 변경과 3자 고리를 안 만드는지(프로젝트 행 → 페이지 행 → 멤버 행 → 코멘트 행)를 두 판(F3 · F3′)으로 잰다.
  */
+import { randomUUID } from 'node:crypto'
 import { createTenants, DEFAULT_ORG_ID, type Tenant } from '../src/tenant'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import type { RegisteredRoute } from '../src/app'
 import { withTransaction, type DbHandle } from '../src/db/tx'
 import { findMembership, recheckAtCommit } from '../src/auth/roles'
-import { hashSessionToken, holdSession } from '../src/auth/session'
 import { lockOwnerIds, updateMemberRole } from '../src/repos/members'
 import { insertMenuNode } from '../src/repos/menu'
 import { lockPageForEdit } from '../src/repos/pages'
@@ -48,6 +48,7 @@ import { lockProjectTree } from '../src/repos/projects'
 import { lockProjectForRestore } from '../src/repos/snapshots'
 import { MIN_ROLE_FOR_FRAME } from '../src/ws/protocol'
 import {
+  SESSION_COOKIE,
   getAppDb,
   addMember,
   createMenuNode,
@@ -62,6 +63,7 @@ import {
   withRealApi,
   type RealApiContext,
   type SignedUpUser,
+  sessionIdOf,
 } from './helpers'
 import { joinRoom, type WsProbe } from './ws-client'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
@@ -407,7 +409,7 @@ const PROBES: Probe[] = [
     bobRole: 'editor',
     lockPage: (fx) => fx.pageId,
     prepare: async (ctx, fx) => {
-      const socket = await joinRoom(ctx.port, fx.projectId, fx.bob.cookie.wb_session)
+      const socket = await joinRoom(ctx.port, fx.projectId, fx.bob.cookie[SESSION_COOKIE])
       // 참가 알림의 자격 확인이 끝난 뒤여야 한다 — `ws-patch.test.ts`의 `settleJoin`과 같은 이유.
       await socket.waitFor('presence')
       return { socket }
@@ -746,15 +748,15 @@ describe('자격이 잠금을 기다리는 동안 — 로그아웃은 그 쓰기
   it('세션을 붙들지 않은 트랜잭션의 재확인은 던진다 — 아무것도 안 바뀐다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx, 'editor')
-      const credential = { kind: 'session' as const, id: hashSessionToken(fx.bob.cookie.wb_session) }
-      const tenant = createTenants(getAppDb(), 'roles', holdSession)(DEFAULT_ORG_ID)
+      const credential = { kind: 'session' as const, id: await sessionIdOf(db, fx.bob.cookie) }
+      const tenant = createTenants(getAppDb(), 'roles', ctx.app.logins.hold)(DEFAULT_ORG_ID)
       const write = (on: Tenant) =>
         on.run(async (trx) => {
           await trx.updateTable('projects').set({ description: '빠뜨린 저장' }).where('id', '=', fx.projectId).execute()
           await recheckAtCommit(trx, { projectId: fx.projectId, userId: fx.bob.user.id, min: 'editor', scopeProjectId: null, credential })
         })
       await expect(write(tenant)).rejects.toThrow('요청한 세션을 붙들지 않은 트랜잭션')
-      await expect(write(tenant.holding(hashSessionToken('다른 세션')))).rejects.toMatchObject({ status: 401 })
+      await expect(write(tenant.holding(randomUUID()))).rejects.toMatchObject({ status: 401 })
       const described = async () =>
         (await db.selectFrom('projects').select('description').where('id', '=', fx.projectId).executeTakeFirstOrThrow()).description
       expect(await described()).not.toBe('빠뜨린 저장')
@@ -765,7 +767,7 @@ describe('자격이 잠금을 기다리는 동안 — 로그아웃은 그 쓰기
 
   /**
    * **재확인 뒤에 기다림이 남는 쓰기도 같다** — 코멘트 수정이다(프로젝트 행 → 페이지 행 → 재확인 → 코멘트 행 — `routes/comments.ts`).
-   * 혼자 죽는 변조: `holdSession` 에서 `FOR KEY SHARE` 를 뺀다.
+   * 혼자 죽는 변조: 꾸러미의 `holdSession` 이 `FOR KEY SHARE` 를 안 건다.
    */
   it('재확인을 지나 코멘트 행에 선 수정 — 그동안의 로그아웃은 그 커밋을 기다린다(수정 200 → 로그아웃 204)', async () => {
     await withRealApi(async (ctx) => {
@@ -2893,8 +2895,7 @@ describe('프로젝트 잠금에 쥐인 쓰기 — 커밋 순간의 권한으로
 const NOT_LOCKED: Record<string, string> = {
   'POST /api/auth/login': '프로젝트 밖 — 세션 행만 쓴다',
   'POST /api/auth/logout': '프로젝트 밖 — 세션 행만 지운다',
-  'POST /api/auth/password':
-    '프로젝트 밖 — 사용자 행의 `password_hash` 를 고치고(`NO KEY UPDATE` — FK 의 `KEY SHARE` 와 안 부딪힌다) 같은 사람의 다른 세션 행을 지운다. 페이지 · 복원 · 트리 · 프로젝트 삭제(CASCADE) 뒤에서 안 선다. 같은 사람의 다른 세션이 낸 쓰기가 재확인(`KEY SHARE`)부터 커밋까지 그 세션 행을 쥔 동안은 선다 — 그 쓰기의 커밋까지다',
+  'POST /api/auth/password': '프로젝트 밖 — 늘 409 다(열어 둔 0.3 의 화면)',
   'POST /api/projects': '새 프로젝트 — 남이 쥘 수 있는 행이 아직 없다',
   'PATCH /api/projects/:projectId/members/:userId':
     '멤버 행 — FK 열을 안 바꾸는 UPDATE 는 프로젝트 행을 안 잡고, 그 행을 가리키는 FK 가 없다(프로젝트 삭제 뒤에는 서지만 404)',
@@ -2924,8 +2925,8 @@ const NOT_LOCKED: Record<string, string> = {
     '프로젝트 밖 — `theme_packages` 행 하나의 `hidden_at` 만 고친다. 그 행을 가리키는 프로젝트의 FK 는 키를 안 바꾸는 UPDATE 에 안 선다. 커밋 직전에 자격 · 관리자 표시를 다시 본다(업로드와 같은 `recheckInstanceAdmin`)',
   'POST /api/auth/invites/:token/signup':
     '프로젝트 밖 — 초대 행 하나를 `FOR UPDATE` 로 잡고 사용자 · 기록 · 세션 행을 넣는다(`repos/invites.ts` 머리말 «잠금»). 프로젝트 행 · 페이지 행을 안 잡는다',
-  'POST /api/auth/resets/:token':
-    '프로젝트 밖 — 대상의 사용자 행(`NO KEY UPDATE`) → 재설정 행 → 그 사람의 세션 행 삭제(`repos/password-resets.ts` 머리말 «잠금»). 프로젝트 행을 안 잡는다',
+  'POST /api/auth/resets/:token': '프로젝트 밖 — 늘 409 다(열어 둔 0.3 의 화면)',
+  'POST /api/auth/resets/:token/recovery': '프로젝트 밖 — 로그인의 표에 링크 하나를 넣는다',
   'POST /api/admin/invites': '프로젝트 밖 — 재확인(요청자 사용자 행 `SHARE` · 자격) 뒤 초대 행 하나를 넣는다',
   'POST /api/admin/invites/:inviteId/revoke': '프로젝트 밖 — 재확인 뒤 초대 행 하나를 `FOR UPDATE` 로 잡고 고친다',
   'POST /api/admin/users/:userId/deactivate':
@@ -2942,13 +2943,22 @@ const NOT_LOCKED: Record<string, string> = {
 /** Fastify 가 등록한 쓰기 라우트 — `METHOD /api/…`. */
 async function registeredWrites(): Promise<string[]> {
   const routes: RegisteredRoute[] = []
-  await withApi(async () => {}, { onRoute: legacyRoutes(routes) })
-  return routes.flatMap((route) =>
-    route.method
-      .split(',')
-      .filter((method) => method !== 'GET' && method !== 'HEAD')
-      .map((method) => `${method} ${route.url}`),
+  // 로그인 꾸러미의 라우트는 뺀다 — 좁히지 않은 연결로 로그인의 표와 사용자 행만 보고 조직의 표를 잡지 않는다.
+  const shared = new Set<string>()
+  await withApi(
+    async ({ app }) => {
+      for (const route of app.logins.routes) shared.add(route.path)
+    },
+    { onRoute: legacyRoutes(routes) },
   )
+  return routes
+    .filter((route) => !shared.has(route.url))
+    .flatMap((route) =>
+      route.method
+        .split(',')
+        .filter((method) => method !== 'GET' && method !== 'HEAD')
+        .map((method) => `${method} ${route.url}`),
+    )
 }
 
 /** WS 로 받는 프레임 종류 — `WS <type>`. */

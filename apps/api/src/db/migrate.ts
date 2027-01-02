@@ -13,12 +13,13 @@ import {
 import { sql } from 'kysely'
 import { Migrator, NO_MIGRATIONS, type MigrationResultSet } from 'kysely/migration'
 import type { Pool } from 'pg'
-import { loadConfig, loadSeedEnv, type ApiConfig } from '../config'
+import { authGrants, authSource } from '@sillplate/auth'
+import { adoptUsers } from '../accounts/adopt'
+import { loadConfig, type ApiConfig } from '../config'
 import { errorText } from '../error-text'
 import { readDbMode } from '../tenant'
 import { createDb, createPool, verifyDbTimeLimits } from './client'
 import { describeDatabaseTarget } from './describe-target'
-import { runSeedStep, type SeedReporter } from './seed-user'
 import type { DbHandle } from './tx'
 import { migrationProvider } from './migrations/index'
 
@@ -70,7 +71,7 @@ export async function migrateToLatest(db: DbHandle): Promise<void> {
  * 풀은 게으르므로 그렇게 뜨고, 이 한 줄 때문에 그것이 바뀌면 안 된다.
  */
 /** sillplate 의 것. 이 앱의 마이그레이션보다 먼저 돈다. */
-export const CORE_SOURCES: MigrationSource[] = [coreDbSource]
+export const CORE_SOURCES: MigrationSource[] = [coreDbSource, authSource]
 
 export async function pendingMigrations(db: DbHandle): Promise<string[]> {
   const migrations = await buildMigrator(db).getMigrations()
@@ -91,10 +92,12 @@ export function readinessOf(probe: CoreDb): ReadinessCheck[] {
 }
 
 /**
- * core 를 올리고 이 앱의 것을 올린다. 둘이 한 잠금 안에 있어 동시에 불러도 차례로 돈다. 풀에는 연결이 둘 이상 있어야 한다.
+ * core 를 올리고 이 앱의 것을 올린 뒤 계정을 로그인의 표로 옮긴다(`accounts/adopt.ts`). 앞의 둘이 한 잠금 안에 있어 동시에 불러도 차례로 돈다.
+ * 풀에는 연결이 둘 이상 있어야 한다.
  */
 export async function migrateAll(db: DbHandle, pool: Pool, log: (line: string) => void = console.log): Promise<void> {
   await runMigrations({ pool, sources: CORE_SOURCES, service: serviceMigrator(db), log })
+  await adoptUsers(pool, log)
 }
 
 /**
@@ -127,6 +130,7 @@ export function grantAppLogin(pool: Pool, login: string, password?: string): Pro
     login,
     password,
     grants: [
+      ...authGrants,
       // 서버가 밀린 마이그레이션이 있는지 볼 때 읽는다.
       { tables: ['public.kysely_migration'], privileges: ['SELECT'] },
       { tables: ['public.users', 'public.invites', 'public.password_resets'], privileges: ['SELECT', 'INSERT', 'UPDATE'] },
@@ -142,8 +146,6 @@ export async function migrateOnStart(config: ApiConfig): Promise<void> {
   const db = createDb(pool)
   try {
     await migrateAll(db, pool)
-    if (!(await seedAfterMigration('latest', db, loadSeedEnv(), config.passwordScryptN, console)))
-      throw new Error('최초 계정을 만들지 못해 서버를 시작하지 않습니다')
   } finally {
     await db.destroy()
   }
@@ -173,33 +175,6 @@ export async function migrateDown(db: DbHandle): Promise<void> {
 /** 그 판까지 올리거나 내린다. 시험이 쓴다 — `test/global-setup.ts` 가 실행마다 0039 까지의 `down` 을 모두 돌려 본다. */
 export async function migrateTo(db: DbHandle, target: string | typeof NO_MIGRATIONS): Promise<void> {
   report(await buildMigrator(db).migrateTo(target))
-}
-
-/**
- * **마이그레이션 뒤의 계정 시딩 — `latest` 에서만 돈다**.
- *
- * 계정은 `migrate` 가 만들고(설계서 「권한 모델」), 스키마가 **다 올라간 뒤**여야 `users` 에
- * 쓸 수 있다. **`down` 에서는 안 돈다** — 내리는 길에 계정을 만들 이유가 없고, 계정을
- * 마이그레이션 안에 두지 않기로 한 판정(`db/seed-user.ts` 머리말)의 짝이 이 조건이다.
- *
- * **`main()` 안의 `if` 한 줄이 아니라 함수로 빼 둔 것은 자를 세우기 위해서다.** 그 조건이
- * 호출부에 인라인으로 있으면 **그 조건을 지우고도 스위트 전체가 초록이다** — `down` 이
- * 계정을 만들어도 아무 케이스도 안 죽는다. `test/user-creation-census.test.ts` 가 이 함수를
- * **양쪽 방향으로 실제로 불러** 잰다.
- *
- * 성공이면 `true`. `false` 면 호출자가 종료 코드 1을 낸다.
- */
-export async function seedAfterMigration(
-  direction: MigrateDirection,
-  db: DbHandle,
-  env: Readonly<Record<string, string | undefined>>,
-  scryptN: number,
-  report: SeedReporter,
-): Promise<boolean> {
-  if (direction !== 'latest') {
-    return true
-  }
-  return runSeedStep(db, env, scryptN, report)
 }
 
 /**
@@ -247,18 +222,6 @@ export async function main(direction: string | undefined = process.argv[2]): Pro
       console.error(`마이그레이션에 실패했습니다: ${errorText(error)}`)
       process.exitCode = 1
       return
-    }
-
-    // **계정 시딩은 여기다**. `latest` 냐 `down` 이냐를 가르는 것은
-    // `seedAfterMigration` 이고 그쪽에 근거와 자가 있다 — **여기서 다시 가르지 않는다.**
-    //
-    // **`direction` 을 그대로 넘긴다.** 이 자리에 `'latest'` 를 박으면 `migrate:down` 이
-    // 계정을 만든다 — `user-creation-census.test.ts` 가 이 줄을 소스에서 센다.
-    //
-    // **위 `try` 안에 넣지 않는다.** 시딩 실패를 *"마이그레이션 실패"* 로 찍으면 사람이
-    // 마이그레이션을 다시 돌려야 하는지 알 수 없다 — 그 문장은 `runSeedStep` 이 소유한다.
-    if (!(await seedAfterMigration(direction, db, loadSeedEnv(), config.passwordScryptN, console))) {
-      process.exitCode = 1
     }
   } finally {
     await db.destroy()

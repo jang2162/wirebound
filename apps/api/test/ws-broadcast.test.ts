@@ -24,6 +24,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PatchOp } from '@wirebound/schema'
 import {
+  type AuthCookie,
+  SESSION_COOKIE,
   addMember,
   createMenuNode,
   createPage,
@@ -36,6 +38,9 @@ import {
   type CreatedProject,
   type RealApiContext,
   type SignedUpUser,
+  dropSessions,
+  cookieOf,
+  signIn,
 } from './helpers'
 import { CONNECTION_ID_HEADER, RESTORE_ID_HEADER } from '../src/ws/notify'
 import { WsProbe, joinRoom } from './ws-client'
@@ -114,16 +119,8 @@ async function editPage(
 }
 
 /** 같은 사람으로 **한 번 더** 로그인한다 — 새 세션의 쿠키다(다른 탭·다른 브라우저의 모양). */
-async function loginAgain(ctx: RealApiContext, who: SignedUpUser): Promise<{ wb_session: string }> {
-  const res = await ctx.app.inject({
-    method: 'POST',
-    url: '/api/auth/login',
-    payload: { email: who.user.email, password: who.password },
-  })
-  const token = res.cookies.find((cookie) => cookie.name === 'wb_session')?.value
-  if (res.statusCode !== 200 || token === undefined) throw new Error(`다시 로그인 실패 (status ${res.statusCode})`)
-  expect(token).not.toBe(who.cookie.wb_session)
-  return { wb_session: token }
+async function loginAgain(ctx: RealApiContext, who: SignedUpUser): Promise<AuthCookie> {
+  return cookieOf(await signIn(ctx, who.user.email, who.password))
 }
 
 /** 그 사람의 API 토큰. `Authorization` 헤더 값을 돌려준다. */
@@ -169,7 +166,7 @@ describe('룸 하나가 프로젝트 하나다', () => {
   it('편집을 안 낸 다른 연결이 그 변경을 받는다 — 이 슬라이스의 본줄기', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
 
       const edit = await editPage(ctx, fx, fx.owner)
       expect(edit.statusCode).toBe(200)
@@ -184,8 +181,8 @@ describe('룸 하나가 프로젝트 하나다', () => {
   it('다른 프로젝트의 연결은 받지 않는다 — 룸 경계', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const inside = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
-      const outside = track(await joinRoom(ctx.port, fx.other.id, fx.owner.cookie.wb_session))
+      const inside = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
+      const outside = track(await joinRoom(ctx.port, fx.other.id, fx.owner.cookie[SESSION_COOKIE]))
 
       await editPage(ctx, fx, fx.owner)
 
@@ -199,7 +196,7 @@ describe('룸 하나가 프로젝트 하나다', () => {
   it('다른 페이지를 연 사람도 받되 프레임이 어느 페이지인지 말한다 — 받는 쪽이 거른다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
 
       await editPage(ctx, fx, fx.owner, { pageId: fx.spare.id })
       const first = await watcher.waitFor('page-changed')
@@ -216,7 +213,7 @@ describe('룸 하나가 프로젝트 하나다', () => {
       const fx = await board(ctx)
       const viewer = await signup(ctx)
       await addMember(ctx, fx.project.id, viewer.user.id, 'viewer')
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, viewer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, viewer.cookie[SESSION_COOKIE]))
 
       await editPage(ctx, fx, fx.owner)
 
@@ -230,8 +227,8 @@ describe('자기 편집은 자기에게 돌아오지 않는다 (설계서 「정
   it('헤더로 가리킨 연결만 빠지고 나머지는 받는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       const joined = await author.waitFor('joined')
 
       await editPage(ctx, fx, fx.owner, { connectionId: joined.connectionId })
@@ -248,8 +245,8 @@ describe('자기 편집은 자기에게 돌아오지 않는다 (설계서 「정
   it('헤더가 없으면 작성자의 연결도 받는다 — 음성 대조', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
 
       await editPage(ctx, fx, fx.owner)
 
@@ -259,19 +256,19 @@ describe('자기 편집은 자기에게 돌아오지 않는다 (설계서 「정
   })
 
   /**
-   * **빠지는 것은 그 요청의 세션이 든 연결뿐이다**(`broadcast.ts`의 `sentBy`). id 만 견주면
+   * **빠지는 것은 그 요청을 낸 사람의 연결뿐이다**(`broadcast.ts`의 `sentBy`). id 만 견주면
    * 재기동 뒤 앨리스의 옛 id 를 받은 캐럴이 앨리스의 게시 방송에서 빠진다. 여기서는
-   * 재기동 대신 **남의 id 를 그대로 싣는다** — 서버가 보는 것은 같다(id 가 같고 세션이 다르다).
+   * 재기동 대신 **남의 id 를 그대로 싣는다** — 서버가 보는 것은 같다(id 가 같고 사람이 다르다).
    *
-   * 두 판을 한 케이스에 둔다: **남**(다른 사용자)과 **같은 사람의 다른 세션**(다시 로그인한 쿠키). 뒤의 것이
-   * 없으면 «사용자로 견준다»가 통과한다 — 같은 사람이 탭 둘에서 다른 세션이면 한쪽의 게시가 다른 쪽을 뺀다.
+   * 같은 사람의 다른 세션이면 뺀다 — 옛 쿠키로 연 연결과 새 쿠키로 보낸 저장이 같은 탭의 것이다. 연결 id 는 무작위라 다른 탭의 것을 우연히
+   * 싣지 않는다.
    */
-  it('다른 세션의 요청이 실은 id 로는 아무도 안 빠진다 — 남의 연결도, 같은 사람의 다른 세션도', async () => {
+  it('남의 연결 id 를 실어도 그 연결은 안 빠진다 · 같은 사람이면 세션이 달라도 그 연결은 빠진다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const peer = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const peer = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       const elsewhere = await loginAgain(ctx, fx.owner)
-      const ownerElsewhere = track(await joinRoom(ctx.port, fx.project.id, elsewhere.wb_session))
+      const ownerElsewhere = track(await joinRoom(ctx.port, fx.project.id, elsewhere[SESSION_COOKIE]))
       const peerId = (await peer.waitFor('joined')).connectionId
       const elsewhereId = (await ownerElsewhere.waitFor('joined')).connectionId
 
@@ -281,9 +278,9 @@ describe('자기 편집은 자기에게 돌아오지 않는다 (설계서 「정
       await ownerElsewhere.waitFor('page-changed')
       const intoElsewhere = await editPage(ctx, fx, fx.owner, { connectionId: elsewhereId })
 
-      const seqs = [intoPeer.seq, intoElsewhere.seq]
-      expect((await peer.waitForCount('page-changed', 2)).map((frame) => frame.seq)).toEqual(seqs)
-      expect((await ownerElsewhere.waitForCount('page-changed', 2)).map((frame) => frame.seq)).toEqual(seqs)
+      expect((await peer.waitForCount('page-changed', 2)).map((frame) => frame.seq)).toEqual([intoPeer.seq, intoElsewhere.seq])
+      // 남은 연결이 둘 다 받은 다음이라, 빠진 연결이 늦게 받는 것이 아니다.
+      expect(ownerElsewhere.received.filter((frame) => frame.type === 'page-changed').map((frame) => frame.seq)).toEqual([intoPeer.seq])
     })
   })
 
@@ -295,8 +292,8 @@ describe('자기 편집은 자기에게 돌아오지 않는다 (설계서 「정
   it('토큰 요청은 아무도 안 뺀다 — 같은 사람의 연결 id 를 실어도 그 연결은 받는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const peer = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const author = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const peer = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       const authorId = (await author.waitFor('joined')).connectionId
       const peerId = (await peer.waitFor('joined')).connectionId
       const token = await issueToken(ctx, fx.owner, fx.project.id)
@@ -317,7 +314,7 @@ describe('무엇을 알리는가', () => {
   it('편집이 실패하면 아무것도 안 간다 — 성공 결과만 알린다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
 
       const stale = await editPage(ctx, fx, fx.owner, { baseSeq: 99 })
       expect(stale.statusCode).toBe(409)
@@ -329,7 +326,7 @@ describe('무엇을 알리는가', () => {
   it('경고를 실어 나른다 — 접속 방식에 따라 보는 것이 갈리지 않는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
 
       // `variant`를 받지 않는 컴포넌트에 `variant`를 얹으면 `ignored-variant`(warning)가
       // 나온다 — 저장은 통과한다.
@@ -358,7 +355,7 @@ describe('무엇을 알리는가', () => {
   it('코멘트가 붙인 번호도 문서 변경으로 나간다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       const rootId = (fx.page.schema as { root: { id: string } }).root.id
 
       const res = await ctx.app.inject({
@@ -388,7 +385,7 @@ describe('무엇을 알리는가', () => {
       const snapshotId = (snapshot.json() as { id: string }).id
 
       await editPage(ctx, fx, fx.owner)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
 
       const restore = await ctx.app.inject({
         method: 'POST',
@@ -418,7 +415,7 @@ describe('무엇을 알리는가', () => {
       })
       expect(snapshot.statusCode).toBe(201)
       const snapshotId = (snapshot.json() as { id: string }).id
-      const mine = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const mine = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
       const restore = await ctx.app.inject({
         method: 'POST',
@@ -449,8 +446,8 @@ describe('무엇을 알리는가', () => {
       })
       expect(snapshot.statusCode).toBe(201)
       const snapshotId = (snapshot.json() as { id: string }).id
-      const mine = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const mine = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       const joined = await mine.waitFor('joined')
 
       const restore = await ctx.app.inject({
@@ -475,7 +472,7 @@ describe('무엇을 알리는가', () => {
   it('꼴이 틀린 복원 id 는 프레임에 안 실린다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       for (const bad of ['<b>x</b>', 'a'.repeat(65)]) {
         const snapshot = await ctx.app.inject({
           method: 'POST',
@@ -502,10 +499,10 @@ describe('연결·참가·이탈', () => {
   it('둘째가 붙으면 첫째가 참가자 둘을 받는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const first = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const first = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       await first.waitFor('presence')
 
-      track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
 
       const frames = await first.waitForCount('presence', 2)
       expect(frames.at(-1)?.participants.map((participant) => participant.userId)).toEqual([fx.owner.user.id, fx.peer.user.id])
@@ -515,8 +512,8 @@ describe('연결·참가·이탈', () => {
   it('하나가 나가면 남은 쪽이 그것을 받는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const stays = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const leaves = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const stays = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const leaves = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       await stays.waitForCount('presence', 2)
 
       leaves.close()
@@ -534,8 +531,8 @@ describe('연결·참가·이탈', () => {
   it('presence 는 보내는 순간의 룸을 싣는다 — 부른 뒤 보내기 전에 나간 연결은 안 싣는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const watcher = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       await watcher.waitForCount('presence', 2)
       const { rooms, broadcast } = ctx.app.realtime
       const gone = rooms
@@ -554,8 +551,8 @@ describe('연결·참가·이탈', () => {
   it('모두 나가면 룸이 남지 않는다 — 연 프로젝트만큼 자라는 누수가 아니다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const a = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      const b = track(await joinRoom(ctx.port, fx.other.id, fx.owner.cookie.wb_session))
+      const a = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      const b = track(await joinRoom(ctx.port, fx.other.id, fx.owner.cookie[SESSION_COOKIE]))
       expect(ctx.app.realtime.rooms.roomCount()).toBe(2)
 
       a.close()
@@ -576,10 +573,10 @@ describe('보내기 직전에 권한을 다시 본다 (확인 지점 2)', () => 
   it('세션이 사라진 연결은 브로드캐스트를 못 받고 닫힌다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const revoked = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
-      const kept = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const revoked = track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
+      const kept = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
 
-      await db.deleteFrom('sessions').where('user_id', '=', fx.peer.user.id).execute()
+      await dropSessions(db, fx.peer.user.id)
       await editPage(ctx, fx, fx.owner)
 
       // 살아 있는 쪽은 받는다 — 이것이 없으면 *"둘 다 못 받았다"*와 구분되지 않는다.
@@ -600,15 +597,15 @@ describe('보내기 직전에 권한을 다시 본다 (확인 지점 2)', () => 
   it('회수할 연결이 여럿이면 방송 하나가 연결마다 한 번만 회수하고 presence 는 회수 수의 두 배를 안 넘는다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await board(ctx)
-      const kept = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
-      track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie.wb_session))
+      const kept = track(await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
+      track(await joinRoom(ctx.port, fx.project.id, fx.peer.cookie[SESSION_COOKIE]))
       const revokedUsers: SignedUpUser[] = []
       const revokedTabs: WsProbe[] = []
       for (let i = 0; i < 4; i += 1) {
         const user = await signup(ctx)
         await addMember(ctx, fx.project.id, user.user.id, 'editor')
         revokedUsers.push(user)
-        revokedTabs.push(track(await joinRoom(ctx.port, fx.project.id, user.cookie.wb_session)))
+        revokedTabs.push(track(await joinRoom(ctx.port, fx.project.id, user.cookie[SESSION_COOKIE])))
       }
       await kept.waitForCount('presence', 6)
 
@@ -630,10 +627,7 @@ describe('보내기 직전에 권한을 다시 본다 (확인 지점 2)', () => 
         return announcePresence(projectId)
       }
 
-      await db
-        .deleteFrom('sessions')
-        .where('user_id', 'in', [...revokedIds])
-        .execute()
+      for (const userId of revokedIds) await dropSessions(db, userId)
       await editPage(ctx, fx, fx.owner)
 
       for (const tab of revokedTabs) expect((await tab.waitClosed()).code).toBe(4403)

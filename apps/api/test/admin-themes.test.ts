@@ -23,6 +23,7 @@ import {
   withProxiedRealApi,
   type SignedUpUser,
   type TestContext,
+  TEST_SECRETS,
 } from './helpers'
 import { builtSample, manifestOf, packed } from './theme-fixtures'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
@@ -276,6 +277,7 @@ describe('템플릿', () => {
   const configWith = (file: string) =>
     loadConfig({
       NODE_ENV: 'test',
+      ...TEST_SECRETS,
       DATABASE_URL: TEST_DATABASE_URL,
       WIREBOUND_PASSWORD_SCRYPT_N: '1024',
       WIREBOUND_THEME_TEMPLATE_ZIP: file,
@@ -338,7 +340,7 @@ describe('강등과 겹친 업로드', () => {
       const hold = ctx.proxy.holdQuery('insert into "theme_packages"')
       const pending = upload(ctx, admin.cookie, packed(manifestOf('raced', '1.0.0')))
       await hold.held
-      expect(await setInstanceAdmin(db, admin.user.email, false)).toBe('changed')
+      expect((await setInstanceAdmin(db, admin.user.email, false)).outcome).toBe('changed')
       hold.release()
       const res = await pending
       expect(res.statusCode, res.body).toBe(403)
@@ -358,7 +360,7 @@ describe('강등과 겹친 업로드', () => {
         payload: { hidden: true },
       })
       await hold.held
-      expect(await setInstanceAdmin(db, admin.user.email, false)).toBe('changed')
+      expect((await setInstanceAdmin(db, admin.user.email, false)).outcome).toBe('changed')
       hold.release()
       const res = await pending
       expect(res.statusCode, res.body).toBe(403)
@@ -374,7 +376,7 @@ describe('강등과 겹친 업로드', () => {
       const pending = upload(ctx, admin.cookie, packed(manifestOf('raced', '1.0.0')))
       await hold.held
       // 업로드의 행 삽입은 이미 끝났다 — FK 가 사용자 행에 건 `KEY SHARE` 는 강등의 `UPDATE` 와 안 부딪힌다.
-      expect(await setInstanceAdmin(db, admin.user.email, false)).toBe('changed')
+      expect((await setInstanceAdmin(db, admin.user.email, false)).outcome).toBe('changed')
       hold.release()
       const res = await pending
       expect(res.statusCode, res.body).toBe(403)

@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ServerFrame } from '../src/ws/protocol'
-import { addMember, createProject, resetRealData, signup, withRealApi } from './helpers'
+import { SESSION_COOKIE, addMember, createProject, resetRealData, signup, withRealApi } from './helpers'
 import { joinRoom } from './ws-client'
 
 beforeEach(resetRealData)
@@ -21,8 +21,8 @@ describe('codes-changed', () => {
       const peer = await signup(ctx)
       const project = await createProject(ctx, owner.cookie)
       await addMember(ctx, project.id, peer.user.id, 'viewer')
-      const author = await joinRoom(ctx.port, project.id, owner.cookie.wb_session)
-      const watcher = await joinRoom(ctx.port, project.id, peer.cookie.wb_session)
+      const author = await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE])
+      const watcher = await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE])
       const { connectionId } = await author.waitFor('joined')
       await watcher.waitFor('joined')
       const base = `/api/projects/${project.id}/codes`

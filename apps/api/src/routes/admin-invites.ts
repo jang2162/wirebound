@@ -11,7 +11,6 @@ import { z } from 'zod'
 import { recheckInstanceAdmin, requireInstanceAdmin } from '../auth/admin'
 import { HIDDEN_CHAR_IN_NAME, hasHiddenChar } from '../auth/hidden-chars'
 import { sessionCredential } from '../auth/roles'
-import { holdSession } from '../auth/session'
 import { conflict, notFound } from '../errors'
 import { parseBody, parseParams } from '../http/parse'
 import { withHeldSession } from '../system'
@@ -48,7 +47,7 @@ export function adminInviteRoutes() {
     app.post('/invites', { preHandler: app.requireAuth }, async (request, reply) => {
       const actorId = await requireInstanceAdmin(app.db, request)
       const body = parseBody(CreateBody, request.body)
-      const created = await withHeldSession(app.db, holdSession, sessionCredential(request).id, async (trx) => {
+      const created = await withHeldSession(app.db, app.logins.hold, sessionCredential(request).id, async (trx) => {
         await recheckInstanceAdmin(trx, request)
         const expiresAt = new Date(Date.now() + body.expiresInDays * 86_400_000)
         const { id, token } = await createInvite(trx, { name: body.name, kind: body.kind, expiresAt, createdBy: actorId })
@@ -68,7 +67,7 @@ export function adminInviteRoutes() {
     app.post('/invites/:inviteId/revoke', { preHandler: app.requireAuth }, async (request) => {
       const actorId = await requireInstanceAdmin(app.db, request)
       const { inviteId } = parseParams(InviteParams, request.params)
-      const invite = await withHeldSession(app.db, holdSession, sessionCredential(request).id, async (trx) => {
+      const invite = await withHeldSession(app.db, app.logins.hold, sessionCredential(request).id, async (trx) => {
         await recheckInstanceAdmin(trx, request)
         const outcome = await revokeInvite(trx, inviteId)
         if (outcome === null) throw notFound(INVITE_NOT_FOUND)

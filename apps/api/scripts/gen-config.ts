@@ -17,15 +17,21 @@ const DEV: Record<string, string> = {
   PORT: '3001',
   NODE_ENV: 'development',
   LOG_LEVEL: 'info',
-  WIREBOUND_SESSION_COOKIE_NAME: 'wb_session',
+  // 에디터를 띄운 주소다. 로그인은 이 주소의 화면에서 온 것만 받는다.
+  PUBLIC_URL: 'http://localhost:5173',
+  // 비운 채 둔다. 예시를 적어 두면 그대로 쓰는 사람이 생긴다.
+  AUTH_SECRET: '',
+  SECRET_ENCRYPTION_KEYS: '',
 }
 
 const HEAD = `# 이 파일은 pnpm gen:config 가 apps/api/src/config.ts 에서 만든다 — 손으로 고치지 않는다.
 # 개발 서버의 설정이다. cp apps/api/.env.example apps/api/.env 로 옮겨 값을 바꾼다(.env 는 커밋되지 않는다).
 # 배포는 이 파일을 쓰지 않는다 — 저장소 뿌리의 .env.example 이다.
 #
+# 비워 둔 AUTH_SECRET 과 SECRET_ENCRYPTION_KEYS 를 채워야 뜬다.
+#
 # 워크트리를 여럿 쓰면 다섯 값을 워크트리마다 다르게 한다 — POSTGRES_PORT, DATABASE_URL, TEST_DATABASE_URL, PORT,
-# WIREBOUND_SESSION_COOKIE_NAME. 방법과 까닭은 docs/guides/development.md 「워크트리를 여럿 띄울 때」 에 있다.
+# PUBLIC_URL. 방법과 까닭은 docs/guides/development.md 「워크트리를 여럿 띄울 때」 에 있다.
 #
 # 개발 DB 는 저장소 루트에서 pnpm db up -d 로 띄운다. 그 스크립트가 이 파일의 POSTGRES_PORT 를 compose 에 준다.
 # DATABASE_URL 의 포트를 그 수와 같게 맞춘다. 자기 Postgres 를 쓰면 POSTGRES_PORT 줄을 지운다.

@@ -49,12 +49,13 @@ import type { RoomConnection, RoomRegistry } from './rooms'
 import type { RoomKey } from './room-key'
 
 /**
- * 방송을 일으킨 요청이 **어느 세션의 어느 연결**에서 왔는가. 연결 id 는 요청이 자기 입으로 말한 값이고
- * (`x-wb-connection-id` — `ws/notify.ts`), 세션은 서버가 그 요청의 쿠키에서 읽은 값이다(`request.sessionId`).
+ * 방송을 일으킨 요청이 **누구의 어느 연결**에서 왔는가. 연결 id 는 요청이 자기 입으로 말한 값이고(`x-wb-connection-id` —
+ * `ws/notify.ts`), 사람은 서버가 그 요청의 쿠키에서 읽은 값이다. 세션으로 견주지 않는다 — 옛 쿠키로 연 연결과 그 뒤에 새 쿠키로 보낸 저장은
+ * 같은 탭인데 세션의 번호가 다르다.
  */
 export interface BroadcastOrigin {
   connectionId: string
-  sessionId: string
+  userId: string
 }
 
 export interface BroadcastOptions {
@@ -65,7 +66,7 @@ export interface BroadcastOptions {
    * 안 가르면 자기 편집이 자기에게 되돌아오고, 그 프레임이 **HTTP 응답보다 먼저 도착할 수
    * 있다.** 그때 받는 쪽은 이미 낙관적으로 적용한 ops를 한 번 더 적용하게 된다.
    *
-   * **빠지는 것은 그 요청의 세션이 든 연결뿐이다**(`sentBy`). id 만 견주면 요청이 실은
+   * **빠지는 것은 그 요청을 낸 사람의 연결뿐이다**(`sentBy`). id 만 견주면 요청이 실은
    * id 가 **남의 연결**이어도 그 연결이 빠진다(재기동 뒤 옛 id 를 받은 캐럴이 앨리스의 게시
    * 방송을 못 받는다). id 는 룸의 모두에게 보인다(`presence`의 `participants`) — 그래서 이 확인이 없으면
    * 위조로도 같은 일이 난다.
@@ -74,7 +75,7 @@ export interface BroadcastOptions {
 }
 
 /**
- * 이 연결이 그 요청을 낸 연결인가. **id 가 같고 세션도 같아야 한다.** 아니면 **아무도 안 뺀다**: 덜 빼는 쪽의
+ * 이 연결이 그 요청을 낸 연결인가. **id 가 같고 사람도 같아야 한다.** 아니면 **아무도 안 뺀다**: 덜 빼는 쪽의
  * 대가는 자기 편집이 자기에게 한 번 더 오는 것이고 헤더를 안 싣는 클라이언트와 같은 판이다(`ws/notify.ts`의 머리말 —
  * 문서 편집은 `clientOpId`로 알아보고, 코멘트 번호는 같은 `add`라 끝의 문서가 같다 — `apps/web`의
  * `write-ledger.tsx` «두 번 얹힘»). 더 빼는 쪽의 대가는 **남의 화면이 조용히 낡는 것**이다.
@@ -94,7 +95,7 @@ export interface BroadcastOptions {
  * 헤더를 안 싣는다.)
  */
 function sentBy(connection: RoomConnection, origin: BroadcastOrigin): boolean {
-  return connection.id === origin.connectionId && connection.sessionId === origin.sessionId
+  return connection.id === origin.connectionId && connection.userId === origin.userId
 }
 
 export interface Broadcaster {
@@ -140,6 +141,9 @@ export interface Broadcaster {
  */
 const MIN_ROLE_TO_RECEIVE: ProjectRole = 'viewer'
 
+/** 그 세션 가운데 지금도 통하는 것 — `auth/logins.ts` 의 `live`. */
+export type LiveSessions = (sessionIds: readonly string[]) => Promise<Set<string>>
+
 /** 한 연결의 권한을 못 재서 그 연결을 건너뛴 것을 적는 자리 — `ws/index.ts`가 앱 로거를 준다. */
 export type BroadcastSkipSink = (error: unknown, connection: RoomConnection) => void
 
@@ -152,18 +156,19 @@ function writeSkipToStderr(error: unknown, connection: RoomConnection): void {
 
 /**
  * 이 연결들 가운데 지금 `minRole` 이상으로 그 프로젝트에 붙어 있어도 되는 것. 세션이 살아 있고 멤버여야 한다.
- * 연결이 몇이든 트랜잭션 하나 · 질의 하나다.
+ * 연결이 몇이든 세션을 보는 질의와 멤버를 보는 트랜잭션이 하나씩이다 — 조직으로 좁힌 트랜잭션은 로그인의 표를 읽지 못해 둘로 나뉜다.
  */
-async function allowedAmong(connections: readonly RoomConnection[], minRole: ProjectRole): Promise<Set<RoomConnection>> {
+async function allowedAmong(asked: readonly RoomConnection[], minRole: ProjectRole, live: LiveSessions): Promise<Set<RoomConnection>> {
+  if (asked.length === 0) return new Set()
+  const alive = await live([...new Set(asked.map((connection) => connection.sessionId))])
+  const connections = asked.filter((connection) => alive.has(connection.sessionId))
   const [first] = connections
   if (first === undefined) return new Set()
   const roles = (Object.keys(ROLE_RANK) as ProjectRole[]).filter((role) => roleAtLeast(role, minRole))
   const { rows } = await first.tenant.run((trx) =>
     sql<{ at: string }>`
       select c.at
-        from unnest(${connections.map((c) => c.sessionId)}::text[], ${connections.map((c) => c.userId)}::uuid[])
-             with ordinality as c(session_id, user_id, at)
-        join sessions s on s.id = c.session_id and s.expires_at > statement_timestamp()
+        from unnest(${connections.map((c) => c.userId)}::uuid[]) with ordinality as c(user_id, at)
         join project_members m on m.user_id = c.user_id and m.project_id = ${first.projectId} and m.role = any(${roles}::text[])
     `.execute(trx),
   )
@@ -183,11 +188,12 @@ async function allowedAmong(connections: readonly RoomConnection[], minRole: Pro
 export function createBroadcaster(
   rooms: RoomRegistry,
   locks: LockStore,
+  live: LiveSessions,
   onSkip: BroadcastSkipSink = writeSkipToStderr,
   onRevoked: BroadcastRevokeSink = () => {},
 ): Broadcaster {
   const stillAllowed: Broadcaster['stillAllowed'] = async (connection, minRole) =>
-    (await allowedAmong([connection], minRole)).has(connection)
+    (await allowedAmong([connection], minRole, live)).has(connection)
 
   /**
    * 룸의 자격을 함께 보고 보낸다. **싣는 것은 보내는 순간 짓는다**(`payload`) — `announceLocks`가 그 자리를 쓴다
@@ -198,7 +204,7 @@ export function createBroadcaster(
     const targets = rooms.membersOf(room).filter((connection) => except === undefined || !sentBy(connection, except))
     let allowed: Set<RoomConnection>
     try {
-      allowed = await allowedAmong(targets, MIN_ROLE_TO_RECEIVE)
+      allowed = await allowedAmong(targets, MIN_ROLE_TO_RECEIVE, live)
     } catch (error) {
       for (const connection of targets) onSkip(error, connection)
       return 0

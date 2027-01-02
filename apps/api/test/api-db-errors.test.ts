@@ -8,7 +8,7 @@
  *
  * 연결을 끊는 판은 진짜 커밋이 필요해 **트랜잭션 하네스(`withApi`)를 못 쓴다** — 앱을 TCP 프록시
  * (`pg-fault-proxy.ts`) 뒤의 풀 위에 세우고, 끝나면 `resetRealData`로 지운다. 세션 조회를 **서버가 답해 거절한** 판
- * (500)은 `session.test.ts`의 *"resolveSession 조회 자체가 실패하면 …"*이 갖는다.
+ * (500)은 `auth-hook.test.ts`의 *"세션 조회 자체가 실패하면 …"*이 갖는다.
  *
  * **변조와 죽는 것**(api 프로젝트 전량으로 잰다 · 변조는 백업 후 바이트 비교로 되돌린다). 연결을 잃는 판의 넷과 *"게시의 COMMIT 이 클라이언트 쪽
  * 시간 제한으로 …"*는 `db-connection-loss.test.ts`의 변조(듣는 자 · 표지 · 가르는 층 · COMMIT 줄)에서도 함께 죽는다 — 그 축의
@@ -18,10 +18,10 @@
  * |---|---|
  * | 쿠키 조회가 던지면 토큰 갈래로 넘어간다 | *"쿠키 조회가 실패하면 …"* **혼자** |
  * | 토큰 조회의 예외를 삼킨다 | *"토큰 조회가 …"* **혼자** |
- * | 쿠키 조회의 예외 중 **연결을 잃은 것만** 던지고 나머지는 삼킨다 | `session.test.ts`의 *"resolveSession 조회 자체가 실패하면 …"* **혼자** |
+ * | 쿠키 조회의 예외 중 **연결을 잃은 것만** 던지고 나머지는 삼킨다 | `auth-hook.test.ts`의 *"세션 조회 자체가 실패하면 …"* **혼자** |
  * | `DbConnectionLostError`를 503 으로 안 옮긴다(500 봉투) | 여기 다섯 — 축의 주인은 *"게시의 COMMIT 응답이 …"*. *"게시의 COMMIT 이 클라이언트 쪽 시간 제한으로 …"*는 **혼자 죽는 변조가 없다** — 이것과 COMMIT 줄(그쪽 주인 *"COMMIT 이 서버의 답 없이 …"*)에서 늘 함께 죽는다. 남긴 것은 COMMIT 을 서버 안에서 걸리게 하는 절차를 HTTP·재생·행 수까지 한 판으로 재기 때문이다 |
  * | WS 프레임의 `catch`(`ws/routes.ts`)가 `DbConnectionLostError`도 `internal()`로 싣는다 | *"patch 의 COMMIT 응답이 유실되면 …"* **혼자** |
- * | 쿠키 조회의 예외를 삼킨다 | *"세션 조회가 연결을 잃으면 …"* · *"쿠키 조회가 실패하면 …"* · `session.test.ts`의 *"resolveSession 조회 자체가 실패하면 …"* — 셋 다 401. 축의 주인은 *"세션 조회가 연결을 잃으면 …"* |
+ * | 쿠키 조회의 예외를 삼킨다 | *"세션 조회가 연결을 잃으면 …"* · *"쿠키 조회가 실패하면 …"* · `auth-hook.test.ts`의 *"세션 조회 자체가 실패하면 …"* — 셋 다 401. 축의 주인은 *"세션 조회가 연결을 잃으면 …"* |
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
@@ -31,6 +31,7 @@ import { createDb, createPool } from '../src/db/client'
 import { DbConnectionLostError } from '../src/db/connection-loss'
 import { DB_UNREACHABLE_READ_MESSAGE, DB_UNREACHABLE_WRITE_MESSAGE, registerErrorHandler } from '../src/http/error-handler'
 import {
+  SESSION_COOKIE,
   TEST_DATABASE_URL,
   createMenuNode,
   createPage,
@@ -134,7 +135,7 @@ describe('WS patch 도 결과를 모르는 실패는 503 이다 — REST 와 같
       await ctx.app.listen({ port: 0, host: '127.0.0.1' })
       const address = ctx.app.server.address()
       if (address === null || typeof address === 'string') throw new Error('포트를 열지 못했습니다')
-      const socket = await joinRoom(address.port, fx.projectId, fx.owner.cookie.wb_session)
+      const socket = await joinRoom(address.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE])
       try {
         await socket.waitFor('joined')
         ctx.proxy.dropCommitReplyAfter('insert into "revisions"')
@@ -213,7 +214,7 @@ describe('세션·토큰을 확인하지 못했으면 401 이 아니다 — 자�
     await withProxiedApi(async (ctx) => {
       const alice = await signup(ctx)
 
-      ctx.proxy.dropOnQuery('from "sessions"')
+      ctx.proxy.dropOnQuery('from "core"."session"')
       const lost = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', cookies: alice.cookie })
       expect(ctx.proxy.fired).toBe(true)
       expect(lost.statusCode, lost.body).toBe(503)
@@ -260,7 +261,7 @@ describe('세션·토큰을 확인하지 못했으면 401 이 아니다 — 자�
       })
       const authorization = `Bearer ${(issued.json() as { value: string }).value}`
 
-      ctx.proxy.dropOnQuery('from "sessions"')
+      ctx.proxy.dropOnQuery('from "core"."session"')
       const lost = await ctx.app.inject({
         method: 'GET',
         url: `/api/projects/${project.id}`,

@@ -5,7 +5,7 @@
 import net from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fromAnotherOrigin } from '../src/auth/request-origin'
-import { createProject, resetRealData, signup, withApi, withRealApi, type TestContext } from './helpers'
+import { SESSION_COOKIE, createProject, resetRealData, signup, withApi, withRealApi, type TestContext, cookieHeader } from './helpers'
 
 const HOST = 'wirebound.example.com'
 const SAME = `https://${HOST}`
@@ -92,8 +92,14 @@ describe('REST', () => {
       for (const url of ['/api/auth/invites/nope/signup', '/api/auth/resets/nope']) {
         expect((await ctx.app.inject({ method: 'POST', url, headers: FOREIGN, payload: {} })).statusCode).toBe(403)
       }
-      // 화면의 로그인과, Origin 을 안 보내는 `wireb login`
-      expect((await ctx.app.inject({ method: 'POST', url: '/api/auth/login', headers: OWN, payload })).statusCode).toBe(200)
+      const foreign = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/auth/sign-in',
+        headers: FOREIGN,
+        payload: { login: me.user.email, password: me.password },
+      })
+      expect([foreign.statusCode, foreign.cookies]).toEqual([403, []])
+      // Origin 을 안 보내는 나간 `wireb login`
       expect((await ctx.app.inject({ method: 'POST', url: '/api/auth/login', payload })).statusCode).toBe(200)
     })
   })
@@ -137,7 +143,7 @@ function handshake(port: number, projectId: string, token: string, headers: Reco
       Upgrade: 'websocket',
       'Sec-WebSocket-Version': '13',
       'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
-      Cookie: `wb_session=${token}`,
+      Cookie: cookieHeader(token),
       ...headers,
     }
     socket.setTimeout(3000, () => socket.destroy(new Error('핸드셰이크에 답이 없다')))
@@ -162,7 +168,7 @@ describe('WebSocket', () => {
     await withRealApi(async (ctx) => {
       const me = await signup(ctx as TestContext)
       const project = await createProject(ctx, me.cookie)
-      const open = (headers: Record<string, string>) => handshake(ctx.port, project.id, me.cookie.wb_session, headers)
+      const open = (headers: Record<string, string>) => handshake(ctx.port, project.id, me.cookie[SESSION_COOKIE], headers)
       expect(await open({ Origin: OTHER })).toBe('HTTP/1.1 403 Forbidden')
       expect(await open({ Origin: OTHER, 'Sec-Fetch-Site': 'same-site' })).toBe('HTTP/1.1 403 Forbidden')
       expect(ctx.app.realtime.rooms.roomCount()).toBe(0)

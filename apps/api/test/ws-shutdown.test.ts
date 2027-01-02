@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto'
 import { connect, type Socket } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WS_CLOSE_GRACE_MS } from '../src/ws'
-import { createProject, resetRealData, signup, withRealApi, type RealApiContext } from './helpers'
+import { SESSION_COOKIE, createProject, resetRealData, signup, withRealApi, type RealApiContext, cookieHeader } from './helpers'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -24,7 +24,7 @@ afterEach(() => {
 async function scene(ctx: RealApiContext) {
   const owner = await signup(ctx)
   const project = await createProject(ctx, owner.cookie)
-  return { token: owner.cookie.wb_session, projectId: project.id }
+  return { token: owner.cookie[SESSION_COOKIE], projectId: project.id }
 }
 
 /** 핸드셰이크만 하고 더 안 읽는 연결. `drained()`는 그제야 읽기 시작해 서버가 끊을 때(EOF) 풀린다. */
@@ -37,7 +37,7 @@ function unansweringClient(port: number, projectId: string, token: string): Prom
     socket.once('connect', () =>
       socket.write(
         `GET /api/projects/${projectId}/ws HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
-          `Sec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\nCookie: wb_session=${token}\r\n\r\n`,
+          `Sec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\nCookie: ${cookieHeader(token)}\r\n\r\n`,
       ),
     )
     const onData = (chunk: Buffer): void => {
@@ -91,7 +91,7 @@ describe('닫는 중의 WS 연결', () => {
     await withRealApi(async (ctx) => {
       const { token, projectId } = await scene(ctx)
       const socket = new WebSocket(`ws://127.0.0.1:${ctx.port}/api/projects/${projectId}/ws`, {
-        headers: { cookie: `wb_session=${token}` },
+        headers: { cookie: `${SESSION_COOKIE}=${token}` },
       } as never)
       await new Promise((resolve, reject) => {
         socket.addEventListener('open', resolve, { once: true })

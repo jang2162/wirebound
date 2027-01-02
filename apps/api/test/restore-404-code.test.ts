@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  type AuthCookie,
   addMember,
   createMenuNode,
   createPage,
@@ -35,7 +36,7 @@ function comparableHeaders(headers: Record<string, unknown>): Record<string, unk
   )
 }
 
-async function restoreAs(ctx: TestContext, cookie: { wb_session: string }, projectId: string, snapshotId: string) {
+async function restoreAs(ctx: TestContext, cookie: AuthCookie, projectId: string, snapshotId: string) {
   const res = await ctx.app.inject({ method: 'POST', url: `/api/projects/${projectId}/snapshots/${snapshotId}/restore`, cookies: cookie })
   const headers = comparableHeaders(res.headers)
   return {
@@ -48,7 +49,7 @@ async function restoreAs(ctx: TestContext, cookie: { wb_session: string }, proje
   }
 }
 
-async function saveSnapshot(ctx: TestContext, cookie: { wb_session: string }, projectId: string, tag: string): Promise<string> {
+async function saveSnapshot(ctx: TestContext, cookie: AuthCookie, projectId: string, tag: string): Promise<string> {
   const res = await ctx.app.inject({ method: 'POST', url: `/api/projects/${projectId}/snapshots`, cookies: cookie, payload: { tag } })
   expect(res.statusCode, res.body).toBe(201)
   return (res.json() as { id: string }).id

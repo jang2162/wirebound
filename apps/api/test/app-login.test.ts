@@ -7,7 +7,8 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp, type RegisteredRoute } from '../src/app'
-import { APP_DATABASE_URL, getAppDb, getTestDb, resetRealData, signup, testConfig } from './helpers'
+import { APP_DATABASE_URL, getAppDb, getTestDb, resetRealData, signup, testConfig, cookieOf, signIn } from './helpers'
+import { GOOD_PASSWORD, recover } from './accounts-fixtures'
 import { createDb, createPool } from '../src/db/client'
 import { callSitesByFile } from './source-census'
 import { legacyRoutes } from './legacy-routes'
@@ -15,7 +16,7 @@ import { legacyRoutes } from './legacy-routes'
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64')
 const THEME = readFileSync(new URL('./fixtures/0.1.2/sample.wbtheme', import.meta.url))
 const BUTTON = { id: 'n_button01', type: 'Button', props: { label: '저장' } }
-const PASSWORD = 'password1234'
+const PASSWORD = GOOD_PASSWORD
 
 beforeAll(resetRealData)
 afterAll(resetRealData)
@@ -75,13 +76,15 @@ describe('앱 전용 DB 로그인', () => {
       await admin('POST', '/api/admin/invites/:inviteId/revoke', { inviteId: spare.invite.id })
       const userId = mateUser.id as string
       const reset = await admin('POST', '/api/admin/users/:userId/reset-links', { userId }, undefined, 201)
-      await nobody('GET', '/api/auth/resets/:token', { token: reset.token })
-      await nobody('POST', '/api/auth/resets/:token', { token: reset.token }, { password: PASSWORD }, 204)
-      const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'mate@example.com', password: PASSWORD } })
-      expect(login.statusCode).toBe(200)
-      called.add('POST /api/auth/login')
-      const mate = as({ wb_session: login.cookies.find((cookie) => cookie.name === 'wb_session')!.value })
-      await mate('POST', '/api/auth/password', {}, { currentPassword: PASSWORD, newPassword: `${PASSWORD}5` }, 204)
+      // 0.3 의 화면과 링크가 부르는 것
+      await nobody('GET', '/api/auth/resets/:token', { token: 'old' }, undefined, 409)
+      await nobody('POST', '/api/auth/resets/:token', { token: 'old' }, {}, 409)
+      await nobody('POST', '/api/auth/resets/:token/recovery', { token: 'old' }, undefined, 404)
+      expect((await recover({ app, db: getTestDb() }, reset.url, PASSWORD)).statusCode).toBe(204)
+      called.add('POST /api/auth/recover')
+      await nobody('POST', '/api/auth/login', {}, { email: 'mate@example.com', password: PASSWORD })
+      const mate = as(cookieOf(await signIn({ app }, 'mate@example.com', PASSWORD)))
+      await mate('POST', '/api/auth/password', {}, {}, 409)
 
       // 프로젝트, 메뉴, 페이지
       const P = '/api/projects/:projectId'
@@ -219,9 +222,11 @@ describe('앱 전용 DB 로그인', () => {
 
       // 실시간은 업그레이드가 있어야 한다 — `withRealApi` 를 쓰는 ws-*.test.ts 가 같은 로그인으로 부른다.
       called.add('GET /api/projects/:projectId/ws')
+      // 로그인 꾸러미가 단 라우트는 `setup-contract.test.ts` 가 같은 권한의 로그인으로 부른다.
+      const shared = new Set(app.logins.routes.map((route) => `${route.method} ${route.path}`))
       const registered = routes.filter((route) => route.method !== 'HEAD').map((route) => `${route.method} ${route.url.replace(/\/$/, '')}`)
       expect(registered.length).toBeGreaterThan(90)
-      expect([...new Set(registered)].filter((route) => !called.has(route))).toEqual([])
+      expect([...new Set(registered)].filter((route) => !called.has(route) && !shared.has(route))).toEqual([])
     } finally {
       await app.close()
     }
@@ -239,9 +244,9 @@ describe('앱 전용 DB 로그인', () => {
 })
 
 describe('조직을 가로지르는 자리', () => {
-  it('`withSystem` 은 `system.ts` 에만 있고, 부르는 곳은 관리자의 사용자 · 기록과 비밀번호 재설정 명령뿐이다', () => {
+  it('`withSystem` 은 `system.ts` 에만 있고, 부르는 곳은 관리자의 사용자 · 기록뿐이다', () => {
     expect(Object.fromEntries(callSitesByFile('withSystem'))).toEqual({ 'system.ts': 1 })
-    expect(Object.fromEntries(callSitesByFile('createSystem'))).toEqual({ 'app.ts': 1, 'db/reset-password.ts': 1 })
+    expect(Object.fromEntries(callSitesByFile('createSystem'))).toEqual({ 'app.ts': 1 })
     expect(Object.fromEntries(callSitesByFile('app\\.system'))).toEqual({ 'routes/admin-audit.ts': 1, 'routes/admin-users.ts': 5 })
   })
 

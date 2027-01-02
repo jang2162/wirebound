@@ -12,7 +12,7 @@
  * 4. `error`는 여전히 422이고, 그 응답의 `issues`에 **경고까지 함께** 실린다.
  */
 import { describe, expect, it } from 'vitest'
-import { createMenuNode, createPage, createProject, signup, withApi, type SignedUpUser, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type SignedUpUser, type TestContext } from './helpers'
 
 /** `pages.test.ts`의 같은 이름 픽스처와 같다 — 프로젝트·메뉴·페이지 하나씩. */
 async function createProjectWithPage(ctx: TestContext, owner: SignedUpUser) {
@@ -42,7 +42,7 @@ function docWithWarning(content = '처음') {
   }
 }
 
-function putSchema(ctx: TestContext, projectId: string, pageId: string, cookie: { wb_session: string }, schema: unknown) {
+function putSchema(ctx: TestContext, projectId: string, pageId: string, cookie: AuthCookie, schema: unknown) {
   return ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,

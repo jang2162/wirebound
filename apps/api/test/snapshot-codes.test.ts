@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import type { CodeTable } from '@wirebound/schema'
 import type { ServerFrame } from '../src/ws/protocol'
-import { createProject, resetRealData, signup, withApi, withRealApi, type TestContext } from './helpers'
+import { SESSION_COOKIE, createProject, resetRealData, signup, withApi, withRealApi, type TestContext } from './helpers'
 import { joinRoom } from './ws-client'
 
 beforeEach(resetRealData)
@@ -105,7 +105,7 @@ describe('스냅샷 · 공통코드', () => {
   it('판 4 복원 뒤 룸에 codes-changed 가 간다 — 낸 사람의 연결도 받는다 · 판 3 은 안 간다', async () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
-      const room = await joinRoom(ctx.port, fx.project.id, fx.owner.cookie.wb_session)
+      const room = await joinRoom(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE])
       await room.waitFor('joined')
       const codesChanged = (from: number) => room.received.slice(from).filter((frame: ServerFrame) => frame.type === 'codes-changed')
 

@@ -12,10 +12,21 @@ import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../src/config'
 import { EXPORT_RENDER_LIMIT } from '../src/services/export-worker'
 import type { ScreenBatch, ScreenJob, ScreenRenderer } from '../src/services/screen-render'
-import { createMenuNode, createPage, createProject, signup, testConfig, withApi, type TestContext } from './helpers'
+import {
+  type AuthCookie,
+  createMenuNode,
+  createPage,
+  createProject,
+  signup,
+  testConfig,
+  withApi,
+  type TestContext,
+  TEST_SECRETS,
+} from './helpers'
 
 const BASE = {
   NODE_ENV: 'test',
+  ...TEST_SECRETS,
   DATABASE_URL: 'postgres://wirebound:wirebound@127.0.0.1:5433/wirebound_test',
 } as const
 
@@ -71,7 +82,7 @@ function doc(rootId: string): PageDocument {
 }
 
 /** 페이지 하나짜리 프로젝트 둘 — 사람 몫(`EXPORT_PERSON_JOB_LIMIT` 2)에 안 걸리게 사람도 둘이다. */
-async function twoProjects(ctx: TestContext): Promise<{ cookie: { wb_session: string }; projectId: string }[]> {
+async function twoProjects(ctx: TestContext): Promise<{ cookie: AuthCookie; projectId: string }[]> {
   const out = []
   for (const slug of ['render-limit-a', 'render-limit-b']) {
     const user = await signup(ctx)

@@ -62,6 +62,11 @@ async function countRows(table: (typeof CLEARED_TABLES)[number]): Promise<number
 /** 청소가 지워야 할 것을 **한 자리도 빠짐없이** 만든다. 분모가 0이면 아래가 공허해진다. */
 async function fillEveryTable(ctx: TestContext): Promise<void> {
   const owner = await signup(ctx)
+  // 0.3 까지의 웹 세션과 나간 CLI 의 세션이 사는 표
+  await ctx.db
+    .insertInto('sessions')
+    .values({ id: 'old', user_id: owner.user.id, expires_at: new Date(Date.now() + 60_000) })
+    .execute()
   const project = await createProject(ctx, owner.cookie)
   const menu = await createMenuNode(ctx, owner.cookie, project.id)
   const page = await createPage(ctx, owner.cookie, project.id, menu.id)

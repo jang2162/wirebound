@@ -62,7 +62,17 @@ import type { FastifyInstance } from 'fastify'
 import { withTransaction } from '../src/db/tx'
 import { lockProjectForRestore } from '../src/repos/snapshots'
 import { routeCensus } from './guarded-routes'
-import { createMenuNode, createPage, createProject, getTestDb, resetRealData, signup, withRealApi, type TestContext } from './helpers'
+import {
+  type AuthCookie,
+  createMenuNode,
+  createPage,
+  createProject,
+  getTestDb,
+  resetRealData,
+  signup,
+  withRealApi,
+  type TestContext,
+} from './helpers'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
 import { png } from './asset-samples'
 
@@ -90,7 +100,7 @@ interface Ids {
   tokenId: string
   otherUserId: string
   memberUserId: string
-  cookie: { wb_session: string }
+  cookie: AuthCookie
 }
 
 interface Probe {

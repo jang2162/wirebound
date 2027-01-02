@@ -6,7 +6,18 @@
 import { Writable } from 'node:stream'
 import type { PageDocument } from '@wirebound/schema'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createMenuNode, createPage, createProject, resetRealData, signup, testConfig, withRealApi, type TestContext } from './helpers'
+import {
+  type AuthCookie,
+  SESSION_COOKIE,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  testConfig,
+  withRealApi,
+  type TestContext,
+} from './helpers'
 
 beforeEach(resetRealData)
 afterEach(resetRealData)
@@ -27,13 +38,7 @@ function bigDocument(prefix: string): PageDocument {
   }
 }
 
-async function putSchema(
-  ctx: TestContext,
-  cookie: { wb_session: string },
-  projectId: string,
-  pageId: string,
-  schema: PageDocument,
-): Promise<void> {
+async function putSchema(ctx: TestContext, cookie: AuthCookie, projectId: string, pageId: string, schema: PageDocument): Promise<void> {
   const res = await ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,
@@ -67,7 +72,7 @@ describe('요청이 끊기면 (진짜 포트)', () => {
 
         const controller = new AbortController()
         const request = fetch(`http://127.0.0.1:${ctx.port}/api/projects/${project.id}/export`, {
-          headers: { cookie: `wb_session=${user.cookie.wb_session}` },
+          headers: { cookie: `${SESSION_COOKIE}=${user.cookie[SESSION_COOKIE]}` },
           signal: controller.signal,
         }).catch((error: unknown) => error)
         await vi.waitFor(() => expect(lines.join('')).toContain('끊길 때까지 핸들러 앞에서 기다린다'))
@@ -104,7 +109,7 @@ describe('요청이 끊기면 (진짜 포트)', () => {
 
       const controller = new AbortController()
       const request = fetch(`http://127.0.0.1:${port}/api/projects/${project.id}/export`, {
-        headers: { cookie: `wb_session=${user.cookie.wb_session}` },
+        headers: { cookie: `${SESSION_COOKIE}=${user.cookie[SESSION_COOKIE]}` },
         signal: controller.signal,
       }).catch((error: unknown) => error)
       await new Promise((resolve) => setTimeout(resolve, 300))

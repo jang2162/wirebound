@@ -14,7 +14,17 @@ import {
 } from '@wirebound/schema'
 import { withTransaction } from '../src/db/tx'
 import { ensureCatalog } from '../src/schema-setup'
-import { addMember, createMenuNode, createPage, createProject, signup, withApi, type SignedUpUser, type TestContext } from './helpers'
+import {
+  type AuthCookie,
+  addMember,
+  createMenuNode,
+  createPage,
+  createProject,
+  signup,
+  withApi,
+  type SignedUpUser,
+  type TestContext,
+} from './helpers'
 import { roomOf } from '../src/ws/room-key'
 import { DEFAULT_ORG_ID } from '../src/tenant'
 
@@ -54,7 +64,7 @@ function docWithText(content = '안녕') {
 }
 
 /** `PUT .../schema` 한 번. 아래 revision 테스트들이 공유한다. */
-function putSchema(ctx: TestContext, projectId: string, pageId: string, cookie: { wb_session: string }, schema: unknown) {
+function putSchema(ctx: TestContext, projectId: string, pageId: string, cookie: AuthCookie, schema: unknown) {
   return ctx.app.inject({
     method: 'PUT',
     url: `/api/projects/${projectId}/pages/${pageId}/schema`,

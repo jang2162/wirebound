@@ -44,11 +44,10 @@ export interface RoomConnection {
   readonly orgAddress?: boolean
   readonly userName: string
   /**
-   * `sessions.id` — **토큰 원문의 sha256 hex이지 토큰이 아니다**(`auth/session.ts`).
+   * 세션의 번호(`request.sessionId`) — **쿠키의 값이 아니다.**
    *
-   * 연결이 살아 있는 동안 설계서 「권한 모델」의 회수를 다시 확인하려면 자기 세션을 가리킬 것이 필요한데,
-   * 원문 토큰을 연결 수명만큼 프로세스 메모리에 두지 않으려고 해시를 든다. 그 값으로 할
-   * 수 있는 것은 *"이 행이 아직 있나"*뿐이다 — 쿠키를 만들 수는 없다.
+   * 연결이 살아 있는 동안 설계서 「권한 모델」의 회수를 다시 확인하려면 자기 세션을 가리킬 것이 필요하다. 그 값으로 할
+   * 수 있는 것은 *"이 세션이 아직 통하나"*뿐이다 — 쿠키를 만들 수는 없다.
    */
   readonly sessionId: string
   /**
@@ -81,6 +80,8 @@ export interface RoomRegistry {
   roomCount(): number
   /** 그 세션(`RoomConnection.sessionId`)으로 붙은 연결 — 모든 룸에서. 로그아웃이 닫는다(`ws/notify.ts`의 `closeSessionConnections`). */
   ofSession(sessionId: string): RoomConnection[]
+  /** 열린 연결들의 세션 번호, 겹치지 않게. `userId` 를 주면 그 사람의 것만. */
+  sessions(userId?: string): string[]
 }
 
 /**
@@ -118,6 +119,13 @@ export class InMemoryRoomRegistry implements RoomRegistry {
 
   roomCount(): number {
     return this.#rooms.size
+  }
+
+  sessions(userId?: string): string[] {
+    const found = new Set<string>()
+    for (const room of this.#rooms.values())
+      for (const connection of room.values()) if (userId === undefined || connection.userId === userId) found.add(connection.sessionId)
+    return [...found]
   }
 
   ofSession(sessionId: string): RoomConnection[] {

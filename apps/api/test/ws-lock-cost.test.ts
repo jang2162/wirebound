@@ -15,7 +15,7 @@
  * 이벤트 루프의 가장 긴 멈춤이, `EDITS` 줄에 남의 편집 왕복이 찍힌다. 값은 `docs/superpowers/plans/2026-10-03-e2-report.md` 「리뷰 대응 2」에 있다.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { addMember, createMenuNode, createPage, createProject, resetRealData, signup, withRealApi } from './helpers'
+import { SESSION_COOKIE, addMember, createMenuNode, createPage, createProject, resetRealData, signup, withRealApi } from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
 import { roomOf } from '../src/ws/room-key'
 import { DEFAULT_ORG_ID } from '../src/tenant'
@@ -80,12 +80,12 @@ async function buildFixture(ctx: Parameters<Parameters<typeof withRealApi>[0]>[0
 
   // 다혜가 `n_sec`, 쥔 사람 k 가 Text 200 개씩(k 번째 묶음). 세라는 아무도 안 쥔 마지막 Text 를 고친다.
   const sets = holders.map((_, k) => texts.slice(k * SET, (k + 1) * SET).map((t) => t.id))
-  const dahyeTab = await joinRoom(ctx.port, project.id, dahye.cookie.wb_session)
+  const dahyeTab = await joinRoom(ctx.port, project.id, dahye.cookie[SESSION_COOKIE])
   opened.push(dahyeTab)
   dahyeTab.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeIds: ['n_sec'], lockId: 1 }))
   const tabs: WsProbe[] = []
   for (const [k, u] of holders.entries()) {
-    const tab = await joinRoom(ctx.port, project.id, u.cookie.wb_session)
+    const tab = await joinRoom(ctx.port, project.id, u.cookie[SESSION_COOKIE])
     opened.push(tab)
     tabs.push(tab)
     tab.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeIds: sets[k], lockId: 1 }))

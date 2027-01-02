@@ -19,7 +19,7 @@ import { migrateAll } from '../src/db/migrate'
 import type { DbHandle } from '../src/db/tx'
 import { latestVisibleVersion, listThemePackages, setThemePackageHidden } from '../src/repos/theme-packages'
 import { backfillProjectThemes, seedSystemThemes } from '../src/services/system-themes'
-import { createProject, signup, TEST_DATABASE_URL, testConfig } from './helpers'
+import { createProject, signup, TEST_DATABASE_URL, testConfig, TEST_SECRETS } from './helpers'
 import { defaultOrg } from './old-schema'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
 import { SDK_VERSION } from '@wirebound/theme-sdk/version'
@@ -258,6 +258,7 @@ describe('기동', () => {
     scratch.push(empty)
     const config = loadConfig({
       NODE_ENV: 'test',
+      ...TEST_SECRETS,
       DATABASE_URL: url,
       WIREBOUND_PASSWORD_SCRYPT_N: '1024',
       WIREBOUND_SYSTEM_THEMES_DIR: empty,
@@ -266,7 +267,7 @@ describe('기동', () => {
   })
 
   it('WIREBOUND_SYSTEM_THEMES_DIR 을 비우면 저장소의 system-themes 다', () => {
-    expect(loadConfig({ DATABASE_URL: url, WIREBOUND_SYSTEM_THEMES_DIR: '' }).systemThemesDir).toBe(REPO_SYSTEM_THEMES)
+    expect(loadConfig({ ...TEST_SECRETS, DATABASE_URL: url, WIREBOUND_SYSTEM_THEMES_DIR: '' }).systemThemesDir).toBe(REPO_SYSTEM_THEMES)
     expect(REPO_SYSTEM_THEMES.endsWith('/system-themes')).toBe(true)
   })
 })

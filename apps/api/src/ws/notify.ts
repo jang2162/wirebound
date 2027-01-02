@@ -43,22 +43,22 @@ import { roomOf } from './room-key'
  * 동작하고, 자기 편집이 자기에게 한 번 더 온다. **그 되받기를 받는 쪽이 알아보는 수단이
  * 아래 `clientOpId`다**(리베이스가 그것을 두 번 얹지 않게 한다).
  *
- * **이 값이 빼는 것은 그 요청과 같은 세션의 연결뿐이다** — 위조해도 덜 받는 것은 **자기 세션의 연결**이다.
- * 세션을 안 보고 id 만 견주면 덜 받는 쪽은 **그 id 를 쥔 연결**이 된다 — 위조로 남의 연결을 뺄 수 있다
+ * **이 값이 빼는 것은 그 요청을 낸 사람의 연결뿐이다** — 위조해도 덜 받는 것은 **자기 연결**이다.
+ * 사람을 안 보고 id 만 견주면 덜 받는 쪽은 **그 id 를 쥔 연결**이 된다 — 위조로 남의 연결을 뺄 수 있다
  * (id 는 `presence`로 룸의 모두에게 보인다). 규칙과 그 값은 `ws/broadcast.ts`의
  * `sentBy`가 소유한다.
  */
 export const CONNECTION_ID_HEADER = 'x-wb-connection-id'
 
 /**
- * 방송에서 뺄 발신 연결. 헤더가 없거나 문자열이 아니거나 **세션이 없으면**(토큰 요청 — `ws/broadcast.ts`의
- * `sentBy`가 까닭을 적는다) `undefined`다 — 아무도 안 뺀다. 연결 id 는 요청이 말한 값이고, 세션은
+ * 방송에서 뺄 발신 연결. 헤더가 없거나 문자열이 아니거나 **쿠키로 온 것이 아니면**(토큰 요청 — `ws/broadcast.ts`의
+ * `sentBy`가 까닭을 적는다) `undefined`다 — 아무도 안 뺀다. 연결 id 는 요청이 말한 값이고, 사람은
  * `auth/plugin.ts`가 쿠키에서 읽은 값이다.
  */
 export function broadcastOrigin(request: FastifyRequest): BroadcastOrigin | undefined {
   const raw = request.headers[CONNECTION_ID_HEADER]
-  if (typeof raw !== 'string' || raw.length === 0 || request.sessionId === null) return undefined
-  return { connectionId: raw, sessionId: request.sessionId }
+  if (typeof raw !== 'string' || raw.length === 0 || request.authKind !== 'session' || !request.currentUser) return undefined
+  return { connectionId: raw, userId: request.currentUser.id }
 }
 
 export interface PageChangedInput {
@@ -326,13 +326,13 @@ export function notifyMembershipChanged(app: FastifyInstance, tenant: Tenant, in
 }
 
 /**
- * **그 세션으로 붙은 연결을 닫고 그 연결의 잠금을 놓는다** — 로그아웃이 세션 행을 지운 **뒤에** 부른다(`routes/auth.ts`).
+ * **그 세션으로 붙은 연결을 닫고 그 연결의 잠금을 놓는다** — 세션을 끊은 **뒤에** 부른다(`app.ts` 의 `onSessionsEnded`).
  *
  * 세션 행을 지우는 것만으로는 이미 열린 연결이 안 닫힌다 — 평소의 회수(그 연결이 보내는 프레임 · 방송이 지나갈 때
  * `stillAllowed`)가 닿을 때까지 열려 있고, 그 연결이 쥔 잠금은 남의 화면에 «편집 중»으로 남는다. 잰 값(api 하네스 · 잠근 채
  * 로그아웃 · 그 뒤 아무도 아무것도 안 보냄): **30.96s** 뒤 만료가 걷을 때에야 풀렸고 연결도 그 만료 알림에서 4403 으로 닫혔다.
  *
- * **그 세션만이다** — `sessionId`는 로그아웃 요청의 쿠키에서 나온 해시라, 같은 사람의 다른 로그인(다른 브라우저) · 남의 연결은
+ * **그 세션만이다** — `sessionId`는 로그아웃 요청의 세션이라, 같은 사람의 다른 로그인(다른 브라우저) · 남의 연결은
  * 안 건드린다. 같은 브라우저의 다른 탭은 같은 세션이라 함께 닫힌다 — 그 탭들도 이미 로그아웃됐다(다음 요청이 401).
  *
  * **회수의 닫기와 같은 순서다**(`ws/routes.ts`의 «권한이 회수되었습니다») — 룸에서 빼고, 닫고, 놓고, 알린다. 닫힘 이벤트가
@@ -364,4 +364,16 @@ export function closeSessionConnections(app: FastifyInstance, sessionId: string)
       app.log.error({ err: error, projectId: connection.projectId }, 'presence 알림을 보내지 못했습니다(로그아웃)')
     })
   }
+}
+
+/**
+ * 세션이 더는 통하지 않는 연결을 닫는다. `userId` 를 주면 그 사람의 것만 본다.
+ *
+ * 로그인 꾸러미가 알려 주지 않는 것이 여기서 드러난다 — 옛 쿠키로 연 연결, 서버 명령이 끊은 세션, 기한이 지난 세션.
+ */
+export async function closeDeadConnections(app: FastifyInstance, userId?: string): Promise<void> {
+  const open = app.realtime.rooms.sessions(userId)
+  if (open.length === 0) return
+  const live = await app.logins.live(open)
+  for (const sessionId of open) if (!live.has(sessionId)) closeSessionConnections(app, sessionId)
 }

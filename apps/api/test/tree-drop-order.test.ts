@@ -13,7 +13,7 @@
  * …»가 갖는다.
  */
 import { describe, expect, it } from 'vitest'
-import { createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
+import { type AuthCookie, createMenuNode, createPage, createProject, signup, withApi, type TestContext } from './helpers'
 
 interface TreeNode {
   id: string
@@ -23,7 +23,7 @@ interface TreeNode {
   children: TreeNode[]
 }
 
-async function readTree(ctx: TestContext, cookie: { wb_session: string }, projectId: string): Promise<TreeNode[]> {
+async function readTree(ctx: TestContext, cookie: AuthCookie, projectId: string): Promise<TreeNode[]> {
   const res = await ctx.app.inject({ method: 'GET', url: `/api/projects/${projectId}/tree`, cookies: cookie })
   expect(res.statusCode).toBe(200)
   return (res.json() as { menu: TreeNode[] }).menu
@@ -34,7 +34,7 @@ function titles(items: readonly { title: string; sortOrder: number }[]): string[
   return [...items].sort((a, b) => a.sortOrder - b.sortOrder).map((item) => item.title)
 }
 
-async function patch(ctx: TestContext, cookie: { wb_session: string }, url: string, payload: Record<string, unknown>): Promise<void> {
+async function patch(ctx: TestContext, cookie: AuthCookie, url: string, payload: Record<string, unknown>): Promise<void> {
   const res = await ctx.app.inject({ method: 'PATCH', url, cookies: cookie, payload })
   expect(res.statusCode).toBe(200)
 }

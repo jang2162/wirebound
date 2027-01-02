@@ -8,7 +8,16 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WIREBOUND_PAGE_VERSION } from '@wirebound/schema'
-import { createMenuNode, createPage, createProject, resetRealData, signup, withRealApi, type RealApiContext } from './helpers'
+import {
+  SESSION_COOKIE,
+  createMenuNode,
+  createPage,
+  createProject,
+  resetRealData,
+  signup,
+  withRealApi,
+  type RealApiContext,
+} from './helpers'
 import { WsProbe, joinRoom } from './ws-client'
 
 beforeEach(resetRealData)
@@ -118,7 +127,7 @@ describe('노드 별칭 — 저장 경계', () => {
     await withRealApi(async (ctx) => {
       const fx = await fixture(ctx)
       await addButton(ctx, fx)
-      const author = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie.wb_session)
+      const author = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE])
       opened.push(author)
 
       author.send(
@@ -183,7 +192,7 @@ describe('노드 별칭 — 받지 않는 글자는 입구 다섯 모두 거절'
       expect(ops.statusCode, ops.body).toBe(422)
       expect(ops.json()).toMatchObject({ error: { issues: [{ code: 'bad-document', path: '/root/children/0/alias' }] } })
 
-      const author = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie.wb_session)
+      const author = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE])
       opened.push(author)
       author.send(
         JSON.stringify({

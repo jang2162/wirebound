@@ -213,7 +213,12 @@ describe('인구조사 — 토큰이 닿지 않는 라우트', () => {
 
   it('`:projectId`가 없고 공개인 라우트는 토큰이 실려도 답이 달라지지 않는다', async () => {
     await withCensus(async ({ ctx, routes, header, requiresAuth }) => {
-      const targets = routes.filter((route) => !route.url.includes(PROJECT_ID_PARAM) && !requiresAuth(route)).flatMap(expand)
+      const targets = routes
+        .filter((route) => !route.url.includes(PROJECT_ID_PARAM) && !requiresAuth(route))
+        // 로그인 꾸러미의 라우트와 나간 CLI 의 로그아웃은 쿠키만 보고 스스로 401 을 낸다.
+        .filter((route) => route.url !== '/api/auth/logout')
+        .filter((route) => !ctx.app.logins.routes.some((shared) => shared.path === route.url))
+        .flatMap(expand)
       expect(targets.length).toBeGreaterThan(0)
 
       for (const target of targets) {

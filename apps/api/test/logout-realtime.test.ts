@@ -8,10 +8,10 @@
  */
 import { sql } from 'kysely'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { hashSessionToken } from '../src/auth/session'
 import { withTransaction } from '../src/db/tx'
 import { WS_CLOSE } from '../src/ws/protocol'
 import {
+  SESSION_COOKIE,
   addMember,
   authCookie,
   createMenuNode,
@@ -22,6 +22,9 @@ import {
   signup,
   withRealApi,
   type RealApiContext,
+  cookieOf,
+  signIn,
+  sessionIdOf,
 } from './helpers'
 import { WsProbe, joinRoom, locksUntil, locksWith } from './ws-client'
 
@@ -40,9 +43,7 @@ function track(probe: WsProbe): WsProbe {
 
 /** 같은 사람의 두 번째 로그인 — 다른 세션이다. */
 async function loginAgain(ctx: RealApiContext, email: string, password: string): Promise<string> {
-  const res = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', payload: { email, password } })
-  expect(res.statusCode, res.body).toBe(200)
-  return res.cookies.find((cookie) => cookie.name === 'wb_session')!.value
+  return cookieOf(await signIn(ctx, email, password))[SESSION_COOKIE]
 }
 
 async function scene(ctx: RealApiContext) {
@@ -74,10 +75,10 @@ async function scene(ctx: RealApiContext) {
   const otherSession = await loginAgain(ctx, owner.user.email, owner.password)
 
   // 로그아웃할 세션의 탭 둘 · 같은 사람의 다른 세션 · 남.
-  const leaving = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
-  const leavingTwin = track(await joinRoom(ctx.port, project.id, owner.cookie.wb_session))
+  const leaving = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
+  const leavingTwin = track(await joinRoom(ctx.port, project.id, owner.cookie[SESSION_COOKIE]))
   const staying = track(await joinRoom(ctx.port, project.id, otherSession))
-  const watcher = track(await joinRoom(ctx.port, project.id, peer.cookie.wb_session))
+  const watcher = track(await joinRoom(ctx.port, project.id, peer.cookie[SESSION_COOKIE]))
   leaving.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeId: 'n_a' }))
   staying.send(JSON.stringify({ type: 'lock', pageId: page.id, nodeId: 'n_b' }))
   await locksWith(watcher, 'n_a')
@@ -122,7 +123,7 @@ describe('로그아웃', () => {
       fx.watcher.send(JSON.stringify({ type: 'ping' }))
       await fx.watcher.waitFor('pong')
       // 로그아웃한 세션의 쿠키로는 다시 못 붙는다(세션 행이 없다).
-      const again = track(WsProbe.open(ctx.port, fx.project.id, fx.owner.cookie.wb_session))
+      const again = track(WsProbe.open(ctx.port, fx.project.id, fx.owner.cookie[SESSION_COOKIE]))
       expect(await again.opened).toBe(false)
       // 다른 세션은 REST 도 그대로다.
       const me = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', cookies: authCookie(fx.otherSession) })
@@ -194,7 +195,7 @@ describe('로그아웃', () => {
       const fx = await scene(ctx)
       const db = getTestDb()
       // 로그아웃의 닫기를 거치지 않고 세션만 사라진 판(다른 인스턴스 · 명령이 지웠다).
-      await db.deleteFrom('sessions').where('id', '=', hashSessionToken(fx.owner.cookie.wb_session)).execute()
+      await sql`delete from core.session where id = ${await sessionIdOf(db, fx.owner.cookie)}`.execute(db)
       const res = await ctx.app.inject({
         method: 'PATCH',
         url: `/api/projects/${fx.project.id}/pages/${fx.page.id}/ops`,

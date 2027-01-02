@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import type { ApiConfig } from '../src/config'
 import {
+  type AuthCookie,
   addMember,
   createMenuNode,
   createPage,
@@ -36,7 +37,7 @@ async function upload(
   ctx: TestContext,
   projectId: string,
   bytes: Uint8Array,
-  auth: { cookies?: { wb_session: string }; headers?: Record<string, string> },
+  auth: { cookies?: AuthCookie; headers?: Record<string, string> },
   type = 'image/png',
   name?: string,
 ) {
@@ -49,7 +50,7 @@ async function upload(
   })
 }
 
-async function token(ctx: TestContext, cookie: { wb_session: string }, projectId: string): Promise<{ authorization: string }> {
+async function token(ctx: TestContext, cookie: AuthCookie, projectId: string): Promise<{ authorization: string }> {
   const res = await ctx.app.inject({
     method: 'POST',
     url: `/api/projects/${projectId}/tokens`,
@@ -129,7 +130,7 @@ describe('읽기 권한 — 해시를 안다고 바이트가 나오지 않는다
     await withApi(async (ctx) => {
       const b = await board(ctx)
       expect((await upload(ctx, b.p, PNG, { cookies: b.editor.cookie })).statusCode).toBe(201)
-      const read = (projectId: string, auth: { cookies?: { wb_session: string }; headers?: Record<string, string> }) =>
+      const read = (projectId: string, auth: { cookies?: AuthCookie; headers?: Record<string, string> }) =>
         ctx.app.inject({ method: 'GET', url: `/api/projects/${projectId}/assets/${PNG_ID}`, ...auth })
       const pToken = await token(ctx, b.viewer.cookie, b.p)
       const qToken = await token(ctx, b.other.cookie, b.q)
@@ -264,7 +265,7 @@ describe('꼴', () => {
   it('JSON 본문도 가드를 지난 뒤 바이트로 가른다 — 비멤버 404 · editor 415 unsupported-media', async () => {
     await withApi(async (ctx) => {
       const b = await board(ctx)
-      const send = (cookie: { wb_session: string }) =>
+      const send = (cookie: AuthCookie) =>
         ctx.app.inject({ method: 'POST', url: `/api/projects/${b.p}/assets`, cookies: cookie, payload: { x: 1 } })
       expect((await send(b.stranger.cookie)).statusCode).toBe(404)
       const res = await send(b.editor.cookie)
@@ -387,7 +388,7 @@ describe('가져오기(claim) — 옮길 권한이 없는 그림은 못 옮긴�
       await upload(ctx, b.q, q1, { cookies: b.other.cookie })
       await upload(ctx, b.q, q2, { cookies: b.other.cookie })
       await addMember(ctx, b.q, b.editor.user.id, 'viewer')
-      const claim = (cookie: { wb_session: string }, ids: string[], from: unknown) =>
+      const claim = (cookie: AuthCookie, ids: string[], from: unknown) =>
         ctx.app.inject({ method: 'POST', url: `/api/projects/${b.p}/assets/claim`, cookies: cookie, payload: { ids, from } })
       const unknown = 'f'.repeat(64)
       const ok = await claim(b.editor.cookie, [sha256(q1), unknown], { projectId: b.q })

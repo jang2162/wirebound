@@ -6,15 +6,15 @@ import { sql } from 'kysely'
 import { expect } from 'vitest'
 import { setInstanceAdmin } from '../src/repos/users'
 import type { DbHandle } from '../src/db/tx'
-import { authCookie, signup, type SignedUpUser, type TestContext } from './helpers'
+import { type AuthCookie, cookieOf, ORIGIN, signIn, signup, type SignedUpUser, type TestContext } from './helpers'
 
 export async function adminOf(ctx: TestContext, overrides?: Parameters<typeof signup>[1]): Promise<SignedUpUser> {
   const me = await signup(ctx, overrides)
-  expect(await setInstanceAdmin(ctx.db, me.user.email, true)).toBe('changed')
+  expect((await setInstanceAdmin(ctx.db, me.user.email, true)).outcome).toBe('changed')
   return me
 }
 
-type Cookie = { wb_session: string }
+type Cookie = AuthCookie
 
 /** 관리자 API 한 번. */
 export function admin(
@@ -44,6 +44,9 @@ export async function makeInvite(
   return { id: json.invite.id, token: json.token }
 }
 
+/** 새로 정할 때의 규칙(12자부터, 흔하지 않은 것)을 지나는 비밀번호. */
+export const GOOD_PASSWORD = 'orange-tray-4471'
+
 let joinCounter = 0
 
 /** 링크로 가입한다 — 응답을 그대로 낸다. 주소는 판마다 달리 줘 로그인 한도의 주소 키가 케이스 사이에 쌓이지 않게 한다. */
@@ -60,17 +63,32 @@ export function joinWith(
     payload: {
       email: body.email ?? `joined${joinCounter}@example.com`,
       name: body.name ?? `가입자${joinCounter}`,
-      password: body.password ?? 'password1234',
+      password: body.password ?? GOOD_PASSWORD,
     },
     remoteAddress: remoteAddress ?? `10.7.${Math.floor(joinCounter / 250)}.${joinCounter % 250}`,
   })
 }
 
-/** 응답의 세션 쿠키. */
-export function cookieOf(res: { cookies: { name: string; value: string }[] }): Cookie {
-  const token = res.cookies.find((cookie) => cookie.name === 'wb_session')?.value
-  if (token === undefined) throw new Error('세션 쿠키가 없다')
-  return authCookie(token)
+/** 링크로 가입하고 로그인한다. */
+export async function joinAndSignIn(
+  ctx: TestContext,
+  token: string,
+  body: { email: string; name?: string; password?: string },
+): Promise<AuthCookie> {
+  const joined = await joinWith(ctx, token, body)
+  expect(joined.statusCode, joined.body).toBe(201)
+  return cookieOf(await signIn(ctx, body.email, body.password ?? GOOD_PASSWORD))
+}
+
+/** 재설정 링크(`/recover#<키>`)로 새 비밀번호를 정한다 — 그 화면이 보내는 것이다. */
+export function recover(ctx: TestContext, url: string, password: string) {
+  return ctx.app.inject({
+    method: 'POST',
+    url: '/api/auth/recover',
+    headers: { origin: ORIGIN },
+    payload: { key: new URL(url).hash.slice(1), password },
+    remoteAddress: '10.6.0.1',
+  })
 }
 
 /** 관리자 기록의 행동 이름들 — 오래된 것부터. */

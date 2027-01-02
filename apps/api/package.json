@@ -11,10 +11,7 @@
     "start": "tsx --env-file-if-exists=.env src/main.ts",
     "server": "tsx --env-file-if-exists=.env src/cli.ts",
     "migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts latest",
-    "migrate:down": "tsx --env-file-if-exists=.env src/db/migrate.ts down",
-    "reset-password": "tsx --env-file-if-exists=.env src/db/reset-password.ts",
-    "admin": "tsx --env-file-if-exists=.env src/db/admin.ts",
-    "unlock-login": "tsx --env-file-if-exists=.env src/auth/unlock-login.ts"
+    "migrate:down": "tsx --env-file-if-exists=.env src/db/migrate.ts down"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",

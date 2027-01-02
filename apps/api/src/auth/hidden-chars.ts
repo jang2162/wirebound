@@ -3,8 +3,7 @@
  * 보이지 않는 연산자 · BOM) · 줄 · 문단 구분자(U+2028 · U+2029). 화면에 안 보이거나 둘레 글의 차례를 바꾼다 — 이름에 들면 남의 이름과 같은
  * 글로 보이거나(«밥» 과 «밥» + ZWSP) 확인 상자의 문장을 뒤집는다.
  *
- * **두 자리가 이 표 하나를 쓴다** — 이름 검사(`credentials.ts` 의 `DisplayName` · `routes/admin-invites.ts` 의 링크 이름)는 거절하고, 잠금 풀기
- * 명령(`unlock-login.ts` 의 `printable`)은 터미널에 찍기 전에 `\uXXXX` 꼴로 바꾼다. 같다는 것은 `test/hidden-chars.test.ts` 가 모든 BMP 글자로 잰다.
+ * 가입하는 사람의 이름(`credentials.ts` 의 `DisplayName`)과 초대 링크의 이름(`routes/admin-invites.ts`)이 이것으로 거절한다.
  *
  * ZWNJ · ZWJ 도 거절한다 — 페르시아어 이름 · 이모지 잇기에 쓰이지만, 한글 사이에서는 안 보여 같은 이름을 둘 짓는다.
  * 화면은 이미 든 이름을 따로 격리한다(`apps/web/src/shell/isolate.ts`).

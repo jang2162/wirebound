@@ -11,7 +11,7 @@ import { readWbtheme, SNAPSHOT_PAYLOAD_VERSION, type ThemeManifest } from '@wire
 import { insertThemePackage, setThemePackageHidden } from '../src/repos/theme-packages'
 import { restoreSnapshot } from '../src/services/restore'
 import { captureSnapshot } from '../src/services/snapshot-capture'
-import { createProject, resetRealData, signup, withApi, withRealApi, type SignedUpUser, type TestContext } from './helpers'
+import { SESSION_COOKIE, createProject, resetRealData, signup, withApi, withRealApi, type SignedUpUser, type TestContext } from './helpers'
 import { manifestOf, packed } from './theme-fixtures'
 import { joinRoom, type WsProbe } from './ws-client'
 import { SYSTEM_ADMIN } from '@wirebound/test-support/system-admin'
@@ -339,7 +339,7 @@ describe('복원의 방송', () => {
       const fx = await fixture(ctx)
       const snapshotId = await snapshot(ctx, fx, '방송')
       const rev = await themeRev(ctx, fx)
-      const watcher = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie.wb_session)
+      const watcher = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE])
       opened.push(watcher)
       expect((await restore(ctx, fx, snapshotId)).statusCode).toBe(200)
       await watcher.waitFor('restored')
@@ -361,7 +361,7 @@ describe('복원의 방송', () => {
       await sql`update snapshots set payload = (payload - 'theme') || '{"payloadVersion": 2}'::jsonb where id = ${snapshotId}`.execute(
         ctx.db,
       )
-      const watcher = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie.wb_session)
+      const watcher = await joinRoom(ctx.port, fx.projectId, fx.owner.cookie[SESSION_COOKIE])
       opened.push(watcher)
       expect((await restore(ctx, fx, snapshotId)).statusCode).toBe(200)
       await watcher.waitFor('restored')
