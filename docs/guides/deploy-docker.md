@@ -29,26 +29,24 @@
 | --- | --- | --- | --- |
 | `WIREBOUND_DEPLOY` | 필수(`1`) | 이 자리가 배포 자리라는 표지 — 없으면 `up` · `down` 을 비롯한 `docker compose` 가 멈춘다(아래 「운영 명령」의 `down -v`) | `1` |
 | `POSTGRES_PASSWORD` | 필수(비밀) | Postgres 비밀번호. 슈퍼유저(`wirebound`)와 api 의 로그인(`wirebound_app`)이 함께 쓴다. `$` 는 `$$` 로 적는다. Postgres 는 빈 볼륨에서 처음 뜰 때만 읽는다 — 바꾸는 법은 아래 「운영 명령」 | |
-| `PUBLIC_URL` | 선택(`http://localhost:<APP_PORT>`) | 사람들이 여는 주소 | `https://wirebound.example.com` |
-| `WIREBOUND_SEED_USER_EMAIL` | 선택 | 최초 계정의 이메일 — `migrate` 가 만든다(이미 있으면 그대로 둔다). 가입 화면이 없어 첫 계정은 이 길뿐이다 | `me@example.com` |
-| `WIREBOUND_SEED_USER_NAME` | 선택(이메일의 로컬 파트) | 최초 계정의 이름 | |
-| `WIREBOUND_SEED_USER_PASSWORD` | 선택(비밀) | 최초 계정의 비밀번호(8자 이상). 시딩 넷은 `migrate` 만 받는다 | |
-| `WIREBOUND_SEED_USER_ADMIN` | 선택(비움) — **첫 계정에는 `1`** | 새로 만드는 계정을 서비스 관리자로 만든다(`1` 이거나 비운다). 비운 채 세우면 초대 링크를 만들 관리자가 없는 서버가 된다 — 이미 만든 계정은 이 값으로 안 바뀌므로 아래 「운영 명령」의 `admin grant` 로 올린다 | `1` |
-| `WIREBOUND_SESSION_COOKIE_NAME` | 선택(`wb_session`) | 세션 쿠키 이름 | |
-| `WIREBOUND_SESSION_TTL_HOURS` | 선택(`720`) | 세션 만료(시간) | |
+| `PUBLIC_URL` | 필수 | 사람들이 브라우저로 여는 주소. 링크와 쿠키, 로그인을 받을 주소가 여기서 나온다. 바꾸면 등록한 패스키를 쓰지 못한다 | `https://wirebound.example.com` |
+| `AUTH_SECRET` | 필수(비밀) | 로그인 쿠키에 서명하는 키. 로그인할 때 치는 값이 아니다. 바꾸면 모두 다시 로그인한다 | `openssl rand -base64 32` 의 출력 |
+| `SECRET_ENCRYPTION_KEYS` | 필수(비밀) | 2단계 인증의 비밀값을 암호화하는 키. **잃으면 인증 앱을 모두 다시 등록해야 한다.** DB 백업과 다른 곳에도 보관한다. 바꾸는 법은 아래 「운영 명령」 | `echo "k1:$(openssl rand -base64 32)"` 의 출력 |
+| `WIREBOUND_SESSION_COOKIE_NAME` | 선택(`wb_session`) | 0.3 까지 쓰던 세션 쿠키 이름. 그때 로그인한 브라우저를 알아보는 데만 쓴다. **쓰던 서버에서 지우거나 바꾸면 그 로그인이 끊긴다** | |
+| `WIREBOUND_SESSION_TTL_HOURS` | 선택(`720`) | 로그인이 유지되는 시간. 마지막으로 쓴 때부터 센다 | |
 | `LOG_LEVEL` | 선택(`info`) | api 로그 수준 | `debug` |
 | `WIREBOUND_EXPORT_RENDER_LIMIT` | 선택(`2`) | 동시에 뜨는 화면 그리기 브라우저 수 — 서버 메모리로 고른다(docs/guides/development.md 「화면 그리기 상한」) | `1` |
 | `WIREBOUND_ASSET_FILE_MAX_BYTES` | 선택(`5242880` — 5 MB) | 그림 파일 하나의 상한(바이트) — 넘으면 413 | `10485760` |
 | `WIREBOUND_ASSET_PROJECT_MAX_BYTES` | 선택(`209715200` — 200 MB) | 프로젝트 하나가 가진 그림의 합 — 넘으면 409 `asset-quota`. **그림은 DB 에 산다** — 이 값이 DB 볼륨 · 백업이 그림 때문에 자라는 폭을 묶는다 | |
 | `WIREBOUND_ASSET_PERSONAL_MAX_BYTES` | 선택(`104857600` — 100 MB) | 사람 하나의 개인 몫(개인 모듈이 든 그림)의 합 | |
 | `APP_PORT` | 선택(`8080`) | 입구가 호스트에 여는 HTTP 포트 | `8080` |
-| `TRUSTED_PROXIES` | 선택(비움 = 아무도 안 믿음) | 입구 앞에 선 프록시의 주소 — 공백으로 가른 IP · CIDR(아래 「믿는 앞단」) | `172.20.0.5` |
+| `TRUSTED_PROXIES` | 선택(비움 = 아무도 안 믿음) — **프록시가 https 를 받으면 적는다** | 입구 앞에 선 프록시의 주소 — 공백으로 가른 IP · CIDR(아래 「믿는 앞단」). 비면 `wireb login` 이 거절된다 | `172.20.0.5` |
 | `BACKEND_SUBNET` · `BACKEND_IP_RANGE` · `EDGE_IP` | 선택(`10.231.47.0/24` · `10.231.47.128/25` · `10.231.47.2`) | compose 네트워크의 대역 · 다른 컨테이너가 받는 범위 · 입구의 고정 주소. api 가 믿는 앞단이 `EDGE_IP` 다. 서버의 다른 네트워크와 겹칠 때만 셋을 함께 바꾼다(입구 주소는 대역 안 · 범위 밖) | |
 | `WIREBOUND_TAG` | 선택(`local`) | 지은 이미지의 태그(`wirebound-api:<값>` · `wirebound-web:<값>`) | |
 | `PROXY_NETWORK` | `compose.override.yaml` 을 아래 ⓐ 꼴로 쓰면 필수 | 프록시 컨테이너가 쓰는 도커 네트워크의 이름. `compose.yaml` 은 안 읽는다 | `proxy` |
 
-- **계정을 만든 뒤 시딩 값을 비우려면 넷(`WIREBOUND_SEED_USER_*`)을 함께 비운다** — 하나라도 남고 이메일이나 비밀번호가 비면 `migrate` 가 «계정 시딩에
-  필요한 환경변수가 없습니다» 로 멈추고 api 가 안 뜬다.
+- **첫 계정은 환경 변수로 만들지 않는다.** 처음 띄우면 `api` 의 로그에 첫 설정 링크가 나온다(아래 「올리기」). 0.3 까지의
+  `WIREBOUND_SEED_USER_*` 는 아무도 읽지 않는다. 비밀번호가 들어 있으니 지운다.
 - **적지 않는 것:** `HOST` · `PORT` · `NODE_ENV`(이미지가 정한다) · `DATABASE_URL` · `TRUST_PROXY`(compose 가 위 값으로 짓는다) ·
   `POSTGRES_PORT`(개발 compose 의 값 — 있으면 api 가 접속 문자열과 견준다).
 - **그 밖에 `.env` 에 적으면 받는 키:** `LOG_FORMAT` · `TELEMETRY_DISABLED` · `OTEL_EXPORTER_OTLP_ENDPOINT` · `OTEL_SERVICE_NAME` · `DATABASE_POOL_MAX` ·
@@ -60,24 +58,27 @@
 
 ```bash
 # 저장소 뿌리에서
-cp .env.example .env          # POSTGRES_PASSWORD · WIREBOUND_SEED_USER_EMAIL · WIREBOUND_SEED_USER_PASSWORD · WIREBOUND_SEED_USER_ADMIN=1 을 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
+cp .env.example .env          # POSTGRES_PASSWORD · PUBLIC_URL · AUTH_SECRET · SECRET_ENCRYPTION_KEYS 를 채운다(WIREBOUND_DEPLOY=1 은 그대로 둔다)
 docker compose up -d --build
+docker compose logs api       # 새 서버면 첫 설정 링크가 나온다 — 브라우저로 열어 첫 관리자를 만든다
 ```
 
 | 서비스 | 무엇 | 바깥 포트 |
 | --- | --- | --- |
 | `postgres` | `postgres:16-alpine` · 데이터는 볼륨 `wirebound-prod_pgdata` | 없음 |
-| `backup` | 0.2.0 과 0.3.0 의 마이그레이션을 처음 돌리기 전에 DB 를 볼륨 `wirebound-prod_backups` 에 백업하고 끝난다(아래 「업데이트 전 백업」). 새 설치와 이미 업데이트한 DB 에서는 아무것도 안 한다 | 없음 |
-| `migrate` | api 이미지로 `wirebound-server migrate` 를 한 번 돌고 끝난다 — 마이그레이션을 올리고 `WIREBOUND_SEED_USER_*` 로 최초 계정을 만든다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
+| `backup` | 0.4.0 의 마이그레이션을 처음 돌리기 전에 DB 를 볼륨 `wirebound-prod_backups` 에 백업하고 끝난다(아래 「업데이트 전 백업」). 새 설치와 이미 업데이트한 DB 에서는 아무것도 안 한다 | 없음 |
+| `migrate` | api 이미지로 `wirebound-server migrate` 를 한 번 돌고 끝난다 — 마이그레이션을 적용하고, 쓰던 계정을 로그인의 표로 옮긴다. **`up` 마다 다시 돈다** — 다 올라간 DB 에는 아무것도 안 한다 | 없음 |
 | `grant` | api 의 DB 로그인 `wirebound_app` 을 만들고, 비밀번호를 맞추고, 필요한 권한만 준다. `up` 마다 돌고 끝난다. **api 는 슈퍼유저로 붙지 않는다** | 없음 |
 | `api` | `migrate` 와 `grant` 가 종료 0 으로 끝나야 뜬다. 뜰 때 견주기만 하므로 뒤처진 DB 로는 안 뜬다 — `migrate` 가 죽으면 `docker compose logs migrate` 에 까닭이 있다 | 없음 |
 | `web` | 입구(Caddy) — 정적 번들 · `/api/*` 와 `/health` · `/ready` 를 api 로. TLS 를 끝내지 않는다 | `${APP_PORT:-8080}` → 80 |
 
+- **첫 설정 링크를 놓쳤으면** `docker compose exec api wirebound-server setup key` 로 새로 만든다. 계정이 하나라도 있는 서버에서는 열리지 않는다.
+  쓰던 서버의 로그에 첫 설정 링크(`/setup#`)가 나오면 빈 DB 를 보고 있는 것이다 — 링크를 열지 말고 프로젝트 이름과 볼륨을 본다.
 - **이미지는 서버에서 짓는다** — 짓는 서비스는 `migrate`(api 이미지)와 `web` 이고 `pull_policy: build` 다(pull 을 건너뛰고 `up` 이 저장소
   코드로 짓는다). `grant` 와 `api` 는 `migrate` 가 지은 것을 쓴다. 캐시 없는 빌드가 3분 남짓 · api 이미지 2.0GB 안팎이다(아래 「잰 값」).
 - **`container_name` 을 박지 않는다** — 같은 서버의 다른 스택과 겹칠 이름이 없다.
 - **기본은 모든 주소의 `8080` 을 연다.** 프록시를 앞에 세우면 override 가 그 포트를 닫거나 루프백으로 좁힌다(아래).
-- `.env` 가 없거나 `WIREBOUND_DEPLOY` · `POSTGRES_PASSWORD` 가 비면 `required variable … is missing a value` 로 아무것도 만들거나 지우기 전에
+- `.env` 가 없거나 필수 값 다섯(`WIREBOUND_DEPLOY` · `POSTGRES_PASSWORD` · `PUBLIC_URL` · `AUTH_SECRET` · `SECRET_ENCRYPTION_KEYS`)이 하나라도 비면 `required variable … is missing a value` 로 아무것도 만들거나 지우기 전에
   멈춘다 — `up` 만이 아니라 `ps` · `down` 도 그 줄을 보간한다. 개발 DB 를 띄우려고 뿌리에서 `docker compose --env-file apps/api/.env up -d` 를 쳐도
   그 문장(`… 개발 DB는 pnpm db up -d로 시작합니다`)으로 멈춘다.
 
@@ -94,9 +95,9 @@ curl -s -H 'Accept: text/html,*/*;q=0.8' http://localhost:8080/ | head -1       
 docker compose ps -a                            # api 가 healthy · backup · migrate · grant 가 Exited (0)(끝난 컨테이너는 -a 에만 나온다)
 ```
 
-**로그인은 TLS 너머에서만 선다.** 이미지는 `NODE_ENV=production` 이라 세션 쿠키가 `Secure` 다 — 맨 HTTP 로 연 화면에서는 로그인 200 뒤
-`/api/auth/me` 가 401 이다(브라우저가 쿠키를 안 받는다). 예외는 브라우저가 안전한 출처로 보는 `http://localhost:8080` · `http://127.0.0.1:8080` 이다 — 서버
-안에서나 SSH 터널(`ssh -L 8080:127.0.0.1:8080` 로 그 서버에 붙어)로 열면 프록시 없이도 로그인이 선다. 사람들이 쓰는 주소는 TLS 를 끝내는 프록시를 앞에 세운다.
+**로그인은 `PUBLIC_URL` 로 연 화면에서만 된다.** 그 주소가 `https` 면 세션 쿠키가 `Secure` 이고, 암호화되지 않은 연결로 온 로그인을 거절한다.
+사람들이 쓰는 주소는 TLS 를 끝내는 프록시를 앞에 세운다. 프록시 없이 한 번 띄워 볼 때는 `PUBLIC_URL=http://localhost:8080` 으로 두고 그 주소로
+연다(서버 밖에서는 SSH 터널 — `ssh -L 8080:127.0.0.1:8080`).
 
 ## 앞에 프록시를 세운다 — `compose.override.yaml`
 
@@ -109,7 +110,7 @@ docker compose config --no-interpolate --no-env-resolution   # ports · networks
 docker compose config --quiet                                # 필수 값이 다 있는가 — 빠진 것이 있으면 그 이름을 말하고 멈춘다
 ```
 
-- **옵션 없는 `docker compose config` 의 출력을 로그 · 이슈 · 대화에 붙이지 않는다** — `.env` 의 값을 풀어 DB 비밀번호와 시딩 비밀번호를 그대로
+- **옵션 없는 `docker compose config` 의 출력을 로그 · 이슈 · 대화에 붙이지 않는다** — `.env` 의 값을 풀어 DB 비밀번호와 로그인의 키를 그대로
   찍는다. 위 첫 줄은 값 대신 `${…}` 를 남긴다.
 
 - **리스트(`ports` · `volumes` · `networks`)는 합쳐진다.** override 의 `ports: []` 는 기본 파일의 `8080` 을 닫지 못한다(쟀다 — 그대로 남는다).
@@ -117,8 +118,8 @@ docker compose config --quiet                                # 필수 값이 다
   그 서버의 `docker compose version` 에서 위 `config` 가 도는지 본다.
 - **`web` 의 `backend` 네트워크(고정 주소 `EDGE_IP`)를 빼지 않는다** — api 가 믿는 앞단이 그 주소다. 아래 예는 네트워크를 **더하므로**
   `backend` 가 남는다. `networks: !override` 를 쓰면 `backend`(그 `ipv4_address` 째)를 함께 적는다.
-- **믿는 앞단을 함께 적는다** — 프록시의 주소를 `.env` 의 `TRUSTED_PROXIES` 에(아래 「믿는 앞단」). 안 적으면 클라이언트 주소가 전부 그 프록시
-  하나로 보여 로그인 제한이 서버 전체에 한 벌로 걸린다.
+- **믿는 앞단을 함께 적는다** — 프록시의 주소를 `.env` 의 `TRUSTED_PROXIES` 에(아래 「믿는 앞단」). 안 적으면 방문자가 모두 그 프록시 하나로 보이고,
+  **`wireb login` 이 거절된다.** 웹의 로그인은 되므로 배포한 뒤 `wireb login` 을 한 번 해 본다.
 
 ### ⓐ 프록시 컨테이너가 같은 도커 네트워크에 붙는다
 
@@ -201,6 +202,13 @@ api 는 입구 하나만 믿는다(`TRUST_PROXY` = `EDGE_IP`).
 
 **클라이언트가 닿는 대역을 적지 않는다** — 적으면 그 대역의 누구나 제 주소를 지어 적는다.
 
+같은 값이 `X-Forwarded-Proto` 에도 걸린다. 믿지 않는 프록시가 `https` 라고 적은 것은 입구가 `http` 로 고쳐 적는다. 공개 주소가 `https` 면 브라우저가 아닌
+것(`wireb login`)의 로그인은 `https` 로 온 것만 받으므로, `TRUSTED_PROXIES` 가 비었거나 틀리면 403 으로 막힌다. 그때 CLI 와 `api` 의 로그가
+`TRUSTED_PROXIES` 를 보라고 말한다. 브라우저는 `Origin` 으로 확인하므로 된다.
+
+**앞의 프록시가 `Content-Security-Policy` 를 붙이면** `form-action` 에 `http://127.0.0.1:*` 을 더한다. CLI 로그인 승인 화면이 승인한 결과를 그 컴퓨터의
+`wireb` 에 그 주소로 보낸다.
+
 ## 운영 명령
 
 저장소 뿌리에서 친다(`compose.yaml` 과 `.env` 가 있는 자리 · override 를 쓰면 그것도 그 자리에 있다).
@@ -212,14 +220,20 @@ docker compose exec -T postgres pg_dump -U wirebound -Fc wirebound > wirebound-$
 # 올리기 — 새 코드를 받은 뒤. migrate 가 먼저 돌고, api 는 도는 요청을 끝까지 답한 뒤 새 것으로 바뀐다
 docker compose up -d --build
 
-# 비밀번호 재설정 — 터미널에서 숨겨 묻는다(docs/guides/development.md 「비밀번호를 잊었다」)
-docker compose exec api wirebound-server reset-password me@example.com
+# 비밀번호 재설정 — 한 번 쓰는 링크를 만든다. 인증 앱도 잃었으면 --reset-2fa 를 붙인다
+docker compose exec api wirebound-server admin reset-link me@example.com
 
-# 서비스 관리자 — 이미 있는 계정을 올린다(거두기는 revoke · 목록은 list). 관리자가 0 명인 서버를 되살리는 길이다
+# 서비스 관리자 — 이미 있는 계정을 지정한다(해제는 revoke · 목록은 list). 이메일이나 사용자 이름으로 친다
 docker compose exec api wirebound-server admin grant me@example.com
 
-# 로그인 막힘 풀기 — 떠 있는 api 에 보낸다(docs/guides/development.md 「에디터가 뜨는데 로그인이 안 된다」의 ⓓ · 주소는 --address <주소>)
-docker compose exec api wirebound-server unlock-login me@example.com
+# 아무도 들어가지 못할 때 — 새 관리자를 만든다. 비밀번호는 숨겨 묻는다
+docker compose exec api wirebound-server admin create <사용자 이름>
+
+# 로그인 방식 — password 또는 password-and-second-factor
+docker compose exec api wirebound-server admin sign-in-policy password
+
+# 2단계 인증의 키 바꾸기 — SECRET_ENCRYPTION_KEYS 의 앞에 새 키를 더해 올린 뒤 친다. 끝나면 옛 키를 뺀다
+docker compose exec api wirebound-server secrets renew
 
 # 할 일이 남았나 — 아무것도 바꾸지 않는다
 docker compose run --rm --no-deps grant migrate status
@@ -229,17 +243,13 @@ docker compose exec postgres psql -U wirebound -c '\password wirebound'
 docker compose up -d
 ```
 
-`node --import tsx src/db/reset-password.ts` 처럼 파일을 부르던 옛 명령도 그대로 된다.
+**로그인 제한은 따로 풀지 않는다.** 15분 뒤 저절로 풀리고, 로그인에 성공했던 브라우저는 시도 횟수를 따로 세어 남의 실패로 제한되지 않는다. 바로
+풀려면 `docker compose restart api` 다. 0.3 까지의 `unlock-login` 과 `reset-password` 는 대신할 것을 알리고 종료 1 로 끝난다.
 
 - **`docker compose down -v` 는 운영 DB(`wirebound-prod_pgdata`)와 떠 둔 백업을 지운다** — 프로젝트 이름이 고정이라 그 기계의 어느 디렉터리에서 쳐도 같은
   볼륨이다. 배포 값(`WIREBOUND_DEPLOY`)이 없는 자리에서는 멈추지만, `-p wirebound-prod` · `COMPOSE_PROJECT_NAME=wirebound-prod` 로 이름을 밖에서 주면
   compose 는 파일 없이 그 이름의 라벨로 지운다(멈추지 않는다). 컨테이너만 내리려면 `docker compose down`(볼륨 남김)이다.
-- **사람을 더 만들려면** 관리자 화면의 초대 링크를 쓴다. 명령으로는 `docker compose run --rm -e WIREBOUND_SEED_USER_EMAIL=… -e WIREBOUND_SEED_USER_PASSWORD=…
-  -e WIREBOUND_SEED_USER_NAME= -e WIREBOUND_SEED_USER_ADMIN= migrate` 다 — 시딩은 이미 있는 이메일을 그대로 두므로 값을 바꿔 다시 돌리면 계정이 하나 는다. **뒤의 둘을
-  빼면 `.env` 의 값이 남아** 새 계정이 첫 계정의 이름을 받고, `WIREBOUND_SEED_USER_ADMIN=1` 이 남았으면 관리자가 된다. 비밀번호가 셸 기록에 남는다 — 곧 위 재설정으로 바꾼다. **`run` 도 `pull_policy: build` 라 api 이미지를
-  다시 짓는다** — 받아 둔 새 코드가 있으면 `wirebound-api:local` 태그가 새 코드로 바뀐다(떠 있는 api 는 옛 이미지 그대로 · 다음 `up` 이 새 것을 띄운다).
-- **막힘 풀기 · 재설정은 api 가 든 그 컨테이너 · 그 사용자로 친다** — `exec -u root` · `run --rm api …` 로 치면 입구를 못 찾는다(docs/guides/development.md 「api 가
-  필요로 하는 것」).
+- **사람을 더 만들려면** 관리자 화면의 초대 링크를 쓴다.
 - **저장소 밖에서 칠 때**(compose 파일이 없는 자리)는 `-p wirebound-prod` 를 붙인다 — 프로젝트 이름이 고정이라 위치와 상관없이 떠 있는 같은
   컨테이너에 닿는다(`exec` · `logs` · `ps` 부류). `up` · `run --rm … migrate` 처럼 compose 파일이 필요한 명령은 뿌리에서 친다 — `-p` 만 주면
   `no configuration file provided` 로 멈춘다.
@@ -247,19 +257,40 @@ docker compose up -d
 
 ## 업데이트 전 백업
 
-`backup` 서비스는 업데이트하기 전의 DB 를 버전마다 한 번 백업한다. 0.1.2 까지의 DB 면 `/backups/before-0.2.0.dump`, 0.2.0 의 DB 면
-`/backups/before-0.3.0.dump` 다. 이미지와 테마도 DB 에 있어 함께 든다. 파일이 이미 있으면 덮어쓰지 않는다. 이전 api 가 내려간 뒤에 백업하므로 누락되는 것이 없고, 끝까지 만든 것만 그 이름을 갖는다. **평소의 백업이 아니다** — 그것은 위 `pg_dump` 다.
+`backup` 서비스는 0.4.0 의 마이그레이션을 처음 돌리기 전에 DB 를 `/backups/before-0.4.0.dump` 로 백업한다. 이미지와 테마도 DB 에 있어 함께 든다.
+끝까지 만들고 끝까지 읽어 본 것만 그 이름을 갖는다. 아직 업데이트하지 않은 DB 면 **부를 때마다 새로 백업해 바꾼다** — 앞의 시도가 남긴 것을 믿지
+않는다. 업데이트한 DB 에서는 아무것도 하지 않아, 업데이트하기 전의 백업이 그대로 남는다. **평소의 백업이 아니다** — 그것은 위 `pg_dump` 다.
+
+**배포하기 전에 이것만 먼저 돌려 본다.** `up` 은 쓰던 `api` 를 먼저 내리므로, 그때 백업이 실패하면 DB 는 그대로여도 서버가 내려간 채 남는다. 먼저
+돌리면 쓰던 서버가 떠 있는 채로 결과를 본다:
+
+```bash
+docker compose run --rm --no-deps backup        # 「백업했습니다: /backups/before-0.4.0.dump」 가 나오면 배포한다
+```
 
 ```bash
 # 파일로 꺼낸다
-docker run --rm -v wirebound-prod_backups:/backups:ro postgres:16-alpine cat /backups/before-0.3.0.dump > before-0.3.0.dump
+docker run --rm -v wirebound-prod_backups:/backups:ro postgres:16-alpine cat /backups/before-0.4.0.dump > before-0.4.0.dump
 ```
 
-- **디스크에 DB 크기만큼 빈 공간이 있어야 한다.** 이미지는 거의 줄지 않는다. `backup` 의 로그가 DB 크기와 남은 공간을 말한다. 모자라면
-  `No space left on device` 로 실패하고, 덜 만든 파일을 삭제하고, `migrate` 로 넘어가지 않는다. DB 는 그대로이지만 **`api` 와 `web` 은 내려가 있다** — 공간을
-  만들고 다시 업데이트한다.
-- **업데이트에 실패해 며칠 더 쓰다가 다시 업데이트하면** 그 파일은 며칠 전의 것이다. `backup` 의 로그가 백업한 시각을 말한다. 새로 백업하려면 이전 파일을 삭제하거나 이름을 바꾼다.
-- 필요 없어지면 삭제한다: `docker run --rm -v wirebound-prod_backups:/backups postgres:16-alpine rm /backups/before-0.2.0.dump`.
+- **디스크에 DB 크기만큼 빈 공간이 있어야 한다.** 이미지는 거의 줄지 않는다. 전에 받은 백업이 있으면 바꾸는 동안 둘 다 있다. `backup` 의 로그가 DB
+  크기와 남은 공간을 말한다. 모자라면 `No space left on device` 로 실패하고, 덜 만든 파일을 삭제하고, `migrate` 로 넘어가지 않는다.
+- 필요 없어지면 삭제한다: `docker run --rm -v wirebound-prod_backups:/backups postgres:16-alpine rm /backups/before-0.3.0.dump`.
+
+## 0.3 으로 되돌리기
+
+```bash
+docker compose exec api wirebound-server admin lock-for-rollback   # 되돌리기 직전에
+# 그다음 앞 커밋으로 배포한다. DB 는 건드리지 않는다
+```
+
+0.3 은 2단계 인증을 모르고 비밀번호만 본다. 위 명령은 2단계 인증을 켠 사람이 **비밀번호만으로 들어오지 못하게** 잠근다. 그 사람은 0.3 에서
+로그인하지 못하고, 이미 만든 토큰은 된다. 들어갈 수 있는 관리자가 남지 않으면 종료 1 로 알린다 — 관리자 한 명이 「계정 설정」 에서 2단계 인증을 끄고 다시 친다.
+
+- 0.4 에서 바꾼 비밀번호, 만든 계정, 고친 페이지와 토큰은 그대로다. 0.4 에서 새로 로그인한 브라우저는 한 번 다시 로그인한다.
+- 이메일이 없는 계정은 `<사용자 이름>@noemail.invalid` 로 로그인한다.
+- 이미 되돌렸는데 잠긴 사람이 들어가야 하면 0.3 의 `wirebound-server reset-password <이메일>` 을 친다.
+- **다시 올릴 때는 배포만 한다.** 그사이 바꾼 비밀번호와 가입한 사람을 가져오고, 2단계 인증은 켜진 채이고, `api` 가 뜨면서 잠금을 푼다.
 
 ## 이미 올린 서버가 알아 둘 것
 
@@ -274,7 +305,7 @@ docker run --rm -v wirebound-prod_backups:/backups:ro postgres:16-alpine cat /ba
 | 단계 | 결과 |
 | --- | --- |
 | 빌드(이미지 캐시 없음) | 3:01 · 이미지 api 1.98GB · web 86MB |
-| `up -d`(이미지 있음) | postgres healthy → migrate 종료 0(마이그레이션 · 시딩) → api healthy → web · 51s |
+| `up -d`(이미지 있음) | postgres healthy → migrate 종료 0 → api healthy → web · 51s |
 | 맨 HTTP 로 입구 | `/health` 200 json · `/api/auth/me` 401 json · `/` · `/projects/x` 200 html |
 | 맨 HTTP 로 `/llms.txt` | 200 · `text/plain; charset=utf-8` · `apps/web/public/llms.txt` 와 같은 바이트(`cmp`) |
 | ⓐ — 외부 네트워크의 Caddy(내부 CA TLS) 너머 | 같은 넷 · `POST /api/auth/login` 200 · 쿠키 `Secure` `HttpOnly` · 다음 `/api/auth/me` 200 · 호스트 포트는 닫힘 |
@@ -360,13 +391,15 @@ Komodo 에서 고르고 이 표에 적지 않는다. **Stack 을 바꾸면 같�
 - **Environment 는 compose 의 보간용 `.env` 가 된다** — Komodo 가 Run Directory 의 `.env` 로 써서 `--env-file` 로 준다. 컨테이너에는
   `compose.yaml` 이 이름을 적은 값만 들어간다.
 - **`WIREBOUND_DEPLOY=1` 을 Environment 에 넣는다** — 없으면 Deploy 의 `docker compose` 가 보간에서 멈춘다.
-- **비밀 둘은 값 대신 Komodo Variables(Secret)를 참조한다.** Variable 은 Komodo 전체가 공유하므로 이름 앞에 `WIREBOUND_` 를 붙인다:
+- **비밀 셋은 값 대신 Komodo Variables(Secret)를 참조한다.** Variable 은 Komodo 전체가 공유하므로 이름 앞에 `WIREBOUND_` 를 붙인다:
 
   ```
   POSTGRES_PASSWORD=[[WIREBOUND_POSTGRES_PASSWORD]]
-  WIREBOUND_SEED_USER_PASSWORD=[[WIREBOUND_SEED_USER_PASSWORD]]
+  AUTH_SECRET=[[WIREBOUND_AUTH_SECRET]]
+  SECRET_ENCRYPTION_KEYS=[[WIREBOUND_SECRET_ENCRYPTION_KEYS]]
   ```
 
+- **0.4.0 을 처음 배포할 때는 `backup` 만 먼저 돌린다**(위 「업데이트 전 백업」) — `km x run-stack-service <스택> backup --no-deps --no-tty`.
 - **Environment 를 바꾼 뒤에는 Deploy 를 다시 한다** — 떠 있는 컨테이너의 환경은 `up` 때 정해진다.
 - **override 파일은 서버에서 쓴다** — Komodo 에는 그 파일을 쓰는 화면이 없다. Periphery 가 clone 한 디렉터리의 뿌리(`compose.yaml` 옆)에 쓰고
   File Paths 에 `compose.yaml` 뒤로 적는다. 그 디렉터리의 호스트 경로는 Periphery 컨테이너 정의(`root_directory` · `stack_dir` 과 그 바인드)에서

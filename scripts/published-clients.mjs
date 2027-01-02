@@ -11,6 +11,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
+import { signIn } from './sign-in.mjs'
 
 const [server, installed] = process.argv.slice(2)
 const { WIREB_EMAIL: email, WIREB_PASSWORD: password } = process.env
@@ -33,7 +34,6 @@ async function rest(method, path, body) {
   const headers = { cookie, ...(body ? { 'content-type': 'application/json' } : {}) }
   const res = await fetch(server + path, { method, headers, body: body && JSON.stringify(body) })
   if (!res.ok) throw new Error(`${method} ${path} ${res.status} ${await res.text()}`)
-  if (path === '/api/auth/login') cookie = res.headers.getSetCookie()[0].split(';')[0]
   return res.status === 204 ? null : res.json()
 }
 
@@ -75,7 +75,7 @@ async function mcp(calls) {
 
 let projectId
 try {
-  await rest('POST', '/api/auth/login', { email, password })
+  cookie = await signIn(server, email, password)
   projectId = (await rest('POST', '/api/projects', { name: '공개한 도구', slug: `published-${process.pid}-${Date.now()}` })).id
   const menu = await rest('POST', `/api/projects/${projectId}/menu`, { parentId: null, title: '회원' })
   const page = await rest('POST', `/api/projects/${projectId}/pages`, { menuNodeId: menu.id, title: '목록' })

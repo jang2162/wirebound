@@ -9,6 +9,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
+import { signIn } from './sign-in.mjs'
 
 const args = process.argv.slice(2)
 const server = args[0]?.replace(/\/$/, '')
@@ -47,8 +48,6 @@ class Person {
       headers: { cookie: this.cookie, ...(body === undefined || raw ? {} : { 'content-type': 'application/json' }), ...headers },
       body: body === undefined || raw ? body : JSON.stringify(body),
     })
-    const set = res.headers.getSetCookie()[0]
-    if (set) this.cookie = set.split(';')[0]
     return res
   }
   async call(method, path, body, status, headers) {
@@ -111,13 +110,15 @@ const mate = new Person()
 const created = []
 
 async function main() {
-  await admin.call('POST', '/api/auth/login', { email, password }, 200)
+  admin.cookie = await signIn(server, email, password)
   expect('관리자다', (await admin.call('GET', '/api/auth/me')).isInstanceAdmin, '계정에 관리자 표시가 없다')
 
   // 초대로 들어온 동료
   const invite = await admin.call('POST', '/api/admin/invites', { name: `동료 ${run}`, kind: 'multi' })
-  const signup = { email: `mate-${run}@example.com`, name: '동료', password: 'password1234' }
+  const signup = { email: `mate-${run}@example.com`, name: '동료', password: `sunny-ladder-${run}` }
   const mateUser = await mate.call('POST', `/api/auth/invites/${invite.token}/signup`, signup)
+  // 0.4 부터 가입은 계정만 만든다. 로그인은 따로다.
+  mate.cookie = await signIn(server, signup.email, signup.password)
 
   // 프로젝트 둘 — 그림을 나눠 쓴다
   const [one, two] = [

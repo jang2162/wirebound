@@ -36,6 +36,14 @@ import { SHUTDOWN_GRACE_MS } from '../src/shutdown'
 
 /** 접속 주소에 끼우면 깨지는 글자들. */
 const PASSWORD = 'p@/:#? "probe'
+/** 이것이 없으면 compose 가 멈추는 값들. */
+const REQUIRED = [
+  'WIREBOUND_DEPLOY=1',
+  `POSTGRES_PASSWORD='${PASSWORD}'`,
+  'PUBLIC_URL=https://wirebound.example.com',
+  'AUTH_SECRET=probe',
+  'SECRET_ENCRYPTION_KEYS=k1:probe',
+]
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 interface ComposeService {
@@ -73,7 +81,7 @@ function resolvedConfig(env = ''): ComposeConfig {
   const dir = mkdtempSync(join(tmpdir(), 'wb-deploy-compose-'))
   try {
     copyFileSync(join(ROOT, 'compose.yaml'), join(dir, 'compose.yaml'))
-    writeFileSync(join(dir, '.env'), `WIREBOUND_DEPLOY=1\nPOSTGRES_PASSWORD='${PASSWORD}'\n${env}`)
+    writeFileSync(join(dir, '.env'), `${REQUIRED.join('\n')}\n${env}`)
     const run = spawnSync('docker', ['compose', '-f', join(dir, 'compose.yaml'), 'config', '--format', 'json'], { encoding: 'utf8' })
     if (run.error !== undefined || run.status !== 0)
       throw new Error(`docker compose config 이 실패한다: ${run.error?.message ?? run.stderr.trim()}`)
@@ -317,13 +325,24 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
     expect(image).toEqual(['NODE_ENV', 'HOST', 'PORT', 'WIREBOUND_SCREEN_CHROMIUM_PATH'])
     const left = ['DEPLOYMENT_MODE', 'MIGRATE_ON_START', 'POSTGRES_PORT', 'WIREBOUND_SYSTEM_THEMES_DIR', 'WIREBOUND_THEME_TEMPLATE_ZIP']
     const read = Object.keys(schema.shape)
-    const seed = read.filter((name) => name.startsWith('WIREBOUND_SEED_USER_'))
-    expect(seed).toHaveLength(4)
-    // `PGPASSWORD` 는 pg 가 읽는다. api 만 믿는 앞단을 받고, 시딩은 migrate 만 받는다.
-    const known = [...given('api'), ...image, ...left]
-    expect([...known, ...seed].sort()).toEqual([...read, 'PGPASSWORD'].sort())
-    expect([...given('migrate'), 'TRUST_PROXY'].sort()).toEqual([...given('api'), ...seed].sort())
-    expect(given('grant').sort()).toEqual(['DATABASE_URL', 'PGPASSWORD'])
+    // `PGPASSWORD` 는 pg 가 읽는다. 믿는 앞단은 api 만 받는다.
+    expect([...given('api'), ...image, ...left].sort()).toEqual([...read, 'PGPASSWORD'].sort())
+    // 셋 다 서버의 설정 전체를 검사하고 시작한다. 하나라도 덜 받으면 배포가 그 단계에서 멈춘다.
+    for (const service of ['migrate', 'grant']) expect([...given(service), 'TRUST_PROXY'].sort(), service).toEqual(given('api').sort())
+  })
+
+  it('필수 값이 하나라도 없으면 아무 서비스도 건드리기 전에 멈추고, 무엇을 어떻게 만들지 말한다', () => {
+    for (const name of ['PUBLIC_URL', 'AUTH_SECRET', 'SECRET_ENCRYPTION_KEYS'])
+      expect(() => resolvedConfig(`${name}=\n`), name).toThrow(name)
+    expect(() => resolvedConfig('AUTH_SECRET=\n')).toThrow('openssl rand -base64 32')
+    expect(() => resolvedConfig('SECRET_ENCRYPTION_KEYS=\n')).toThrow('k1:$(openssl rand -base64 32)')
+  })
+
+  it('첫 계정의 비밀번호를 환경 변수로 받지 않는다 — 남은 이름이 있어도 어느 컨테이너에도 들어가지 않는다', () => {
+    const old = resolvedConfig(
+      'WIREBOUND_SEED_USER_EMAIL=a@example.com\nWIREBOUND_SEED_USER_PASSWORD=probe-seed\nSEED_USER_PASSWORD=probe-seed\n',
+    )
+    expect(JSON.stringify(old)).not.toMatch(/SEED_USER|probe-seed/)
   })
 
   it('api 는 슈퍼유저로 붙지 않고, 비밀번호는 접속 주소가 아니라 PGPASSWORD 에 있다', () => {
@@ -352,8 +371,8 @@ describe.skipIf(skip)('배포 compose 의 값', () => {
 
   it('옛 이름만 남은 환경은 아무 서비스도 건드리기 전에 멈추고 새 이름을 말한다', () => {
     const renamed = Object.keys(schema.shape).filter((name) => name.startsWith('WIREBOUND_'))
-    // 이 넷은 compose 가 받지 않거나, 있는 계정에는 하는 일이 없다.
-    const free = /^WIREBOUND_(SEED_USER_|SCREEN_CHROMIUM_PATH|SYSTEM_THEMES_DIR|THEME_TEMPLATE_ZIP)/
+    // 이 셋은 compose 가 받지 않는다.
+    const free = /^WIREBOUND_(SCREEN_CHROMIUM_PATH|SYSTEM_THEMES_DIR|THEME_TEMPLATE_ZIP)/
     const guarded = renamed.filter((name) => !free.test(name))
     expect(guarded.length).toBeGreaterThanOrEqual(10)
     for (const name of guarded) {
