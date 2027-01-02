@@ -30,7 +30,7 @@
 - `setInterval` 은 **다음에 불릴 때** 간격을 적는다.
 - **Why:** 일의 **맨 끝**에 선 멈춤은 `clearInterval` 이 먼저 와서 적히지 않는다 — 그 자리를 멈추게 하는 변조가 살아남는다.
 - **How to apply:** 재는 구간이 끝나는 자리에서 마지막 간격을 한 번 더 재서 최댓값에 넣는다.
-- **가짜 시계로 재는 코드는 시계를 부를 때마다 찾게 둔다** — 기본 인자 `now = Date.now` 는 만든 순간의 진짜 함수를 쥐어, 앱을 세운 뒤 건 `vi.useFakeTimers({ toFake: ['Date'] })` 를 못 본다. `() => Date.now()` 로 둔다(`apps/api/src/auth/login-limit.ts` 의 `createLoginLimiter`).
+- **가짜 시계로 재는 코드는 시계를 부를 때마다 찾게 둔다** — 기본 인자 `now = Date.now` 는 만든 순간의 진짜 함수를 쥐어, 앱을 세운 뒤 건 `vi.useFakeTimers({ toFake: ['Date'] })` 를 못 본다. `() => Date.now()` 로 둔다.
 - **일마다 따로 서는 시계(쉬는 시간 · 만료)를 재는 케이스는 일 여럿이 같은 때 끝난다고 기대지 않는다** — 붐빌 때 두 일의 끝이 그 시간보다 벌어져 앞 것이 먼저 만료된다. 그 시계만 가짜로 둔다 — `toFake` 에 `setImmediate` 를 넣지 않는다(일 경로의 양보가 그것이면 안 풀린다 · `apps/api/test/export-worker.test.ts` «쉬는 워커»).
 - **목록의 수로 «끝냈다»를 재면 목록에서 빼고 안 끝내는 변조가 산다** — 끝내는 호출을 함께 센다.
 

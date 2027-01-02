@@ -25,7 +25,7 @@ export interface Tenant {
    * 이 세션을 커밋까지 붙드는 같은 조직. 세션으로 온 쓰기는 이것으로 연다 — 요청이면 `app.ts` 가 `request.tenant` 로 이것을 준다.
    *
    * **조직으로 좁히기 전에 붙든다.** 좁힌 뒤의 역할은 로그인의 표를 읽지 못한다. 그래서 차례가 «세션 → 이 앱의 줄 → 사용자 줄» 이다 —
-   * 세션을 지우는 쓰기도 세션을 먼저 잡는다(`auth/session.ts` 의 `lockUserSessions`).
+   * 세션을 지우는 쓰기도 세션을 먼저 잡는다(`@sillplate/auth`).
    */
   holding(sessionId: string): Tenant
 }

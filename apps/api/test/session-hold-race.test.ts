@@ -1,6 +1,6 @@
 /**
  * **세션 하나로 여럿이 함께 저장하는 동안 그 세션을 끊는다**(`src/tenant.ts` 의 `holding`). 판을 세우지 않고 진짜로 겹친다 — 한 질의 앞에 붙잡는
- * 판(`guard-in-lock` · `auth-password-review` · `admin-deactivate-race`)이 못 세우는 차례를 찾는다.
+ * 판(`guard-in-lock` · `password-change-race` · `admin-deactivate-race`)이 못 세우는 차례를 찾는다.
  *
  * 재는 것은 셋이다 — 교착 0 · 500 0 · «끊었다» 고 답한 뒤에 보낸 저장이 커밋된 것 0. 시험은 짧다(2초 남짓). 잠금의 차례를 고쳤으면 오래 돌려 본다:
  *

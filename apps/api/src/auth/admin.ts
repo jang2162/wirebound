@@ -40,8 +40,8 @@ export async function requireInstanceAdmin(db: LoginDb, request: FastifyRequest)
  * - 자격(세션)은 트랜잭션을 열 때 이미 붙들었다(`recheckCredential` 이 그것을 본다) — 로그아웃했으면 401 로 시작도 못 한다.
  *
  * **세션 → 사용자 행 차례다.** 세션을 지우면서 사용자 행을 고치는 쓰기(비밀번호 바꾸기 · 재설정)도 세션을 먼저 잡는다
- * (`auth/session.ts` 의 `lockUserSessions`). 거꾸로 잡는 자리가 하나라도 있으면 같은 사람의 다른 세션이 낸 관리자 쓰기와 고리가 서서
- * 한쪽이 교착(40P01)으로 500 이다([api] `auth-password-review.test.ts`).
+ * (`@sillplate/auth`). 거꾸로 잡는 자리가 하나라도 있으면 같은 사람의 다른 세션이 낸 관리자 쓰기와 고리가 서서 한쪽이 교착(40P01)으로
+ * 500 이다([api] `session-hold-race.test.ts`).
  */
 export async function recheckInstanceAdmin(trx: LoginDb, request: FastifyRequest): Promise<void> {
   assertLocking(trx, 'recheckInstanceAdmin')

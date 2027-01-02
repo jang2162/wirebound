@@ -13,34 +13,42 @@ Fastify 5 기반 REST + WebSocket 서버. 설계서 편집을 지원하는 백�
 
 ```bash
 pnpm --filter @wirebound/api dev            # tsx watch 로 띄운다
-pnpm --filter @wirebound/api migrate        # 마이그레이션 최신화 + 계정 시딩 (아래)
+pnpm --filter @wirebound/api migrate        # 마이그레이션 최신화
 pnpm --filter @wirebound/api migrate:down   # 가장 최근 것 하나만 내린다 (0040 부터는 내릴 수 없다)
-pnpm --filter @wirebound/api reset-password <이메일>   # 비밀번호를 바꾼다 — 터미널에서 숨겨 묻는다 (docs/guides/development.md 「비밀번호를 잊었다」)
-pnpm --filter @wirebound/api unlock-login <이메일>     # 로그인 막힘을 푼다 — 떠 있는 api 에 보낸다 (docs/guides/development.md 「에디터가 뜨는데 로그인이 안 된다」의 ⓓ)
-pnpm --filter @wirebound/api admin grant|revoke <이메일> · admin list   # 서비스 관리자를 주고 거둔다 (아래 «서비스 관리자»)
+pnpm --filter @wirebound/api server <명령>   # 서버의 명령 — 관리자, 재설정 링크, 첫 설정 (아래 «서버의 명령»)
 ```
 
-### `migrate` 가 첫 계정을 만든다 — **링크 없는 가입 라우트가 없기 때문이다**
+### 서버의 명령
 
-서버의 명령은 `bin/wirebound-server` 하나에 모여 있다(`serve` · `migrate` · `migrate status` · `config check` · `grant-app-login` · `admin` · `reset-password` ·
-`unlock-login`). 개발에서는 `.env` 를 함께 읽는 `pnpm --filter @wirebound/api server <명령>` 으로 부른다. `migrate` 는 sillplate 의
-core 마이그레이션을 먼저 올리고 이 앱의 것을 올린다. `serve` 는 둘 중 하나라도 밀렸으면 뜨지 않는다. `MIGRATE_ON_START=true` 면 뜨기 전에
-`migrate` 와 같은 일을 한다.
+서버의 명령은 `bin/wirebound-server` 하나에 모여 있다. 개발에서는 `.env` 를 함께 읽는 `pnpm --filter @wirebound/api server <명령>` 으로 부른다.
+전부는 인자 없이 틀리게 치면 나온다.
 
-`migrate` 는 마이그레이션을 **다 올린 뒤** `WIREBOUND_SEED_USER_EMAIL`·`WIREBOUND_SEED_USER_PASSWORD` 가
-있으면 계정 하나를 만든다. **계정이 생기는 길은 이것과 서비스 관리자가 만든 초대 링크로 하는 가입(아래 «계정 — 초대 · 비활성화 ·
-재설정 · 기록») 둘이다** — 새로 세운 서버의 첫 관리자는 이 길로만 선다(`WIREBOUND_SEED_USER_ADMIN`). 값 넷의 설명은 `.env.example` 이 소유한다
-— 여기 두 벌로 적지 않는다.
+| 명령 | 무엇 |
+|---|---|
+| `serve`(기본) | 마이그레이션이 하나라도 밀렸으면 뜨지 않는다. `MIGRATE_ON_START=true` 면 뜨기 전에 `migrate` 와 같은 일을 한다 |
+| `migrate` · `migrate status` | sillplate 의 core 와 auth 를 먼저, 이 앱의 것을 다음에 올린다. 그리고 `users` 의 계정을 로그인의 표로 옮긴다(아래 «계정이 사는 곳») |
+| `config check` · `grant-app-login` | 설정을 검사한다 · 앱 전용 DB 로그인에 권한을 준다 |
+| `setup key` | 첫 설정 링크를 새로 만든다. 계정이 있는 서버에서는 거절한다 |
+| `admin create` · `grant` · `revoke` · `list` | 아래 «서비스 관리자» |
+| `admin reset-link <이메일이나 사용자 이름> [--reset-2fa]` | 비밀번호를 다시 정하는 링크를 만든다 |
+| `admin sign-in-policy` · `secrets renew` | 로그인 방식을 정한다 · 2단계 인증의 비밀값을 첫 키로 다시 암호화한다 |
+| `admin lock-for-rollback` | 0.3 으로 되돌리기 직전에 친다(docs/guides/deploy-docker.md 「0.3 으로 되돌리기」) |
 
-| 무엇이 있나 | 무엇을 하나 | 종료 코드 |
-|---|---|---|
-| 아무것도 없다 | 마이그레이션만 올리고 **건너뛴다고 한 줄 말한다** | 0 |
-| 이메일·비밀번호 | 만든다. **만들었다고 말한다**(이메일까지) | 0 |
-| 그 이메일이 이미 있다 | **그대로 둔다 — 비밀번호를 안 덮는다.** 그렇다고 말한다 | 0 |
-| 하나만 줬다 / 값이 나쁘다 | **안 만든다.** *"최초 계정을 만들지 못했습니다. 마이그레이션은 적용했습니다"* 를 이유와 함께 찍는다 | **1** |
+### 첫 계정 — 로그에 나온 링크로 만든다
 
-**비밀번호는 어느 갈래에서도 안 찍힌다** — 이메일은 찍는다. 그 성질은
-`test/seed-user.test.ts` 가 출력 전문을 읽어 잰다.
+계정이 하나도 없는 서버는 뜰 때 첫 설정 링크(`<PUBLIC_URL>/setup#…`)를 표준출력에 찍는다. 로거를 거치지 않는다 — 키가 로그를 모으는 곳과
+트레이스로 나가지 않게 한다. 그 링크로 첫 관리자를 만들기 전에는 가입 · 로그인 · 재설정 · CLI 승인이 모두 닫혀 있다
+(`test/setup-contract.test.ts`). 화면 없이 만들려면 `admin create <사용자 이름>` 이다.
+
+**쓰던 서버에서는 첫 설정이 다시 열리지 않는다** — 계정이 하나라도 있으면 끝난 것으로 적는다(`test/login-upgrade.test.ts`).
+
+### 계정이 사는 곳
+
+로그인 · 세션 · 시도 제한 · 2단계 인증은 `@sillplate/auth` 가 `core` 스키마의 표로 갖는다. 이 앱의 `users` 는 프로젝트와 기록이 가리키는 사람이고,
+비밀번호 해시도 함께 적는다 — 0.3 으로 되돌려도 그대로 로그인하게 한다. 잇는 자리는 `src/auth/logins.ts` 와 `src/accounts/` 다.
+
+이메일이 없는 계정(첫 관리자, `admin create`)의 `users.email` 에는 `<사용자 이름>@noemail.invalid` 가 든다. **이 값은 DB 밖으로 나가지 않는다**
+(`src/accounts/no-email.ts` · `test/no-email.test.ts`).
 
 **`migrate:down` 은 내린 마이그레이션이 만든 표 · 칸의 데이터를 버린다 — 되돌리기는 데이터를 잃는다.** 다시 올려도
 돌아오지 않는다. 눈에 안 띄게 잃는 것이 묘비다: `0013-comment-tombstones` 까지 내렸다 올리면 지운 게시의 키가
@@ -110,20 +118,19 @@ core 마이그레이션을 먼저 올리고 이 앱의 것을 올린다. `serve`
 내리며 모든 payload 에 `layouts: []` 를 싣는다 — 레이아웃 행은 다시 짓지 않는다(옛 판의 복원은 빈 집합끼리
 견줘 맞는다. 행을 지으면 그 복원이 409 로 막히고 그 아래 `down` 들이 레이아웃 수로 멈춘다).
 
-**`migrate:down` 은 계정을 안 건드린다.** 시딩이 마이그레이션 **파일 안**이 아니라 CLI
-진입점에 있기 때문이다 — 계정을 마이그레이션 파일로 만들면 롤백이 남의
-계정을 지우게 된다(`src/db/seed-user.ts` 의 머리말이 그 판정을 든다).
+**`migrate:down` 은 계정을 안 건드린다.** 계정을 만들거나 옮기는 일은 마이그레이션 파일 안에 없다. core 와 auth 의 마이그레이션은 내리지 않는다.
 
 ### 서비스 관리자
 
 테마 패키지를 올리고 숨기고 스타터 템플릿을 내려받고, 사람을 들이고 내보내는 사람이다(spec `docs/superpowers/specs/2026-09-27-code-themes-design.md`
 「인스턴스 관리자」 · `docs/superpowers/specs/2026-10-31-workspace-admin-design.md`). 프로젝트 역할과 별개이고 프로젝트 권한을 넓히지 않는다
-(아래 «계정 — 초대 · 비활성화 · 재설정 · 기록»). 관리자를 주는 길은 셋이다 — **관리자가 아닌 사람이 요청으로 관리자가 되는 길은 없다.**
+(아래 «계정 — 초대 · 비활성화 · 재설정 · 기록»). 관리자를 주는 길은 넷이다 — **관리자가 아닌 사람이 요청으로 관리자가 되는 길은 없다.**
 
 | 길 | 무엇 |
 |---|---|
-| `WIREBOUND_SEED_USER_ADMIN=1` (시딩과 함께) | **새로 만든** 계정을 관리자로 만든다. 이미 있는 계정은 바꾸지 않고 `admin grant` 명령을 말한다(비밀번호를 덮어쓰지 않는 것과 같은 판정) |
-| `admin grant <이메일>` · `admin revoke <이메일>` · `admin list` | 대상 DB 를 먼저 말한다. 0 바꿨다 · 1 바꾸지 않았다(이미 그렇다 · 계정 없음 · 비활성 계정의 지정 · 이메일 형식 아님) · 2 인자가 어긋났다. 관리자가 0 명일 때 되살리는 길이다 — 해제는 API 와 같은 함수라 그 사람이 만든 링크를 거두고, 둘 다 기록에 «서버 명령» 으로 남는다 |
+| 첫 설정 | 새 서버의 첫 계정은 관리자다 |
+| `admin create <사용자 이름>` | 새 관리자를 만든다. 비밀번호는 숨겨 묻는다. 아무도 들어가지 못하는 서버에 들어가는 길이다 |
+| `admin grant` · `admin revoke`(이메일이나 사용자 이름) · `admin list` | 0 바꿨다 · 1 바꾸지 않았다(이미 그렇다 · 계정 없음 · 비활성 계정의 지정) · 2 인자가 어긋났다. 관리자가 0 명일 때 되살리는 길이다 — 해제는 API 와 같은 함수라 그 사람이 만든 링크를 거두고, 둘 다 기록에 «서버 명령» 으로 남는다 |
 | `POST · DELETE /api/admin/users/:userId/admin` | 이미 관리자인 사람이 한다. 자기 자신 · 비활성 사용자는 안 된다 |
 
 **판정은 요청마다 DB 에서 읽는다** — `revoke` 는 그 사람의 다음 요청부터 먹는다(세션은 그대로). 관리자 쓰기는 같은 트랜잭션 안에서
@@ -169,7 +176,7 @@ sha256 이 macOS 빌드와 같은 `5ff20aed…` 였다(`docs/superpowers/plans/2
 
 ### 이 서버가 env 를 읽는 방식
 
-`dev`·`start`·`migrate`·`migrate:down`·`reset-password`·`admin`·`unlock-login` 스크립트가 전부 `tsx`에
+`dev`·`start`·`server`·`migrate`·`migrate:down` 스크립트가 전부 `tsx`에
 `--env-file-if-exists=.env`를 붙여 실행하므로(`apps/api/package.json` — 그 플래그는 Node 22.9 부터이고 이 저장소의 하한은 그보다 높다),
 `apps/api/.env`가 있으면 자동으로 읽는다 — 이 프로젝트는 `dotenv` 같은 별도 패키지를
 쓰지 않는다.
@@ -410,16 +417,17 @@ id가 존재를 흘리면 안 되기 때문이다. 멤버이지만 역할이 모
 **이 표가 클라이언트(에디터 · CLI · MCP)가 이 API를 상대로 근거로 삼는 계약이다.**
 
 > **링크 없이 계정을 만드는 엔드포인트는 없다** — `POST /api/auth/signup` 은 **404** 다
-> (`test/auth-routes.test.ts` 가 그 부재를, `test/user-creation-census.test.ts` 가 다른 이름의 셋째 길을 막는다). 계정은
-> `migrate` 가 마이그레이션을 올린 뒤 환경변수로 만들거나(위 *"기동 절차"*, docs/guides/development.md 「세우기」 절 5번) 관리자가 만든 초대 링크로
+> (다른 길이 생기지 않는지는 `test/user-creation-census.test.ts` 가 본다). 계정은
+> 첫 설정(위 «첫 계정»)이나 서버의 명령, 관리자가 만든 초대 링크로
 > 가입해 생긴다(`POST /api/auth/invites/:token/signup`). 그래서 **`POST .../members` 의 *"이미 계정이 있는 사람만"* 은
 > *"이미 가입한 사용자만"* 이라는 뜻이다** — 멤버 초대만으로는 계정이 생기지 않는다(초대 링크는 계정까지만이다).
 
 | 경로 | 메서드 | 최소 역할 | 요청 | 응답 |
 |---|---|---|---|---|
-| `/api/auth/login` | POST | (없음, 공개) | `{ email, password }` | 200 `{ id, email, name, isInstanceAdmin }`(`/me` 와 같은 모양 — 로그인 직후 화면이 관리자 링크를 세운다), 세션 쿠키 설정. 틀리면 401(없는 계정과 같은 답). **세션은 견준 해시가 아직 그 사람의 해시일 때만 선다** — 견주는 사이 비밀번호 바꾸기 · 재설정이 커밋됐으면 같은 401 · 같은 문장이고 한도에는 실패로 센다(`src/auth/session.ts` 의 `createLoginSession`). 시도가 한도를 넘으면 429 + `Retry-After`(아래 «로그인 시도 제한») |
-| `/api/auth/logout` | POST | 로그인만 | — | 204. **그 세션의 WS 연결을 곧바로 닫고(4403) 그 연결의 잠금을 놓는다** — 같은 사람의 다른 로그인 · 남의 연결은 그대로다 |
-| `/api/auth/password` | POST | 로그인만(세션) | `{ currentPassword, newPassword }` | 204. **이 세션만 남기고 그 사람의 다른 세션을 지우고 그 세션들의 WS 를 곧바로 닫는다(4403)** — API 토큰은 그대로다. 새 비밀번호는 시딩 · 재설정 명령과 같은 규칙(8–200자 · NFC — 밖이면 400). 지금 비밀번호가 틀리면 401 + 이슈 `wrong-password`(세션은 그대로). 견주는 시도는 로그인과 같은 한도에 센다 — 넘으면 옳은 비밀번호도 429 + `Retry-After`(아래 «로그인 시도 제한»). 커밋 직전에 세션을 다시 본다(그 사이 로그아웃했으면 401 · 아무것도 안 바뀜). 토큰으로 부르면 401 |
+| `/api/auth/setup` · `sign-in` · `sign-in/second-factor` · `sign-out` · `change-password` · `second-factor/…` · `recover…` · `connect/…` | | | | **`@sillplate/auth` 의 라우트다** — 몸과 답, 한도는 그 꾸러미의 `docs/guides/setup-contract.md` 가 갖는다. 화면의 요청은 `Origin` 이 `PUBLIC_URL` 이어야 한다. 로그아웃하거나 비밀번호를 바꾸면 끊긴 세션의 WS 를 곧바로 닫고(4403) 그 연결의 잠금을 놓는다 |
+| `/api/auth/login` | POST | (없음, 공개) | `{ email, password }` | **나간 CLI(0.2.0 까지)와 사람이 없는 자리의 `wireb login` 이 쓴다.** 200 `{ id, email, name, isInstanceAdmin }` 과 10 분짜리 쿠키 `wb_cli_session`. 그 쿠키로 되는 것은 토큰 만들기와 로그아웃뿐이다. 2단계 인증을 켠 계정은 403 이고 길을 알린다. 화면에서 부르면 새로고침하라고 답한다(`src/auth/old-cli.ts` 머리말) |
+| `/api/auth/logout` | POST | 로그인만 | — | 204. 위 쿠키의 세션을 끝낸다. 열려 있던 0.3 의 탭이 부르면 그 로그인을 끝낸다 |
+| `/api/auth/password` | POST | — | — | 열려 있던 0.3 의 탭에 새로고침하라고 답한다 |
 | `/api/auth/me` | GET | 로그인만 | — | 200 `{ id, email, name, isInstanceAdmin }` — `isInstanceAdmin` 은 요청마다 DB 에서 읽는다(위 «서비스 관리자») |
 | `/api/auth/tokens` | GET | 로그인만(세션) | — | 200 `{ id, name, createdAt, lastUsedAt, projectId, projectName, member }[]` — **로그인한 사람의 토큰 전부**(프로젝트를 가리지 않는다), 오래된 것 먼저. 멤버가 아닌 프로젝트의 줄은 `projectName: null` · `member: false`. 아래 "API 토큰". 토큰으로 부르면 401 |
 | `/api/auth/tokens/:tokenId` | DELETE | 로그인만(세션) | — | 204 — 어느 프로젝트의 것이든. 남의 토큰·없는 id는 404. 토큰으로 부르면 401 |
@@ -500,15 +508,14 @@ id가 존재를 흘리면 안 되기 때문이다. 멤버이지만 역할이 모
 | `/api/admin/theme-packages/:themeId/:version` | PATCH | 서비스 관리자(세션) | `{ hidden: boolean }` | 200 그 판(`versions[]` 한 줄과 같은 모양) · 없는 판 404 |
 | `/api/admin/theme-template.zip` | GET | 서비스 관리자(세션) | — | 200 `application/zip`(`Content-Disposition: attachment; filename="wirebound-theme-starter.zip"`) · 짓지 않았으면 404 «템플릿이 빌드되지 않았습니다. `pnpm build:template`을 실행하세요.» |
 | `/api/auth/invites/:token` | GET | (없음, 공개) | — | 200 `{ usable: true }` · 못 쓰는 링크 404(아래 «계정 — …») |
-| `/api/auth/invites/:token/signup` | POST | (없음, 공개) | `{ email, name, password }` — `name` 1–80자 · 숨는 글자(제어 · 방향 제어 · 폭 없는 글자 — `src/auth/hidden-chars.ts`)는 400 | 201 — `/login` 과 같은 몸 · 같은 세션 쿠키. 못 쓰는 링크 404 · 이미 있는 이메일 409 «이미 가입한 이메일입니다. 로그인하세요.» · 형식 400 · 한도 429 |
-| `/api/auth/resets/:token` | GET | (없음, 공개) | — | 200 `{ email, name }` · 못 쓰는 링크 404 |
-| `/api/auth/resets/:token` | POST | (없음, 공개) | `{ password }` | 204 — 그 사람의 세션 전부 삭제 · WS 연결 닫힘(4403) · API 토큰은 그대로. 404 · 400 · 429 |
+| `/api/auth/invites/:token/signup` | POST | (없음, 공개) | `{ email, name, password }` — `name` 1–80자 · 숨는 글자(제어 · 방향 제어 · 폭 없는 글자 — `src/auth/hidden-chars.ts`)는 400 | 201 `{ id, email, name, isInstanceAdmin }` — **세션은 주지 않는다**, 화면이 이어서 로그인한다. 비밀번호는 12 자부터이고 흔한 것을 거절한다. 못 쓰는 링크 404 · 이미 있는 이메일 409 «이미 가입한 이메일입니다. 로그인하세요.» · 형식 400 · 한도 429 |
+| `/api/auth/resets/:token/recovery` | POST | (없음, 공개) | — | 200 `{ key }` — 0.3 까지 보낸 재설정 링크(24 시간)를 `/recover#<key>` 로 바꿔 준다 · 못 쓰는 링크 404. `/api/auth/resets/:token` 의 GET · POST 는 새로고침하라고 답한다 |
 | `/api/admin/users` | GET | 서비스 관리자(세션) | — | 200 `AdminUser[]` — `{ id, email, name, isInstanceAdmin, active, createdAt, lastSeenAt, projectCount, invite: { id, name } \| null }`, 가입 차례 |
 | `/api/admin/users/:userId/deactivate` | POST | 서비스 관리자(세션) | — | 200 `{ user, revokedLinks, ownerlessProjects }` · 409 자기 자신 · 이미 비활성 · 마지막 관리자 · 없는 사람 404 |
 | `/api/admin/users/:userId/activate` | POST | 서비스 관리자(세션) | — | 200 `{ user }` · 409 이미 활성 |
 | `/api/admin/users/:userId/admin` | POST | 서비스 관리자(세션) | — | 200 `{ user }` · 409 비활성 · 이미 관리자 |
 | `/api/admin/users/:userId/admin` | DELETE | 서비스 관리자(세션) | — | 200 `{ user, revokedLinks }` · 409 자기 자신 · 마지막 관리자 · 관리자 아님 |
-| `/api/admin/users/:userId/reset-links` | POST | 서비스 관리자(세션) | — | 201 `{ token, expiresAt }` — 원문은 이 응답에만 있다 · 409 비활성 |
+| `/api/admin/users/:userId/reset-links` | POST | 서비스 관리자(세션) | `{ resetSecondFactor? }` — 켜면 2단계 인증도 다시 등록한다 | 201 `{ url, expiresAt }` — 링크 전체가 이 응답에만 있다 · 409 비활성 |
 | `/api/admin/invites` | GET | 서비스 관리자(세션) | — | 200 `AdminInvite[]` — `{ id, name, kind, expiresAt, state, signups, createdAt, createdBy: { id, name } }`, 최신이 위. `state` 는 `usable` · `expired` · `revoked` · `used-up`. 원문 · 해시는 없다 |
 | `/api/admin/invites` | POST | 서비스 관리자(세션) | `{ name: 1–60자(숨는 글자는 400 — 가입의 이름과 같은 표), kind: 'single' \| 'multi', expiresInDays?: 1–90(기본 7) }` | 201 `{ invite, token }` — 원문은 이 응답에만 있다 · 400 |
 | `/api/admin/invites/:inviteId/revoke` | POST | 서비스 관리자(세션) | — | 200 `{ invite }` · 409 이미 못 쓰는 링크 · 404 |
@@ -720,36 +727,14 @@ ppt/notesSlides/notesSlideN.xml   같은 것의 **전문**
 
 ### 로그인 시도 제한
 
-`POST /api/auth/login` · `POST /api/auth/password`(지금 비밀번호를 견주는 시도) · `POST /api/auth/invites/:token/signup` · `POST /api/auth/resets/:token`(링크 쓰기 — 위 «계정 — …»)은 한 기록에 창(15분) 안의 시도를 **계정(정규화한 이메일 — 비밀번호 바꾸기는 로그인한 사람의 이메일)** 과 **주소**로 센다 — 계정 10 번 · 주소 30 번에 닿으면 그 키로
-오는 로그인은 창이 지날 때까지 **429 `rate-limited` + `Retry-After`** 다(DB 도 scrypt 도 안 거친다). 한도 · 창은
-`src/auth/login-limit.ts`의 `LOGIN_LIMIT`, 고른 까닭(두 키 · 견주기 전에 셈 · 막힌 동안 옳은 비밀번호도 거절 · 메모리)은 그 파일의
-머리말이 소유한다.
+`@sillplate/auth` 가 센다. 한도와 창, 키는 그 꾸러미의 `docs/guides/setup-contract.md` 가 갖는다. 이 앱에서 알아 둘 것만 적는다.
 
-- **성공은 두 키에서 그 시도의 몫만 걷는다** — 계정 · 주소의 앞선 실패는 남는다(주인의 오타도 창 동안 남는다). 까닭은
-  `src/auth/login-limit.ts` 머리말 «성공은 두 키에서».
-- **본문이 틀린 400 · 사용자 조회가 실패한 500 은 세지 않는다** — 비밀번호를 견주지 않았다.
-- **주소는 `request.ip`다.** `TRUST_PROXY`(`.env.example`)가 비면 소켓 주소이고, 적은 앞단에서 온 요청은 그 앞단이 적은
-  `X-Forwarded-For`를 따른다. 앞단 뒤에 두고 안 적으면 모든 요청이 앞단 하나의 주소라 **주소 한도가 서버 전체의 한도가 된다**
-  (docs/guides/development.md 「앞단(리버스 프록시)이 지킬 조건」). IPv6 는 /64 로 묶고, IPv4 를 담은 IPv6(매핑 `::ffff:a.b.c.d` · 변환 `::ffff:0:a.b.c.d` · NAT64
-  `64:ff9b::a.b.c.d` · 호환 `::a.b.c.d`)은 그 IPv4 로 읽는다. 앞단이 적은 값이
-  IP 가 아니면 소켓 주소(그 앞단)로 센다. 모두를 믿는 값(접두 0 · IPv4 전부를 믿는 IPv6 대역 · 항목을 합치면 IPv4 전부인 목록 —
-  Fastify 가 그 값을 읽는 그대로 목록째 잰다)은 기동에서 거절한다.
-- **기록은 이 프로세스의 메모리다** — 재기동하면 비고, 프로세스가 여럿이면 따로 센다. 키는 종류마다 1만 개까지 두고, 넘으면
-  창 안의 기록이 가장 적은 키부터 버린다 — 새 키로 채워 막힌 계정의 기록을 씻지 못한다(까닭은 머리말 «키 수에 상한이 있다»).
-- **막힌 키는 서버에 손이 닿는 사람이 명령으로 먼저 푼다** — `pnpm --filter @wirebound/api unlock-login <이메일>` · `--address <주소>`.
-  준 키의 기록만 걷는다(재기동은 모두의 것을 비운다). 치는 절차와 출력은 docs/guides/development.md 「에디터가 뜨는데 로그인이 안 된다」 절의
-  ⓓ, 대가(푼 것이 두드리는 쪽에 보인다 · 두드리는 쪽도 다시 댄다)는 `src/auth/login-limit.ts` 머리말 «막힘을 푸는 명령»이 소유한다.
-- **명령은 api 가 연 유닉스 소켓으로 보낸다** — `<바탕>/wirebound-<uid>/api-<HOST>-<PORT>.sock`(디렉터리 0700 · 소켓 0600). 바탕은
-  `XDG_RUNTIME_DIR` 가 있으면 그것, 없으면 `os.tmpdir()`(`TMPDIR` · 없으면 `/tmp` — compose 컨테이너는 대개 이쪽)이고, api 와 명령이
-  같은 함수(`unlockSocketPlace`)로 짓는다. api 의 TCP 포트에는 이 입구가 없다(`POST /login-unlock` 은 404). 인가는 파일 권한이다 —
-  api 를 띄운 사용자만 들어간다. api 는 TCP 포트를 연 뒤 그 자리를 열고(남은 소켓은 붙어 보고 거절이면 지운다 — 받으면 산 api 의 것이라
-  안 연다) 기동 로그에 `로그인 제한 해제용 소켓: <경로>` 를 찍는다. 디렉터리가 남의 것 · 남에게 열림 · 심볼릭 링크이거나 · 같은
-  `HOST` · `PORT` 의 다른 api 가 그 자리에서 듣거나 · 경로가 소켓 경로 한도를 넘거나 · 여는 중에 파일 시스템 오류가 나면
-  `로그인 제한 해제용 소켓을 열지 않습니다: …` 를 찍고 입구 없이 뜬다. **명령도 붙기 전에 같은 조건으로 자리를 본다**(소켓 파일도 소켓 ·
-  주인이 나인지) — 공유 `/tmp` 에서 남이 먼저 만든 자리에 이메일을 보내지 않는다. 답은 보낸 키의 결과가 제 꼴로 있을 때만 믿고, 답의
-  글자는 제어 문자를 걷고 찍는다. 입구의 요청은 `UNLOCK_REQUEST_TIMEOUT_MS` 안에 다 와야 한다. 계약(본문 `{ email?, address? }` · 답)과 까닭은
-  `src/auth/unlock-socket.ts` 머리말.
-- `wireb login`도 이 라우트로 오므로 같은 429 를 `서버가 거절했습니다 (429): …`로 말한다.
+- **나간 CLI 의 로그인(`POST /api/auth/login`)도 같은 셈에 든다** — 웹에서 틀린 것과 CLI 에서 틀린 것을 더한다(`test/old-cli.test.ts`).
+- 로그인에 성공했던 브라우저는 따로 세어, 남이 내 이름으로 틀려도 막히지 않는다.
+- **주소는 `request.ip`다.** `TRUST_PROXY`(`.env.example`)가 비면 소켓 주소이고, 적은 앞단에서 온 요청은 그 앞단이 적은 `X-Forwarded-For`를 따른다
+  (docs/guides/development.md 「앞단(리버스 프록시)이 지킬 조건」). 모두를 믿는 값은 기동에서 거절한다.
+- 기록은 이 프로세스의 메모리다 — 다시 띄우면 빈다. 따로 푸는 명령은 없다. 15분 뒤 저절로 풀린다.
+- 초대 링크로 가입하는 요청의 한도는 이 앱이 센다(`src/routes/invite-signup.ts`).
 
 ### 계정 — 초대 · 비활성화 · 재설정 · 기록
 
@@ -766,16 +751,14 @@ ppt/notesSlides/notesSlideN.xml   같은 것의 **전문**
   지금 활성 관리자여야 한다.
 - **가입은 링크 행을 잡고 판정한다**(`src/repos/invites.ts` 머리말) — 한 번짜리 링크로 동시에 둘이 가입하면 하나만 선다. 가입한 사용자
   행에 들어온 링크를 남긴다.
-- **가입 · 재설정 쓰기는 로그인과 같은 시도 한도에 센다**(아래 «로그인 시도 제한»). 계정 키는 가입이 본문 이메일, 재설정이 링크의 대상
-  이메일(못 쓰는 링크면 원문의 해시)이다. 404 · 409 는 실패로 남는다.
+- **가입은 링크마다 «이미 가입한 이메일» 을 15 분에 20 번까지만 답한다** — 링크를 가진 사람이 누가 가입했는지 하나씩 대 보지 못하게 한다.
 - **비활성화**는 한 트랜잭션에서 표시를 세우고 관리자 표시를 지우고, 그 사람이 만든 아직 쓸 수 있는 링크와 그 사람에게 만든 재설정
-  링크를 거두고, 세션 · API 토큰을 전부 지운다. 커밋 뒤 그 세션들의 WS 를 로그아웃과 같은 길로 닫는다. 로그인은 틀린 비밀번호와 같은
-  401 이다 — 세션 삽입이 비활성 표시를 해시와 같은 `FOR SHARE` 문장에서 본다(`src/auth/session.ts` 의 `createLoginSession`). 멤버 행은
-  남는다. 다시 활성화는 표시만 지운다(관리자 아님 · 비밀번호 그대로).
-- **재설정 링크**는 24 시간 · 한 번이고, 같은 사람에게 새로 만들면 앞 링크가 막힌다. 쓰면 재설정 명령과 같은 함수(`src/db/reset-password.ts`
-  의 `replacePassword`)로 비밀번호를 바꾸고 그 사람의 세션을 전부 지운다.
-- **잠금 차례** — 사용자 행을 고치는 관리자 쓰기는 대상 행(`FOR NO KEY UPDATE`)과 요청자 행(`FOR SHARE`)을 **id 순으로** 먼저 잡고
-  (`src/repos/users.ts` 의 `lockUserRows`) 재확인한 뒤 링크 · 세션 · 토큰 행을 잡는다. 링크 쓰기(만들기 · 거두기)도 재확인을 쓰기 앞에
+  링크를 거두고, API 토큰을 전부 지운다. 세션은 **커밋한 다음에** 끊고 그 WS 를 닫는다 — 사이에 온 요청은 비활성 계정이라 401 이다. 로그인은
+  비밀번호가 맞을 때만 «비활성화된 계정입니다» 라고 알린다. 멤버 행은 남는다. 다시 활성화는 표시만 지운다(관리자 아님 · 비밀번호 그대로).
+- **재설정 링크**는 로그인 꾸러미의 것(`/recover#…`)이다. 24 시간 · 한 번이고, 같은 사람에게 새로 만들면 앞 링크가 막힌다. 만든 관리자가
+  해제되거나 비활성이 되면 함께 죽는다. 비밀번호를 정하면 그 사람의 세션을 전부 끊는다.
+- **잠금 차례** — 세션으로 온 쓰기는 그 세션을 먼저 붙든다(`src/tenant.ts` · `src/system.ts`). 사용자 행을 고치는 관리자 쓰기는 그다음 대상 행(`FOR NO KEY UPDATE`)과 요청자 행(`FOR SHARE`)을 **id 순으로** 먼저 잡고
+  (`src/repos/users.ts` 의 `lockUserRows`) 재확인한 뒤 링크 · 토큰 행을 잡는다. 링크 쓰기(만들기 · 거두기)도 재확인을 쓰기 앞에
   둔다 — 뒤에 두면 «링크 행 → 사용자 행» 이 되어 비활성화의 «사용자 행 → 링크 행» 과 교착이다. 링크를 쓰는 요청(가입 · 재설정 쓰기)은
   만든 사람의 행을 잠그지 않고 읽는다. owner 넘기기는 사용자 행 → 재확인 → 프로젝트 행 `KEY SHARE` → 대상 토큰 → owner 행이다.
 - **마지막 관리자** — 해제 · 비활성화는 요청자가 커밋 순간에도 관리자일 때만 서므로(재확인이 요청자 행을 쥔다) 관리자가 0 명이 되지
@@ -1849,13 +1832,13 @@ id 를 실으면 **아무도 안 빠진다.** 쿠키 없이 토큰만 든 요청
 - `src/db/client.ts` — `createPool`·`createDb`. 풀의 생명주기는 호출자가 소유한다
   (`main.ts`가 운영에서, 테스트 하네스가 테스트에서 각각 정확히 한 번 닫는다).
 - `src/tenant.ts` — 조직의 표에 닿는 길(`Tenant.run`). 요청에서는 `request.tenant` 다.
-- `src/system.ts` — 조직을 가로지르는 트랜잭션. 관리자의 사용자 · 기록과 `reset-password` 만 쓴다.
+- `src/system.ts` — 조직을 가로지르는 트랜잭션. 관리자의 사용자 · 기록과 서버의 명령만 쓴다.
 - `src/db/tx.ts` — `withTransaction`. 중첩 트랜잭션 처리와 그 한계(JSDoc 참고).
 - `src/db/migrations/` — 정적 마이그레이션 레지스트리. `index.ts`가 각 마이그레이션
   파일을 static import로 모은다(동적 `import()` 기반 `FileMigrationProvider`를
   쓰지 않는 이유는 `index.ts`의 주석 참고).
 - `src/db/migrate.ts` — `migrate`/`migrate:down` CLI이자 `migrateAll`(core 까지) · `migrateToLatest` export.
-- `src/db/reset-password.ts` — `reset-password` CLI. 서버와 같은 규칙 · 해시 · 세션 삭제를 부른다.
+- `src/auth/logins.ts` — `@sillplate/auth` 를 이 앱의 표에 잇는다. `src/accounts/` — 쓰던 계정 옮기기 · 이메일 없는 계정 · 되돌리기 전의 잠금.
 
 ## 계층 규칙
 
@@ -1922,9 +1905,7 @@ pnpm --filter @wirebound/api dev                   # 개발 서버 (tsx watch)
 pnpm --filter @wirebound/api start                 # 개발 서버 없이 한 번 띄운다
 pnpm --filter @wirebound/api migrate               # 마이그레이션 최신화
 pnpm --filter @wirebound/api migrate:down          # 마이그레이션 하나 내리기(0040 부터는 내릴 수 없다)
-pnpm --filter @wirebound/api reset-password <이메일>  # 비밀번호 바꾸기(터미널에서 숨겨 묻는다)
-pnpm --filter @wirebound/api unlock-login <이메일>    # 로그인 막힘 풀기(떠 있는 api 에 보낸다 · --address <주소>)
-pnpm --filter @wirebound/api admin grant <이메일>     # 서비스 관리자 주기(revoke · list — 위 «서비스 관리자»)
+pnpm --filter @wirebound/api server <명령>           # 서버의 명령(위 «서버의 명령»)
 pnpm vitest run --project api                      # api 테스트만 실행 (컨테이너 필요)
 ```
 

@@ -105,7 +105,7 @@ export async function tableContains(db: DbHandle, table: 'invites' | 'password_r
 }
 
 /**
- * 붙잡힌 요청의 백엔드 — 질의를 프록시에 맡긴 채 트랜잭션 안에서 논다(`auth-password-review.test.ts` 와 같은 꼴). 꼭 하나여야 한다.
+ * 붙잡힌 요청의 백엔드 — 질의를 프록시에 맡긴 채 트랜잭션 안에서 논다(`password-change-race.test.ts` 와 같은 꼴). 꼭 하나여야 한다.
  */
 export async function heldBackend(db: DbHandle): Promise<number> {
   const rows = await sql<{ pid: number }>`
