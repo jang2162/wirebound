@@ -1,6 +1,7 @@
 import { adoptAccounts } from '@sillplate/auth'
 import type pg from 'pg'
 import { realEmail } from './no-email'
+import { isLocked } from './rollback'
 
 /**
  * `users` 의 계정을 로그인의 표(`core`)로 옮긴다. `migrate` 와 서버가 뜰 때마다 부르고, 여러 번 불러도 같다.
@@ -19,7 +20,8 @@ export async function adoptUsers(pool: pg.Pool, log: (line: string) => void): Pr
       email: realEmail(email),
       name,
       role: admin ? 'admin' : 'user',
-      passwordHash: hash,
+      // 잠긴 것은 비밀번호가 아니다. 옮기면 그 사람이 이 버전에서도 로그인하지 못한다.
+      passwordHash: isLocked(hash) ? null : hash,
     })),
     onWarning: log,
   })

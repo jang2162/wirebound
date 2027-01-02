@@ -4,6 +4,7 @@ import { HttpProblem } from '@sillplate/http'
 import type pg from 'pg'
 import { z } from 'zod'
 import { noEmail } from '../accounts/no-email'
+import { keepingLock } from '../accounts/rollback'
 import type { ApiConfig } from '../config'
 import { DEFAULT_ORG_ID, type HoldSession } from '../tenant'
 import { CLI_PREFIX, fromPage, holdCliSession } from './old-cli'
@@ -117,7 +118,8 @@ export function createLogins({ pool, config, mode, onSessionsEnded, onEvent, onW
     },
     previous: {
       password: { hash: (password) => hashPassword(password, scrypt), verify: (hash, password) => verifyPassword(password, hash) },
-      savePassword: (client, { userId, hash }) => client.query('UPDATE public.users SET password_hash = $2 WHERE id = $1', [userId, hash]),
+      savePassword: (client, { userId, hash }) =>
+        client.query(`UPDATE public.users SET password_hash = ${keepingLock('$2::text')} WHERE id = $1`, [userId, hash]),
       sessions: {
         find: async (request) => (await oldSession(request))?.userId ?? null,
         revoke: async (request) => {

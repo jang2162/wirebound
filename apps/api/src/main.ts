@@ -3,6 +3,7 @@ import { ConfigError } from '@sillplate/config'
 import { createProbeDb, MigrationError } from '@sillplate/db'
 import { buildApp } from './app'
 import { adoptUsers, lacksAdmin } from './accounts/adopt'
+import { unlockAfterUpgrade } from './accounts/rollback'
 import { COMMAND } from './auth/logins'
 import { loadConfig } from './config'
 import { errorText } from './error-text'
@@ -41,6 +42,7 @@ async function serve(afterStop: () => Promise<void>): Promise<void> {
   await assertSchemaVersion(db, config.databaseUrl, (message) => console.warn(message))
   await assertCoreSchema(pool, config.databaseUrl)
   try {
+    await unlockAfterUpgrade(pool)
     // `migrate` 뒤에 앞 서버가 바꾼 비밀번호와 만든 계정을 마저 옮긴다.
     await adoptUsers(pool, (line) => console.warn(line))
     const withoutAdmin = await lacksAdmin(pool)

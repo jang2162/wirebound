@@ -191,4 +191,31 @@ describe('wirebound-server', () => {
     expect(out).toContain('활성 서비스 관리자가 없습니다')
     expect(out).not.toContain('/setup#')
   }, 90_000)
+
+  it('admin lock-for-rollback 은 들어갈 관리자가 없으면 1 로 끝나고, migrate 는 풀지 않고 서버가 뜰 때 푼다', async () => {
+    expect((await cli(['migrate'])).code).toBe(0)
+    expect((await cli(['admin', 'create', 'boss'], undefined, `correct-${randomUUID()}\n`)).code).toBe(0)
+    const hash = async () => (await onServer(name, 'select password_hash as h from public.users'))[0]!.h
+    const before = await hash()
+    const none = await cli(['admin', 'lock-for-rollback'])
+    expect([none.code, none.out]).toEqual([0, expect.stringContaining('잠글 것이 없습니다')])
+
+    await onServer(name, `update core."user" set second_factor = true`)
+    const locked = await cli(['admin', 'lock-for-rollback'])
+    expect([locked.code, locked.out, locked.err]).toEqual([
+      1,
+      expect.stringContaining('잠갔습니다: boss'),
+      expect.stringContaining('로그인할 수 있는 관리자가 없습니다'),
+    ])
+    const kept = await hash()
+    expect(kept).not.toBe(before)
+    expect((await cli(['migrate'])).code).toBe(0)
+    expect(await hash()).toBe(kept)
+
+    const server = start(['serve'])
+    await vi.waitFor(async () => expect(await health()).toBe(200), WAIT)
+    expect(await hash()).toBe(before)
+    server.child.kill('SIGTERM')
+    expect((await server.done).code).toBe(0)
+  }, 90_000)
 })

@@ -1,6 +1,7 @@
 import { type AuthRequest, readCookie } from '@sillplate/auth'
 import type { QueryClient } from '@sillplate/db'
 import type pg from 'pg'
+import { withoutLock } from '../accounts/rollback'
 import { verifyPassword } from './password'
 import { hashTokenValue, randomTokenValue } from './token-hash'
 
@@ -35,7 +36,7 @@ async function holdPasswordAlone(client: QueryClient, userId: string): Promise<s
        AND NOT EXISTS (SELECT FROM core.instance WHERE sign_in_policy <> 'password')`,
     [userId],
   )
-  return rows[0] ? (rows[0].hash as string) : null
+  return rows[0] ? withoutLock(rows[0].hash as string) : null
 }
 
 async function inTransaction<T>(pool: pg.Pool, work: (client: pg.PoolClient) => Promise<T>): Promise<T> {

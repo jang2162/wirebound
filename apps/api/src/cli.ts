@@ -8,6 +8,7 @@ import { authUsage, parseAuthCommand, runAuthCommand } from '@sillplate/auth'
 import { COMMAND, createLogins, type Logins } from './auth/logins'
 import { assertRolesPossible, CORE_SOURCES, grantAppLogin, main as migrate, pendingMigrations } from './db/migrate'
 import type { DbHandle } from './db/tx'
+import { lockForRollback } from './accounts/rollback'
 import { listAccounts, setInstanceAdmin } from './repos/users'
 import { readDbMode } from './tenant'
 import { errorText } from './error-text'
@@ -22,6 +23,8 @@ const USAGE = `사용법: wirebound-server [명령]
                              DATABASE_URL에 비밀번호가 없으면 로그인을 만들고 비밀번호를 PGPASSWORD로 설정합니다
   admin revoke <이메일이나 사용자 이름>
                              서비스 관리자를 해제합니다
+  admin lock-for-rollback    이전 버전으로 되돌리기 직전에 실행합니다. 이전 버전에는 2단계 인증이 없으므로, 켠 사람이
+                             비밀번호만으로 로그인하지 못하게 잠급니다. 다시 업데이트하면 풀립니다
 ${authUsage.map((line) => `  ${line}`).join('\n')}`
 
 /** 없어진 명령. 안내 문서를 보고 친 사람에게 대신할 것을 알린다. */
@@ -81,6 +84,19 @@ async function admin(args: string[]): Promise<number | null> {
       for (const { username, email, admin: isAdmin, active } of accounts)
         console.log(`${username.padEnd(width)}  ${isAdmin ? '관리자' : '사용자'}  ${email ?? '-'}${active ? '' : '  (비활성)'}`)
       return 0
+    })
+  }
+  if (verb === 'lock-for-rollback' && login === undefined) {
+    return withDatabase(async (_db, pool) => {
+      const { locked, adminLeft } = await lockForRollback(pool)
+      console.log(
+        locked.length > 0
+          ? `이전 버전에서 로그인하지 못하게 잠갔습니다: ${locked.join(', ')}`
+          : '2단계 인증을 켠 사람이 없어 잠글 것이 없습니다.',
+      )
+      if (adminLeft) return 0
+      console.error('이전 버전에서 로그인할 수 있는 관리자가 없습니다. 되돌리기 전에 관리자 한 명의 2단계 인증을 끄고 다시 실행하세요.')
+      return 1
     })
   }
   return null
