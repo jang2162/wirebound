@@ -75,12 +75,13 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     words: ['login'],
-    summary: 'wireb login --email <이메일> [--name <이름>]   토큰 발급 및 저장',
+    summary: 'wireb login [--name <이름>] [--no-browser]     브라우저에서 승인받아 토큰 발급 및 저장',
     options: {
       server: { type: 'string' },
       project: { type: 'string' },
       email: { type: 'string' },
       name: { type: 'string' },
+      'no-browser': { type: 'boolean', default: false },
     },
     run: (io, values) =>
       runLogin(io, {
@@ -88,6 +89,7 @@ export const COMMANDS: CommandSpec[] = [
         project: asString(values.project),
         email: asString(values.email),
         name: asString(values.name),
+        noBrowser: values['no-browser'] === true,
       }),
   },
   {

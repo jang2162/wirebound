@@ -5,7 +5,7 @@
  * 매번 물음이 되고, 무엇보다 비밀을 훑는 자(`no-token-in-repo.test.ts`)가
  * **CLI가 리포에 쓴 파일 전부**를 훑으려면 그 기록이 한 곳에 모여 있어야 한다.
  */
-import type { ClientKind, HttpRequestInit, HttpResponse, Io } from '../src/io'
+import type { ClientKind, HttpRequestInit, HttpResponse, Io, WayBack } from '../src/io'
 
 export interface RecordedRequest {
   method: string
@@ -108,6 +108,14 @@ export interface FakeIoOptions {
   secret?: string
   /** 표준입력 전문. `undefined`면 비어 있다. */
   stdin?: string
+  /** 사람이 앞에 있는가. 안 주면 `secret` 이나 `answers` 를 준 케이스가 그렇다. */
+  interactive?: boolean
+  /** `prompt` 가 차례로 낼 답. 다 쓰면 `null`(Ctrl-D)이다. */
+  answers?: string[]
+  /** 브라우저가 열리는가. 안 주면 안 열린다 — **케이스가 진짜 브라우저를 띄우지 않는다.** */
+  browser?: (url: string) => boolean
+  /** 승인하고 돌아온 브라우저. 안 주면 포트를 여는 자리에서 던진다. */
+  wayBack?: () => Promise<WayBack>
 }
 
 export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
@@ -118,6 +126,7 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
   const requests: RecordedRequest[] = []
   const sleeps: number[] = []
   const routes = new Map<string, Route>()
+  const answers = [...(options.answers ?? [])]
 
   const fetchImpl = async (url: string, init?: HttpRequestInit): Promise<HttpResponse> => {
     const request: RecordedRequest = {
@@ -219,6 +228,17 @@ export function createFakeIo(options: FakeIoOptions = {}): FakeIo {
     },
     fetch: fetchImpl,
     promptSecret: async () => options.secret ?? null,
+    prompt: async (label) => {
+      stderr.push(label)
+      return answers.shift() ?? null
+    },
+    hostname: 'tester-mac',
+    interactive: options.interactive ?? (options.secret !== undefined || options.answers !== undefined),
+    openUrl: async (url) => options.browser?.(url) ?? false,
+    openWayBack: async () => {
+      if (options.wayBack === undefined) throw new Error('이 케이스는 브라우저를 기다리지 않는다')
+      return options.wayBack()
+    },
     readStdin: async () => options.stdin ?? null,
     sleep: async (ms) => {
       sleeps.push(ms)

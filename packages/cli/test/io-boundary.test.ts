@@ -74,6 +74,8 @@ const EFFECTFUL_SPECIFIER = new RegExp(
 
 const EFFECTFUL = [
   EFFECTFUL_SPECIFIER,
+  // 포트를 열고 브라우저를 띄운다.
+  /@sillplate\/auth\/connect\/node/,
   /\bprocess\s*\./,
   /(?<!\bio\s*\.\s*)\bfetch\s*\(/,
   // 위 머리말의 `console.` 절 — `io`를 안 거치고 표준출력을 만지는 가장 흔한 한 줄이다.

@@ -23,4 +23,6 @@ export default defineConfig({
   // 없고 `dist/bin.mjs`가 생긴다. `build-test/dist-bin.test.ts`가 그것을 잡는다
   // (`pnpm test`는 소스를 alias로 보므로 초록인 채로 지나간다).
   fixedExtension: false,
+  // 아무것도 불러오지 않는 두 파일이라 함께 묶는다. 의존성으로 두면 서버의 것까지 설치된다.
+  deps: { alwaysBundle: [/^@sillplate\/auth\/connect/], onlyBundle: ['@sillplate/auth'] },
 })

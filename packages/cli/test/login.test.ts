@@ -154,15 +154,17 @@ describe('비밀번호는 argv에 오지 않는다', () => {
   it('플래그 표에 password 가 없다 — 이름을 바꿔 되살리는 것도 막는다', async () => {
     const { COMMANDS } = await import('../src/run')
     const login = COMMANDS.find((command) => command.words[0] === 'login')
-    expect(Object.keys(login?.options ?? {})).toEqual(['server', 'project', 'email', 'name'])
+    expect(Object.keys(login?.options ?? {})).toEqual(['server', 'project', 'email', 'name', 'no-browser'])
   })
 
-  it('tty면 에코 없이 묻는다', async () => {
-    const io = loginIo({ env: {}, secret: 'password1234' })
+  it('승인하는 길이 없는 서버(0.3 까지)면 tty 에서 에코 없이 묻는다', async () => {
+    const io = loginIo({ env: { SSH_CONNECTION: '1' }, secret: 'password1234' })
     const code = await run(['login', '--email', 'a@example.com'], io)
 
     expect(code, io.stderr.join('\n')).toBe(EXIT.ok)
-    expect(JSON.parse(io.requests[0]?.body ?? '{}').password).toBe('password1234')
+    expect(io.stderr.join('\n')).toContain('이 서버는 브라우저 로그인을 지원하지 않아 비밀번호로 로그인합니다')
+    expect(io.requests[0]?.url).toBe(`${SERVER}/api/auth/connect/start`)
+    expect(JSON.parse(io.requests[1]?.body ?? '{}').password).toBe('password1234')
   })
 
   it('tty가 아니면 표준입력을 읽는다', async () => {

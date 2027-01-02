@@ -85,6 +85,20 @@ export interface FileIo {
  */
 export type ClientKind = 'cli' | 'mcp'
 
+/** 브라우저가 가져온 것 — 승인하고 받은 숫자이거나, 거부했다. */
+export type CameBack = { code: string } | { denied: true }
+
+export interface WayBack {
+  address: string
+  /** 올 때까지 기다려 `handle` 에 준다. `tag` 가 이 요청의 것이 아니면 못 본 것으로 한다. `page` 를 그 탭에 보인다. */
+  receive<T>(
+    tag: string,
+    handle: (came: CameBack) => Promise<{ page: string; value: T }>,
+    options?: { signal?: AbortSignal; failed?: string },
+  ): Promise<T>
+  close(): Promise<void>
+}
+
 export interface Io {
   /** 명령이 시작된 디렉터리. `.wirebound.json`을 여기서부터 위로 찾는다. */
   cwd: string
@@ -109,6 +123,16 @@ export interface Io {
    * 비밀번호가 argv에 오지 않게 하는 것이 이 자리의 존재 이유다.
    */
   promptSecret(label: string): Promise<string | null>
+  /** 보이게 묻는다. 터미널이 아니면 `null`. */
+  prompt(label: string): Promise<string | null>
+  /** 이 기기의 이름. 승인 화면과 토큰의 이름에 보인다. */
+  hostname: string
+  /** 기본 브라우저로 연다. 열지 못했으면 `false`. */
+  openUrl(url: string): Promise<boolean>
+  /** 이 컴퓨터의 브라우저가 승인하고 숫자를 가져올 자리. `127.0.0.1` 의 빈 포트다. */
+  openWayBack(): Promise<WayBack>
+  /** 사람이 앞에 있는 터미널인가. 아니면(CI · 파이프) 브라우저를 열거나 묻지 않는다. */
+  interactive: boolean
   /** 표준입력 전문. 비어 있거나 tty면 `null`. */
   readStdin(): Promise<string | null>
   /**
